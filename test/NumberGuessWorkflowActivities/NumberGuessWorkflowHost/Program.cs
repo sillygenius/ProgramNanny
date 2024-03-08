@@ -107,6 +107,15 @@ namespace NumberGuessWorkflowHost
                 }
             }
         }
+
+        void test3()
+        {
+            System.Activities.Statements.Sequence sequence = new System.Activities.Statements.Sequence();
+            //sequence.Activities.Add()
+
+            System.Activities.Statements.StateMachine stateMachine = new System.Activities.Statements.StateMachine();
+            //stateMachine.States
+        }
     }
 
 }
