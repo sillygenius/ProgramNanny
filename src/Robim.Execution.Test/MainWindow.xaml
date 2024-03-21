@@ -9,6 +9,7 @@
     <Grid>
         <StackPanel>
             <Button Click="OnButtonTest_Click">Test</Button>
+            <Button Click="OnButtonTestService_Click">TestService</Button>
         </StackPanel>
     </Grid>
 </Window>

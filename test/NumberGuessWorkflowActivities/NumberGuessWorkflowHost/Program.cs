@@ -115,6 +115,8 @@ namespace NumberGuessWorkflowHost
 
             System.Activities.Statements.StateMachine stateMachine = new System.Activities.Statements.StateMachine();
             //stateMachine.States
+            System.Activities.Statements.Transition transition = new System.Activities.Statements.Transition();
+            //transition.
         }
     }
 

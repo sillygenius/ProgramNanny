@@ -12,6 +12,12 @@ namespace Robim.Execution.ProfileCutting
         Robim.Device.DeviceManager DeviceManager { get; set; }
         string DefaultRobotName = "robot";
 
+        /// <summary>
+        /// 执行一个Process
+        /// </summary>
+        /// <param name="process"></param>
+        /// <param name="armName"></param>
+        /// <returns></returns>
         Robim.Data.Process.ErrorCode DoProcess(Robim.Data.Process.Process process, string armName = "")
         {
             switch (process.ProcessCase)
@@ -93,6 +99,11 @@ namespace Robim.Execution.ProfileCutting
             value = 0;
             return Data.Process.ErrorCode.Ok;
         }
+
+
+
+
+
 
 
 

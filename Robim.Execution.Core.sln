@@ -13,7 +13,9 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Robim.Robot", "..\robim_rob
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Robim.Format", "..\robim_geometry\src\Robim.Format\Robim.Format.csproj", "{696C9F9F-698B-4B96-BD94-1453EECD1EE0}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Robim.Execution.Test", "src\Robim.Execution.Test\Robim.Execution.Test.csproj", "{DC85B30B-7479-42FB-B250-BD0401D87448}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Robim.Execution.Test", "src\Robim.Execution.Test\Robim.Execution.Test.csproj", "{DC85B30B-7479-42FB-B250-BD0401D87448}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Robim.Process.Cutting", "..\robim_process_generation\src\Robim.Process.Cutting\Robim.Process.Cutting.csproj", "{1B629CEE-30F1-484C-BE83-188D1C3C1409}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -71,6 +73,14 @@ Global
 		{DC85B30B-7479-42FB-B250-BD0401D87448}.Release|Any CPU.Build.0 = Release|Any CPU
 		{DC85B30B-7479-42FB-B250-BD0401D87448}.Release|x64.ActiveCfg = Release|Any CPU
 		{DC85B30B-7479-42FB-B250-BD0401D87448}.Release|x64.Build.0 = Release|Any CPU
+		{1B629CEE-30F1-484C-BE83-188D1C3C1409}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1B629CEE-30F1-484C-BE83-188D1C3C1409}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1B629CEE-30F1-484C-BE83-188D1C3C1409}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{1B629CEE-30F1-484C-BE83-188D1C3C1409}.Debug|x64.Build.0 = Debug|Any CPU
+		{1B629CEE-30F1-484C-BE83-188D1C3C1409}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1B629CEE-30F1-484C-BE83-188D1C3C1409}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1B629CEE-30F1-484C-BE83-188D1C3C1409}.Release|x64.ActiveCfg = Release|Any CPU
+		{1B629CEE-30F1-484C-BE83-188D1C3C1409}.Release|x64.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

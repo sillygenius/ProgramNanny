@@ -12,6 +12,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\robim_data\src\Robim.Data\Robim.Data.csproj" />
 		<ProjectReference Include="..\..\..\robim_device\src\Robim.Device.Core\Robim.Device.Core.csproj" />
+		<ProjectReference Include="..\..\..\robim_process_generation\src\Robim.Process.Cutting\Robim.Process.Cutting.csproj" />
 		<ProjectReference Include="..\..\..\robim_robot\Robim.Robot.csproj" />
 	</ItemGroup>
 
