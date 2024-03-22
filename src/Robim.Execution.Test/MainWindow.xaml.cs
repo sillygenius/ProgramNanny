@@ -37,8 +37,7 @@ namespace Robim.Execution.Test
             //Robim.Execution.ProfileCutting.CuttingProcessClient cuttingProcessClient = new ProfileCutting.CuttingProcessClient();
             //commonServer.AdvertiseInterface<Process.Cutting.ICuttingService, Robim.Execution.ProfileCutting.CuttingProcessClient>(cuttingProcessClient);
 
-            commonServer_.AdvertiseInterface<Process.Cutting.ICuttingService,
-                Robim.Execution.ProfileCutting.CuttingProcessTestService > (cuttingProcessTestService_);
+            commonServer_.AdvertiseInterface<Process.Cutting.ICuttingService> (cuttingProcessTestService_);
 
             commonServer_.Start(9527);
         }

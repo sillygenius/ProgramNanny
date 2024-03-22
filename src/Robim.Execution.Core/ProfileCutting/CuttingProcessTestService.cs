@@ -58,5 +58,10 @@ namespace Robim.Execution.ProfileCutting
         {
 
         }
+
+        public Nest GenerateCuttingPath(Nest nest)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

@@ -23,16 +23,24 @@ namespace Robim.Execution.ProfileCutting
         {
         }
 
-        public Project DisposeProject(Project project)
+        public Nest GetNestGeomery(Nest nest)
         {
-            MethodBase methodInfo = (MethodBase)MethodBase.GetCurrentMethod();
-            return DoCmd<Project>(methodInfo, project);
+            return DoCmd<Nest>(MethodBase.GetCurrentMethod(), nest);
         }
 
-        public Data.Process.Process GenerateCuttingPath(CuttingProcessSequence cuttingProcessSequence, NestParam nestParam, List<CutParamListItem> cutParamList)
+        public async Task<Nest> GetNestGeomeryAsync(Nest nest)
         {
-            //return DoCmd<Data.Process.Process>()MethodBase.GetCurrentMethod(), project);
-            throw new NotImplementedException();
+            return await DoCmdAsync<Nest>(MethodBase.GetCurrentMethod(), nest);
+        }
+
+        public Nest GenerateCuttingPath(Nest nest)
+        {
+            return DoCmd<Nest>(MethodBase.GetCurrentMethod(), nest);
+        }
+
+        public async Task<Nest> GenerateCuttingPathAsync(Nest nest)
+        {
+            return await DoCmdAsync<Nest>(MethodBase.GetCurrentMethod(), nest);
         }
 
         public Nest GenerateCuttingProcess(Nest nest)
@@ -40,39 +48,9 @@ namespace Robim.Execution.ProfileCutting
             return DoCmd<Nest>(MethodBase.GetCurrentMethod(), nest);
         }
 
-        public Data.Process.Process GenerateProcess(Nest nest)
+        public async Task<Nest> GenerateCuttingProcessAsync(Nest nest)
         {
-            return DoCmd<Data.Process.Process>(MethodBase.GetCurrentMethod(), nest);
-        }
-
-        public Nest GetNestGeomery(Nest nest)
-        {
-            return DoCmd<Nest>(MethodBase.GetCurrentMethod(), nest);
-        }
-
-        public (Mesh workpiece, Mesh workblank) GetNestMesh(Nest nest)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Mesh GetProfileBlank(Nest nest)
-        {
-            //throw new NotImplementedException();
-            var mesh = DoCmd<Nest, Mesh>("ICuttingService.GetProfileBlank", nest);
-            return mesh;
-        }
-
-        public Nest GetProfileBlank2(Nest nest)
-        {
-            return nest;
-        }
-        public Nest GetProfileBlank3(Nest nest)
-        {
-            return null;
-        }
-
-        public void GetProfileBlank4(Nest nest)
-        {
+            return await DoCmdAsync<Nest>(MethodBase.GetCurrentMethod(), nest);
         }
     }
 
