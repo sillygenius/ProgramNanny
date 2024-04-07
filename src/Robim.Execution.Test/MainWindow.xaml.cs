@@ -13,6 +13,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 using Microsoft.Extensions.DependencyInjection;
+using Robim.Data;
 
 namespace Robim.Execution.Test
 {
@@ -205,30 +206,38 @@ namespace Robim.Execution.Test
             return client;
         }
 
-        private void OnButtonTestService_Click(object sender, RoutedEventArgs e)
+        private async void OnButtonTestService_Click(object sender, RoutedEventArgs e)
         {
+            var client = new Robim.Execution.ProfileCutting.CuttingProcessClient("localhost", 7979);
+            string nestFile = @"F:\src\robim\web_cam\src\Robim.WebCam.Web\Dump\CuttingProcessClient\GetNestGeomeryAsync_in_240403_120117.json";
+            Robim.Data.Process.Cutting.Nest nest = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Cutting.Nest>(nestFile);
+            var retNest = await client.GetNestGeomeryAsync(nest);
+
+            retNest.ToJsonFile("GetNestGeomeryAsyncRet.json");
+
+
             //var client = Robim.Service.InterfaceClient<Process.Cutting.ICuttingService>.CreateClient(
             //    "127.0.0.1", 9527);
             //bool isConnected = client.IsConnected();
 
-            var client = Robim.Service.InterfaceClient<Process.Cutting.ICuttingService>.CreateClient();
-            //bool isConnected = client.IsConnected();
+            //var client = Robim.Service.InterfaceClient<Process.Cutting.ICuttingService>.CreateClient();
+            ////bool isConnected = client.IsConnected();
 
 
-            Process.Cutting.ICuttingService iClient = client as Process.Cutting.ICuttingService;
-            //Process.Cutting.ICuttingService iClient = GetInterface<Process.Cutting.ICuttingService>();
-            RDPC.Nest nest = new RDPC.Nest();
+            //Process.Cutting.ICuttingService iClient = client as Process.Cutting.ICuttingService;
+            ////Process.Cutting.ICuttingService iClient = GetInterface<Process.Cutting.ICuttingService>();
+            //RDPC.Nest nest = new RDPC.Nest();
 
-            try
-            {
-                RDPC.Nest retNest = iClient.GenerateCuttingProcess(nest);
-                string jsonStr = retNest.ToString();
-            }
-            catch (Exception ex)
-            {
-                //Debug.WriteLine($"{isConnected}_{ex.ToString()}");
-                Debug.WriteLine($"{ex.ToString()}");
-            }
+            //try
+            //{
+            //    RDPC.Nest retNest = iClient.GenerateCuttingProcess(nest);
+            //    string jsonStr = retNest.ToString();
+            //}
+            //catch (Exception ex)
+            //{
+            //    //Debug.WriteLine($"{isConnected}_{ex.ToString()}");
+            //    Debug.WriteLine($"{ex.ToString()}");
+            //}
 
 
         }
