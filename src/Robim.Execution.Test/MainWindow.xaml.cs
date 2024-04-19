@@ -14,9 +14,24 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using Microsoft.Extensions.DependencyInjection;
 using Robim.Data;
+using Robim.Data.Device;
+using System.Windows.Threading;
 
 namespace Robim.Execution.Test
 {
+
+    public class 工单解析
+    {
+        public string 工单号;
+        public float 型材宽度;
+        public float 型材宽度误差范围;
+        public float 型材高度;
+        public float 型材高度误差范围;
+        public float 型材长度;
+        public float 型材长度误差范围;
+        public int 零件数量;
+    }
+
     /// <summary>
     /// Interaction logic for MainWindow.xaml
     /// </summary>
@@ -41,6 +56,41 @@ namespace Robim.Execution.Test
             commonServer_.AdvertiseInterface<Process.Cutting.ICuttingService> (cuttingProcessTestService_);
 
             commonServer_.Start(9527);
+        }
+
+        Robim.Device.PLC.PLC plc = null;
+        private void OnButtonOPC_Test_Click(object sender, RoutedEventArgs e)
+        {
+            var s = new 工单解析()
+            {
+                工单号 = "abc123XXX",
+                型材宽度 = 100,
+                型材宽度误差范围 = 10,
+                型材高度 = 10,
+                型材高度误差范围 = 1,
+                型材长度 = 1000,
+                型材长度误差范围 = 10,
+                零件数量 = 5
+            };
+
+            plc = new Device.PLC.PLC()
+            {
+                Address = "opc.tcp://192.168.5.10:4840",
+            };
+
+            bool success = plc.Connect();
+            success = plc.WriteStruct("ns=3;s=\"RobimCut_Communication\".\"PC-PLC\".\"工单信息\"[0]", s);
+            plc.Subscribe("ns=3;s=\"RobimCut_Communication\".\"PC-PLC\".\"工单信息\"[0].\"工单号\"");
+            plc.OnSubscription += Plc_OnSubscription;
+        }
+
+        private void Plc_OnSubscription(string key, string nodeId, object newValue)
+        {
+            //Dispatcher.CurrentDispatcher()
+            this.Dispatcher.Invoke(new Action(() => {
+                TextValue.Text = newValue.ToString();
+            }));
+            
         }
 
         private void OnButtonTest_Click(object sender, RoutedEventArgs e)
@@ -241,5 +291,7 @@ namespace Robim.Execution.Test
 
 
         }
+
+
     }
 }

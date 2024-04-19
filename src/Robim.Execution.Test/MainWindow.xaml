@@ -7,7 +7,9 @@
         mc:Ignorable="d"
         Title="MainWindow" Height="450" Width="800">
     <Grid>
-        <StackPanel>
+        <StackPanel Width="200" HorizontalAlignment="Left">
+            <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>
+            <TextBlock x:Name="TextValue"></TextBlock>
             <Button Click="OnButtonTest_Click">Test</Button>
             <Button Click="OnButtonTestService_Click">TestService</Button>
         </StackPanel>
