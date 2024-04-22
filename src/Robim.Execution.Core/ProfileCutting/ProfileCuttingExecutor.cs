@@ -101,9 +101,33 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
-        //public Robim.Data.Process.ErrorCode ReadPointLaser(out float value)
+        /// <summary>
+        /// 写型材&套料信息至plc
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <returns></returns>
+        public Robim.Data.Process.ErrorCode WritePlcNestInfo(Robim.Data.Process.Cutting.Nest nest)
+        {
+            Robim.Device.PLC.ProfilePLC plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            try
+            {
+                if(!plc.WriteNestInfo(nest))
+                    return Data.Process.ErrorCode.Error;
+            }
+            catch (Exception e)
+            {
+                return Data.Process.ErrorCode.Error;
+            }
+
+            return Data.Process.ErrorCode.Ok;
+        }
 
 
+        public Robim.Data.Process.ErrorCode CanFeed(out bool canFeed)
+        {
+            canFeed = false;
+            return Data.Process.ErrorCode.Ok;
+        }
 
 
 
