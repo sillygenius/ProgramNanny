@@ -101,7 +101,7 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
-
+        //public Robim.Data.Process.ErrorCode ReadPointLaser(out float value)
 
 
 

@@ -134,7 +134,7 @@ namespace Robim.Execution.Test
                 Address = "opc.tcp://192.168.2.117:53530/OPCUA/SimulationServer",
             };
 
-
+            //this.MouseDown
             deviceManager.AddDevice(robot);
             deviceManager.AddDevice(plc);
 
