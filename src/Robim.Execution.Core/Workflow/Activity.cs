@@ -29,6 +29,8 @@ namespace Robim.Execution.Workflow
         public int ErrorCode;
         public string Message;
         //public object Data;
+
+       public static readonly ActivityResult Completed = new ActivityResult { State = ActivityState.Completed, ErrorCode = 0 };
     }
 
 

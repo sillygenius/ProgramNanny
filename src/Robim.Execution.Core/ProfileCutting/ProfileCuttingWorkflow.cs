@@ -5,6 +5,7 @@ using Robim.Data.Service;
 using Robim.Execution.Workflow;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -33,9 +34,18 @@ namespace Robim.Execution.ProfileCutting
     // 回Home点
     public enum Actions
     {
-        FeedToRollBed = 1,      // 1上料至辊道
-        GripperFeed = 2,       // 2夹持进料
-
+        FeedToRollBed = 1,          // 1上料至辊道
+        GripperFeed = 2,            // 2夹持进料
+        PushToCuttingPosition = 3,  // 3推料
+        DownPressureRoller = 4,     // 4压辊下压并测量
+        MeasureLaserPoint = 5,      // 5点激光测量
+        ApproachArm = 6,            // 6机械臂靠近
+        StartCutting = 7,           // 7起弧切割
+        UnloadPart = 8,             // 8出料
+        ShiftCutting = 9,           // 9移位切割
+        CancelAction = 10,          // 10取消
+        RedoAction = 11,            // 11重新执行
+        MoveToHomePosition = 12,    // 12回Home点
     };
 
     public class ProfileContext
@@ -57,11 +67,12 @@ namespace Robim.Execution.ProfileCutting
 
         public async Task<ActivityResult> FeedToRollBed(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
         {
+            //activityContext.
+
             //activityContext.Data
 
-            return null;
+            return ActivityResult.Completed;
         }
-
 
 
 
@@ -79,8 +90,14 @@ namespace Robim.Execution.ProfileCutting
             //activityContext.Data.
 
 
-            return null;
+            return ActivityResult.Completed;
         }
+
+
+
+
+
+
 
 
         /// <summary>

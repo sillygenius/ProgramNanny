@@ -6,6 +6,12 @@ using System.Threading.Tasks;
 
 namespace Robim.Execution.Workflow
 {
+    /// <summary>
+    /// 按顺序执行的工作流
+    /// </summary>
+    /// <typeparam name="TData">工作流自身的上下文数据类型</typeparam>
+    /// <typeparam name="TChildAction">子Action的类型</typeparam>
+    /// <typeparam name="TChildData">子Action的上下文数据</typeparam>
     public class Sequence<TData, TChildAction, TChildData> : Activity<TData>
     {
         ActivityContext<TChildData> activityContext_;
