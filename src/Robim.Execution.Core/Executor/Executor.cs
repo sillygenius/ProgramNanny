@@ -4,14 +4,18 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-
+using Robim.Data.Process;
 namespace Robim.Execution
 {
     public class Executor
     {
-        Robim.Device.DeviceManager DeviceManager { get; set; }
-        string DefaultRobotName = "robot";
+        public static readonly ActionResult ResultOk = new ActionResult { Ret = ErrorCode.Ok };
 
+        public Robim.Device.DeviceManager DeviceManager { get; set; }
+        protected string DefaultRobotName = "robot";
+        Robim.Data.Process.Process Process;
+        Robim.Device.Robot.Robot Robot;
+        Robim.Device.PLC.PLC PLC;
 
         /// <summary>
         /// 执行一个Process
@@ -19,7 +23,7 @@ namespace Robim.Execution
         /// <param name="process"></param>
         /// <param name="armName"></param>
         /// <returns></returns>
-        Robim.Data.Process.ErrorCode DoProcess(Robim.Data.Process.Process process, string armName = "")
+        public virtual Robim.Data.Process.ErrorCode  DoProcess(Robim.Data.Process.Process process, string armName = "")
         {
             if (armName == "")
                 armName = DefaultRobotName;
@@ -50,7 +54,7 @@ namespace Robim.Execution
         }
 
 
-        Robim.Data.Process.ErrorCode DoArmExecutePlan(Robim.Data.Process.Process process, string armName="")
+        public virtual Robim.Data.Process.ErrorCode DoArmExecutePlan(Robim.Data.Process.Process process, string armName="")
         {
             if(armName == "")
                 armName = DefaultRobotName;
@@ -61,7 +65,7 @@ namespace Robim.Execution
             return Data.Process.ErrorCode.Ok;
         }
 
-        Robim.Data.Process.ErrorCode DoToolOperation(Robim.Data.Process.Process process)
+        public virtual Robim.Data.Process.ErrorCode DoToolOperation(Robim.Data.Process.Process process)
         {
             // 开关弧
             if(process.ToolOperation.Name.CompareTo("Open_Cutting") == 0)
@@ -76,7 +80,7 @@ namespace Robim.Execution
             return Data.Process.ErrorCode.Ok;
         }
 
-        Robim.Data.Process.ErrorCode DoExecuteSrc(Robim.Data.Process.Process process, string armName = "")
+        public virtual Robim.Data.Process.ErrorCode DoExecuteSrc(Robim.Data.Process.Process process, string armName = "")
         {
             if(process.ProcessCase != Data.Process.Process.ProcessOneofCase.ExecuteSrc)
                 return Data.Process.ErrorCode.Error;
@@ -87,69 +91,6 @@ namespace Robim.Execution
         }
 
 
-
-
-
-
-        /// <summary>
-        /// 开弧
-        /// </summary>
-        /// <returns>Data.Process.ErrorCode.Ok或其他错误信息</returns>
-        public Robim.Data.Process.ErrorCode OpenCutting()
-        {
-
-            return Data.Process.ErrorCode.Ok;
-        }
-
-        /// <summary>
-        /// 关弧
-        /// </summary>
-        /// <returns>Data.Process.ErrorCode.Ok或其他错误信息</returns>
-        public Robim.Data.Process.ErrorCode CloseCutting()
-        {
-
-            return Data.Process.ErrorCode.Ok;
-        }
-
-        /// <summary>
-        /// 读取点激光测量值
-        /// </summary>
-        /// <param name="value"></param>
-        /// <returns>Data.Process.ErrorCode.Ok或其他错误信息</returns>
-        public Robim.Data.Process.ErrorCode ReadPointLaser(out float value)
-        {
-            value = 0;
-            return Data.Process.ErrorCode.Ok;
-        }
-
-
-        /// <summary>
-        /// 写型材&套料信息至plc
-        /// </summary>
-        /// <param name="nest"></param>
-        /// <returns></returns>
-        public Robim.Data.Process.ErrorCode WritePlcNestInfo(Robim.Data.Process.Cutting.Nest nest)
-        {
-            Robim.Device.PLC.ProfilePLC plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            try
-            {
-                if(!plc.WriteNestInfo(nest))
-                    return Data.Process.ErrorCode.Error;
-            }
-            catch (Exception e)
-            {
-                return Data.Process.ErrorCode.Error;
-            }
-
-            return Data.Process.ErrorCode.Ok;
-        }
-
-
-        public Robim.Data.Process.ErrorCode CanFeed(out bool canFeed)
-        {
-            canFeed = false;
-            return Data.Process.ErrorCode.Ok;
-        }
 
 
 

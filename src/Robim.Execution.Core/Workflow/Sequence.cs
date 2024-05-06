@@ -9,12 +9,13 @@ namespace Robim.Execution.Workflow
     /// <summary>
     /// 按顺序执行的工作流
     /// </summary>
-    /// <typeparam name="TData">工作流自身的上下文数据类型</typeparam>
+    /// <typeparam name="TContext">工作流自身的上下文数据类型</typeparam>
     /// <typeparam name="TChildAction">子Action的类型</typeparam>
-    /// <typeparam name="TChildData">子Action的上下文数据</typeparam>
-    public class Sequence<TData, TChildAction, TChildData> : Activity<TData>
+    /// <typeparam name="TChildContext">子Action的上下文数据</typeparam>
+    public class Sequence<TContext, TChildAction, TChildContext> : Activity<TContext> where TContext : ActivityContext where TChildContext : ActivityContext
     {
-        ActivityContext<TChildData> activityContext_;
+        TContext activityContext_;
+        TChildContext childActivityContext_;
 
         public TChildAction? CurrentActivityT
         {
@@ -27,7 +28,7 @@ namespace Robim.Execution.Workflow
             }
         }
 
-        public ChildActivity<TChildAction, TChildData>? CurrentActivity
+        public ChildActivity<TChildAction, TChildContext>? CurrentActivity
         {
             get
             {
@@ -53,12 +54,12 @@ namespace Robim.Execution.Workflow
         //TState 
         //Action Action { get; set; }
 
-        public List<ChildActivity<TChildAction, TChildData>> activities_ = new List<ChildActivity<TChildAction, TChildData>>();
+        public List<ChildActivity<TChildAction, TChildContext>> activities_ = new List<ChildActivity<TChildAction, TChildContext>>();
 
-        public Sequence(TChildData data)
+        public Sequence(TChildContext data)
             :base(null)
         {
-            activityContext_ = new ActivityContext<TChildData>(data);
+            //activityContext_ = new TChildContext(data);
         }
 
         public Sequence(bool allowActivityDuplicates = false)
@@ -100,7 +101,7 @@ namespace Robim.Execution.Workflow
             if (CurrentActivity == null)
                 return false;
 
-            return await CurrentActivity.Execute(activityContext_);
+            return await CurrentActivity.Execute(childActivityContext_);
         }
 
 
@@ -124,7 +125,7 @@ namespace Robim.Execution.Workflow
             if (CurrentActivity == null)
                 return false;
 
-            await CurrentActivity.Execute(activityContext_);
+            await CurrentActivity.Execute(childActivityContext_);
 
             return true;
         }

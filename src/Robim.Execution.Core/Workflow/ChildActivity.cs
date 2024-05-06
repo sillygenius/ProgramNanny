@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace Robim.Execution.Workflow
 {
   
-    public class ChildActivity<TAction, TData>: Activity<TData>
+    public class ChildActivity<TAction, TContext> : Activity<TContext> where TContext : ActivityContext
     {
         public TAction ActionType { get; protected set; }
         public ChildActivity(TAction actionType, Action action)

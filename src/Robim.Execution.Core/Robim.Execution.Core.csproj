@@ -9,6 +9,10 @@
 		<LangVersion>10.0</LangVersion>
 		<OutputType>Library</OutputType>
 	</PropertyGroup>
+
+	<ItemGroup>
+	  <None Include="F:\src\robim\robim_device\src\Robim.Device.Core\ClassDiagram\main.cd" Link="main.cd" />
+	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\robim_data\src\Robim.Data\Robim.Data.csproj" />
 		<ProjectReference Include="..\..\..\robim_device\src\Robim.Device.Core\Robim.Device.Core.csproj" />

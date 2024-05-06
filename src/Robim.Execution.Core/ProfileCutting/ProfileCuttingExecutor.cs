@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Robim.Data.Process;
+using Robim.Device.Robot;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -7,66 +9,178 @@ using System.Threading.Tasks;
 
 namespace Robim.Execution.ProfileCutting
 {
-    public class Executor
+    public class ProfileCuttingExecutor: Robim.Execution.Executor
     {
-        Robim.Device.DeviceManager DeviceManager { get; set; }
-        string DefaultRobotName = "robot";
+        /// <summary>
+        /// 是否启用等离子，false为走空路径
+        /// </summary>
+        public bool IsPlasmaEnabled { get; set; } = true;
 
         /// <summary>
-        /// 执行一个Process
+        /// 切割机器人
+        /// </summary>
+        Robim.Device.Robot.Robot CutRobot { get; set; }
+
+        /// <summary>
+        /// 从macro的process中提取出推料步骤的Process
         /// </summary>
         /// <param name="process"></param>
-        /// <param name="armName"></param>
         /// <returns></returns>
-        Robim.Data.Process.ErrorCode DoProcess(Robim.Data.Process.Process process, string armName = "")
+        public static Robim.Data.Process.Process GetPushToCuttingPositionProcess(Robim.Data.Process.Process process)
         {
-            switch (process.ProcessCase)
+            // 第1段
+            Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
+                process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+
+            // 推料,第1段的第一个ptp
+            ArmExecutionData pushArmExecutionData = armExecutionData[0];
+            if (pushArmExecutionData.Type == ArmExecutionData.Types.Type.Ptp)
             {
-                case Data.Process.Process.ProcessOneofCase.ArmExecutePlan:
-                    return DoArmExecutePlan(process, armName);
-                case Data.Process.Process.ProcessOneofCase.ToolOperation:
-                    return DoToolOperation(process);
-                case Data.Process.Process.ProcessOneofCase.ProcessSequence:
-                    foreach(var subProcess in process.ProcessSequence.ProcessList)
-                    {
-                        var subRet = DoProcess(subProcess, process.ProcessSequence.ArmName);
-                        if (subRet != Data.Process.ErrorCode.Ok)
-                            return subRet;
-                    }
-                    break;
-                default:
-                    break;
+                //推料的规划数据
+                Robim.Data.Process.Process pushDataProcess = new Robim.Data.Process.Process();
+                pushDataProcess.ArmExecutePlan = new ProcArmExecutePlan();
+                pushDataProcess.ArmExecutePlan.ArmExecutionData.Add(pushArmExecutionData);
+                return pushDataProcess;
             }
 
-            return Robim.Data.Process.ErrorCode.NotSupported;
+            return null;
         }
 
 
-        Robim.Data.Process.ErrorCode DoArmExecutePlan(Robim.Data.Process.Process process, string armName="")
+        /// <summary>
+        /// 从macro的process中提取出靠近步骤的Process
+        /// </summary>
+        /// <param name="process"></param>
+        /// <returns></returns>
+        public static Robim.Data.Process.Process GetApproachArmProcess(Robim.Data.Process.Process process)
         {
-            if(armName == "")
-                armName = DefaultRobotName;
-            Robim.Device.Robot.Robot robot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>(armName);
-            if (0 != robot.RpRobotInterface.Move(process))
-                return Robim.Data.Process.ErrorCode.Error;
+            // 第1段
+            Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
+                process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+
+            //靠近，第1段的第2个line
+            ArmExecutionData approchArmExecutionData = armExecutionData[1];
+            if (approchArmExecutionData.Type == ArmExecutionData.Types.Type.Line)
+            {
+                //靠近的规划数据
+                Robim.Data.Process.Process approchDataProcess = new Robim.Data.Process.Process();
+                approchDataProcess.ArmExecutePlan = new ProcArmExecutePlan();
+                approchDataProcess.ArmExecutePlan.ArmExecutionData.Add(approchArmExecutionData);
+                return approchDataProcess;
+
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 从macro的process中提取出切割步骤的Process
+        /// </summary>
+        /// <param name="process"></param>
+        /// <returns></returns>
+        public static Robim.Data.Process.Process GetCuttingProcess(Robim.Data.Process.Process process)
+        {
+            // 从第二段开始
+            Robim.Data.Process.Process cuttingProcess = new Data.Process.Process
+            {
+                ProcessSequence = new ProcessSequence()
+            };
+
+            for (int cutStartIdx = 1; cutStartIdx < process.ProcessSequence.ProcessList.Count; cutStartIdx++)
+            {
+                Robim.Data.Process.Process atomincProcess = process.ProcessSequence.ProcessList[cutStartIdx];
+                if (atomincProcess.ArmExecutePlan != null && atomincProcess.ArmExecutePlan.ArmPlanData != null)
+                {
+                    atomincProcess.ArmExecutePlan.ArmPlanData.Clear();
+                }
+                cuttingProcess.ProcessSequence.ProcessList.Add(atomincProcess);
+            }
+
+            return cuttingProcess;
+        }
+
+
+        /// <summary>
+        /// 把macro相关的后处理生成并上传
+        /// </summary>
+        /// <param name="macro"></param>
+        /// <returns></returns>
+        public ActionResult UploadScript(Robim.Data.Process.Cutting.Macro macro)
+        {
+
+            return ResultOk;
+        }
+
+        /// <summary>
+        /// 执行后处理
+        /// </summary>
+        /// <param name="scriptName"></param>
+        /// <returns></returns>
+        public ActionResult RunScript(string scriptName)
+        {
+
+            return ResultOk;
+        }
+
+
+
+        /// <summary>
+        /// 推料
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns>执行结果</returns>
+        public Robim.Data.Process.ErrorCode PushToCuttingPosition(Robim.Data.Process.Process process)
+        {
+            var pushProcess = GetPushToCuttingPositionProcess(process);
+            if (null == pushProcess)
+            {
+                return ErrorCode.Error;
+            }
+
+            CutRobot.RpRobotInterface.Move(pushProcess);
 
             return Data.Process.ErrorCode.Ok;
         }
 
-        Robim.Data.Process.ErrorCode DoToolOperation(Robim.Data.Process.Process process)
+
+        /// <summary>
+        /// 机械臂靠近
+        /// </summary>
+        /// <param name="process"></param>
+        /// <returns></returns>
+        public Robim.Data.Process.ErrorCode ApproachArm(Robim.Data.Process.Process process)
         {
-            // 开关弧
-            if(process.ToolOperation.Name.CompareTo("Open_Cutting") == 0)
+            var ApproachProcess = GetPushToCuttingPositionProcess(process);
+            if (null == ApproachProcess)
             {
-
+                return ErrorCode.Error;
             }
-            else if (process.ToolOperation.Name.CompareTo("Close_Cutting") == 0)
-            {
 
-            }
+            CutRobot.RpRobotInterface.Move(ApproachProcess);
 
             return Data.Process.ErrorCode.Ok;
         }
+
+        /// <summary>
+        /// 起弧切割
+        /// </summary>
+        /// <param name="process"></param>
+        /// <returns></returns>
+        public Robim.Data.Process.ErrorCode StartCutting(Robim.Data.Process.Process process)
+        {
+            var cuttingProcess = GetCuttingProcess(process);
+            if (null == cuttingProcess)
+            {
+                return ErrorCode.Error;
+            }
+
+            CutRobot.RpRobotInterface.Move(cuttingProcess);
+
+            return Data.Process.ErrorCode.Ok;
+        }
+
+
+
 
 
         /// <summary>
@@ -111,7 +225,7 @@ namespace Robim.Execution.ProfileCutting
             Robim.Device.PLC.ProfilePLC plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
             try
             {
-                if(!plc.WriteNestInfo(nest))
+                if (!plc.WriteNestInfo(nest))
                     return Data.Process.ErrorCode.Error;
             }
             catch (Exception e)
@@ -128,6 +242,7 @@ namespace Robim.Execution.ProfileCutting
             canFeed = false;
             return Data.Process.ErrorCode.Ok;
         }
+
 
 
 

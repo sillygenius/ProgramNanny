@@ -12,7 +12,16 @@ using System.Threading.Tasks;
 namespace Robim.Execution.ProfileCutting
 {
 
-    public class MacroWorkflow : Robim.Execution.Workflow.Sequence<Robim.Data.Process.Cutting.Macro, Actions, Robim.Data.Process.Cutting.Macro>
+    public class MacroContext : ActivityContext<Robim.Data.Process.Cutting.Macro>
+    {
+        public MacroContext(Macro data) : base(data)
+        {
+        }
+        public ProfileCuttingExecutor Executor { get; set; }
+    }
+
+
+    public class MacroWorkflow : Robim.Execution.Workflow.Sequence<MacroContext, Actions, MacroContext>
     {
         public Robim.Data.Process.Cutting.WorkflowConfig Config {  get; protected set; }
 
@@ -23,82 +32,6 @@ namespace Robim.Execution.ProfileCutting
             Config = new WorkflowConfig();
         }
 
-        /// <summary>
-        /// 从macro的process中提取出推料步骤的Process
-        /// </summary>
-        /// <param name="process"></param>
-        /// <returns></returns>
-        public static Robim.Data.Process.Process GetPushToCuttingPositionProcess(Robim.Data.Process.Process process)
-        {
-            // 第1段
-            Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
-                process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
-
-            // 推料,第1段的第一个ptp
-            ArmExecutionData pushArmExecutionData = armExecutionData[0];
-            if (pushArmExecutionData.Type == ArmExecutionData.Types.Type.Ptp)
-            {
-                //推料的规划数据
-                Robim.Data.Process.Process pushDataProcess = new Robim.Data.Process.Process();
-                pushDataProcess.ArmExecutePlan = new ProcArmExecutePlan();
-                pushDataProcess.ArmExecutePlan.ArmExecutionData.Add(pushArmExecutionData);
-                return pushDataProcess;
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// 从macro的process中提取出靠近步骤的Process
-        /// </summary>
-        /// <param name="process"></param>
-        /// <returns></returns>
-        public static Robim.Data.Process.Process GetApproachArmProcess(Robim.Data.Process.Process process)
-        {
-            // 第1段
-            Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
-                process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
-
-            //靠近，第1段的第2个line
-            ArmExecutionData approchArmExecutionData = armExecutionData[1];
-            if (approchArmExecutionData.Type == ArmExecutionData.Types.Type.Line)
-            {
-                //靠近的规划数据
-                Robim.Data.Process.Process approchDataProcess = new Robim.Data.Process.Process();
-                approchDataProcess.ArmExecutePlan = new ProcArmExecutePlan();
-                approchDataProcess.ArmExecutePlan.ArmExecutionData.Add(approchArmExecutionData);
-                return approchDataProcess;
-
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// 从macro的process中提取出切割步骤的Process
-        /// </summary>
-        /// <param name="process"></param>
-        /// <returns></returns>
-        public static Robim.Data.Process.Process GetCuttingProcess(Robim.Data.Process.Process process)
-        {
-            // 从第二段开始
-            Robim.Data.Process.Process cuttingProcess = new Data.Process.Process
-            {
-                ProcessSequence = new ProcessSequence()
-            };
-
-            for (int cutStartIdx = 1; cutStartIdx < process.ProcessSequence.ProcessList.Count; cutStartIdx++)
-            {
-                Robim.Data.Process.Process atomincProcess = process.ProcessSequence.ProcessList[cutStartIdx];
-                if (atomincProcess.ArmExecutePlan != null && atomincProcess.ArmExecutePlan.ArmPlanData != null)
-                {
-                    atomincProcess.ArmExecutePlan.ArmPlanData.Clear();
-                }
-                cuttingProcess.ProcessSequence.ProcessList.Add(atomincProcess);
-            }
-
-            return cuttingProcess;
-        }
 
 
         /// <summary>

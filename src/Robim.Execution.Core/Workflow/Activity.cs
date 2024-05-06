@@ -33,8 +33,13 @@ namespace Robim.Execution.Workflow
        public static readonly ActivityResult Completed = new ActivityResult { State = ActivityState.Completed, ErrorCode = 0 };
     }
 
+    public class ActivityContext
+    {
 
-    public class ActivityContext<TData>
+    }
+
+
+    public class ActivityContext<TData> : ActivityContext
     {
         public TData Data { get; set; }
         public ActivityContext(TData data)
@@ -43,7 +48,7 @@ namespace Robim.Execution.Workflow
         }
     }
 
-    public class Activity<TData>
+    public class Activity<TContext> where TContext : ActivityContext
     {
         //public TAction ActionType { get; protected set; }
         Action action_;
@@ -86,7 +91,7 @@ namespace Robim.Execution.Workflow
             Action = action;
         }
 
-        public async Task<bool> Execute(ActivityContext<TData> activityContext)
+        public async Task<bool> Execute(TContext activityContext)
         {
             State = ActivityState.InProgress;
             try
