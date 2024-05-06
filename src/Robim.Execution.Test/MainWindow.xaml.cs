@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Robim.Data;
 using Robim.Data.Device;
 using System.Windows.Threading;
+using Robim.Execution.Workflow;
 
 namespace Robim.Execution.Test
 {
@@ -95,7 +96,7 @@ namespace Robim.Execution.Test
 
         private void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
-            
+            //this.MouseEnter
             Robim.Device.DeviceManager deviceManager = new Device.DeviceManager();
             Robim.Device.Robot.Robot robot = new Device.Robot.Robot();
             robot.DeviceCommonData.ConnectionInfo = new Data.Device.ConnectionInfo
@@ -292,6 +293,30 @@ namespace Robim.Execution.Test
 
         }
 
+        Robim.Execution.ProfileCutting.MacroWorkflow MacroWorkflow = 
+            new ProfileCutting.MacroWorkflow(new ProfileCutting.MacroContext(new RDPC.Macro()));
+        private async void Button_Macro_Test_Click(object sender, RoutedEventArgs e)
+        {
+            Button btn = (Button)sender;
+            string caption = btn.Content as string;
 
+            //MacroWorkflow.
+
+            ActivityResult activityResult = null;
+            switch (caption)
+            {
+                case "推料":
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.PushToCuttingPosition);
+                    break;
+                case "靠近":
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.ApproachArm);
+                    break;
+                case "切割":
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.Cut);
+                    break;
+                default:
+                    break;
+            }
+        }
     }
 }

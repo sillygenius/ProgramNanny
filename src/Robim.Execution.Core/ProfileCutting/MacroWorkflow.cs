@@ -26,10 +26,19 @@ namespace Robim.Execution.ProfileCutting
         public Robim.Data.Process.Cutting.WorkflowConfig Config {  get; protected set; }
 
        
-        public MacroWorkflow()
+        public MacroWorkflow(MacroContext macroContext)
             : base()
         {
             Config = new WorkflowConfig();
+
+            Context = macroContext;
+            ChildContext = macroContext;
+
+            //AddChildActivity()
+            AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
+            AddChildActivity(Actions.ApproachArm, ApproachArm);
+            AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint);
+            AddChildActivity(Actions.Cut, Cut);
         }
 
 
@@ -39,22 +48,20 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns>执行结果</returns>
-        public async Task<ActivityResult> PushToCuttingPosition(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
+        protected async Task<ActivityResult> PushToCuttingPosition(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
         {
             
-
-
 
             return ActivityResult.Completed;
         }
 
 
-
-
-
-
-
-        public async Task<ActivityResult> FeedToRollBed(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
+        /// <summary>
+        /// 机械臂靠近
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> ApproachArm(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
         {
             //activityContext.Data
 
@@ -62,9 +69,50 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
+        /// <summary>
+        /// 起弧切割
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> Cut(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
+        {
+            //activityContext.Data
+
+            return null;
+        }
+
+        /// <summary>
+        /// 取消
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        public async Task<ActivityResult> CancelAction(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
+        {
+            //activityContext.Data
+
+            return null;
+        }
 
 
-        public async Task<ActivityResult> LaserMeasure(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
+        /// <summary>
+        /// 重新执行
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> RedoAction(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
+        {
+            //activityContext.Data
+
+            return null;
+        }
+
+
+        /// <summary>
+        /// 点激光测量
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> MeasureLaserPoint(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
         {
             //var client = new Robim.Service.CommonClient(Config.ProcessServer.Address, Config.ProcessServer.Port);
             //MeasurementWayPointList? measurementWayPointList =

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Builder;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -14,8 +15,21 @@ namespace Robim.Execution.Workflow
     /// <typeparam name="TChildContext">子Action的上下文数据</typeparam>
     public class Sequence<TContext, TChildAction, TChildContext> : Activity<TContext> where TContext : ActivityContext where TChildContext : ActivityContext
     {
-        TContext activityContext_;
         TChildContext childActivityContext_;
+
+        protected virtual TChildContext ChildContext
+        {
+            get { return childActivityContext_; }
+            set
+            {
+                childActivityContext_ = value; 
+                foreach(var child in activities_)
+                {
+                    child.Context = childActivityContext_;
+                }    
+            }
+        }
+
 
         public TChildAction? CurrentActivityT
         {
@@ -47,26 +61,32 @@ namespace Robim.Execution.Workflow
                 return CurrentActivity.State;
             }
         }
-                
 
         public int CurrentActivityIndex { get; protected set; } = 0;
 
         //TState 
         //Action Action { get; set; }
 
-        public List<ChildActivity<TChildAction, TChildContext>> activities_ = new List<ChildActivity<TChildAction, TChildContext>>();
+        protected List<ChildActivity<TChildAction, TChildContext>> activities_ = new List<ChildActivity<TChildAction, TChildContext>>();
+        protected Dictionary<TChildAction, ChildActivity<TChildAction, TChildContext>> activitesDict_ = new Dictionary<TChildAction, ChildActivity<TChildAction, TChildContext>>();
 
-        public Sequence(TChildContext data)
-            :base(null)
+        //public Sequence(TChildContext data)
+        //    :base(null)
+        //{
+        //    //activityContext_ = new TChildContext(data);
+        //}
+
+        //public Sequence(bool allowActivityDuplicates = false)
+        //    : base(null)
+        //{
+        //}
+
+
+        public Sequence()
+            : base()
         {
-            //activityContext_ = new TChildContext(data);
         }
 
-        public Sequence(bool allowActivityDuplicates = false)
-            : base(null)
-        {
-
-        }
 
         public int GetActivityIndex(TChildAction actionType)
         {
@@ -84,22 +104,46 @@ namespace Robim.Execution.Workflow
 
         }
 
-        public async Task<bool> RunAsync(TChildAction actionType)
+        public bool AddChildActivity(ChildActivity<TChildAction, TChildContext> childActivity)
+        {
+            if (activitesDict_.ContainsKey(childActivity.ActionType))
+                return false;
+            childActivity.Context = this.ChildContext;
+            childActivity.Parent = this;
+            activitesDict_.Add(childActivity.ActionType, childActivity);
+            activities_.Add(childActivity);
+            return true;
+        }
+
+        public bool AddChildActivity(TChildAction childAction, Func<TChildContext, Task<ActivityResult>> childFun)
+        {
+            Func<ActivityContext, Task<ActivityResult>> fun = delegate (ActivityContext context)
+            {
+                return childFun(context as TChildContext);
+            };
+            
+            ChildActivity<TChildAction, TChildContext> childActivity = new ChildActivity<TChildAction, TChildContext>(childAction, fun);
+
+            return AddChildActivity(childActivity);
+        }
+
+
+        public async Task<ActivityResult> RunAsync(TChildAction actionType)
         {
             var actIndex = GetActivityIndex(actionType);
             if (actIndex == -1)
-                return false;
+                return ActivityResult.Failed;
 
             // 如果正在执行则不能继续执行
             lock (this)
             {
                 if (this.ActivityState == ActivityState.InProgress)
-                    return false;
+                    return ActivityResult.Failed;
             }
 
             CurrentActivityIndex = actIndex;
             if (CurrentActivity == null)
-                return false;
+                return ActivityResult.Failed;
 
             return await CurrentActivity.Execute(childActivityContext_);
         }

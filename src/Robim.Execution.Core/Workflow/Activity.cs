@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using static Grpc.Core.ChannelOption;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
+using Microsoft.Extensions.Logging;
 
 namespace Robim.Execution.Workflow
 {
@@ -29,40 +30,83 @@ namespace Robim.Execution.Workflow
         public int ErrorCode;
         public string Message;
         //public object Data;
-
-       public static readonly ActivityResult Completed = new ActivityResult { State = ActivityState.Completed, ErrorCode = 0 };
-    }
-
-    public class ActivityContext
-    {
-
-    }
-
-
-    public class ActivityContext<TData> : ActivityContext
-    {
-        public TData Data { get; set; }
-        public ActivityContext(TData data)
+        public ActivityResult()
+            : this(ActivityState.Unknown, 0, "")
         {
-            Data = data;
         }
+
+        public ActivityResult(ActivityState state)
+        : this(state, 0, "")
+        {
+        }
+
+        public ActivityResult(ActivityState state, string message)
+            : this(state, 0, message)
+        {
+        }
+
+        public ActivityResult(string message)
+            : this(ActivityState.Failed, 0, message)
+        {
+        }
+
+        public ActivityResult(ActivityState state, int errorCode, string message)
+        {
+            State = state; ErrorCode = errorCode; Message = message;
+        }
+
+        public override string ToString()
+        {
+            return $"{State}, ErrorCode={ErrorCode}, Message={Message}";
+        }
+
+
+        public static readonly ActivityResult Completed = new ActivityResult { State = ActivityState.Completed, ErrorCode = 0 };
+
+        public static readonly ActivityResult Failed = new ActivityResult { State = ActivityState.Failed, ErrorCode = -1 };
+
     }
 
-    public class Activity<TContext> where TContext : ActivityContext
+    public class Activity
     {
-        //public TAction ActionType { get; protected set; }
-        Action action_;
-        public Action Action
+        public ILogger Logger { get; set; } = null;
+
+
+        ActivityContext activityContext_;
+        public virtual ActivityContext Context
+        {
+            get { return activityContext_; }
+            set { activityContext_ = value; }
+        }
+
+
+
+        //Action action_;
+        Func<ActivityContext, Task<ActivityResult>> func_;
+        //public Action Action
+        //{
+        //    get
+        //    {
+        //        return action_;
+        //    }
+        //    protected set
+        //    {
+        //        action_ = value;
+        //    }
+        //}
+
+        public Func<ActivityContext, Task<ActivityResult>> Func
         {
             get
             {
-                return action_;
+                return func_;
             }
             protected set
             {
-                action_ = value;
+                func_ = value;
             }
         }
+
 
         public bool Enable { get; set; } = true;
 
@@ -78,34 +122,106 @@ namespace Robim.Execution.Workflow
             }
         }
 
+        public Activity Parent { get; set; } = null;
+
         public ActivityResult Result { get; protected set; } = new ActivityResult() { State = ActivityState.NotStarted };
 
-        //public Activity(TAction actionType, Action action)
+
+        public Activity()
+        {
+            func_ = null;
+        }
+
+        //public Activity(Action<ActivityContext> action)
         //{
-        //    ActionType = actionType;
-        //    Action = action;
+        //    func_ =  action;
         //}
 
-        public Activity(Action action)
+        public Activity(Func<ActivityContext, Task<ActivityResult>> func)
         {
-            Action = action;
+            func_ = func;
         }
 
-        public async Task<bool> Execute(TContext activityContext)
+        protected void LogInfo(string message, params object[] args)
         {
+            if (Logger != null)
+            {
+                Logger.LogInformation(message, args);
+            }
+        }
+
+        protected void LogWarn(string message, params object[] args)
+        {
+            if (Logger != null)
+            {
+                Logger.LogWarning(message, args);
+            }
+        }
+
+        protected void LogError(string message, params object[] args)
+        {
+            if (Logger != null)
+            {
+                Logger.LogError(message, args);
+            }
+        }
+
+        protected void LogDebug(string message, params object[] args)
+        {
+            if (Logger != null)
+            {
+                Logger.LogDebug(message, args);
+            }
+        }
+
+
+        public virtual async Task<ActivityResult> Execute(ActivityContext activityContext)
+        {
+            LogDebug("Start Execute");
             State = ActivityState.InProgress;
+            ActivityResult activityResult;
             try
             {
-                await Task.Run(Action);
+                if (!OnBeforeExecute(activityContext))
+                {
+                    State = ActivityState.Failed;
+                    return new ActivityResult(State, "OnBeforeExecute Error.");
+                }
+
+                activityResult = await Task.Run(() => func_(activityContext));
                 State = ActivityState.Completed;
+                activityResult.State = State;
+
+                if (!OnAfterExecute(activityContext))
+                {
+                    State = ActivityState.Failed;
+                    activityResult = new ActivityResult(State, "OnAfterExecute Error.");
+                    return activityResult;
+                }
             }
-           catch (Exception ex)
+            catch (Exception ex)
             {
                 State = ActivityState.Failed;
-                return false;
+                activityResult = new ActivityResult(State, ex.Message);
+                return activityResult;
             }
+
+            //activityResult = new ActivityResult(State);
+            LogDebug("End Execute");
+            return activityResult;
+        }
+
+
+        protected virtual bool OnBeforeExecute(ActivityContext activityContext)
+        {
             return true;
         }
-    }
 
+        protected virtual bool OnAfterExecute(ActivityContext activityContext)
+        {
+            return true;
+        }
+
+
+    }
 }

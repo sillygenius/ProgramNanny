@@ -12,6 +12,14 @@
             <TextBlock x:Name="TextValue"></TextBlock>
             <Button Click="OnButtonTest_Click">Test</Button>
             <Button Click="OnButtonTestService_Click">TestService</Button>
+
+            <StackPanel>
+                <TextBlock>Macro Test:</TextBlock>
+                <Button Click="Button_Macro_Test_Click">推料</Button>
+                <Button Click="Button_Macro_Test_Click">靠近</Button>
+                <Button Click="Button_Macro_Test_Click">切割</Button>
+            </StackPanel>
         </StackPanel>
+        
     </Grid>
 </Window>
