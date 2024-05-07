@@ -190,7 +190,10 @@ namespace Robim.Execution.Workflow
 
                 activityResult = await Task.Run(() => func_(activityContext));
                 State = ActivityState.Completed;
-                activityResult.State = State;
+                if (null == activityResult)
+                    activityResult = new ActivityResult(ActivityState.Failed, "Return null.");
+                else
+                    activityResult.State = State;
 
                 if (!OnAfterExecute(activityContext))
                 {
