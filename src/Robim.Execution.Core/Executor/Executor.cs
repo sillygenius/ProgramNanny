@@ -10,6 +10,8 @@ namespace Robim.Execution
     public class Executor
     {
         public static readonly ActionResult ResultOk = new ActionResult { Ret = ErrorCode.Ok };
+        public static readonly ActionResult ResultError = new ActionResult { Ret = ErrorCode.Error };
+
 
         public Robim.Device.DeviceManager DeviceManager { get; set; }
         protected string DefaultRobotName = "robot";

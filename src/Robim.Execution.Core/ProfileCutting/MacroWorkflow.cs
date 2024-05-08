@@ -48,9 +48,14 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns>执行结果</returns>
-        protected async Task<ActivityResult> PushToCuttingPosition(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
+        protected async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
-            
+
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
+            if(ret.Ret != ErrorCode.Ok)
+            {
+
+            }
 
             return ActivityResult.Completed;
         }
@@ -61,7 +66,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> ApproachArm(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
+        protected async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
             //activityContext.Data
 
@@ -74,7 +79,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> Cut(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
+        protected async Task<ActivityResult> Cut(MacroContext activityContext)
         {
             //activityContext.Data
 
@@ -86,7 +91,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        public async Task<ActivityResult> CancelAction(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
+        public async Task<ActivityResult> CancelAction(MacroContext activityContext)
         {
             //activityContext.Data
 
@@ -99,7 +104,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> RedoAction(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
+        protected async Task<ActivityResult> RedoAction(MacroContext activityContext)
         {
             //activityContext.Data
 
@@ -112,7 +117,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> MeasureLaserPoint(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
+        protected async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
             //var client = new Robim.Service.CommonClient(Config.ProcessServer.Address, Config.ProcessServer.Port);
             //MeasurementWayPointList? measurementWayPointList =

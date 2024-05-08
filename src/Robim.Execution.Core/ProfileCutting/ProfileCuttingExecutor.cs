@@ -129,17 +129,17 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns>执行结果</returns>
-        public Robim.Data.Process.ErrorCode PushToCuttingPosition(Robim.Data.Process.Process process)
+        public ActionResult PushToCuttingPosition(Robim.Data.Process.Process process)
         {
             var pushProcess = GetPushToCuttingPositionProcess(process);
             if (null == pushProcess)
             {
-                return ErrorCode.Error;
+                return ResultError;
             }
 
             CutRobot.RpRobotInterface.Move(pushProcess);
 
-            return Data.Process.ErrorCode.Ok;
+            return ResultOk;
         }
 
 
@@ -148,17 +148,17 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <returns></returns>
-        public Robim.Data.Process.ErrorCode ApproachArm(Robim.Data.Process.Process process)
+        public ActionResult ApproachArm(Robim.Data.Process.Process process)
         {
             var ApproachProcess = GetPushToCuttingPositionProcess(process);
             if (null == ApproachProcess)
             {
-                return ErrorCode.Error;
+                return ResultError;
             }
 
             CutRobot.RpRobotInterface.Move(ApproachProcess);
 
-            return Data.Process.ErrorCode.Ok;
+            return ResultOk;
         }
 
         /// <summary>
@@ -166,17 +166,17 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <returns></returns>
-        public Robim.Data.Process.ErrorCode StartCutting(Robim.Data.Process.Process process)
+        public ActionResult StartCutting(Robim.Data.Process.Process process)
         {
             var cuttingProcess = GetCuttingProcess(process);
             if (null == cuttingProcess)
             {
-                return ErrorCode.Error;
+                return ResultError;
             }
 
             CutRobot.RpRobotInterface.Move(cuttingProcess);
 
-            return Data.Process.ErrorCode.Ok;
+            return ResultOk;
         }
 
 
@@ -186,32 +186,32 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 开弧
         /// </summary>
-        /// <returns>Data.Process.ErrorCode.Ok或其他错误信息</returns>
-        public Robim.Data.Process.ErrorCode OpenCutting()
+        /// <returns>ResultOk或其他错误信息</returns>
+        public ActionResult OpenCutting()
         {
 
-            return Data.Process.ErrorCode.Ok;
+            return ResultOk;
         }
 
         /// <summary>
         /// 关弧
         /// </summary>
-        /// <returns>Data.Process.ErrorCode.Ok或其他错误信息</returns>
-        public Robim.Data.Process.ErrorCode CloseCutting()
+        /// <returns>ResultOk或其他错误信息</returns>
+        public ActionResult CloseCutting()
         {
 
-            return Data.Process.ErrorCode.Ok;
+            return ResultOk;
         }
 
         /// <summary>
         /// 读取点激光测量值
         /// </summary>
         /// <param name="value"></param>
-        /// <returns>Data.Process.ErrorCode.Ok或其他错误信息</returns>
-        public Robim.Data.Process.ErrorCode ReadPointLaser(out float value)
+        /// <returns>ResultOk或其他错误信息</returns>
+        public ActionResult ReadPointLaser(out float value)
         {
             value = 0;
-            return Data.Process.ErrorCode.Ok;
+            return ResultOk;
         }
 
 
@@ -220,27 +220,27 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="nest"></param>
         /// <returns></returns>
-        public Robim.Data.Process.ErrorCode WritePlcNestInfo(Robim.Data.Process.Cutting.Nest nest)
+        public ActionResult WritePlcNestInfo(Robim.Data.Process.Cutting.Nest nest)
         {
             Robim.Device.PLC.ProfilePLC plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
             try
             {
                 if (!plc.WriteNestInfo(nest))
-                    return Data.Process.ErrorCode.Error;
+                    return ResultError;
             }
             catch (Exception e)
             {
-                return Data.Process.ErrorCode.Error;
+                return ResultError;
             }
 
-            return Data.Process.ErrorCode.Ok;
+            return ResultOk;
         }
 
 
-        public Robim.Data.Process.ErrorCode CanFeed(out bool canFeed)
+        public ActionResult CanFeed(out bool canFeed)
         {
             canFeed = false;
-            return Data.Process.ErrorCode.Ok;
+            return ResultOk;
         }
 
 
