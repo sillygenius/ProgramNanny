@@ -1,6 +1,8 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using Google.Protobuf;
+using Microsoft.AspNetCore.Builder;
 using System;
 using System.Collections.Generic;
+using System.Data.SqlTypes;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -99,10 +101,6 @@ namespace Robim.Execution.Workflow
             return -1;
         }
 
-        public async Task RunAsync()
-        {
-
-        }
 
         public bool AddChildActivity(ChildActivity<TChildAction, TChildContext> childActivity)
         {
@@ -128,7 +126,7 @@ namespace Robim.Execution.Workflow
         }
 
 
-        public async Task<ActivityResult> RunAsync(TChildAction actionType)
+        public virtual async Task<ActivityResult> RunAsync(TChildAction actionType)
         {
             var actIndex = GetActivityIndex(actionType);
             if (actIndex == -1)
@@ -148,31 +146,84 @@ namespace Robim.Execution.Workflow
             return await CurrentActivity.Execute(childActivityContext_);
         }
 
+        /// <summary>
+        /// 下一个有效Action的索引
+        /// </summary>
+        public virtual int NextActionIndex
+        {
+            get
+            {
+                if(State == ActivityState.NotStarted && CurrentActivityIndex == 0)
+                {
+                    return CurrentActivityIndex;
+                }
 
-        public async Task<bool> NextAsync()
+                int nextIndex = CurrentActivityIndex + 1;
+                while (nextIndex < activities_.Count)
+                {
+                    if (activities_[nextIndex].Enable)
+                        return nextIndex;
+
+                    nextIndex++;
+                }
+
+                return -1;
+            }
+        }
+
+        public virtual TChildAction? NextAction
+        {
+            get
+            {
+                if (NextActionIndex == -1)
+                    return default;
+
+                return activities_[NextActionIndex].ActionType;
+            }
+        }
+
+        public virtual async Task<ActivityResult> NextAsync()
         {
             // 如果正在执行则不能继续执行
             lock(this)
             {
                 if (this.ActivityState == ActivityState.InProgress)
-                    return false;
+                    return new ActivityResult(this.ActivityState);
             }
 
-            while (CurrentActivity != null && !CurrentActivity.Enable)
+            if (State == ActivityState.NotStarted)
             {
-                if (CurrentActivityIndex + 1 >= activities_.Count)
-                {
-                    return false;
-                }
+                // 先执行当前Activity
+
+            }
+            else if(NextActionIndex != -1)
+            {
                 CurrentActivityIndex++;
             }
-            if (CurrentActivity == null)
-                return false;
+            else
+            {
+                Result = new ActivityResult(ActivityState.AllCompleted);
+                return Result;
+            }
 
-            await CurrentActivity.Execute(childActivityContext_);
+            if(null ==  CurrentActivity)
+            {
+                Result = new ActivityResult(ActivityState.Failed, "CurrentActivity == null");
+                return Result;
+            }
 
-            return true;
+            var r = await CurrentActivity.Execute(childActivityContext_);
+            Result = r;
+            return r;
         }
+
+        public void Reset()
+        {
+            CurrentActivityIndex = 0;
+            Result = new ActivityResult(ActivityState.NotStarted);
+        }
+
+
 
         public async Task Pause()
         {

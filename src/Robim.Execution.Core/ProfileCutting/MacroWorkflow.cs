@@ -25,7 +25,32 @@ namespace Robim.Execution.ProfileCutting
     {
         public Robim.Data.Process.Cutting.WorkflowConfig Config {  get; protected set; }
 
-       
+        public event EventHandler MacroChanged;
+
+        /// <summary>
+        /// 当前加工的Macro
+        /// </summary>
+        public Macro Macro
+        {
+            get
+            {
+                return ((MacroContext)Context).Data;
+            }
+            set
+            {
+                ((MacroContext)Context).Data = value;
+                MacroChanged?.Invoke(this, EventArgs.Empty);
+                Reset();
+            }
+        }
+
+        public MacroWorkflow()
+            : this(new MacroContext(null))
+        {
+
+        }
+
+
         public MacroWorkflow(MacroContext macroContext)
             : base()
         {
@@ -51,11 +76,11 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
 
-            Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
-            if(ret.Ret != ErrorCode.Ok)
-            {
+            //Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
+            //if(ret.Ret != ErrorCode.Ok)
+            //{
 
-            }
+            //}
 
             return ActivityResult.Completed;
         }
@@ -70,7 +95,7 @@ namespace Robim.Execution.ProfileCutting
         {
             //activityContext.Data
 
-            return null;
+            return ActivityResult.Completed;
         }
 
 
@@ -83,7 +108,7 @@ namespace Robim.Execution.ProfileCutting
         {
             //activityContext.Data
 
-            return null;
+            return ActivityResult.Completed;
         }
 
         /// <summary>
@@ -108,7 +133,7 @@ namespace Robim.Execution.ProfileCutting
         {
             //activityContext.Data
 
-            return null;
+            return ActivityResult.Completed;
         }
 
 
@@ -126,12 +151,12 @@ namespace Robim.Execution.ProfileCutting
             //        new BinaryParam() { Value = activityContext.Data.ExtraData }
             //        );
 
-            MeasurementWayPointList? measurementWayPointList = activityContext.Data.LaserWayPoint;
+            //MeasurementWayPointList? measurementWayPointList = activityContext.Data.LaserWayPoint;
 
             //activityContext.Data.
 
 
-            return null;
+            return ActivityResult.Completed;
         }
 
 

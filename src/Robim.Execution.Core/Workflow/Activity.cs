@@ -11,17 +11,22 @@ namespace Robim.Execution.Workflow
     public enum ActivityState
     {
         // 表示动作状态未知
-        Unknown,
+        Unknown = 0x00,
         // 表示动作尚未开始
-        NotStarted,
+        NotStarted = 0x01,
         // 表示动作正在进行中
-        InProgress,
+        InProgress = 0x02,
         // 表示动作已经暂停
-        Paused,
+        Paused = 0x10,
         // 表示动作已完成
-        Completed,
+        Completed = 0x20,
+        // 表示所有动作都已完成（包含所有子活动)
+        AllCompleted = 0x21,
         // 表示动作失败
-        Failed
+        Failed = 0x80,
+        // 未实现
+        NotImplement = 0x81
+
     }
 
     public class ActivityResult
@@ -71,6 +76,11 @@ namespace Robim.Execution.Workflow
     {
         public ILogger Logger { get; set; } = null;
 
+        /// <summary>
+        /// 状态改变事件
+        /// </summary>
+        public event EventHandler StateChanged;
+
 
         ActivityContext activityContext_;
         public virtual ActivityContext Context
@@ -119,13 +129,27 @@ namespace Robim.Execution.Workflow
             protected set
             {
                 Result.State = value;
+                StateChanged?.Invoke(this, EventArgs.Empty);
             }
         }
 
         public Activity Parent { get; set; } = null;
 
-        public ActivityResult Result { get; protected set; } = new ActivityResult() { State = ActivityState.NotStarted };
-
+        private ActivityResult Result_ = null;
+        public ActivityResult Result
+        {
+            get
+            {
+                if(null == Result_)
+                    Result_ = new ActivityResult() { State = ActivityState.NotStarted };
+                return Result_;
+            }
+            set
+            {
+                Result_ = value;
+                StateChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
 
         public Activity()
         {
@@ -179,39 +203,40 @@ namespace Robim.Execution.Workflow
         {
             LogDebug("Start Execute");
             State = ActivityState.InProgress;
-            ActivityResult activityResult;
+            //ActivityResult activityResult;
             try
             {
                 if (!OnBeforeExecute(activityContext))
                 {
                     State = ActivityState.Failed;
-                    return new ActivityResult(State, "OnBeforeExecute Error.");
+                    Result =  new ActivityResult(State, "OnBeforeExecute Error.");
+                    return Result;
                 }
 
-                activityResult = await Task.Run(() => func_(activityContext));
+                ActivityResult  activityResult = await Task.Run(() => func_(activityContext));
                 State = ActivityState.Completed;
                 if (null == activityResult)
                     activityResult = new ActivityResult(ActivityState.Failed, "Return null.");
                 else
                     activityResult.State = State;
-
+                Result = activityResult;
                 if (!OnAfterExecute(activityContext))
                 {
                     State = ActivityState.Failed;
-                    activityResult = new ActivityResult(State, "OnAfterExecute Error.");
-                    return activityResult;
+                    Result = new ActivityResult(State, "OnAfterExecute Error.");
+                    return Result;
                 }
             }
             catch (Exception ex)
             {
                 State = ActivityState.Failed;
-                activityResult = new ActivityResult(State, ex.Message);
-                return activityResult;
+                Result = new ActivityResult(State, ex.Message);
+                return Result;
             }
 
             //activityResult = new ActivityResult(State);
             LogDebug("End Execute");
-            return activityResult;
+            return Result;
         }
 
 

@@ -57,7 +57,7 @@ namespace Robim.Execution.ProfileCutting
         }
     }
 
-
+    
 
     public class NestWorkflow : Robim.Execution.Workflow.Sequence<NestContext, Actions, MacroContext>
     {
@@ -65,6 +65,121 @@ namespace Robim.Execution.ProfileCutting
 
         public DeviceManager DeviceManager { get; protected set; }
         public ProfileCuttingExecutor Executor { get; protected set; }
+
+        public MacroWorkflow MacroWorkflow { get; protected set; }
+
+
+        public event EventHandler NestChanged;
+        public event EventHandler CurPartChanged;
+        public event EventHandler CurMacroChanged;
+
+        /// <summary>
+        /// 当前加工的Nest
+        /// </summary>
+        public Nest Nest
+        {
+            get
+            {
+                return ((NestContext)Context).Data;
+            }
+            set
+            {
+                ((NestContext)Context).Data = value;
+                NestChanged?.Invoke(this, EventArgs.Empty);
+                CurPartIndex = 0;
+                CurMacroIndex = 0;
+                State = ActivityState.NotStarted;
+                MacroWorkflow.Macro = null;
+            }
+        }
+
+
+        int curPartIndex_ = 0;
+        public int CurPartIndex
+        {
+            get
+            {
+                return curPartIndex_;
+            }
+            set
+            {
+                if(value >=0 && value < PartCount)
+                {
+                    curPartIndex_ = value;
+                    CurPartChanged?.Invoke(this, EventArgs.Empty);
+                    CurMacroIndex = 0;
+                }
+            }
+        }
+
+        int curMacroIndex_ = 0;
+        public int CurMacroIndex
+        {
+            get
+            {
+                return curMacroIndex_;
+            }
+            set
+            {
+                if (value >= 0 && value < CurPartMacroCount)
+                {
+                    curMacroIndex_ = value;
+                    CurMacroChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+        }
+
+        public int PartCount
+        {
+            get
+            {
+                if(Nest == null)
+                    return 0;
+                return Nest.Parts.Count;
+            }
+        }
+
+        public Part CurPart
+        {
+            get
+            {
+                if (Nest == null)
+                    return null;
+                if (PartCount <= CurPartIndex)
+                    return null;
+                return Nest.Parts[CurPartIndex];
+            }
+        }
+
+        public int CurPartMacroCount
+        {
+            get
+            {
+                if (Nest == null)
+                    return 0;
+                return CurPart.MidMacros.Count + 2;
+            }
+        }
+
+
+        public Macro CurMacro
+        {
+            get
+            {
+                if (null == CurPart)
+                    return null;
+                if (CurPartMacroCount <= CurMacroIndex)
+                    return null;
+
+                if (0 == CurMacroIndex)
+                    return CurPart.LeftMacro;
+                else if (CurPartMacroCount == CurMacroIndex + 1)
+                    return CurPart.RightMacro;
+                else
+                    return CurPart.MidMacros[CurMacroIndex - 1];
+            }
+        }
+
 
 
         public NestWorkflow()
@@ -75,7 +190,70 @@ namespace Robim.Execution.ProfileCutting
             DeviceManager.LoadConfigFile("DeviceManager.json");
             Executor = new ProfileCuttingExecutor();
             Executor.DeviceManager = DeviceManager;
+
+            Context = new NestContext(null);
+
+            this.MacroWorkflow = new MacroWorkflow();
+            MacroWorkflow.StateChanged += MacroWorkflow_StateChanged;
         }
+
+        private void MacroWorkflow_StateChanged(object sender, EventArgs e)
+        {
+            
+        }
+
+        public override async Task<ActivityResult> NextAsync()
+        {
+            ActivityResult ar = null;
+
+            //if (State == ActivityState.NotStarted)
+            {
+                // 先执行当前的宏加工
+                // 如果这个宏都完成了则切到下一个
+                if (MacroWorkflow.Macro == null)
+                {
+                    MacroWorkflow.Macro = CurMacro;
+                }
+
+                ar = await MacroWorkflow.NextAsync();
+                Result = ar;
+                if (ar.State != ActivityState.AllCompleted)
+                    return ar;
+            }
+
+
+            // 切下一个
+            bool hasNext = false;
+            if(CurMacroIndex + 1 < CurPartMacroCount)
+            {
+                CurMacroIndex++;
+                hasNext = true;
+            }
+            else if(CurPartIndex +1 < PartCount)
+            {
+                CurPartIndex++;
+                hasNext = true;
+            }
+            // 如果所有的part和macro都执行完了，则返回AllCompleted
+            else
+            {
+                Result = new ActivityResult(ActivityState.AllCompleted);
+                return Result;
+            }
+
+            if (hasNext)
+            {
+                MacroWorkflow.Macro = CurMacro;
+                ar = await MacroWorkflow.NextAsync();
+                Result = ar;
+                if (ar.State != ActivityState.AllCompleted)
+                    return ar;
+            }
+
+            return new ActivityResult(ActivityState.Failed);
+            //return await base.NextAsync();
+        }
+
 
 
 
