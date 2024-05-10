@@ -180,7 +180,21 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        public bool IsLastPart
+        {
+            get
+            {
+                return CurPartIndex +1 >= PartCount;
+            }
+        }
 
+        public bool IsLastMacro
+        {
+            get
+            {
+                return CurMacroIndex + 1 >= CurPartMacroCount;
+            }
+        }
 
         public NestWorkflow()
             : base()
@@ -206,19 +220,30 @@ namespace Robim.Execution.ProfileCutting
         {
             ActivityResult ar = null;
 
-            //if (State == ActivityState.NotStarted)
-            {
-                // 先执行当前的宏加工
-                // 如果这个宏都完成了则切到下一个
-                if (MacroWorkflow.Macro == null)
-                {
-                    MacroWorkflow.Macro = CurMacro;
-                }
 
+            // 先执行当前的宏加工
+            // 如果这个宏都完成了则切到下一个
+            if (MacroWorkflow.Macro == null)
+            {
+                MacroWorkflow.Macro = CurMacro;
+            }
+            State = ActivityState.InProgress;
+
+            // 如果当前宏还没有加工完成，则继续加工当前宏
+            if (MacroWorkflow.State != ActivityState.AllCompleted)// || MacroWorkflow.State == ActivityState.NotStarted)
+            {
                 ar = await MacroWorkflow.NextAsync();
-                Result = ar;
-                if (ar.State != ActivityState.AllCompleted)
+                SubResult = ar;
+                if (MacroWorkflow.State == ActivityState.AllCompleted && IsLastPart && IsLastMacro)
+                {
+                    State = ActivityState.AllCompleted;
                     return ar;
+                }
+                else
+                {
+                    State = ActivityState.Paused;
+                    return ar;
+                }
             }
 
 
@@ -245,9 +270,16 @@ namespace Robim.Execution.ProfileCutting
             {
                 MacroWorkflow.Macro = CurMacro;
                 ar = await MacroWorkflow.NextAsync();
-                Result = ar;
-                if (ar.State != ActivityState.AllCompleted)
-                    return ar;
+                SubResult = ar;
+                if (MacroWorkflow.State == ActivityState.AllCompleted && IsLastPart && IsLastMacro)
+                {
+                    State = ActivityState.AllCompleted;
+                }
+                else
+                {
+                    State = ActivityState.Paused;
+                }
+                return ar;
             }
 
             return new ActivityResult(ActivityState.Failed);

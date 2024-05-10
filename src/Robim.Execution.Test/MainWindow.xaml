@@ -20,16 +20,16 @@
                 </StackPanel>
                 <Button Click="OnButtonLoadNest">加载</Button>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock>Part Index:</TextBlock>
-                    <TextBlock x:Name="txtCurPartIndex"></TextBlock>
+                    <TextBlock>Part Index: </TextBlock>
+                    <TextBlock x:Name="txtCurPartIndex" Margin="5,0,0,0" ></TextBlock>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock>Macro Index:</TextBlock>
-                    <TextBlock x:Name="txtCurMacroIndex"></TextBlock>
+                    <TextBlock>Macro Index: </TextBlock>
+                    <TextBlock x:Name="txtCurMacroIndex"  Margin="5,0,0,0" ></TextBlock>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock>State:</TextBlock>
-                    <TextBlock x:Name="txtState"></TextBlock>
+                    <TextBlock>State: </TextBlock>
+                    <TextBlock x:Name="txtState"  Margin="5,0,0,0" ></TextBlock>
                 </StackPanel>
 
                 <Button Click="OnButtonDoNext">下一步</Button>
@@ -37,6 +37,14 @@
             
             <StackPanel Margin="10">
                 <TextBlock>Macro Test:</TextBlock>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock>State: </TextBlock>
+                    <TextBlock x:Name="txtMacroState"  Margin="5,0,0,0" ></TextBlock>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock>Sub State: </TextBlock>
+                    <TextBlock x:Name="txtMacroSubState"  Margin="5,0,0,0" ></TextBlock>
+                </StackPanel>
                 <Button Click="Button_Macro_Test_Click">推料</Button>
                 <Button Click="Button_Macro_Test_Click">靠近</Button>
                 <Button Click="Button_Macro_Test_Click">切割</Button>

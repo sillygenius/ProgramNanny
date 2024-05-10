@@ -66,7 +66,10 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.Cut, Cut);
         }
 
-
+        void Sleep()
+        {
+            Thread.Sleep(1000 * 1);
+        }
 
         /// <summary>
         /// 推料
@@ -81,7 +84,7 @@ namespace Robim.Execution.ProfileCutting
             //{
 
             //}
-
+            Sleep();
             return ActivityResult.Completed;
         }
 
@@ -94,7 +97,7 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
             //activityContext.Data
-
+            Sleep();
             return ActivityResult.Completed;
         }
 
@@ -107,9 +110,34 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> Cut(MacroContext activityContext)
         {
             //activityContext.Data
-
+            Sleep();
             return ActivityResult.Completed;
         }
+
+
+
+        /// <summary>
+        /// 点激光测量
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
+        {
+            //var client = new Robim.Service.CommonClient(Config.ProcessServer.Address, Config.ProcessServer.Port);
+            //MeasurementWayPointList? measurementWayPointList =
+            //    await client.DoCmdAsync<BinaryParam, MeasurementWayPointList>(
+            //        "get_measurement_way_pointList_old", 
+            //        new BinaryParam() { Value = activityContext.Data.ExtraData }
+            //        );
+
+            //MeasurementWayPointList? measurementWayPointList = activityContext.Data.LaserWayPoint;
+
+            //activityContext.Data.
+
+            Sleep();
+            return ActivityResult.Completed;
+        }
+
 
         /// <summary>
         /// 取消
@@ -136,31 +164,6 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
-
-        /// <summary>
-        /// 点激光测量
-        /// </summary>
-        /// <param name="activityContext"></param>
-        /// <returns></returns>
-        protected async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
-        {
-            //var client = new Robim.Service.CommonClient(Config.ProcessServer.Address, Config.ProcessServer.Port);
-            //MeasurementWayPointList? measurementWayPointList =
-            //    await client.DoCmdAsync<BinaryParam, MeasurementWayPointList>(
-            //        "get_measurement_way_pointList_old", 
-            //        new BinaryParam() { Value = activityContext.Data.ExtraData }
-            //        );
-
-            //MeasurementWayPointList? measurementWayPointList = activityContext.Data.LaserWayPoint;
-
-            //activityContext.Data.
-
-
-            return ActivityResult.Completed;
-        }
-
-
-  
 
         public void test()
         {

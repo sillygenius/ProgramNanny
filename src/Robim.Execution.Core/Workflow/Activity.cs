@@ -17,11 +17,11 @@ namespace Robim.Execution.Workflow
         // 表示动作正在进行中
         InProgress = 0x02,
         // 表示动作已经暂停
-        Paused = 0x10,
+        Paused = 0x03,
         // 表示动作已完成
-        Completed = 0x20,
+        Completed = 0x04,
         // 表示所有动作都已完成（包含所有子活动)
-        AllCompleted = 0x21,
+        AllCompleted = 0x05,
         // 表示动作失败
         Failed = 0x80,
         // 未实现
@@ -151,6 +151,7 @@ namespace Robim.Execution.Workflow
             }
         }
 
+
         public Activity()
         {
             func_ = null;
@@ -250,6 +251,9 @@ namespace Robim.Execution.Workflow
             return true;
         }
 
-
+        public virtual void Reset()
+        {
+            Result = null;
+        }
     }
 }

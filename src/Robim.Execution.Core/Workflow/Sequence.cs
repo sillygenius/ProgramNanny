@@ -19,6 +19,11 @@ namespace Robim.Execution.Workflow
     {
         TChildContext childActivityContext_;
 
+        /// <summary>
+        /// 子任务状态改变事件
+        /// </summary>
+        public event EventHandler SubStateChanged;
+
         protected virtual TChildContext ChildContext
         {
             get { return childActivityContext_; }
@@ -54,7 +59,10 @@ namespace Robim.Execution.Workflow
             }
         }
 
-        public ActivityState ActivityState
+        /// <summary>
+        /// 子任务状态
+        /// </summary>
+        public virtual ActivityState SubState
         {
             get
             {
@@ -62,9 +70,59 @@ namespace Robim.Execution.Workflow
                     return ActivityState.Unknown;
                 return CurrentActivity.State;
             }
+            protected set
+            {
+                SubResult.State = value;
+                SubStateChanged?.Invoke(this, EventArgs.Empty);
+            }
         }
 
-        public int CurrentActivityIndex { get; protected set; } = 0;
+        ActivityResult SubResult_ = null;
+        /// <summary>
+        /// 子任务返回结果
+        /// </summary>
+        public virtual ActivityResult SubResult
+        {
+            get
+            {
+                if (null == CurrentActivity)
+                {
+                    if(SubResult_ == null)
+                        SubResult_ = new ActivityResult(ActivityState.Failed);
+                    else
+                        SubResult_.State = ActivityState.Failed;
+                    return SubResult_;
+                }
+                return CurrentActivity.Result;
+            }
+            protected set
+            {
+                if(null == CurrentActivity)
+                {
+                    SubResult_ = value;
+                    SubStateChanged?.Invoke(this, EventArgs.Empty);
+                }
+
+            }
+
+        }
+
+        int currentActivityIndex_ = 0;
+        public int CurrentActivityIndex
+        {
+            get
+            {
+                return currentActivityIndex_;
+            }
+            protected set
+            {
+                if (value != currentActivityIndex_ && value >= 0 && value < activities_.Count)
+                {
+                    currentActivityIndex_ = value;
+                    SubStateChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+        }
 
         //TState 
         //Action Action { get; set; }
@@ -110,7 +168,13 @@ namespace Robim.Execution.Workflow
             childActivity.Parent = this;
             activitesDict_.Add(childActivity.ActionType, childActivity);
             activities_.Add(childActivity);
+            childActivity.StateChanged += ChildActivity_StateChanged;
             return true;
+        }
+
+        private void ChildActivity_StateChanged(object sender, EventArgs e)
+        {
+            SubStateChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public bool AddChildActivity(TChildAction childAction, Func<TChildContext, Task<ActivityResult>> childFun)
@@ -135,7 +199,7 @@ namespace Robim.Execution.Workflow
             // 如果正在执行则不能继续执行
             lock (this)
             {
-                if (this.ActivityState == ActivityState.InProgress)
+                if (this.SubState == ActivityState.InProgress)
                     return ActivityResult.Failed;
             }
 
@@ -182,13 +246,17 @@ namespace Robim.Execution.Workflow
             }
         }
 
+        /// <summary>
+        /// 执行下一个子程序
+        /// </summary>
+        /// <returns>返回子程序执行结果</returns>
         public virtual async Task<ActivityResult> NextAsync()
         {
             // 如果正在执行则不能继续执行
-            lock(this)
+            lock (this)
             {
-                if (this.ActivityState == ActivityState.InProgress)
-                    return new ActivityResult(this.ActivityState);
+                if (this.SubState == ActivityState.InProgress)
+                    return new ActivityResult(this.SubState);
             }
 
             if (State == ActivityState.NotStarted)
@@ -196,7 +264,7 @@ namespace Robim.Execution.Workflow
                 // 先执行当前Activity
 
             }
-            else if(NextActionIndex != -1)
+            else if (NextActionIndex != -1)
             {
                 CurrentActivityIndex++;
             }
@@ -206,21 +274,34 @@ namespace Robim.Execution.Workflow
                 return Result;
             }
 
-            if(null ==  CurrentActivity)
+            if (null == CurrentActivity)
             {
                 Result = new ActivityResult(ActivityState.Failed, "CurrentActivity == null");
                 return Result;
             }
 
+            State = ActivityState.InProgress;
             var r = await CurrentActivity.Execute(childActivityContext_);
-            Result = r;
+            if (NextActionIndex != -1)
+            {
+                State = ActivityState.Paused;
+                Result.Message = r.Message;
+            }
+            else
+            {
+                State = ActivityState.AllCompleted;
+            }
             return r;
         }
 
-        public void Reset()
+        public override void Reset()
         {
             CurrentActivityIndex = 0;
             Result = new ActivityResult(ActivityState.NotStarted);
+            foreach(var activity in activities_)
+            {
+                activity.Reset();
+            }
         }
 
 

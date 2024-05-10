@@ -20,6 +20,7 @@ using Robim.Execution.Workflow;
 using Microsoft.Win32;
 using Robim.Execution.ProfileCutting;
 using Robim.Data.Process.Cutting;
+using Opc.Ua.Bindings;
 
 namespace Robim.Execution.Test
 {
@@ -51,21 +52,29 @@ namespace Robim.Execution.Test
         {
             InitializeComponent();
 
-            NestWorkflow.CurPartChanged +=  (object? sender, EventArgs e) =>
+            NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
             {
-                txtCurPartIndex.Text = $"{NestWorkflow.CurPartIndex.ToString()}/{NestWorkflow.PartCount}"; 
+                txtCurPartIndex.Text = $"{NestWorkflow.CurPartIndex.ToString()}/{NestWorkflow.PartCount}";
             };
             NestWorkflow.CurMacroChanged += (object? sender, EventArgs e) =>
             {
-                txtCurMacroIndex.Text = $"{NestWorkflow.CurMacroIndex.ToString()}/{NestWorkflow.CurPartMacroCount}"; 
+                txtCurMacroIndex.Text = $"{NestWorkflow.CurMacroIndex.ToString()}/{NestWorkflow.CurPartMacroCount}";
             };
             NestWorkflow.StateChanged += (object? sender, EventArgs e) => { txtState.Text = NestWorkflow.State.ToString(); };
 
-            NestWorkflow.MacroWorkflow.StateChanged += (object? sender, EventArgs e) => 
+            NestWorkflow.MacroWorkflow.StateChanged += (object? sender, EventArgs e) =>
             {
-                btnMacroNextAction.Content = NestWorkflow.MacroWorkflow.NextAction == 0 ? "无next" :  NestWorkflow.MacroWorkflow.NextAction.ToString(); 
+                btnMacroNextAction.Content = NestWorkflow.MacroWorkflow.NextAction == 0 ? "无next" : NestWorkflow.MacroWorkflow.NextAction.ToString();
             };
 
+            MacroWorkflow.StateChanged += (object? sender, EventArgs e) =>
+            {
+                txtMacroState.Text = MacroWorkflow.State.ToString();
+            };
+            MacroWorkflow.SubStateChanged += (object? sender, EventArgs e) =>
+            {
+                txtMacroSubState.Text = MacroWorkflow.SubState.ToString();
+            };
 
             //bool i1 = typeof(Robim.Data.Process.Process).IsAssignableTo(typeof(Google.Protobuf.IMessage));
             //bool i2 = typeof(Robim.Data.Process.Process).IsAssignableFrom(typeof(Google.Protobuf.IMessage));
