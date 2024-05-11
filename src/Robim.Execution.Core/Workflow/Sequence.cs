@@ -6,6 +6,7 @@ using System.Data.SqlTypes;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace Robim.Execution.Workflow
 {
@@ -141,6 +142,22 @@ namespace Robim.Execution.Workflow
         //{
         //}
 
+
+        public override ILogger Logger
+        {
+            get
+            {
+                return Logger_;
+            }
+            set
+            {
+                Logger_ = value;
+                foreach (var child in activities_)
+                {
+                    child.Logger = Logger_;
+                }
+            }
+        }
 
         public Sequence()
             : base()

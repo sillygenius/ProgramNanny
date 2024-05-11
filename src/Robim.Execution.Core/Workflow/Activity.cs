@@ -74,7 +74,18 @@ namespace Robim.Execution.Workflow
 
     public class Activity
     {
-        public ILogger Logger { get; set; } = null;
+        protected ILogger Logger_ = null;
+        public virtual ILogger Logger
+        {
+            get
+            {
+                return Logger_;
+            }
+            set
+            {
+                Logger_ = value;
+            }
+        }
 
         /// <summary>
         /// 状态改变事件

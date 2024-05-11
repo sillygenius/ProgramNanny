@@ -78,6 +78,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
+            LogDebug("Start PushToCuttingPosition.");
 
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
             //if(ret.Ret != ErrorCode.Ok)
@@ -85,6 +86,7 @@ namespace Robim.Execution.ProfileCutting
 
             //}
             Sleep();
+            LogDebug("End PushToCuttingPosition.");
             return ActivityResult.Completed;
         }
 
@@ -96,8 +98,10 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
+            LogDebug("Start ApproachArm.");
             //activityContext.Data
             Sleep();
+            LogDebug("End ApproachArm.");
             return ActivityResult.Completed;
         }
 
@@ -109,8 +113,11 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> Cut(MacroContext activityContext)
         {
+            LogDebug("Start Cut.");
+
             //activityContext.Data
             Sleep();
+            LogDebug("End Cut.");
             return ActivityResult.Completed;
         }
 
@@ -123,6 +130,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
+            LogDebug("Start MeasureLaserPoint.");
             //var client = new Robim.Service.CommonClient(Config.ProcessServer.Address, Config.ProcessServer.Port);
             //MeasurementWayPointList? measurementWayPointList =
             //    await client.DoCmdAsync<BinaryParam, MeasurementWayPointList>(
@@ -135,6 +143,7 @@ namespace Robim.Execution.ProfileCutting
             //activityContext.Data.
 
             Sleep();
+            LogDebug("End MeasureLaserPoint.");
             return ActivityResult.Completed;
         }
 

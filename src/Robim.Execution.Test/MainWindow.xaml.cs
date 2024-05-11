@@ -21,6 +21,10 @@ using Microsoft.Win32;
 using Robim.Execution.ProfileCutting;
 using Robim.Data.Process.Cutting;
 using Opc.Ua.Bindings;
+using System.IO;
+using log4net;
+using System.Runtime.InteropServices;
+using Microsoft.Extensions.Logging;
 
 namespace Robim.Execution.Test
 {
@@ -37,20 +41,60 @@ namespace Robim.Execution.Test
         public int 零件数量;
     }
 
+    // 自定义 TextWriter 以将控制台输出重定向到文本框
+    public class ControlWriter : TextWriter
+    {
+        private TextBox _output;
+
+        public ControlWriter(TextBox output)
+        {
+            _output = output;
+        }
+
+        public override void Write(char value)
+        {
+            base.Write(value);
+            _output.Dispatcher.Invoke(() => _output.AppendText(value.ToString()));
+        }
+
+        public override Encoding Encoding
+        {
+            get { return Encoding.ASCII; }
+        }
+    }
+
     /// <summary>
     /// Interaction logic for MainWindow.xaml
     /// </summary>
     public partial class MainWindow : Window
     {
+        [DllImport("kernel32.dll")]
+        private static extern bool AllocConsole();
 
         Robim.Service.CommonServer commonServer_ = new Service.CommonServer();
         Robim.Execution.ProfileCutting.CuttingProcessTestService cuttingProcessTestService_ = new ProfileCutting.CuttingProcessTestService();
 
         NestWorkflow NestWorkflow = new NestWorkflow();
+        public ILog Logger { get; set; }
 
         public MainWindow()
         {
             InitializeComponent();
+            // 注册 GB2312 编码提供程序
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            // 将控制台输出重定向到文本框
+            //Console.SetOut(new ControlWriter(ConsoleTextBox));
+            AllocConsole();
+
+            log4net.Config.XmlConfigurator.Configure(File.OpenRead("log4net.config"));
+            Logger = log4net.LogManager.GetLogger("Test");
+            //Logger = log4net.LogManager.GetLogger("");
+
+            Logger.Info("Execution Test ....");
+            //Console.WriteLine("Execution Test ...");
+
+            NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
+            NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
 
             NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
             {
@@ -275,5 +319,6 @@ namespace Robim.Execution.Test
         {
             await NestWorkflow.RunAsync();
         }
+
     }
 }

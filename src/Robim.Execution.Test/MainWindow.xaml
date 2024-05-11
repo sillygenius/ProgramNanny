@@ -7,7 +7,11 @@
         mc:Ignorable="d"
         Title="MainWindow" Height="450" Width="800">
     <Grid>
-        <StackPanel Width="200" HorizontalAlignment="Left">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="11*"/>
+            <ColumnDefinition Width="29*"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Width="200" HorizontalAlignment="Left" Grid.Column="0">
             <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>
             <TextBlock x:Name="TextValue"></TextBlock>
             <Button Click="OnButtonTest_Click">Test</Button>
@@ -20,38 +24,38 @@
                 </StackPanel>
                 <Button Click="OnButtonLoadNest">加载</Button>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock>Part Index: </TextBlock>
+                    <TextBlock>Part Index:</TextBlock>
                     <TextBlock x:Name="txtCurPartIndex" Margin="5,0,0,0" ></TextBlock>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock>Macro Index: </TextBlock>
+                    <TextBlock>Macro Index:</TextBlock>
                     <TextBlock x:Name="txtCurMacroIndex"  Margin="5,0,0,0" ></TextBlock>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock>State: </TextBlock>
+                    <TextBlock>State:</TextBlock>
                     <TextBlock x:Name="txtState"  Margin="5,0,0,0" ></TextBlock>
                 </StackPanel>
 
                 <Button Click="OnButtonDoNext">下一步</Button>
                 <Button Click="OnButtonRun">自动执行</Button>
             </StackPanel>
-            
+
             <StackPanel Margin="10">
                 <TextBlock>Macro Test:</TextBlock>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock>State: </TextBlock>
+                    <TextBlock>State:</TextBlock>
                     <TextBlock x:Name="txtMacroState"  Margin="5,0,0,0" ></TextBlock>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock>Sub State: </TextBlock>
+                    <TextBlock>Sub State:</TextBlock>
                     <TextBlock x:Name="txtMacroSubState"  Margin="5,0,0,0" ></TextBlock>
                 </StackPanel>
                 <Button Click="Button_Macro_Test_Click">推料</Button>
                 <Button Click="Button_Macro_Test_Click">靠近</Button>
                 <Button Click="Button_Macro_Test_Click">切割</Button>
-                <Button x:Name="btnMacroNextAction" Click="Button_Macro_Next_Click">Next: </Button>
+                <Button x:Name="btnMacroNextAction" Click="Button_Macro_Next_Click">Next:</Button>
             </StackPanel>
         </StackPanel>
-        
+        <TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Grid.Column="1" Margin="5"/>
     </Grid>
 </Window>

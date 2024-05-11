@@ -10,6 +10,8 @@ using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
+
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -73,6 +75,22 @@ namespace Robim.Execution.ProfileCutting
         public event EventHandler CurPartChanged;
         public event EventHandler CurMacroChanged;
 
+
+        public override ILogger Logger
+        {
+            get
+            {
+                return Logger_;
+            }
+            set
+            {
+                Logger_ = value;
+                MacroWorkflow.Logger = value;
+            }
+        }
+
+
+
         /// <summary>
         /// 当前加工的Nest
         /// </summary>
@@ -90,6 +108,8 @@ namespace Robim.Execution.ProfileCutting
                 CurMacroIndex = 0;
                 State = ActivityState.NotStarted;
                 MacroWorkflow.Macro = null;
+
+                LogDebug("New nest data has been set.");
             }
         }
 
