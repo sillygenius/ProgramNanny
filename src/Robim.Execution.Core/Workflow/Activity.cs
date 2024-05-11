@@ -199,6 +199,10 @@ namespace Robim.Execution.Workflow
             }
         }
 
+        public virtual async Task<ActivityResult> Execute()
+        {
+            return await Execute(Context);
+        }
 
         public virtual async Task<ActivityResult> Execute(ActivityContext activityContext)
         {

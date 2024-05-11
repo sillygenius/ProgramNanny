@@ -190,6 +190,15 @@ namespace Robim.Execution.Workflow
         }
 
 
+        public virtual async Task<ActivityResult> RunAsync()
+        {
+            while(State != ActivityState.AllCompleted)
+            {
+                await NextAsync();
+            }
+            return Result;
+        }
+
         public virtual async Task<ActivityResult> RunAsync(TChildAction actionType)
         {
             var actIndex = GetActivityIndex(actionType);

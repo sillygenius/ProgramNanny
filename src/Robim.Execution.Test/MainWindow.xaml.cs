@@ -270,5 +270,10 @@ namespace Robim.Execution.Test
         {
             await MacroWorkflow.NextAsync();
         }
+
+        private async void OnButtonRun(object sender, RoutedEventArgs e)
+        {
+            await NestWorkflow.RunAsync();
+        }
     }
 }

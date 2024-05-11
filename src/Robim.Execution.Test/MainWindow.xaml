@@ -33,6 +33,7 @@
                 </StackPanel>
 
                 <Button Click="OnButtonDoNext">下一步</Button>
+                <Button Click="OnButtonRun">自动执行</Button>
             </StackPanel>
             
             <StackPanel Margin="10">
