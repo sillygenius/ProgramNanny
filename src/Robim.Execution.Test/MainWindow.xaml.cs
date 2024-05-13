@@ -118,6 +118,7 @@ namespace Robim.Execution.Test
             MacroWorkflow.SubStateChanged += (object? sender, EventArgs e) =>
             {
                 txtMacroSubState.Text = MacroWorkflow.SubState.ToString();
+                txtMacroAction.Text = MacroWorkflow.CurrentActivity?.ActionType.ToString();
             };
 
             //bool i1 = typeof(Robim.Data.Process.Process).IsAssignableTo(typeof(Google.Protobuf.IMessage));
@@ -175,7 +176,7 @@ namespace Robim.Execution.Test
         {
             //this.MouseEnter
             Robim.Device.DeviceManager deviceManager = new Device.DeviceManager();
-            Robim.Device.Robot.Robot robot = new Device.Robot.Robot();
+            Robim.Device.Robot.Robot robot = new Device.Robot.SimRobot();
             robot.DeviceCommonData.ConnectionInfo = new Data.Device.ConnectionInfo
             {
                 Address = "172.32.1.147",
@@ -216,7 +217,8 @@ namespace Robim.Execution.Test
             deviceManager.AddDevice(robot);
             deviceManager.AddDevice(plc);
 
-            deviceManager.SaveConfigFile(@"f:\device_cfg.json");
+            //deviceManager.SaveConfigFile(@"f:\device_cfg.json");
+            deviceManager.SaveConfigFile("DeviceManager.json");
         }
 
 

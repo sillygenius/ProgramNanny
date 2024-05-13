@@ -218,22 +218,35 @@ namespace Robim.Execution.Workflow
 
         public virtual async Task<ActivityResult> RunAsync(TChildAction actionType)
         {
+            LogDebug($"Start RunAsync({actionType}).");
             var actIndex = GetActivityIndex(actionType);
             if (actIndex == -1)
+            {
+                LogError($"RunAsyncError. Can not find({actionType}).");
                 return ActivityResult.Failed;
+            }
 
             // 如果正在执行则不能继续执行
             lock (this)
             {
                 if (this.SubState == ActivityState.InProgress)
+                {
+                    LogWarn($"RunAsync Faild. ({actionType}) is in progress.");
                     return ActivityResult.Failed;
+                }
             }
 
             CurrentActivityIndex = actIndex;
             if (CurrentActivity == null)
+            {
+                LogError($"RunAsyncError. CurrentActivity == null.");
                 return ActivityResult.Failed;
+            }
 
-            return await CurrentActivity.Execute(childActivityContext_);
+            var r = await CurrentActivity.Execute(childActivityContext_);
+
+            LogDebug($"End RunAsync({actionType}).");
+            return r;
         }
 
         /// <summary>
@@ -278,6 +291,8 @@ namespace Robim.Execution.Workflow
         /// <returns>返回子程序执行结果</returns>
         public virtual async Task<ActivityResult> NextAsync()
         {
+            LogDebug($"Start NextAsync.");
+
             // 如果正在执行则不能继续执行
             lock (this)
             {
@@ -307,6 +322,7 @@ namespace Robim.Execution.Workflow
             }
 
             State = ActivityState.InProgress;
+            LogDebug($"Execute {CurrentActivity.ActionType} ...");
             var r = await CurrentActivity.Execute(childActivityContext_);
             if (NextActionIndex != -1)
             {
@@ -317,6 +333,8 @@ namespace Robim.Execution.Workflow
             {
                 State = ActivityState.AllCompleted;
             }
+
+            LogDebug($"End NextAsync. {r}");
             return r;
         }
 

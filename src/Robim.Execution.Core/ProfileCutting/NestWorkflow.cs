@@ -51,6 +51,8 @@ namespace Robim.Execution.ProfileCutting
         MoveToHomePosition = 12,    // 12回Home点
     };
 
+
+
     public class NestContext : ActivityContext<Robim.Data.Process.Cutting.Nest>
     {
         //Robim.Data.Process 
@@ -58,8 +60,7 @@ namespace Robim.Execution.ProfileCutting
         {
         }
     }
-
-    
+   
 
     public class NestWorkflow : Robim.Execution.Workflow.Sequence<NestContext, Actions, MacroContext>
     {
@@ -107,7 +108,7 @@ namespace Robim.Execution.ProfileCutting
                 CurPartIndex = 0;
                 CurMacroIndex = 0;
                 State = ActivityState.NotStarted;
-                MacroWorkflow.Macro = null;
+                MacroWorkflow.Macro = FirstMacro;
 
                 LogDebug("New nest data has been set.");
             }
@@ -216,6 +217,25 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        public Macro FirstMacro
+        {
+            get
+            {
+                if (Nest == null)
+                    return null;
+                foreach(var part in  Nest.Parts)
+                {
+                    if(part.LeftMacro !=null)
+                        return part.LeftMacro;
+                    if(part.MidMacros.Count > 0)
+                        return part.MidMacros[0];
+                    if(part.RightMacro != null)
+                        return part.RightMacro;
+                }
+                return null;
+            }
+        }
+
         public NestWorkflow()
             : base()
         {
@@ -225,9 +245,14 @@ namespace Robim.Execution.ProfileCutting
             Executor = new ProfileCuttingExecutor();
             Executor.DeviceManager = DeviceManager;
 
-            Context = new NestContext(null);
+            var nestContext = new NestContext(null) { };
+            Context = nestContext;
 
-            this.MacroWorkflow = new MacroWorkflow();
+            var macroContext = new MacroContext(null)
+            {
+                Executor = Executor,
+            };
+            this.MacroWorkflow = new MacroWorkflow(macroContext);
             MacroWorkflow.StateChanged += MacroWorkflow_StateChanged;
         }
 

@@ -13,11 +13,37 @@ namespace Robim.Execution
         public static readonly ActionResult ResultError = new ActionResult { Ret = ErrorCode.Error };
 
 
-        public Robim.Device.DeviceManager DeviceManager { get; set; }
+        protected Robim.Device.DeviceManager deviceManager_;
+        public Robim.Device.DeviceManager DeviceManager
+        {
+            get
+            {
+                return deviceManager_;
+            }
+            set
+            { 
+                deviceManager_ = value;
+                OnDeviceManagerChanged();
+            }
+        }
         protected string DefaultRobotName = "robot";
-        Robim.Data.Process.Process Process;
-        Robim.Device.Robot.Robot Robot;
-        Robim.Device.PLC.PLC PLC;
+        protected string DefaultPlcName = "plc";
+        protected Robim.Data.Process.Process Process;
+        protected Robim.Device.Robot.Robot Robot;
+        protected Robim.Device.PLC.PLC PLC;
+
+        public Executor()
+        {
+            //DeviceManager = new Device.DeviceManager();
+            //DeviceManager.LoadConfigFile()
+        }
+
+        protected virtual void OnDeviceManagerChanged()
+        {
+            Robot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>(DefaultRobotName);
+            PLC = DeviceManager.GetDevice<Robim.Device.PLC.PLC>(DefaultPlcName);
+        }
+
 
         /// <summary>
         /// 执行一个Process

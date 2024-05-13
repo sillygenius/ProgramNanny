@@ -39,6 +39,7 @@ namespace Robim.Execution.ProfileCutting
             set
             {
                 ((MacroContext)Context).Data = value;
+                ((MacroContext)ChildContext).Data = value;
                 MacroChanged?.Invoke(this, EventArgs.Empty);
                 Reset();
             }
@@ -80,11 +81,12 @@ namespace Robim.Execution.ProfileCutting
         {
             LogDebug("Start PushToCuttingPosition.");
 
-            //Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
-            //if(ret.Ret != ErrorCode.Ok)
-            //{
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
+            if (ret.Ret != ErrorCode.Ok)
+            {
 
-            //}
+            }
+
             Sleep();
             LogDebug("End PushToCuttingPosition.");
             return ActivityResult.Completed;

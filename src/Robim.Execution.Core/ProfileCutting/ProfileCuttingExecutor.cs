@@ -21,6 +21,14 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         Robim.Device.Robot.Robot CutRobot { get; set; }
 
+
+        protected override void OnDeviceManagerChanged()
+        {
+            base.OnDeviceManagerChanged();
+            //CutRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("CutRobot");
+            CutRobot = Robot;
+        }
+
         /// <summary>
         /// 从macro的process中提取出推料步骤的Process
         /// </summary>
@@ -29,8 +37,13 @@ namespace Robim.Execution.ProfileCutting
         public static Robim.Data.Process.Process GetPushToCuttingPositionProcess(Robim.Data.Process.Process process)
         {
             // 第1段
+            //Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
+            //    process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+
             Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
-                process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+                process.ProcessSequence.ProcessList[0]
+                .ProcessSequence.ProcessList[0].
+                ArmExecutePlan.ArmExecutionData;
 
             // 推料,第1段的第一个ptp
             ArmExecutionData pushArmExecutionData = armExecutionData[0];
