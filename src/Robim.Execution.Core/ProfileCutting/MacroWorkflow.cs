@@ -101,6 +101,7 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
             LogDebug("Start ApproachArm.");
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess);
             //activityContext.Data
             Sleep();
             LogDebug("End ApproachArm.");
@@ -116,6 +117,7 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> Cut(MacroContext activityContext)
         {
             LogDebug("Start Cut.");
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.Cut(activityContext.Data.PlannedProcess);
 
             //activityContext.Data
             Sleep();

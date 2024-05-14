@@ -179,7 +179,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <returns></returns>
-        public ActionResult StartCutting(Robim.Data.Process.Process process)
+        public ActionResult Cut(Robim.Data.Process.Process process)
         {
             var cuttingProcess = GetCuttingProcess(process);
             if (null == cuttingProcess)

@@ -52,7 +52,6 @@ namespace Robim.Execution.ProfileCutting
     };
 
 
-
     public class NestContext : ActivityContext<Robim.Data.Process.Cutting.Nest>
     {
         //Robim.Data.Process 
@@ -71,6 +70,11 @@ namespace Robim.Execution.ProfileCutting
 
         public MacroWorkflow MacroWorkflow { get; protected set; }
 
+
+        /// <summary>
+        /// 设备通知接口
+        /// </summary>
+        public IMachineEventHandler MachineEventHandler { get; set; }
 
         public event EventHandler NestChanged;
         public event EventHandler CurPartChanged;
@@ -254,10 +258,34 @@ namespace Robim.Execution.ProfileCutting
             };
             this.MacroWorkflow = new MacroWorkflow(macroContext);
             MacroWorkflow.StateChanged += MacroWorkflow_StateChanged;
+
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
+            if (null != plc)
+            {
+                plc.OnSubscription += Plc_OnSubscription;
+            }
+        }
+
+        /// <summary>
+        /// PLC消息处理
+        /// </summary>
+        /// <param name="key"></param>
+        /// <param name="nodeId"></param>
+        /// <param name="newValue"></param>
+        private void Plc_OnSubscription(string key, string nodeId, object newValue)
+        {
+            if(MachineEventHandler == null)
+            {
+                return;
+            }
+
+            // 发送设备消息通知
+            MachineEventHandler.OnMachineNotifications(MachineNotifications.Unkown, "nestID", 0,0, "");
         }
 
         private void MacroWorkflow_StateChanged(object sender, EventArgs e)
         {
+
             
         }
 

@@ -108,7 +108,7 @@ namespace Robim.Execution.Test
 
             NestWorkflow.MacroWorkflow.StateChanged += (object? sender, EventArgs e) =>
             {
-                btnMacroNextAction.Content = NestWorkflow.MacroWorkflow.NextAction == 0 ? "无next" : NestWorkflow.MacroWorkflow.NextAction.ToString();
+                btnMacroNextAction.Content = NestWorkflow.MacroWorkflow.NextAction == 0 ? "无next" : "Next-> " + NestWorkflow.MacroWorkflow.NextAction.ToString();
             };
 
             MacroWorkflow.StateChanged += (object? sender, EventArgs e) =>
@@ -299,6 +299,7 @@ namespace Robim.Execution.Test
             if(ofd.ShowDialog() == true)
             {
                 txtNestFile.Text = ofd.FileName;
+                OnButtonLoadNest(sender, e);
             }
         }
         private void OnButtonLoadNest(object sender, RoutedEventArgs e)

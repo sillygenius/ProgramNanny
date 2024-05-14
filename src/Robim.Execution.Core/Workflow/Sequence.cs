@@ -297,7 +297,11 @@ namespace Robim.Execution.Workflow
             lock (this)
             {
                 if (this.SubState == ActivityState.InProgress)
+                {
+                    LogWarn($"Can't Start. {CurrentActivity.ActionType} is in progress.");
+                    LogDebug($"End NextAsync.");
                     return new ActivityResult(this.SubState);
+                }
             }
 
             if (State == ActivityState.NotStarted)
@@ -312,6 +316,8 @@ namespace Robim.Execution.Workflow
             else
             {
                 Result = new ActivityResult(ActivityState.AllCompleted);
+                LogWarn($"Can't Start. All activties in sequence are completed.");
+                LogDebug($"End NextAsync.");
                 return Result;
             }
 
