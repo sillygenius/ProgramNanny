@@ -19,7 +19,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 切割机器人
         /// </summary>
-        Robim.Device.Robot.Robot CutRobot { get; set; }
+        public Robim.Device.Robot.Robot CutRobot { get; protected set; }
 
 
         protected override void OnDeviceManagerChanged()

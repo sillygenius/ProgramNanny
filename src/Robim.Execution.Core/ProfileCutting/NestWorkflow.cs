@@ -15,43 +15,6 @@ using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 namespace Robim.Execution.ProfileCutting
 {
-
-    // --------- 单步模式 ----------
-    // 1上料至辊道
-    // DoProcess
-    // 2夹持进料
-    // DoProcess
-    // 3推料
-    // DoProcess
-    // 4压辊测量
-    // ....
-    // 5激光测量
-    // ..
-    // 6机械臂靠近
-    // 7起弧切割
-    // 8出料
-    // 移位切割
-    // 重新切割
-    // 取消
-    // 重新执行宏
-    // 回Home点
-    public enum Actions
-    {
-        FeedToRollBed = 1,          // 1上料至辊道
-        GripperFeed = 2,            // 2夹持进料
-        PushToCuttingPosition = 3,  // 3推料
-        DownPressureRoller = 4,     // 4压辊下压并测量
-        MeasureLaserPoint = 5,      // 5点激光测量
-        ApproachArm = 6,            // 6机械臂靠近
-        Cut = 7,                    // 7起弧切割
-        UnloadPart = 8,             // 8出料
-        ShiftCutting = 9,           // 9移位切割
-        CancelAction = 10,          // 10取消
-        RedoAction = 11,            // 11重新执行
-        MoveToHomePosition = 12,    // 12回Home点
-    };
-
-
     public class NestContext : ActivityContext<Robim.Data.Process.Cutting.Nest>
     {
         //Robim.Data.Process 

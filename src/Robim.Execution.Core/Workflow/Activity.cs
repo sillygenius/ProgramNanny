@@ -178,6 +178,26 @@ namespace Robim.Execution.Workflow
             func_ = func;
         }
 
+        /// <summary>
+        /// 把Process的执行结果转成ActivityResult
+        /// </summary>
+        /// <param name="actionResult"></param>
+        /// <returns></returns>
+        public static ActivityResult ToActivityResult(Robim.Data.Process.ActionResult actionResult)
+        {
+            if (actionResult == null)
+            {
+                return ActivityResult.Failed;
+            }
+
+            return new ActivityResult()
+            {
+                State = actionResult.Ret == Data.Process.ErrorCode.Ok ? ActivityState.Completed : ActivityState.Failed,
+                ErrorCode = (int)actionResult.Ret,
+                Message = actionResult.Info,
+            };
+        }
+
         protected void LogInfo(string message, params object[] args)
         {
             if (Logger != null)

@@ -1,5 +1,5 @@
 ﻿using Google.Protobuf.WellKnownTypes;
-using Robim.Data.Process;
+using RDP = Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Data.Service;
 using Robim.Execution.Workflow;
@@ -8,9 +8,48 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Robim.Device;
 
 namespace Robim.Execution.ProfileCutting
 {
+    // --------- 单步模式 ----------
+    // 1上料至辊道
+    // DoProcess
+    // 2夹持进料
+    // DoProcess
+    // 3推料
+    // DoProcess
+    // 4压辊测量
+    // ....
+    // 5激光测量
+    // ..
+    // 6机械臂靠近
+    // 7起弧切割
+    // 8出料
+    // 移位切割
+    // 重新切割
+    // 取消
+    // 重新执行宏
+    // 回Home点
+    public enum Actions
+    {
+        //FeedToRollBed = 1,          // 1上料至辊道
+        //GripperFeed = 2,            // 2夹持进料
+        UpPressureRoller,           // 抬起压辊
+        PushToCuttingPosition = 3,  // 3推料
+        DownPressureRoller = 4,     // 4压辊下压并测量
+        PressureRollerCompensation, // 压辊补偿
+        MeasureLaserPoint = 5,      // 5点激光测量
+        LaserPointCompensation ,    // 点激光补偿
+        ApproachArm = 6,            // 6机械臂靠近
+        Cut = 7,                    // 7起弧切割
+        UnloadPart = 8,             // 8出料
+        ShiftCutting = 9,           // 9移位切割
+        CancelAction = 10,          // 10取消
+        RedoAction = 11,            // 11重新执行
+        MoveToHomePosition = 12,    // 12回Home点
+    };
+
 
     public class MacroContext : ActivityContext<Robim.Data.Process.Cutting.Macro>
     {
@@ -67,9 +106,95 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.Cut, Cut);
         }
 
+        #region Actions
+
         void Sleep()
         {
             Thread.Sleep(1000 * 1);
+        }
+
+        /// <summary>
+        /// 抬压辊
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns>执行结果</returns>
+        protected async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
+        {
+            LogDebug("Start UpPressureRoller.");
+
+            var NewProcSetVar = (int address, int val) =>
+            {
+                RDP.ProcSetVar proc = new RDP.ProcSetVar()
+                {
+                    VarPack = new RDP.VariablePack
+                    {
+                        VarType = RDP.VariableType.R,
+                        Address = address,
+                        Count = 1,
+                        Vars =
+                        {
+                            new RDP.Variable
+                            {
+                                IntValue = val
+                            }
+                        }
+                    }
+                };
+                return new RDP.Process
+                {
+                    SetVar = proc,
+                };
+            };
+
+            RDP.ProcExecuteSrc procSrc = new RDP.ProcExecuteSrc()
+            {
+                Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
+                Src = new RDP.SrcFile
+                {
+                    Name = "Z_Air_cylider_control"
+                }
+            };
+
+            RDP.Process process = new RDP.Process()
+            {
+                ProcessSequence = new RDP.ProcessSequence()
+                {
+                    ProcessList =
+                    {
+                        // 进料口垂直压辊  1：打开、2：关闭
+                        NewProcSetVar(6, 1),
+                        // 进料口水平压辊
+                        NewProcSetVar(7, 1),
+                        // 出料口垂直压辊
+                        NewProcSetVar(8, 1),
+                        // 出料口水平压辊
+                        NewProcSetVar(9, 1),
+                        // 执行后处理
+                        new RDP.Process
+                        {
+                            ExecuteSrc = procSrc,
+                        }
+                    }
+                }
+            };
+
+
+
+
+            Robim.Data.Process.ActionResult ret =
+                await Task.FromResult(activityContext.Executor.DoProcess(process));
+
+            //if (ret.Ret != ErrorCode.Ok)
+            //{
+            //    LogError($"UpPressureRoller Error. {ret}");
+            //    var r =  new ActivityResult(ActivityState.Failed, (int)ret.Ret, ret.Info);
+            //    LogDebug("End UpPressureRoller.");
+            //    return r;
+            //}
+
+            //Sleep();
+            //LogDebug("End UpPressureRoller.");
+            return ToActivityResult(ret);
         }
 
         /// <summary>
@@ -82,7 +207,7 @@ namespace Robim.Execution.ProfileCutting
             LogDebug("Start PushToCuttingPosition.");
 
             Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
-            if (ret.Ret != ErrorCode.Ok)
+            if (ret.Ret != RDP.ErrorCode.Ok)
             {
 
             }
@@ -177,12 +302,7 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
-
-        public void test()
-        {
-            Task.Run(() => { });
-        }
-
+        #endregion  // Actions
 
     }
 }
