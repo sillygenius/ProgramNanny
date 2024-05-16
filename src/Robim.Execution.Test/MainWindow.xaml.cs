@@ -279,8 +279,17 @@ namespace Robim.Execution.Test
             ActivityResult activityResult = null;
             switch (caption)
             {
+                case "抬起压辊":
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.UpPressureRoller);
+                    break;
                 case "推料":
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.PushToCuttingPosition);
+                    break;
+                case "压辊下压":
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.DownPressureRoller);
+                    break;
+                case "点激光测量":
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.MeasureLaserPoint);
                     break;
                 case "靠近":
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.ApproachArm);

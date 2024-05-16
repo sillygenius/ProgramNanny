@@ -100,7 +100,9 @@ namespace Robim.Execution.ProfileCutting
             ChildContext = macroContext;
 
             //AddChildActivity()
+            AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
+            AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
             AddChildActivity(Actions.ApproachArm, ApproachArm);
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint);
             AddChildActivity(Actions.Cut, Cut);
@@ -113,38 +115,19 @@ namespace Robim.Execution.ProfileCutting
             Thread.Sleep(1000 * 1);
         }
 
+
         /// <summary>
-        /// 抬压辊
+        /// 操作压辊
         /// </summary>
         /// <param name="activityContext"></param>
-        /// <returns>执行结果</returns>
-        protected async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
+        /// <param name="inV">进料口垂直压辊  1：打开、2：关闭</param>
+        /// <param name="inH">进料口水平压辊  1：打开、2：关闭</param>
+        /// <param name="outV">出料口垂直压辊  1：打开、2：关闭</param>
+        /// <param name="outH">出料口水平压辊  1：打开、2：关闭</param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> PressureRollerOp(MacroContext activityContext, int inV, int inH, int outV, int outH)
         {
-            LogDebug("Start UpPressureRoller.");
-
-            var NewProcSetVar = (int address, int val) =>
-            {
-                RDP.ProcSetVar proc = new RDP.ProcSetVar()
-                {
-                    VarPack = new RDP.VariablePack
-                    {
-                        VarType = RDP.VariableType.R,
-                        Address = address,
-                        Count = 1,
-                        Vars =
-                        {
-                            new RDP.Variable
-                            {
-                                IntValue = val
-                            }
-                        }
-                    }
-                };
-                return new RDP.Process
-                {
-                    SetVar = proc,
-                };
-            };
+            LogDebug("Start PressureRollerOp.");
 
             RDP.ProcExecuteSrc procSrc = new RDP.ProcExecuteSrc()
             {
@@ -162,13 +145,13 @@ namespace Robim.Execution.ProfileCutting
                     ProcessList =
                     {
                         // 进料口垂直压辊  1：打开、2：关闭
-                        NewProcSetVar(6, 1),
+                        RDP.ProcessExtention.CreateProcSetVar(6, inV),
                         // 进料口水平压辊
-                        NewProcSetVar(7, 1),
+                        RDP.ProcessExtention.CreateProcSetVar(7, inH),
                         // 出料口垂直压辊
-                        NewProcSetVar(8, 1),
+                        RDP.ProcessExtention.CreateProcSetVar(8, outV),
                         // 出料口水平压辊
-                        NewProcSetVar(9, 1),
+                        RDP.ProcessExtention.CreateProcSetVar(9, outH),
                         // 执行后处理
                         new RDP.Process
                         {
@@ -179,22 +162,26 @@ namespace Robim.Execution.ProfileCutting
             };
 
 
-
-
             Robim.Data.Process.ActionResult ret =
                 await Task.FromResult(activityContext.Executor.DoProcess(process));
 
-            //if (ret.Ret != ErrorCode.Ok)
-            //{
-            //    LogError($"UpPressureRoller Error. {ret}");
-            //    var r =  new ActivityResult(ActivityState.Failed, (int)ret.Ret, ret.Info);
-            //    LogDebug("End UpPressureRoller.");
-            //    return r;
-            //}
-
-            //Sleep();
-            //LogDebug("End UpPressureRoller.");
+            LogDebug("End PressureRollerOp.");
             return ToActivityResult(ret);
+        }
+
+        /// <summary>
+        /// 抬压辊
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns>执行结果</returns>
+        protected async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
+        {
+            LogDebug("Start UpPressureRoller.");
+
+            var ret = await PressureRollerOp(activityContext, 1, 1, 1, 1);
+
+            LogDebug("End UpPressureRoller.");
+            return ret;
         }
 
         /// <summary>
@@ -217,6 +204,21 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
+
+        /// <summary>
+        /// 抬压辊
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns>执行结果</returns>
+        protected async Task<ActivityResult> DownPressureRoller(MacroContext activityContext)
+        {
+            LogDebug("Start DownPressureRoller.");
+
+            var ret = await PressureRollerOp(activityContext, 2, 2, 2, 2);
+
+            LogDebug("End DownPressureRoller.");
+            return ret;
+        }
 
         /// <summary>
         /// 机械臂靠近
