@@ -56,7 +56,23 @@ namespace Robim.Execution
             if (armName == "")
                 armName = DefaultRobotName;
             Robim.Device.Robot.Robot robot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>(armName);
-            
+            if(robot.DeviceData.ControlMode == Data.Device.Robot.Types.ControlMode.OfflineProgramming)
+            {
+                var srcFile = robot.GenerateRobotProgram(process);
+                if(null ==  srcFile)
+                {
+                    return new ActionResult { Ret = ErrorCode.Error, Info = $"GenerateRobotProgram" };
+                }
+                if(!robot.UploadScript(srcFile))
+                {
+                    return new ActionResult { Ret = ErrorCode.Error, Info = $"UploadScript({srcFile.Name}" };
+                }
+                if(!robot.RunScript(srcFile.Name))
+                {
+                    return new ActionResult { Ret = ErrorCode.Error, Info = $"RunScript({srcFile.Name}" };
+                }
+                return ResultOk;
+            }
 
             switch (process.ProcessCase)
             {
