@@ -226,6 +226,17 @@ namespace Robim.Execution.ProfileCutting
             return await DoCmdAsync<IPointLaserAdjustment, AdjustProcessParam, Data.Process.Process>("AdjustProcess", adjustProcessParam);
         }
 
+
+        public Data.Process.Process PressureRollerCompensate(AdjustProcessParam adjustProcessParam)
+        {
+            return DoCmd<IPointLaserAdjustment, AdjustProcessParam, Data.Process.Process>("PressureRollerCompensate", adjustProcessParam);
+        }
+
+        public async Task<Data.Process.Process> PressureRollerCompensateAsync(AdjustProcessParam adjustProcessParam)
+        {
+            return await DoCmdAsync<IPointLaserAdjustment, AdjustProcessParam, Data.Process.Process>("PressureRollerCompensate", adjustProcessParam);
+        }
+
         #endregion  IPointLaserAdjustment
     }
 
