@@ -288,6 +288,9 @@ namespace Robim.Execution.Test
                 case "压辊下压":
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.DownPressureRoller);
                     break;
+                case "压辊补偿":
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.PressureRollerCompensation);
+                    break;
                 case "点激光测量":
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.MeasureLaserPoint);
                     break;
@@ -304,8 +307,16 @@ namespace Robim.Execution.Test
 
         private void OnButtonSelectNestFile(object sender, RoutedEventArgs e)
         {
-            OpenFileDialog ofd = new OpenFileDialog();
-            if(ofd.ShowDialog() == true)
+            OpenFileDialog ofd = new OpenFileDialog()
+            {
+                Title = "选择文件",
+                FileName = string.Empty,
+                FilterIndex = 1,
+                RestoreDirectory = true,
+                DefaultExt = "",
+                Filter = "JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
+            };
+            if (ofd.ShowDialog() == true)
             {
                 txtNestFile.Text = ofd.FileName;
                 OnButtonLoadNest(sender, e);

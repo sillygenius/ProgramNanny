@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Robim.Execution.Test"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="MainWindow" Height="650" Width="800">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="11*"/>
@@ -60,6 +60,7 @@
                 <Button Click="Button_Macro_Test_Click">抬起压辊</Button>
                 <Button Click="Button_Macro_Test_Click">推料</Button>
                 <Button Click="Button_Macro_Test_Click">压辊下压</Button>
+                <Button Click="Button_Macro_Test_Click">压辊补偿</Button>
                 <Button Click="Button_Macro_Test_Click">点激光测量</Button>
                 <Button Click="Button_Macro_Test_Click">靠近</Button>
                 <Button Click="Button_Macro_Test_Click">切割</Button>

@@ -33,6 +33,8 @@ namespace Robim.Execution.ProfileCutting
 
         public MacroWorkflow MacroWorkflow { get; protected set; }
 
+        public CuttingProcessClient CuttingProcessClient { get; protected set; }
+
 
         /// <summary>
         /// 设备通知接口
@@ -70,13 +72,16 @@ namespace Robim.Execution.ProfileCutting
             }
             set
             {
-                ((NestContext)Context).Data = value;
+                var newNest = CuttingProcessClient.GetNestGeomery(value);
+                LogDebug("New nest GetNestGeomery done.");
+
+                ((NestContext)Context).Data = newNest;
                 NestChanged?.Invoke(this, EventArgs.Empty);
                 CurPartIndex = 0;
                 CurMacroIndex = 0;
                 State = ActivityState.NotStarted;
                 MacroWorkflow.Macro = FirstMacro;
-
+                ((MacroContext)MacroWorkflow.Context).Nest = newNest;
                 LogDebug("New nest data has been set.");
             }
         }
@@ -212,12 +217,16 @@ namespace Robim.Execution.ProfileCutting
             Executor = new ProfileCuttingExecutor();
             Executor.DeviceManager = DeviceManager;
 
+            this.CuttingProcessClient = new CuttingProcessClient("127.0.0.1", 7979);
+     
             var nestContext = new NestContext(null) { };
             Context = nestContext;
 
             var macroContext = new MacroContext(null)
             {
                 Executor = Executor,
+                ICuttingService = CuttingProcessClient,
+                IPointLaserAdjustment = CuttingProcessClient,
             };
             this.MacroWorkflow = new MacroWorkflow(macroContext);
             MacroWorkflow.StateChanged += MacroWorkflow_StateChanged;

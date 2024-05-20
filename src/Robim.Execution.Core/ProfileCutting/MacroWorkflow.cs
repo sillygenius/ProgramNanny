@@ -9,6 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Robim.Device;
+using Robim.Data;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -40,7 +41,7 @@ namespace Robim.Execution.ProfileCutting
         DownPressureRoller = 4,     // 4压辊下压并测量
         PressureRollerCompensation, // 压辊补偿
         MeasureLaserPoint = 5,      // 5点激光测量
-        LaserPointCompensation ,    // 点激光补偿
+        LaserPointCompensation,    // 点激光补偿
         ApproachArm = 6,            // 6机械臂靠近
         Cut = 7,                    // 7起弧切割
         UnloadPart = 8,             // 8出料
@@ -57,6 +58,12 @@ namespace Robim.Execution.ProfileCutting
         {
         }
         public ProfileCuttingExecutor Executor { get; set; }
+
+        public Robim.Process.Cutting.ICuttingService ICuttingService { get; set; }
+        public Robim.Process.Cutting.IPointLaserAdjustment IPointLaserAdjustment { get; set; }
+
+        public Nest Nest { get; set; }
+
     }
 
 
@@ -103,6 +110,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
+            AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation);
             AddChildActivity(Actions.ApproachArm, ApproachArm);
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint);
             AddChildActivity(Actions.Cut, Cut);
@@ -206,7 +214,7 @@ namespace Robim.Execution.ProfileCutting
 
 
         /// <summary>
-        /// 抬压辊
+        /// 压下压辊并测量
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns>执行结果</returns>
@@ -219,6 +227,37 @@ namespace Robim.Execution.ProfileCutting
             LogDebug("End DownPressureRoller.");
             return ret;
         }
+
+        /// <summary>
+        /// 压辊补偿
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns>执行结果</returns>
+        protected async Task<ActivityResult> PressureRollerCompensation(MacroContext activityContext)
+        {
+            LogDebug("Start PressureRollerCompensation.");
+
+            //activityContext.Data.PlannedProcess.ToJsonFile("")
+            DumpMsg(activityContext.Data.PlannedProcess, "PressureRollerCompensation_in.json", true);
+
+            AdjustProcessParam adjustProcessParam = new AdjustProcessParam()
+            {
+                 MacroExtraData = activityContext.Data.ExtraData,
+                 NestParam = activityContext.Nest.NestParam,
+                 Process = activityContext.Data.Process,
+            };
+            adjustProcessParam.CutParamList.AddRange(activityContext.Nest.CutParamList);
+            // 宽在前，高在后
+            adjustProcessParam.MeasurementData.Add(138.51f);
+            adjustProcessParam.MeasurementData.Add(74.72f);
+
+            var processNew = activityContext.IPointLaserAdjustment.PressureRollerCompensate(adjustProcessParam);
+            DumpMsg(processNew, "PressureRollerCompensation_out.json", true);
+
+            LogDebug("End PressureRollerCompensation.");
+            return ActivityResult.Completed;
+        }
+        
 
         /// <summary>
         /// 机械臂靠近

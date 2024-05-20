@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 using Microsoft.Extensions.Logging;
+using Google.Protobuf;
 
 namespace Robim.Execution.Workflow
 {
@@ -162,7 +163,22 @@ namespace Robim.Execution.Workflow
             }
         }
 
-
+        static string DumpDir = @"temp\dump";
+        static string DumpErroDir = @"temp\dump\erro";
+        static Activity()
+        {
+            string currentPath = AppDomain.CurrentDomain.BaseDirectory;
+            DumpDir = Path.Combine(currentPath, DumpDir);
+            DumpErroDir = Path.Combine(currentPath, DumpErroDir);
+            if (!Directory.Exists(DumpDir))
+            {
+                Directory.CreateDirectory(DumpDir);
+            }
+            if (!Directory.Exists(DumpErroDir))
+            {
+                Directory.CreateDirectory(DumpErroDir);
+            }
+        }
         public Activity()
         {
             func_ = null;
@@ -289,6 +305,35 @@ namespace Robim.Execution.Workflow
         public virtual void Reset()
         {
             Result = null;
+        }
+
+
+        protected static string GetDumpFilePath(string fileName, bool addTimePostfix = false, string dumpDir = "")
+        {
+            if (string.IsNullOrEmpty(dumpDir))
+                dumpDir = DumpDir;
+            string currentPath = AppDomain.CurrentDomain.BaseDirectory;
+            string prefix = "";
+            string postfix = "";
+            if (addTimePostfix)
+            {
+                postfix = "_" + DateTime.Now.ToString("yyMMdd_HHmmss");
+            }
+            string ext = Path.GetExtension(fileName);
+            string name = Path.GetFileNameWithoutExtension(fileName);
+            return Path.Combine(dumpDir, prefix + name + postfix + ext);
+        }
+
+        protected static void DumpMsg<T>(Google.Protobuf.IMessage<T> msg, string fileName, bool addTimePostfix = false) where T : class, IMessage<T>, new()
+        {
+            string filePathName = GetDumpFilePath(fileName, addTimePostfix);
+            Robim.Data.Utility.ToJsonFile<T>(msg, filePathName, true);
+        }
+
+        protected static void DumpErrorMsg<T>(Google.Protobuf.IMessage<T> msg, string fileName, bool addTimePostfix = false) where T : class, IMessage<T>, new()
+        {
+            string filePathName = GetDumpFilePath(fileName, addTimePostfix, DumpErroDir);
+            Robim.Data.Utility.ToJsonFile<T>(msg, filePathName, true);
         }
     }
 }
