@@ -181,11 +181,14 @@ namespace Robim.Execution.Test
             {
                 Address = "172.32.1.147",
                 Port = 7000,
+                Account = "anonymous",
+                Password = "",
             };
             robot.Name = "robot";
             robot.ID = 1;
             var dd = robot.DeviceData;
-            dd.Brand = "kuka";
+            //dd.Brand = "kuka";
+            dd.Brand = "fanuc";
             dd.Model = "kr210";
             dd.ExAxisCount = 1;
             dd.JointCount = 6;
@@ -203,6 +206,39 @@ namespace Robim.Execution.Test
                 new Data.Device.NamePair{ Name = "laser_start_vision", Value="DO6"},
                 new Data.Device.NamePair{ Name = "laser_end_vision", Value="DO7"},
             });
+            dd.ControlMode = Data.Device.Robot.Types.ControlMode.OfflineProgramming;
+            // 规划相关参数
+            dd.UToolNum = "1";
+            dd.UFrameNum = "1";
+            dd.ToolPRAddr = 1;
+            dd.FramePRAddr = 1;
+            dd.UploadProtocal = "FTP";
+            dd.UploadDir = "md:\\";
+            dd.JointGroups.AddRange(new Data.Device.Robot.Types.JointGroup[]
+            {
+                new Data.Device.Robot.Types.JointGroup
+                {
+                    GroupId = 1,
+                    Unit = "deg",
+                    Joints = {
+                        new Data.Device.Robot.Types.Joint{ Name="J1", Type=0, Index=0 },
+                        new Data.Device.Robot.Types.Joint{ Name="J2", Type=0, Index=1 },
+                        new Data.Device.Robot.Types.Joint{ Name="J3", Type=0, Index=2 },
+                        new Data.Device.Robot.Types.Joint{ Name="J4", Type=0, Index=3 },
+                        new Data.Device.Robot.Types.Joint{ Name="J5", Type=0, Index=4 },
+                        new Data.Device.Robot.Types.Joint{ Name="J6", Type=0, Index=5 },
+                    },
+                },
+                new Data.Device.Robot.Types.JointGroup
+                {
+                    GroupId = 2,
+                    Unit = "mm",
+                    Joints = {
+                        new Data.Device.Robot.Types.Joint{ Name="J1", Type=1, Index=0 },
+                    }
+                }
+            });
+
 
 
             Robim.Device.PLC.PLC plc = new Device.PLC.PLC();
