@@ -6,7 +6,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<BaseOutputPath>$(SolutionDir)bin</BaseOutputPath>
 		<BaseIntermediateOutputPath>obj\</BaseIntermediateOutputPath>
-		<LangVersion>10.0</LangVersion>
+		<LangVersion>12.0</LangVersion>
 		<OutputType>Library</OutputType>
 	</PropertyGroup>
 	<ItemGroup>

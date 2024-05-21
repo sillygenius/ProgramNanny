@@ -363,6 +363,39 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
+        /// <summary>
+        /// 工艺生成
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns>执行结果</returns>
+        public async Task<ActivityResult> ProcessGeneration(NestContext activityContext)
+        {
+            LogDebug("Start ProcessGeneration.");
+
+            LogDebug("Start GetNestGeomery.");
+            DumpMsg(Nest, "GetNestGeomery_in.json", true);
+            Nest = CuttingProcessClient.GetNestGeomery(Nest);
+            DumpMsg(Nest, "GetNestGeomery_out.json", true);
+            LogDebug("End GetNestGeomery.");
+
+            LogDebug("Start GenerateCuttingProcess_in.");
+            DumpMsg(Nest, "GenerateCuttingProcess_in.json", true);
+            Nest = CuttingProcessClient.GenerateCuttingProcess(Nest);
+            DumpMsg(Nest, "GenerateCuttingProcess_out.json", true);
+            LogDebug("End GenerateCuttingProcess_in.");
+
+            LogDebug("Start GenerateCuttingPath.");
+            DumpMsg(Nest, "GenerateCuttingPath_in.json", true);
+            Nest = CuttingProcessClient.GenerateCuttingPath(Nest);
+            DumpMsg(Nest, "GenerateCuttingPath_out.json", true);
+            LogDebug("End GenerateCuttingPath.");
+
+            LogDebug("End ProcessGeneration.");
+            return ActivityResult.Completed;
+        }
+
+
+
 
 
 

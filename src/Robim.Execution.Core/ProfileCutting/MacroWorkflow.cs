@@ -36,6 +36,7 @@ namespace Robim.Execution.ProfileCutting
     {
         //FeedToRollBed = 1,          // 1上料至辊道
         //GripperFeed = 2,            // 2夹持进料
+        ProcessGeneration,          // 工艺生成
         UpPressureRoller,           // 抬起压辊
         PushToCuttingPosition = 3,  // 3推料
         DownPressureRoller = 4,     // 4压辊下压并测量
@@ -244,7 +245,7 @@ namespace Robim.Execution.ProfileCutting
             {
                  MacroExtraData = activityContext.Data.ExtraData,
                  NestParam = activityContext.Nest.NestParam,
-                 Process = activityContext.Data.Process,
+                 Process = activityContext.Data.PlannedProcess,
             };
             adjustProcessParam.CutParamList.AddRange(activityContext.Nest.CutParamList);
             // 宽在前，高在后
@@ -257,7 +258,9 @@ namespace Robim.Execution.ProfileCutting
             LogDebug("End PressureRollerCompensation.");
             return ActivityResult.Completed;
         }
-        
+
+
+
 
         /// <summary>
         /// 机械臂靠近
@@ -345,5 +348,344 @@ namespace Robim.Execution.ProfileCutting
 
         #endregion  // Actions
 
+
+
+
+        #region 规划
+
+        /// <summary>
+        /// 循环处理nest的每个宏
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <param name="action"></param>
+        /// <param name="macroOrder"></param>
+        public static void ForEach(Nest nest, System.Action<Macro> action, bool leftToRight = true)
+        {
+            if (action == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < nest.Parts.Count; i++)
+            {
+                ForEach(nest.Parts[i], action, leftToRight);
+            }
+        }
+
+        /// <summary>
+        /// 循环处理part的每个宏
+        /// </summary>
+        /// <param name="part"></param>
+        /// <param name="action"></param>
+        /// <param name="macroOrder"></param>
+        public static void ForEach(Part part, System.Action<Macro> action, bool leftToRight = true)
+        {
+            if (action == null)
+            {
+                return;
+            }
+
+            if (leftToRight)
+            {
+                action(part.LeftMacro);
+                foreach (var macro in part.MidMacros)
+                {
+                    action(macro);
+                }
+                action(part.RightMacro);
+            }
+            else
+            {
+                action(part.RightMacro);
+                foreach (var macro in part.MidMacros)
+                {
+                    action(macro);
+                }
+                action(part.LeftMacro);
+            }
+        }
+        public static async Task ForEachAsync(Nest nest, Func<Macro, Task> func, bool leftToRight = true)
+        {
+            if (func == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < nest.Parts.Count; i++)
+            {
+                await ForEachAsync(nest.Parts[i], func, leftToRight);
+            }
+        }
+
+        public static async Task ForEachAsync(Part part, Func<Macro, Task> func, bool leftToRight = true)
+        {
+            if (func == null)
+            {
+                return;
+            }
+
+            if (leftToRight)
+            {
+                await func(part.LeftMacro);
+                foreach (var macro in part.MidMacros)
+                {
+                    await func(macro);
+                }
+                await func(part.RightMacro);
+            }
+            else
+            {
+                await func(part.RightMacro);
+                foreach (var macro in part.MidMacros)
+                {
+                    await func(macro);
+                }
+                await func(part.LeftMacro);
+            }
+        }
+
+        private static Robim.Robot.RobotSystem? _robotSystem; // 不加载URDF的话是会报错的
+        public static Robim.Robot.Arm _arm;
+        private Dictionary<int, Robim.Robot.Tool> _tools = new Dictionary<int, Robim.Robot.Tool>(); // 存放工具头信息
+        /// <summary>
+        /// 规划
+        /// </summary>
+        /// <param name="project"></param>
+        /// <param name="startJointPositions"></param>
+        /// <param name="workpieceOriginPose"></param>
+        /// <param name="optionNews"></param>
+        /// <returns></returns>
+        public async Task<Robim.Data.Process.Project> GenerateArmPlanDataAsync(Robim.Data.Process.Project project,
+            RDP.OptionNews? optionNews,
+            RDP.Pose? workpieceOriginPose,
+            RDP.JointPositions? startJointPositions)
+        {
+            // 1. 根据 optionNews构造规划参数
+            Robim.Robot.RobotSystem.PlanParam planParam = GeneratePlanParam(optionNews);
+            // 2. 根据配置文件构造工件， 并得支持添加attachedCollisionObject
+            project.Workpiece.OriginPose = workpieceOriginPose;
+
+            // 3. 根据WorkPiece在环境中添加工件
+            SetAttachedWorkPiece(project.Workpiece);
+
+            //-42.16, -137, 134.56, 88.85, 55.92, -83.66, -4504.34
+            var startJointState = new RDP.JointState();
+            foreach (var position in startJointPositions!.Positions)
+            {
+                startJointState.Position.Add(position);
+            }
+
+            //await _resourceDomainService.SaveContentToFileAsync(Utility.ToJson(project), GlobalConst.PlanPrepareFileDirectory, $"plan_{_guidGenerator.Create()}_prepare.json", "PlanPrepare", false);
+
+            var retProject = await PlanAndGetResultAsync(project, planParam, startJointState);
+
+            return retProject;
+        }
+
+
+        /// <summary>
+        /// 根据输入需求构建规划参数
+        /// </summary>
+        /// <param name="options"></param>
+        /// <returns></returns>
+        private Robim.Robot.RobotSystem.PlanParam GeneratePlanParam(Robim.Data.Process.OptionNews options)
+        {
+            // 可以直接根据options配置param了
+            var planParam = new Robim.Robot.RobotSystem.PlanParam()
+            {
+                step = options.Step
+            };
+
+            // 使用初始关节进行过渡段的规划
+            planParam.param = Robim.Robot.RobotSystem.GeneratePlanDataParam.Continuous;
+
+            //planParam.CollisionAvoidanceDisable = !options.CollisionAvoidance;
+            //planParam.CollisionDetectionDisable = !options.CollisionDetection;
+
+            planParam.CollisionAvoidanceDisable = true;
+            planParam.CollisionDetectionDisable = true;
+            //象限
+            planParam.Quadrants = options.Quadrant.Select(x => x).ToArray();
+            //过渡段
+            planParam.Continuous = true;
+            if (options.ZHeight != 0)
+            {
+                planParam.UseRect = true;
+                planParam.TcpRect = new double[3]
+                {
+                    0, 0, options.ZHeight
+                };
+            }
+            if (options.RotationAxisZ.Step != 0)
+            {
+                planParam.Constraints = new Robim.Robot.RobotSystem.PlanParam.Constraint()
+                {
+                    Steps = options.RotationAxisZ.Step,
+                    UpperBound = options.RotationAxisZ.Upper,
+                    LowerBound = options.RotationAxisZ.Lower,
+                };
+            }
+
+
+            // 设置安全距离
+            if (options.SafeDistance != 0)
+            {
+                planParam.SafeDistance = options.SafeDistance;
+            }
+
+            planParam.UsePositioner = true;
+            planParam.SeparateTransition = true;
+
+            //中远外部轴参数
+            planParam.ExParam = new Robim.Robot.RobotSystem.PlanParam.ExParams()
+            {
+                ExtSolNum = 200,
+                FixDistance = 1.4,
+                LowerBound = [0.5, -1000, -1000],
+                UpperBound = [1.2, 1000, 1000],
+                MoveMode = 0,
+                Resolution = 0.1,
+            };
+
+            //planParam.UseStartExs = true;
+            return planParam;
+        }
+
+        /// <summary>
+        /// 将project中的规划数据全部拆开，并根据规划数据进行规划
+        /// </summary>
+        /// <param name="project"></param>
+        /// <param name="planParam"></param>
+        /// <param name="jointState"></param>
+        /// 目前最后输出的project一直到规划失败前的路径段结果都会被保存
+        /// <returns></returns>
+        private async Task<Robim.Data.Process.Project> PlanAndGetResultAsync(Robim.Data.Process.Project project,
+            Robim.Robot.RobotSystem.PlanParam planParam, RDP.JointState jointState)
+        {
+            var topProcess = project.Process;
+            int startIndex = 0;
+            //await _resourceDomainService.SaveContentToFileAsync(Utility.ToJson(topProcess), GlobalConst.PlanPrepareFileDirectory, $"plan_{_guidGenerator.Create()}_process_prepare.json", "PlanPrepare", false);
+            GeneratePlanningList(topProcess, planParam, jointState, ref startIndex);
+            //await _resourceDomainService.SaveContentToFileAsync(Utility.ToJson(topProcess), GlobalConst.PlanPrepareFileDirectory, $"plan_{_guidGenerator.Create()}_process_planed.json", "PlanPrepare", false);
+
+            project.Process = topProcess; // 回复结果
+
+            return project;
+        }
+
+        // 递归存储最小单元
+        private void GeneratePlanningList(Robim.Data.Process.Process process, Robim.Robot.RobotSystem.PlanParam planParam, RDP.JointState jointState, ref int num)
+        {
+            if (process.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ProcessSequence)
+            {
+                for (int i = 0; i < process.ProcessSequence.ProcessList.Count; i++)
+                {
+                    if (process.ProcessSequence.ProcessList[i].ProcessCase !=
+                        Robim.Data.Process.Process.ProcessOneofCase.ProcessSequence)
+                    {
+                        // 配置CartParams
+                        num += 1;
+                        var newProcess = new Robim.Data.Process.Process();
+                        newProcess.ProcessSequence = process.ProcessSequence;
+                        var ret = _robotSystem.GetPlanResult1(newProcess, _arm.Id, planParam, jointState, num == 1);
+                        if (ret.Item1 == false)
+                        {
+                            var errorInfo = $"循环第{i}次规划失败!{ret.Item2?.ProcessSequence?.ProcessList[i]?.ArmExecutePlan?.ArmPlanData}";
+                            //_logger.LogError(errorInfo);
+                            throw new Exception(errorInfo);
+                        }
+                        process.ProcessSequence.ProcessList.Clear();
+                        process.ProcessSequence.ProcessList.AddRange(ret.Item2.ProcessSequence.ProcessList);
+                        return;
+                    }
+
+                    Robim.Data.Process.Process childProcess = process.ProcessSequence.ProcessList[i];
+                    GeneratePlanningList(childProcess, planParam, jointState, ref num);
+                    process.ProcessSequence.ProcessList[i] = childProcess;
+                }
+            }
+
+            return;
+        }
+
+
+        /// <summary>
+        /// 设置场景
+        /// </summary>
+        /// <param name="urdf"></param>
+        /// <returns></returns>
+        public Task<int> SetScene(string urdf)
+        {
+            int ret = 0;
+            try
+            {
+                if (_robotSystem == null)
+                {
+                    _robotSystem = Robim.Robot.RobotSystem.CreateFromUrdf(urdf, "urdf", null);
+
+                    // 根据URDF的string 进行操作
+                    if (_robotSystem == null || _robotSystem.Arms.Count == 0)
+                    {
+                        throw new Exception("Load urdf file failed.");
+                        ret = 1; // urdf加载为 1，代表urdf加载失败
+                    }
+                }
+
+                if (_robotSystem != null)
+                {
+                    _arm = _robotSystem.Arms[0]; // 最终的规划会使用该arm进行规划
+                }
+            }
+            catch (Exception ex)
+            {
+                //_logger.LogException(ex);
+                //throw new UserFriendlyException("场景设置失败!");
+            }
+
+            return Task.FromResult(ret);
+        }
+
+        /// <summary>
+        /// 根据project中workpiece在robotSystem中setAttachedCollisionObject
+        /// </summary>
+        /// <param name="workpiece"></param>
+        /// <returns></returns>
+        private void SetAttachedWorkPiece(Robim.Data.Process.Workpiece workpiece)
+        {
+            // 第一步解析成workpiece
+            //var m = Mesh.Parser.ParseFrom(workpiece.WorkBlank.ShapeData.Value.ToByteArray());
+
+            var m =  workpiece.WorkBlank.ShapeData.Unpack<Robim.Data.Geometry.Mesh>();
+            var attachedWorkpiece = new Robim.Robot.Workpiece(m, workpiece.Name, 0);
+            attachedWorkpiece.Pose = workpiece.OriginPose;
+            attachedWorkpiece.isAttached = true;
+            _robotSystem?.ClearAllWorkPiece(); // 更新内部全部的工件
+            _robotSystem?.SetWorkPiece(attachedWorkpiece);
+        }
+
+        /// <summary>
+        /// 设置工具头
+        /// </summary>
+        /// <param name="tool"></param>
+        /// <returns></returns>
+        public Task<int> SetTool(Robim.Data.Process.Tool tool)
+        {
+            int code = 0;
+
+            Robot.Tool newTool = new Robot.Tool(tool.CollisionMesh, Guid.NewGuid().ToString());
+
+            _tools.Add(_tools.Count + 1, newTool);
+            _arm.Tool = newTool;
+            _arm.Tool.TCP = tool.TcpShift;
+
+            if (newTool == null)
+            {
+                code = 2; // 工具头加载失败赋值 2
+            }
+
+            return Task.FromResult(code);
+        }
+
+        #endregion  // 规划
     }
 }

@@ -279,6 +279,9 @@ namespace Robim.Execution.Test
             ActivityResult activityResult = null;
             switch (caption)
             {
+                case "工艺生成":
+                    activityResult = await NestWorkflow.ProcessGeneration((NestContext)NestWorkflow.Context);
+                    break;
                 case "抬起压辊":
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.UpPressureRoller);
                     break;
@@ -326,6 +329,11 @@ namespace Robim.Execution.Test
         {
             Nest nest = Robim.Data.Utility.FromJsonFile<Nest>(txtNestFile.Text);
             NestWorkflow.Nest = nest;
+            //Robim.Data.Process.Process proc1 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macro1_planed.json");
+            //Robim.Data.Process.Process proc2 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macro2_planed.json");
+            //nest.Parts[0].LeftMacro.PlannedProcess = proc1;
+            //nest.Parts[0].RightMacro.PlannedProcess = proc2;
+            //nest.ToJsonFile("nest_planed.json",true);
         }
 
         private async void OnButtonDoNext(object sender, RoutedEventArgs e)
