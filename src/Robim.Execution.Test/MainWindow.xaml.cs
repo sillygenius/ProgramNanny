@@ -98,11 +98,11 @@ namespace Robim.Execution.Test
 
             NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
             {
-                txtCurPartIndex.Text = $"{NestWorkflow.CurPartIndex.ToString()}/{NestWorkflow.PartCount}";
+                txtCurPartIndex.Text = $"{(NestWorkflow.CurPartIndex+1).ToString()}/{NestWorkflow.PartCount}";
             };
             NestWorkflow.CurMacroChanged += (object? sender, EventArgs e) =>
             {
-                txtCurMacroIndex.Text = $"{NestWorkflow.CurMacroIndex.ToString()}/{NestWorkflow.CurPartMacroCount}";
+                txtCurMacroIndex.Text = $"{(NestWorkflow.CurMacroIndex+1).ToString()}/{NestWorkflow.CurPartMacroCount}";
             };
             NestWorkflow.StateChanged += (object? sender, EventArgs e) => { txtState.Text = NestWorkflow.State.ToString(); };
 
@@ -387,5 +387,34 @@ namespace Robim.Execution.Test
             await NestWorkflow.RunAsync();
         }
 
+        private void OnButtonLoadUrdf(object sender, RoutedEventArgs e)
+        {
+
+        }
+
+        private void OnButtonLoadTool(object sender, RoutedEventArgs e)
+        {
+
+        }
+
+        private void OnButtonNextMacro(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.CurMacroIndex += 1;
+        }
+
+        private void OnButtonPrevMacro(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.CurMacroIndex -= 1;
+        }
+
+        private void OnButtonPrevPart(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.CurPartIndex += 1;
+        }
+
+        private void OnButtonNextPart(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.CurPartIndex -= 1;
+        }
     }
 }

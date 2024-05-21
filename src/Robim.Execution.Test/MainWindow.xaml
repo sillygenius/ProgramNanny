@@ -20,10 +20,14 @@
                 </StackPanel>
                 <Button Click="OnButtonLoadNest">加载</Button>
                 <StackPanel Orientation="Horizontal">
+                    <Button Click="OnButtonPrevPart">《</Button>
+                    <Button Click="OnButtonNextPart">》</Button>
                     <TextBlock>Part Index:</TextBlock>
                     <TextBlock x:Name="txtCurPartIndex" Margin="5,0,0,0" ></TextBlock>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
+                    <Button Click="OnButtonPrevMacro">《</Button>
+                    <Button Click="OnButtonNextMacro">》</Button>
                     <TextBlock>Macro Index:</TextBlock>
                     <TextBlock x:Name="txtCurMacroIndex"  Margin="5,0,0,0" ></TextBlock>
                 </StackPanel>
@@ -80,7 +84,14 @@
                 <TextBlock x:Name="TextValue"></TextBlock>
                 <Button Click="OnButtonTest_Click">Test</Button>
                 <Button Click="OnButtonTestService_Click">TestService</Button>
+
+                <StackPanel Margin="10">
+                    <Button Click="OnButtonLoadUrdf">加载场景</Button>
+                    <Button Click="OnButtonLoadTool">加载工具头</Button>
+                </StackPanel>
+                
             </StackPanel>
+
             <TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>
         </Grid>
     </Grid>
