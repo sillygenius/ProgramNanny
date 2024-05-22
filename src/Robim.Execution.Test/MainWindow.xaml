@@ -84,6 +84,7 @@
                 <TextBlock x:Name="TextValue"></TextBlock>
                 <Button Click="OnButtonTest_Click">Test</Button>
                 <Button Click="OnButtonTestService_Click">TestService</Button>
+                <Button Click="OnButtonAssymbleNest_Click">拼个Nest</Button>
 
                 <StackPanel Margin="10">
                     <Button Click="OnButtonLoadUrdf">加载场景</Button>

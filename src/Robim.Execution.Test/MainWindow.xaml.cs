@@ -25,6 +25,7 @@ using System.IO;
 using log4net;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
+using log4net.DateFormatter;
 
 namespace Robim.Execution.Test
 {
@@ -419,6 +420,70 @@ namespace Robim.Execution.Test
         private void OnButtonNextPart(object sender, RoutedEventArgs e)
         {
             NestWorkflow.CurPartIndex -= 1;
+        }
+
+        private void OnButtonAssymbleNest_Click(object sender, RoutedEventArgs e)
+        {
+            if(null == NestWorkflow.Nest)
+            {
+                MessageBox.Show("先加载Nest");
+                return;
+            }
+
+            OpenFileDialog ofd = new OpenFileDialog()
+            {
+                Title = "(1)选择左端宏的Process文件",
+                FileName = string.Empty,
+                FilterIndex = 1,
+                RestoreDirectory = true,
+                DefaultExt = "",
+                Filter = "JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
+            };
+            if (ofd.ShowDialog() != true)
+            {
+                //txtNestFile.Text = ofd.FileName;
+                //OnButtonLoadNest(sender, e);
+                return;
+            }
+            Robim.Data.Process.Process proc1 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(ofd.FileName);
+
+            ofd.FileName = "";
+            ofd.Title = Title = "(2)选择右端宏的Process文件";
+            if (ofd.ShowDialog() != true)
+            {
+                return;
+            }
+            Robim.Data.Process.Process proc2 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(ofd.FileName);
+
+            SaveFileDialog sfd = new SaveFileDialog()
+            {
+                Title = "(3)选择保存的Nest文件",
+                FileName = string.Empty,
+                FilterIndex = 1,
+                RestoreDirectory = true,
+                DefaultExt = "",
+                Filter = "JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
+            };
+            string nestFileName = System.IO.Path.GetFileName(txtNestFile.Text);
+            nestFileName = System.IO.Path.GetFileNameWithoutExtension(nestFileName)+ "_2.json";
+            var filePath = System.IO.Path.GetDirectoryName(txtNestFile.Text);
+            sfd.FileName = System.IO.Path.Combine(filePath, nestFileName);
+            if (sfd.ShowDialog() != true)
+            {
+                return;
+            }
+            Nest nest = NestWorkflow.Nest;
+            nest.Parts[0].LeftMacro.PlannedProcess = proc2;
+            nest.Parts[0].RightMacro.PlannedProcess = proc1;
+            nest.ToJsonFile(sfd.FileName, true);
+
+            //Nest nest = Robim.Data.Utility.FromJsonFile<Nest>(ofd.FileName);
+            //NestWorkflow.Nest = nest;
+            ////Robim.Data.Process.Process proc1 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macroL.json");
+            //Robim.Data.Process.Process proc2 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macroR.json");
+            //nest.Parts[0].LeftMacro.PlannedProcess = proc2;
+            //nest.Parts[0].RightMacro.PlannedProcess = proc1;
+            //nest.ToJsonFile("nest_planned.json", true);
         }
     }
 }
