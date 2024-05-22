@@ -243,10 +243,19 @@ namespace Robim.Execution.Workflow
                 return ActivityResult.Failed;
             }
 
-            var r = await CurrentActivity.Execute(childActivityContext_);
-
+            ActivityResult r = null;
+            try
+            {
+                r = await CurrentActivity.Execute(childActivityContext_);
+            }
+            catch(Exception ex)
+            {
+                LogError($"{CurrentActivity.ActionType} Execute Error., {ex.Message + ex.InnerException?.Message}");
+                r = new ActivityResult(ActivityState.Failed, $"{ex.Message + ex.InnerException?.Message}");
+            }
             LogDebug($"End RunAsync({actionType}).");
             return r;
+
         }
 
         /// <summary>

@@ -150,9 +150,20 @@ namespace Robim.Execution.ProfileCutting
                 return ResultError;
             }
 
-            CutRobot.RpRobotInterface.Move(pushProcess);
+            var processSeqence = new Robim.Data.Process.Process()
+            {
+                ProcessSequence = new ProcessSequence
+                {
+                    Name = "PushToCuttingPosition",
+                    ProcessList =
+                    {
+                        pushProcess
+                    }
+                }
+            };
+            //.RpRobotInterface.Move(pushProcess);
 
-            return ResultOk;
+            return DoProcess(processSeqence);
         }
 
 
@@ -169,9 +180,21 @@ namespace Robim.Execution.ProfileCutting
                 return ResultError;
             }
 
-            CutRobot.RpRobotInterface.Move(ApproachProcess);
+            var processSeqence = new Robim.Data.Process.Process()
+            {
+                ProcessSequence = new ProcessSequence
+                {
+                    Name = "ApproachArm",
+                    ProcessList =
+                    {
+                        ApproachProcess
+                    }
+                }
+            };
 
-            return ResultOk;
+            //CutRobot.RpRobotInterface.Move(ApproachProcess);
+
+            return DoProcess(processSeqence);
         }
 
         /// <summary>
@@ -187,9 +210,21 @@ namespace Robim.Execution.ProfileCutting
                 return ResultError;
             }
 
-            CutRobot.RpRobotInterface.Move(cuttingProcess);
+            var processSeqence = new Robim.Data.Process.Process()
+            {
+                ProcessSequence = new ProcessSequence
+                {
+                    Name = "Cut",
+                    ProcessList =
+                    {
+                        cuttingProcess
+                    }
+                }
+            };
 
-            return ResultOk;
+            //CutRobot.RpRobotInterface.Move(cuttingProcess);
+
+            return DoProcess(processSeqence);
         }
 
 

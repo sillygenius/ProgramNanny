@@ -87,7 +87,7 @@
 
                 <StackPanel Margin="10">
                     <Button Click="OnButtonLoadUrdf">加载场景</Button>
-                    <Button Click="OnButtonLoadTool">加载工具头</Button>
+                    <Button Click="OnButtonPlan">规划</Button>
                 </StackPanel>
                 
             </StackPanel>

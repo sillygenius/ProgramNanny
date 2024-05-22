@@ -179,7 +179,8 @@ namespace Robim.Execution.Test
             Robim.Device.Robot.Robot robot = new Device.Robot.SimRobot();
             robot.DeviceCommonData.ConnectionInfo = new Data.Device.ConnectionInfo
             {
-                Address = "172.32.1.147",
+                //Address = "172.32.1.147",
+                Address = "127.0.0.1",
                 Port = 7000,
                 Account = "anonymous",
                 Password = "",
@@ -193,6 +194,7 @@ namespace Robim.Execution.Test
             dd.ExAxisCount = 1;
             dd.JointCount = 6;
             dd.UrdfFile = "JingHang.urdf";
+            dd.ToolFile = "tool.json";
             dd.OriginPosition.AddRange(new double[] { -42.16, -137, 134.56, 88.85, 55.92, -83.66, -4504.34 });
             dd.StartPosition.AddRange(new double[] { -42.16, -137, 134.56, 88.85, 55.92, -83.66, -4504.34 });
             dd.BaseNum = 15;
@@ -254,7 +256,9 @@ namespace Robim.Execution.Test
             deviceManager.AddDevice(plc);
 
             //deviceManager.SaveConfigFile(@"f:\device_cfg.json");
-            deviceManager.SaveConfigFile("DeviceManager.json");
+            string cfgFile = @"cfg\DeviceManager.json";
+            deviceManager.SaveConfigFile(cfgFile);
+            MessageBox.Show($"{cfgFile} saved");
         }
 
 
@@ -365,11 +369,11 @@ namespace Robim.Execution.Test
         {
             Nest nest = Robim.Data.Utility.FromJsonFile<Nest>(txtNestFile.Text);
             NestWorkflow.Nest = nest;
-            //Robim.Data.Process.Process proc1 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macro1_planed.json");
-            //Robim.Data.Process.Process proc2 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macro2_planed.json");
-            //nest.Parts[0].LeftMacro.PlannedProcess = proc1;
-            //nest.Parts[0].RightMacro.PlannedProcess = proc2;
-            //nest.ToJsonFile("nest_planed.json",true);
+            //Robim.Data.Process.Process proc1 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macroL.json");
+            //Robim.Data.Process.Process proc2 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macroR.json");
+            //nest.Parts[0].LeftMacro.PlannedProcess = proc2;
+            //nest.Parts[0].RightMacro.PlannedProcess = proc1;
+            //nest.ToJsonFile("nest_planned.json", true);
         }
 
         private async void OnButtonDoNext(object sender, RoutedEventArgs e)
@@ -389,12 +393,12 @@ namespace Robim.Execution.Test
 
         private void OnButtonLoadUrdf(object sender, RoutedEventArgs e)
         {
-
+            NestWorkflow.Executor.CutRobot.LoadPlanner();
         }
 
-        private void OnButtonLoadTool(object sender, RoutedEventArgs e)
+        private void OnButtonPlan(object sender, RoutedEventArgs e)
         {
-
+            var nest = NestWorkflow.Executor.CutRobot.Planner.Plan(NestWorkflow.Nest);
         }
 
         private void OnButtonNextMacro(object sender, RoutedEventArgs e)

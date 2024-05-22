@@ -36,6 +36,8 @@ namespace Robim.Execution.ProfileCutting
         public CuttingProcessClient CuttingProcessClient { get; protected set; }
 
 
+        public string ConfigDir { get; protected set; } = "cfg";
+
         /// <summary>
         /// 设备通知接口
         /// </summary>
@@ -72,10 +74,20 @@ namespace Robim.Execution.ProfileCutting
             }
             set
             {
-                var newNest = CuttingProcessClient.GetNestGeomery(value);
-                LogDebug("New nest GetNestGeomery done.");
+                var newNest = value;
+                try
+                {
+                    newNest = CuttingProcessClient.GetNestGeomery(value);
+                    LogDebug("New nest GetNestGeomery done.");
+
+                }
+                catch (Exception ex)
+                {
+                    LogError($"CuttingProcessClient.GetNestGeomery Error.{ex.Message+ex.InnerException?.Message}");
+                }
 
                 ((NestContext)Context).Data = newNest;
+
                 NestChanged?.Invoke(this, EventArgs.Empty);
                 CurPartIndex = 0;
                 CurMacroIndex = 0;
@@ -211,9 +223,16 @@ namespace Robim.Execution.ProfileCutting
         public NestWorkflow()
             : base()
         {
+            string currentPath = AppDomain.CurrentDomain.BaseDirectory;
+            ConfigDir= Path.Combine(currentPath, ConfigDir);
+            if (!Directory.Exists(ConfigDir))
+            {
+                Directory.CreateDirectory(ConfigDir);
+            }
+
             Config = new WorkflowConfig();
             DeviceManager = new DeviceManager();
-            DeviceManager.LoadConfigFile("DeviceManager.json");
+            DeviceManager.LoadConfigFile(Path.Combine(ConfigDir, "DeviceManager.json"));
             Executor = new ProfileCuttingExecutor();
             Executor.DeviceManager = DeviceManager;
 
@@ -236,6 +255,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 plc.OnSubscription += Plc_OnSubscription;
             }
+
         }
 
         /// <summary>

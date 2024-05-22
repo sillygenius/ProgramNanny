@@ -134,7 +134,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="outV">出料口垂直压辊  1：打开、2：关闭</param>
         /// <param name="outH">出料口水平压辊  1：打开、2：关闭</param>
         /// <returns></returns>
-        protected async Task<ActivityResult> PressureRollerOp(MacroContext activityContext, int inV, int inH, int outV, int outH)
+        protected async Task<ActivityResult> PressureRollerOp(string scriptName, MacroContext activityContext, int inV, int inH, int outV, int outH)
         {
             LogDebug("Start PressureRollerOp.");
 
@@ -151,6 +151,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 ProcessSequence = new RDP.ProcessSequence()
                 {
+                    Name = scriptName,
                     ProcessList =
                     {
                         // 进料口垂直压辊  1：打开、2：关闭
@@ -187,7 +188,7 @@ namespace Robim.Execution.ProfileCutting
         {
             LogDebug("Start UpPressureRoller.");
 
-            var ret = await PressureRollerOp(activityContext, 1, 1, 1, 1);
+            var ret = await PressureRollerOp("UpPressureRoller", activityContext, 1, 1, 1, 1);
 
             LogDebug("End UpPressureRoller.");
             return ret;
@@ -201,6 +202,7 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
             LogDebug("Start PushToCuttingPosition.");
+
 
             Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
             if (ret.Ret != RDP.ErrorCode.Ok)
@@ -223,7 +225,7 @@ namespace Robim.Execution.ProfileCutting
         {
             LogDebug("Start DownPressureRoller.");
 
-            var ret = await PressureRollerOp(activityContext, 2, 2, 2, 2);
+            var ret = await PressureRollerOp("DownPressureRoller", activityContext, 2, 2, 2, 2);
 
             LogDebug("End DownPressureRoller.");
             return ret;
