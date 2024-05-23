@@ -194,8 +194,22 @@ namespace Robim.Execution.Test
             dd.Model = "kr210";
             dd.ExAxisCount = 1;
             dd.JointCount = 6;
-            dd.UrdfFile = "JingHang.urdf";
-            dd.ToolFile = "tool.json";
+            dd.UrdfFile = "cfg/JingHang.urdf";
+            dd.ToolFile = "cfg/tool.json";
+            dd.PlanParamFile = "cfg/PlanParam.json";
+            dd.StartJointState = new Data.Process.JointState
+            {
+                Position =
+                {
+                    10.611,
+                    -53.5276,
+                    -55.2949,
+                    -19.6341,
+                    49.034,
+                    28.0392,
+                    -7000
+                }
+            };
             dd.OriginPosition.AddRange(new double[] { -42.16, -137, 134.56, 88.85, 55.92, -83.66, -4504.34 });
             dd.StartPosition.AddRange(new double[] { -42.16, -137, 134.56, 88.85, 55.92, -83.66, -4504.34 });
             dd.BaseNum = 15;
@@ -358,7 +372,7 @@ namespace Robim.Execution.Test
                 FilterIndex = 1,
                 RestoreDirectory = true,
                 DefaultExt = "",
-                Filter = "JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
+                Filter = "Nest文件(*.nest)|*.nest|JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
             };
             if (ofd.ShowDialog() == true)
             {
@@ -375,6 +389,26 @@ namespace Robim.Execution.Test
             //nest.Parts[0].LeftMacro.PlannedProcess = proc2;
             //nest.Parts[0].RightMacro.PlannedProcess = proc1;
             //nest.ToJsonFile("nest_planned.json", true);
+        }
+
+        private void OnButtonSaveNest(object sender, RoutedEventArgs e)
+        {
+            SaveFileDialog sfd = new SaveFileDialog()
+            {
+                Title = "选择文件",
+                FileName = txtNestFile.Text,
+                FilterIndex = 1,
+                RestoreDirectory = true,
+                DefaultExt = "",
+                Filter = "Nest文件(*.nest)|*.nest|JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
+                OverwritePrompt = true,
+            };
+            if (sfd.ShowDialog() != true)
+            {
+                return;
+            }
+
+            NestWorkflow.Nest.ToJsonFile(sfd.FileName, true);
         }
 
         private async void OnButtonDoNext(object sender, RoutedEventArgs e)
@@ -485,5 +519,7 @@ namespace Robim.Execution.Test
             //nest.Parts[0].RightMacro.PlannedProcess = proc1;
             //nest.ToJsonFile("nest_planned.json", true);
         }
+
+
     }
 }

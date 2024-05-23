@@ -171,6 +171,7 @@ namespace Robim.Execution.ProfileCutting
                 }
             };
 
+            DumpMsg(process, "PressureRollerOp_out.json", true);
 
             Robim.Data.Process.ActionResult ret =
                 await Task.FromResult(activityContext.Executor.DoProcess(process));
