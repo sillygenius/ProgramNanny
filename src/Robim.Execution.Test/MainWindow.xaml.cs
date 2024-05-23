@@ -177,11 +177,13 @@ namespace Robim.Execution.Test
         {
             //this.MouseEnter
             Robim.Device.DeviceManager deviceManager = new Device.DeviceManager();
-            Robim.Device.Robot.Robot robot = new Device.Robot.SimRobot();
+            //Robim.Device.Robot.Robot robot = new Device.Robot.SimRobot();
+            Robim.Device.Robot.Robot robot = new Device.Robot.ProfileCuttingRobot();
             robot.DeviceCommonData.ConnectionInfo = new Data.Device.ConnectionInfo
             {
                 //Address = "172.32.1.147",
-                Address = "127.0.0.1",
+                //Address = "127.0.0.1",
+                Address = "192.168.5.16",
                 Port = 7000,
                 Account = "anonymous",
                 Password = "",
@@ -223,7 +225,8 @@ namespace Robim.Execution.Test
                 new Data.Device.NamePair{ Name = "laser_start_vision", Value="DO6"},
                 new Data.Device.NamePair{ Name = "laser_end_vision", Value="DO7"},
             });
-            dd.ControlMode = Data.Device.Robot.Types.ControlMode.OfflineProgramming;
+            //dd.ControlMode = Data.Device.Robot.Types.ControlMode.OfflineProgramming;
+            dd.ControlMode = Data.Device.Robot.Types.ControlMode.DirectControl;
             // 规划相关参数
             dd.UToolNum = "1";
             dd.UFrameNum = "1";
