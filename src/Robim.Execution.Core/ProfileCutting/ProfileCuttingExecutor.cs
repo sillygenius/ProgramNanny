@@ -177,23 +177,47 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         public static Robim.Data.Process.Process GetCuttingProcess(Robim.Data.Process.Process process)
         {
-            // 从第二段开始
-            Robim.Data.Process.Process cuttingProcess = new Data.Process.Process
-            {
-                ProcessSequence = new ProcessSequence()
-            };
+            //// 从第二段开始
+            //Robim.Data.Process.Process cuttingProcess = new Data.Process.Process
+            //{
+            //    ProcessSequence = new ProcessSequence()
+            //};
 
-            for (int cutStartIdx = 1; cutStartIdx < process.ProcessSequence.ProcessList.Count; cutStartIdx++)
+            //for (int cutStartIdx = 1; cutStartIdx < process.ProcessSequence.ProcessList.Count; cutStartIdx++)
+            //{
+            //    Robim.Data.Process.Process atomincProcess = process.ProcessSequence.ProcessList[cutStartIdx];
+            //    if (atomincProcess.ArmExecutePlan != null && atomincProcess.ArmExecutePlan.ArmPlanData != null)
+            //    {
+            //        atomincProcess.ArmExecutePlan.ArmPlanData.Clear();
+            //    }
+            //    cuttingProcess.ProcessSequence.ProcessList.Add(atomincProcess);
+            //}
+
+            //return cuttingProcess;
+            
+            Robim.Data.Process.Process macroScriptProcess = new Data.Process.Process();
+            macroScriptProcess.ProcessSequence = new ProcessSequence();
+            Robim.Data.Process.Process macroProcess = process;
+            for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
-                Robim.Data.Process.Process atomincProcess = process.ProcessSequence.ProcessList[cutStartIdx];
-                if (atomincProcess.ArmExecutePlan != null && atomincProcess.ArmExecutePlan.ArmPlanData != null)
+                //每一刀
+                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
+                //第一段是推料、靠近，后面是开关弧、切割
+                int cutStartIdx = 1;
+                //重置单步指令
+                macroScriptProcess.ProcessSequence.ProcessList.Add(BuildResetStepCmdProces());
+                for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
                 {
-                    atomincProcess.ArmExecutePlan.ArmPlanData.Clear();
+                    Robim.Data.Process.Process atomincProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
+                    if (atomincProcess.ArmExecutePlan != null && atomincProcess.ArmExecutePlan.ArmPlanData != null)
+                    {
+                        atomincProcess.ArmExecutePlan.ArmPlanData.Clear();
+                    }
+                    macroScriptProcess.ProcessSequence.ProcessList.Add(atomincProcess);
                 }
-                cuttingProcess.ProcessSequence.ProcessList.Add(atomincProcess);
+                macroScriptProcess.ProcessSequence.Name = "RP_CUT";
             }
-
-            return cuttingProcess;
+            return macroScriptProcess;
         }
 
 
