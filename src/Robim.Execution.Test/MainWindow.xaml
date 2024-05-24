@@ -18,7 +18,7 @@
                     <TextBox x:Name="txtNestFile" Width="150"></TextBox>
                     <Button Width="15" Click="OnButtonSelectNestFile">...</Button>
                 </StackPanel>
-                <Button Click="OnButtonLoadNest">加载</Button>
+                <Button Click="OnButtonLoadNest">重新加载Nest</Button>
                 <Button Click="OnButtonSaveNest">Nest另存为</Button>
                 <StackPanel Orientation="Horizontal">
                     <Button Click="OnButtonPrevPart">《</Button>
@@ -90,6 +90,8 @@
                 <StackPanel Margin="10">
                     <Button Click="OnButtonLoadUrdf">加载场景</Button>
                     <Button Click="OnButtonPlan">规划</Button>
+                    <Button Click="OnButtonExecuteTest">刷点测试</Button>
+
                 </StackPanel>
                 
             </StackPanel>
