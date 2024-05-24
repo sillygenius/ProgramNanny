@@ -214,7 +214,7 @@ namespace Robim.Execution.ProfileCutting
             }
 
             Sleep();
-            LogDebug("End PushToCuttingPosition.");
+            LogDebug($"End PushToCuttingPosition. {ret}");
             return ActivityResult.Completed;
         }
 
@@ -230,7 +230,7 @@ namespace Robim.Execution.ProfileCutting
 
             var ret = await PressureRollerOp("DownPressureRoller", activityContext, 2, 2, 2, 2);
 
-            LogDebug("End DownPressureRoller.");
+            LogDebug($"End DownPressureRoller. {ret}");
             return ret;
         }
 
@@ -278,7 +278,7 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess);
             //activityContext.Data
             Sleep();
-            LogDebug("End ApproachArm.");
+            LogDebug($"End ApproachArm. {ret}");
             return ActivityResult.Completed;
         }
 
@@ -295,7 +295,7 @@ namespace Robim.Execution.ProfileCutting
 
             //activityContext.Data
             Sleep();
-            LogDebug("End Cut.");
+            LogDebug($"End Cut. {ret}");
             return ActivityResult.Completed;
         }
 
@@ -308,11 +308,58 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> FullMacroCut(MacroContext activityContext)
         {
             LogDebug("Start FullMacroCut.");
+            var procPush = ProfileCuttingExecutor.GetPushToCuttingPositionProcess(activityContext.Data.PlannedProcess);
+            var procCut = ProfileCuttingExecutor.GetCuttingProcess(activityContext.Data.PlannedProcess);
 
-            activityContext.Data.PlannedProcess.ProcessSequence.Name = "RP_FullMacroCut";
-            Robim.Data.Process.ActionResult ret = activityContext.Executor.DoProcess(activityContext.Data.PlannedProcess);
+            if (procPush.ProcessCase != RDP.Process.ProcessOneofCase.ProcessSequence)
+                return ActivityResult.Failed;
+            if (procCut.ProcessCase != RDP.Process.ProcessOneofCase.ProcessSequence)
+                return ActivityResult.Failed;
 
-            //activityContext.Data
+            RDP.ActionResult ar = new RDP.ActionResult();
+            if(procCut.ProcessSequence.ProcessList.Count != procPush.ProcessSequence.ProcessList.Count)
+            {
+                LogError($"Cut count({procCut.ProcessSequence.ProcessList.Count}) does not match Push count({procPush.ProcessSequence.ProcessList.Count}).");
+                return ActivityResult.Failed;
+            }
+            for (int i = 0; i < procCut.ProcessSequence.ProcessList.Count; i++)
+            {
+                int idx = i + 1;
+                LogDebug($"Start Push [{idx}]");
+                var processSeqence = new Robim.Data.Process.Process()
+                {
+                    ProcessSequence = new RDP.ProcessSequence
+                    {
+                        Name = $"RP_Push_{idx}",
+                        ProcessList =
+                        {
+                            procPush.ProcessSequence.ProcessList[i]
+                        }
+                    }
+                };
+                ar =  activityContext.Executor.DoProcess(processSeqence);
+                LogDebug($"End Push [{idx}] {ar}");
+
+                LogDebug($"Start Cut [{idx}]");
+                var processSeqence2 = new Robim.Data.Process.Process()
+                {
+                    ProcessSequence = new RDP.ProcessSequence
+                    {
+                        Name = $"RP_Cut_{idx}",
+                        ProcessList =
+                        {
+                            procCut.ProcessSequence.ProcessList[i]
+                        }
+                    }
+                };
+                ar = activityContext.Executor.DoProcess(processSeqence2);
+                LogDebug($"End Cut [{idx}] {ar}");
+            }
+
+            //activityContext.Data.PlannedProcess.ProcessSequence.Name = "RP_FullMacroCut";
+            //Robim.Data.Process.ActionResult ret = activityContext.Executor.DoProcess(activityContext.Data.PlannedProcess);
+
+          //activityContext.Data
             Sleep();
             LogDebug("End FullMacroCut.");
             return ActivityResult.Completed;

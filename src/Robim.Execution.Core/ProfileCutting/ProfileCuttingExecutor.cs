@@ -201,11 +201,13 @@ namespace Robim.Execution.ProfileCutting
             for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
                 //每一刀
+                Robim.Data.Process.Process cutProcess = new Data.Process.Process() {ProcessSequence = new ProcessSequence() };
+
                 var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
                 //第一段是推料、靠近，后面是开关弧、切割
                 int cutStartIdx = 1;
                 //重置单步指令
-                macroScriptProcess.ProcessSequence.ProcessList.Add(BuildResetStepCmdProces());
+                cutProcess.ProcessSequence.ProcessList.Add(BuildResetStepCmdProces());
                 for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
                 {
                     Robim.Data.Process.Process atomincProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
@@ -213,9 +215,10 @@ namespace Robim.Execution.ProfileCutting
                     {
                         atomincProcess.ArmExecutePlan.ArmPlanData.Clear();
                     }
-                    macroScriptProcess.ProcessSequence.ProcessList.Add(atomincProcess);
+                    cutProcess.ProcessSequence.ProcessList.Add(atomincProcess);
                 }
-                macroScriptProcess.ProcessSequence.Name = "RP_CUT";
+                cutProcess.ProcessSequence.Name = "RP_CUT";
+                macroScriptProcess.ProcessSequence.ProcessList.Add(cutProcess);
             }
             return macroScriptProcess;
         }
