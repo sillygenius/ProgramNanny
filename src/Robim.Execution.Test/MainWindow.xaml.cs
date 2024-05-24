@@ -422,6 +422,7 @@ namespace Robim.Execution.Test
 
         private void OnButtonPlan(object sender, RoutedEventArgs e)
         {
+            NestWorkflow.Executor.CutRobot.ReloadPlannerParam();
             var nest = NestWorkflow.Executor.CutRobot.Planner.Plan(NestWorkflow.Nest);
         }
 
