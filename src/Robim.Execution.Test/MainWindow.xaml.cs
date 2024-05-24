@@ -1,31 +1,16 @@
-﻿using RDPC = Robim.Data.Process.Cutting;
-using System.Diagnostics;
-using System.Reflection.Emit;
-using System.Reflection;
+﻿using log4net;
+using Microsoft.Extensions.Logging;
+using Microsoft.Win32;
+using Robim.Data;
+using Robim.Data.Process.Cutting;
+using Robim.Execution.ProfileCutting;
+using Robim.Execution.Workflow;
+using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
-using Microsoft.Extensions.DependencyInjection;
-using Robim.Data;
-using Robim.Data.Device;
-using System.Windows.Threading;
-using Robim.Execution.Workflow;
-using Microsoft.Win32;
-using Robim.Execution.ProfileCutting;
-using Robim.Data.Process.Cutting;
-using Opc.Ua.Bindings;
-using System.IO;
-using log4net;
-using System.Runtime.InteropServices;
-using Microsoft.Extensions.Logging;
-using log4net.DateFormatter;
+using RDP = Robim.Data.Process;
 
 namespace Robim.Execution.Test
 {
@@ -99,11 +84,11 @@ namespace Robim.Execution.Test
 
             NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
             {
-                txtCurPartIndex.Text = $"{(NestWorkflow.CurPartIndex+1).ToString()}/{NestWorkflow.PartCount}";
+                txtCurPartIndex.Text = $"{(NestWorkflow.CurPartIndex + 1).ToString()}/{NestWorkflow.PartCount}";
             };
             NestWorkflow.CurMacroChanged += (object? sender, EventArgs e) =>
             {
-                txtCurMacroIndex.Text = $"{(NestWorkflow.CurMacroIndex+1).ToString()}/{NestWorkflow.CurPartMacroCount}";
+                txtCurMacroIndex.Text = $"{(NestWorkflow.CurMacroIndex + 1).ToString()}/{NestWorkflow.CurPartMacroCount}";
             };
             NestWorkflow.StateChanged += (object? sender, EventArgs e) => { txtState.Text = NestWorkflow.State.ToString(); };
 
@@ -167,10 +152,11 @@ namespace Robim.Execution.Test
         private void Plc_OnSubscription(string key, string nodeId, object newValue)
         {
             //Dispatcher.CurrentDispatcher()
-            this.Dispatcher.Invoke(new Action(() => {
+            this.Dispatcher.Invoke(new Action(() =>
+            {
                 TextValue.Text = newValue.ToString();
             }));
-            
+
         }
 
         private void OnButtonTest_Click(object sender, RoutedEventArgs e)
@@ -461,7 +447,7 @@ namespace Robim.Execution.Test
 
         private void OnButtonAssymbleNest_Click(object sender, RoutedEventArgs e)
         {
-            if(null == NestWorkflow.Nest)
+            if (null == NestWorkflow.Nest)
             {
                 MessageBox.Show("先加载Nest");
                 return;
@@ -502,7 +488,7 @@ namespace Robim.Execution.Test
                 Filter = "JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
             };
             string nestFileName = System.IO.Path.GetFileName(txtNestFile.Text);
-            nestFileName = System.IO.Path.GetFileNameWithoutExtension(nestFileName)+ "_2.json";
+            nestFileName = System.IO.Path.GetFileNameWithoutExtension(nestFileName) + "_2.json";
             var filePath = System.IO.Path.GetDirectoryName(txtNestFile.Text);
             sfd.FileName = System.IO.Path.Combine(filePath, nestFileName);
             if (sfd.ShowDialog() != true)
@@ -523,6 +509,104 @@ namespace Robim.Execution.Test
             //nest.ToJsonFile("nest_planned.json", true);
         }
 
+        private void OnButtonExecuteTest(object sender, RoutedEventArgs e)
+        {
+            var robot = NestWorkflow.Executor.CutRobot;
+            //RDP.JointState jointState = robot.RpRobotInterface.GetJointState();
+            //jointState.Position[1] = jointState.Position[1] + 10;
+            ////robot.MoveJoint(jointState);
 
+            //// 69.86, -80.69, 83.32, -67.68, 98.07, -137.05, -1200
+            //jointState.Position.Clear();
+            //jointState.Position.AddRange(new double[] { 69.86, -80.69, 83.32, -67.68, 98.07, -137.05, -1200 });
+            ////robot.MoveJoint(jointState);
+
+            string arm_move_line_json = """
+                {
+                  "type": "line",
+                  "target_point": [
+                    {
+                      "positions": [],
+                      "pose": {
+                        "position": {
+                          "x": 1454.999999901762,
+                          "y": -318.74171285251066,
+                          "z": 1007.8469755775272
+                        },
+                        "orientation": {
+                          "x": 0.5436020274491189,
+                          "y": 0.5436020271285068,
+                          "z": 0.4522132639011212,
+                          "w": -0.4522132636344065
+                        }
+                      },
+                      "velocity": 100,
+                      "external_axis": [
+                        -3123.2289856079574
+                      ],
+                      "external_velocity": []
+                    },
+                    {
+                      "positions": [],
+                      "pose": {
+                        "position": {
+                          "x": 1454.9999999017623,
+                          "y": -318.74171285251197,
+                          "z": 917.8469755775272
+                        },
+                        "orientation": {
+                          "x": 0.5436020274491188,
+                          "y": 0.5436020271285068,
+                          "z": 0.4522132639011211,
+                          "w": -0.45221326363440656
+                        }
+                      },
+                      "velocity": 100,
+                      "external_axis": [
+                        -3123.2289856079574
+                      ],
+                      "external_velocity": []
+                    }
+                  ],
+                  "angle": 0,
+                  "velocity": 0,
+                  "tools": {
+                    "position": {
+                      "x": -41,
+                      "y": -1,
+                      "z": 411.00000000000006
+                    },
+                    "orientation": {
+                      "x": -0.37062901526765435,
+                      "y": -0.019491591663191355,
+                      "z": 0.9285758705059184,
+                      "w": -0.0010313148599262903
+                    }
+                  },
+                  "refSys": {
+                    "position": {
+                      "x": 1690.0008631917985,
+                      "y": 70,
+                      "z": -684.9937922817896
+                    },
+                    "orientation": {
+                      "x": 0,
+                      "y": -0.7071080798594739,
+                      "z": 0,
+                      "w": 0.7071054825112362
+                    }
+                  },
+                  "tool_sys": 0,
+                  "execute": false
+                }
+                
+                """;
+
+            RDP.ArmExecutionData armExecutionData = Robim.Data.Utility.FromJson<RDP.ArmExecutionData>(arm_move_line_json);
+            //robot.RpRobotInterface.Move(armExecutionData);
+
+            //var procMoveLine = new RDP.Proc
+
+        }
     }
 }
