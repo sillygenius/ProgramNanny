@@ -292,7 +292,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 ProcessSequence = new ProcessSequence
                 {
-                    Name = "ApproachArm",
+                    Name = "RP_ApproachArm",
                     ProcessList =
                     {
                         ApproachProcess
@@ -322,7 +322,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 ProcessSequence = new ProcessSequence
                 {
-                    Name = "Cut",
+                    Name = "RP_Cut",
                     ProcessList =
                     {
                         cuttingProcess

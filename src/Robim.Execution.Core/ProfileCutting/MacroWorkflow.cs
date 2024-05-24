@@ -308,6 +308,8 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> FullMacroCut(MacroContext activityContext)
         {
             LogDebug("Start FullMacroCut.");
+
+            activityContext.Data.PlannedProcess.ProcessSequence.Name = "RP_FullMacroCut";
             Robim.Data.Process.ActionResult ret = activityContext.Executor.DoProcess(activityContext.Data.PlannedProcess);
 
             //activityContext.Data
