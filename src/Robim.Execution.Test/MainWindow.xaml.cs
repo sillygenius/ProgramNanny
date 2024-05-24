@@ -347,6 +347,9 @@ namespace Robim.Execution.Test
                 case "切割":
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.Cut);
                     break;
+                case "整个宏切割":
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.FullMacroCut);
+                    break;
                 default:
                     break;
             }
@@ -361,7 +364,7 @@ namespace Robim.Execution.Test
                 FilterIndex = 1,
                 RestoreDirectory = true,
                 DefaultExt = "",
-                Filter = "Nest文件(*.nest)|*.nest|JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
+                Filter = "Nest文件(*.nest;*.json)|*.nest;*.json|JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
             };
             if (ofd.ShowDialog() == true)
             {

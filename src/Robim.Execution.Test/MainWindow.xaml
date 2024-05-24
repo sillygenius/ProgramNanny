@@ -63,8 +63,10 @@
                 <Button Click="Button_Macro_Test_Click">压辊下压</Button>
                 <Button Click="Button_Macro_Test_Click">压辊补偿</Button>
                 <Button Click="Button_Macro_Test_Click">点激光测量</Button>
-                <Button Click="Button_Macro_Test_Click">靠近</Button>
-                <Button Click="Button_Macro_Test_Click">切割</Button>
+                <Button Click="Button_Macro_Test_Click" Margin=" 5">靠近</Button>
+                <Button Click="Button_Macro_Test_Click" Margin="5 ">切割</Button>
+                <Button Click="Button_Macro_Test_Click" Margin="5 ">整个宏切割</Button>
+
                 <Button Click="Button_Macro_Test_Click">工艺生成</Button>
 
                 <Button x:Name="btnMacroNextAction" Click="Button_Macro_Next_Click">Next:</Button>

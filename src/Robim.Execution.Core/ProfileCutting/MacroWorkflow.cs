@@ -45,6 +45,7 @@ namespace Robim.Execution.ProfileCutting
         LaserPointCompensation,    // 点激光补偿
         ApproachArm = 6,            // 6机械臂靠近
         Cut = 7,                    // 7起弧切割
+        FullMacroCut,               // 整个宏切割
         UnloadPart = 8,             // 8出料
         ShiftCutting = 9,           // 9移位切割
         CancelAction = 10,          // 10取消
@@ -115,6 +116,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.ApproachArm, ApproachArm);
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint);
             AddChildActivity(Actions.Cut, Cut);
+            AddChildActivity(Actions.FullMacroCut, FullMacroCut);
         }
 
         #region Actions
@@ -294,6 +296,23 @@ namespace Robim.Execution.ProfileCutting
             //activityContext.Data
             Sleep();
             LogDebug("End Cut.");
+            return ActivityResult.Completed;
+        }
+
+
+        /// <summary>
+        /// 整个宏的完整切割步骤
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> FullMacroCut(MacroContext activityContext)
+        {
+            LogDebug("Start FullMacroCut.");
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.DoProcess(activityContext.Data.PlannedProcess);
+
+            //activityContext.Data
+            Sleep();
+            LogDebug("End FullMacroCut.");
             return ActivityResult.Completed;
         }
 
