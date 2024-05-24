@@ -1,5 +1,7 @@
-﻿using Robim.Data.Process;
+﻿using Google.Protobuf;
+using Robim.Data.Process;
 using Robim.Device.Robot;
+using Robim.Device.Robot.ArmScript.Act.Fanuc;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -33,30 +35,74 @@ namespace Robim.Execution.ProfileCutting
         /// 从macro的process中提取出推料步骤的Process
         /// </summary>
         /// <param name="process"></param>
-        /// <returns></returns>
+        /// <returns>返回多刀的推料</returns>
         public static Robim.Data.Process.Process GetPushToCuttingPositionProcess(Robim.Data.Process.Process process)
         {
-            // 第1段
+            //// 第1段
+            ////Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
+            ////    process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+
             //Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
-            //    process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+            //    process.ProcessSequence.ProcessList[0]
+            //    .ProcessSequence.ProcessList[0].
+            //    ArmExecutePlan.ArmExecutionData;
 
-            Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
-                process.ProcessSequence.ProcessList[0]
-                .ProcessSequence.ProcessList[0].
-                ArmExecutePlan.ArmExecutionData;
+            //// 推料,第1段的第一个ptp
+            //ArmExecutionData pushArmExecutionData = armExecutionData[0];
+            //if (pushArmExecutionData.Type == ArmExecutionData.Types.Type.Ptp)
+            //{
+            //    //推料的规划数据
+            //    Robim.Data.Process.Process pushDataProcess = new Robim.Data.Process.Process();
+            //    pushDataProcess.ArmExecutePlan = new ProcArmExecutePlan();
+            //    pushDataProcess.ArmExecutePlan.ArmExecutionData.Add(pushArmExecutionData);
+            //    return pushDataProcess;
+            //}
 
-            // 推料,第1段的第一个ptp
-            ArmExecutionData pushArmExecutionData = armExecutionData[0];
-            if (pushArmExecutionData.Type == ArmExecutionData.Types.Type.Ptp)
+            //return null;
+
+            Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
+            pushScriptProcess.ProcessSequence = new ProcessSequence();
+            Robim.Data.Process.Process macroProcess = process;
+            for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
-                //推料的规划数据
-                Robim.Data.Process.Process pushDataProcess = new Robim.Data.Process.Process();
-                pushDataProcess.ArmExecutePlan = new ProcArmExecutePlan();
-                pushDataProcess.ArmExecutePlan.ArmExecutionData.Add(pushArmExecutionData);
-                return pushDataProcess;
+                //每一刀
+                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
+                //第1段
+                Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+                //推料,第1段的第一个ptp
+                ArmExecutionData pushArmExecutionData = armExecutionData[0];
+                if (pushArmExecutionData.Type != ArmExecutionData.Types.Type.Ptp)
+                {
+                    throw new Exception($"未匹配到推料对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
+                }
+                Robim.Data.Process.Process ontCutPushScriptProcess = new Robim.Data.Process.Process();
+                ontCutPushScriptProcess.ProcessSequence = new ProcessSequence();
+                ontCutPushScriptProcess.ProcessSequence.Name = $"RP_PUSH";
+                //提取最后一个外部轴
+                //TODO 每一刀推料可能会不同，存在前后、后退的情况
+                TargetPoint lastPushPoint = pushArmExecutionData.TargetPoint.Last();
+                //TODO 可能有多个外部轴
+                double extVal = lastPushPoint.ExternalAxis[0];
+                string extValStr = Math.Round(extVal, 3).ToString("F3");
+                ontCutPushScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
+                {
+                    ExecuteSrc = new ProcExecuteSrc()
+                    {
+                        Src = new SrcFile()
+                        {
+                            Name = ontCutPushScriptProcess.ProcessSequence.Name,
+                            //直接使用写好的后处理模板
+                            Content = ProfileCutPushTemplate.TEMPLATE
+                            .Replace("<ProgName>", ontCutPushScriptProcess.ProcessSequence.Name)
+                            .Replace("<CreateDate>", DateTime.Now.ToString("yy-MM-dd"))
+                            .Replace("<CreateTime>", DateTime.Now.ToString("HH:mm:ss"))
+                            .Replace("<PushVal>", extValStr)
+                        }
+                    }
+                });
+                pushScriptProcess.ProcessSequence.ProcessList.Add(ontCutPushScriptProcess);
             }
-
-            return null;
+            return pushScriptProcess;
         }
 
 
@@ -67,23 +113,61 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         public static Robim.Data.Process.Process GetApproachArmProcess(Robim.Data.Process.Process process)
         {
-            // 第1段
-            Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
-                process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+            //// 第1段
+            //Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
+            //    process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
 
-            //靠近，第1段的第2个line
-            ArmExecutionData approchArmExecutionData = armExecutionData[1];
-            if (approchArmExecutionData.Type == ArmExecutionData.Types.Type.Line)
+            ////靠近，第1段的第2个line
+            //ArmExecutionData approchArmExecutionData = armExecutionData[1];
+            //if (approchArmExecutionData.Type == ArmExecutionData.Types.Type.Line)
+            //{
+            //    //靠近的规划数据
+            //    Robim.Data.Process.Process approchDataProcess = new Robim.Data.Process.Process();
+            //    approchDataProcess.ArmExecutePlan = new ProcArmExecutePlan();
+            //    approchDataProcess.ArmExecutePlan.ArmExecutionData.Add(approchArmExecutionData);
+            //    return approchDataProcess;
+
+            //}
+
+            Robim.Data.Process.Process approachScriptProcess = new Data.Process.Process();
+            approachScriptProcess.ProcessSequence = new ProcessSequence();
+            Robim.Data.Process.Process macroProcess = process;
+            for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
-                //靠近的规划数据
-                Robim.Data.Process.Process approchDataProcess = new Robim.Data.Process.Process();
-                approchDataProcess.ArmExecutePlan = new ProcArmExecutePlan();
-                approchDataProcess.ArmExecutePlan.ArmExecutionData.Add(approchArmExecutionData);
-                return approchDataProcess;
-
+                //每一刀
+                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
+                //第1段
+                Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+                //第二个索引是靠近
+                if (armExecutionData.Count < 2) 
+                {
+                    throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
+                }
+                //推料,第1段的第一个ptp
+                ArmExecutionData pushArmExecutionData = armExecutionData[0];
+                //靠近，第1段的第2个ArmExecutionData
+                ArmExecutionData approchArmExecutionData = armExecutionData[1];
+                if (approchArmExecutionData.Type == ArmExecutionData.Types.Type.Line)
+                {
+                    //靠近的规划数据
+                    Robim.Data.Process.Process approchDataProcess = new Robim.Data.Process.Process();
+                    approchDataProcess.ArmExecutePlan = new ProcArmExecutePlan();
+                    if (pushArmExecutionData != null)
+                    {
+                        //把推料中机械臂运动延迟到靠近, 保证推料过程中机械臂不动
+                        approchDataProcess.ArmExecutePlan.ArmExecutionData.Add(pushArmExecutionData);
+                    }
+                    approchDataProcess.ArmExecutePlan.ArmExecutionData.Add(approchArmExecutionData);
+                    //靠近的后处理
+                    Robim.Data.Process.Process approchScriptProcess = new Robim.Data.Process.Process();
+                    approchScriptProcess.ProcessSequence = new ProcessSequence();
+                    approchScriptProcess.ProcessSequence.Name = $"RP_APPROCH";
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(BuildResetStepCmdProces());
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(approchDataProcess);
+                    approachScriptProcess.ProcessSequence.ProcessList.Add(approchScriptProcess);
+                }
             }
-
-            return null;
+            return approachScriptProcess;
         }
 
         /// <summary>
@@ -292,7 +376,27 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
-
+        /// <summary>
+        /// 重置单步指令码, R[120] = 0
+        /// </summary>
+        /// <returns></returns>
+        public static Robim.Data.Process.Process BuildResetStepCmdProces()
+        {
+            ProcSetVar restStepCmdNum = new ProcSetVar()
+            {
+                VarPack = new VariablePack()
+                {
+                    VarType = VariableType.R,
+                    Address = 120,
+                }
+            };
+            restStepCmdNum.VarPack.Vars.Add(new Variable()
+            {
+                Type = Variable.Types.DataType.Int,
+                IntValue = 0,
+            });
+            return new Robim.Data.Process.Process() { SetVar = restStepCmdNum };
+        }
 
 
 
