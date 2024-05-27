@@ -77,7 +77,7 @@ namespace Robim.Execution.ProfileCutting
                 }
                 Robim.Data.Process.Process ontCutPushScriptProcess = new Robim.Data.Process.Process();
                 ontCutPushScriptProcess.ProcessSequence = new ProcessSequence();
-                ontCutPushScriptProcess.ProcessSequence.Name = $"RP_PUSH";
+                //ontCutPushScriptProcess.ProcessSequence.Name = $"RP_PUSH";
                 //提取最后一个外部轴
                 //TODO 每一刀推料可能会不同，存在前后、后退的情况
                 TargetPoint lastPushPoint = pushArmExecutionData.TargetPoint.Last();

@@ -326,6 +326,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 int idx = i + 1;
                 LogDebug($"Start Push [{idx}]");
+                //procPush.ProcessSequence.ProcessList[i].ProcessSequence.Name = $"RP_Push_{idx}";
                 var processSeqence = new Robim.Data.Process.Process()
                 {
                     ProcessSequence = new RDP.ProcessSequence
@@ -341,6 +342,7 @@ namespace Robim.Execution.ProfileCutting
                 LogDebug($"End Push [{idx}] {ar}");
 
                 LogDebug($"Start Cut [{idx}]");
+
                 var processSeqence2 = new Robim.Data.Process.Process()
                 {
                     ProcessSequence = new RDP.ProcessSequence
