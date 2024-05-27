@@ -618,6 +618,8 @@ namespace Robim.Execution.Test
 
         private void OnButtonArmHome(object sender, RoutedEventArgs e)
         {
+            var robot = NestWorkflow.Executor.CutRobot;
+
             robot.RunScript("RP_HOME");
             return;
         }
