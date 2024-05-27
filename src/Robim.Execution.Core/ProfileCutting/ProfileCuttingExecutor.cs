@@ -268,18 +268,26 @@ namespace Robim.Execution.ProfileCutting
                 return ResultError;
             }
 
-            var processSeqence = new Robim.Data.Process.Process()
+            Robim.Data.Process.Process processSeqence = null;
+            if (process.ProcessCase == Data.Process.Process.ProcessOneofCase.ProcessSequence)
             {
-                ProcessSequence = new ProcessSequence
+                processSeqence = process;
+                processSeqence.ProcessSequence.Name = "RP_ApproachArm";
+            }
+            else
+            {
+                processSeqence = new Robim.Data.Process.Process()
                 {
-                    Name = "RP_ApproachArm",
-                    ProcessList =
+                    ProcessSequence = new ProcessSequence
+                    {
+                        Name = "RP_ApproachArm",
+                        ProcessList =
                     {
                         ApproachProcess
                     }
-                }
-            };
-
+                    }
+                };
+            }
             //CutRobot.RpRobotInterface.Move(ApproachProcess);
 
             return DoProcess(processSeqence);
