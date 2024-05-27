@@ -517,8 +517,7 @@ namespace Robim.Execution.Test
         {
             var robot = NestWorkflow.Executor.CutRobot;
 
-            robot.RunScript("RP_HOME");
-            return;
+
 
             //RDP.JointState jointState = robot.RpRobotInterface.GetJointState();
             //jointState.Position[1] = jointState.Position[1] + 10;
@@ -611,10 +610,16 @@ namespace Robim.Execution.Test
                 """;
 
             RDP.ArmExecutionData armExecutionData = Robim.Data.Utility.FromJson<RDP.ArmExecutionData>(arm_move_line_json);
-            //robot.RpRobotInterface.Move(armExecutionData);
+            robot.RpRobotInterface.Move(armExecutionData);
 
             //var procMoveLine = new RDP.Proc
 
+        }
+
+        private void OnButtonArmHome(object sender, RoutedEventArgs e)
+        {
+            robot.RunScript("RP_HOME");
+            return;
         }
     }
 }
