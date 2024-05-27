@@ -92,7 +92,8 @@
                 <StackPanel Margin="10">
                     <Button Click="OnButtonLoadUrdf">加载场景</Button>
                     <Button Click="OnButtonPlan">规划</Button>
-                    <Button Click="OnButtonExecuteTest">刷点测试</Button>
+                    <Button Click="OnButtonArmHome">回Home点</Button>
+                    <Button Click="OnButtonExecuteTest" Content="刷点测试"/>
 
                 </StackPanel>
                 

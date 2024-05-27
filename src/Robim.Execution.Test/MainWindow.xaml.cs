@@ -516,6 +516,10 @@ namespace Robim.Execution.Test
         private void OnButtonExecuteTest(object sender, RoutedEventArgs e)
         {
             var robot = NestWorkflow.Executor.CutRobot;
+
+            robot.RunScript("RP_HOME");
+            return;
+
             //RDP.JointState jointState = robot.RpRobotInterface.GetJointState();
             //jointState.Position[1] = jointState.Position[1] + 10;
             ////robot.MoveJoint(jointState);

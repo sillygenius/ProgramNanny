@@ -224,29 +224,6 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
-        /// <summary>
-        /// 把macro相关的后处理生成并上传
-        /// </summary>
-        /// <param name="macro"></param>
-        /// <returns></returns>
-        public ActionResult UploadScript(Robim.Data.Process.Cutting.Macro macro)
-        {
-
-            return ResultOk;
-        }
-
-        /// <summary>
-        /// 执行后处理
-        /// </summary>
-        /// <param name="scriptName"></param>
-        /// <returns></returns>
-        public ActionResult RunScript(string scriptName)
-        {
-
-            return ResultOk;
-        }
-
-
 
         /// <summary>
         /// 推料
