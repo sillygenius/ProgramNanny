@@ -10,7 +10,14 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Forms.Integration;
+using System.Windows.Interop;
+using Button = System.Windows.Controls.Button;
+using MessageBox = System.Windows.MessageBox;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using RDP = Robim.Data.Process;
+using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
+using TextBox = System.Windows.Controls.TextBox;
 
 namespace Robim.Execution.Test
 {
@@ -57,6 +64,17 @@ namespace Robim.Execution.Test
         [DllImport("kernel32.dll")]
         private static extern bool AllocConsole();
 
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr GetConsoleWindow();
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr SetParent(IntPtr hWndChild, IntPtr hWndNewParent);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
+
+
         Robim.Service.CommonServer commonServer_ = new Service.CommonServer();
         Robim.Execution.ProfileCutting.CuttingProcessTestService cuttingProcessTestService_ = new ProfileCutting.CuttingProcessTestService();
 
@@ -70,7 +88,38 @@ namespace Robim.Execution.Test
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
             // 将控制台输出重定向到文本框
             //Console.SetOut(new ControlWriter(ConsoleTextBox));
-            AllocConsole();
+            //AllocConsole();
+
+            // 获取当前控制台窗口句柄
+            IntPtr consoleHandle = GetConsoleWindow();
+
+            if (consoleHandle != IntPtr.Zero)
+            {
+                // 创建一个Panel作为容器
+                var panel = new System.Windows.Forms.Panel
+                {
+                    Dock = System.Windows.Forms.DockStyle.Fill
+                };
+                consoleForm.Child = panel;
+
+                // 将控制台窗口嵌入到Panel中
+                IntPtr panelHandle = panel.Handle;
+                nint nrer = SetParent(consoleHandle, panelHandle);
+
+                // 调整控制台窗口的大小和位置
+                bool brer = MoveWindow(consoleHandle, 0, 0, panel.Width, panel.Height, true);
+
+                // 如果Panel大小改变，同步调整控制台窗口的大小和位置
+                panel.SizeChanged += (s, args) =>
+                {
+                    MoveWindow(consoleHandle, 0, 0, panel.Width, panel.Height, true);
+                };
+            }
+            else
+            {
+                MessageBox.Show("控制台窗口句柄未找到。");
+            }
+
 
             log4net.Config.XmlConfigurator.Configure(File.OpenRead("log4net.config"));
             Logger = log4net.LogManager.GetLogger("Test");
@@ -622,6 +671,13 @@ namespace Robim.Execution.Test
 
             robot.RunScript("RP_HOME");
             return;
+
+
+            NestWorkflow.FeedNestRequest = () =>
+            {
+
+                return new Nest();
+            }; ;
 
         }
     }

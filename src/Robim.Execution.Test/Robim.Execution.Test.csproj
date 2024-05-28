@@ -9,6 +9,7 @@
 		<BaseOutputPath>$(SolutionDir)bin</BaseOutputPath>
 		<BaseIntermediateOutputPath>obj\</BaseIntermediateOutputPath>
 		<LangVersion>12.0</LangVersion>
+		<UseWindowsForms>true</UseWindowsForms>
 	</PropertyGroup>
 
 	<ItemGroup>
