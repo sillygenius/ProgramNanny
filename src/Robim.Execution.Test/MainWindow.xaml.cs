@@ -622,6 +622,7 @@ namespace Robim.Execution.Test
 
             robot.RunScript("RP_HOME");
             return;
+
         }
     }
 }

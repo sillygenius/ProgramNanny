@@ -1,0 +1,75 @@
+﻿using Robim.Data.Process.Cutting;
+using Robim.Execution.ProfileCutting;
+using Robim.Execution.Workflow;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Robim.Execution.ProfileCutting
+{
+    /// <summary>
+    /// Represents the method that handles a NestWorkflow event.
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    public delegate void NestWorkflowEventHandler(object? sender, NestWorkflowEventArgs e);
+
+    /// <summary>
+    /// Nest加工流程事件消息
+    /// </summary>
+    public class NestWorkflowEventArgs : EventArgs
+    {
+        public NestWorkflow NestWorkflow { get; protected set; }
+        public Nest Nest { get; protected set; }
+        public string NestId { get; set; }
+        public string PartId { get; set; }
+        
+        public string MacroId { get; set; }
+
+        public int PartIndex { get; set; }
+
+        public int MacroIndex { get; set; }
+
+        public ActivityResult NestResult { get; set; }
+
+        public ActivityResult PartResult { get; set; }
+
+        public ActivityResult MacroResult { get; set; }
+
+        public ActivityResult MacroSubResult { get; set; }
+
+        public Actions CurrentAction { get; set; }
+
+        public Actions NextAction { get; set; }
+
+
+        /// <summary>
+        /// 构造函数
+        /// </summary>
+        /// <param name="nestWorkflow"></param>
+        public NestWorkflowEventArgs(NestWorkflow nestWorkflow)
+        {
+            NestWorkflow = nestWorkflow;
+            Nest = nestWorkflow.Nest;
+
+            NestId = NestWorkflow.Nest?.Id;
+            PartId = NestWorkflow.CurPart?.Id;
+            MacroId = NestWorkflow.CurMacro?.Id;
+
+            PartIndex = NestWorkflow.CurPartIndex;
+            MacroIndex = NestWorkflow.CurMacroIndex;
+
+            NestResult = NestWorkflow.Result.Clone();
+            PartResult = NestWorkflow.SubResult.Clone();
+            MacroResult = NestWorkflow.MacroWorkflow.Result.Clone();
+            MacroSubResult = NestWorkflow.MacroWorkflow.SubResult.Clone();
+
+            CurrentAction = NestWorkflow.CurrentActivity?.ActionType ?? Actions.Unknown;
+            NextAction = NestWorkflow.NextAction;
+        }
+
+    }
+}

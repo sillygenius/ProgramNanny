@@ -34,6 +34,7 @@ namespace Robim.Execution.ProfileCutting
     // 回Home点
     public enum Actions
     {
+        Unknown = 0,
         //FeedToRollBed = 1,          // 1上料至辊道
         //GripperFeed = 2,            // 2夹持进料
         ProcessGeneration,          // 工艺生成

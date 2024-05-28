@@ -1,20 +1,16 @@
 ﻿using Google.Protobuf.WellKnownTypes;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
-using Robim.Data.Service;
 using Robim.Device;
 using Robim.Execution.Workflow;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 
 namespace Robim.Execution.ProfileCutting
 {
+    /// <summary>
+    /// NestNestWorkflow 上下文
+    /// </summary>
     public class NestContext : ActivityContext<Robim.Data.Process.Cutting.Nest>
     {
         //Robim.Data.Process 
@@ -22,20 +18,39 @@ namespace Robim.Execution.ProfileCutting
         {
         }
     }
-   
 
+    /// <summary>
+    /// Nest加工流程
+    /// </summary>
     public class NestWorkflow : Robim.Execution.Workflow.Sequence<NestContext, Actions, MacroContext>
     {
-        public Robim.Data.Process.Cutting.WorkflowConfig Config {  get; protected set; }
+        #region Properties
 
+        /// <summary>
+        /// Nest工作流配置文件
+        /// </summary>
+        public Robim.Data.Process.Cutting.WorkflowConfig Config { get; protected set; }
+
+        /// <summary>
+        /// 设备管理器
+        /// </summary>
         public DeviceManager DeviceManager { get; protected set; }
+        /// <summary>
+        /// 执行器
+        /// </summary>
         public ProfileCuttingExecutor Executor { get; protected set; }
-
+        /// <summary>
+        /// 宏处理子流程
+        /// </summary>
         public MacroWorkflow MacroWorkflow { get; protected set; }
-
+        /// <summary>
+        /// 工艺客户端
+        /// </summary>
         public CuttingProcessClient CuttingProcessClient { get; protected set; }
 
-
+        /// <summary>
+        /// 配置文件目录
+        /// </summary>
         public string ConfigDir { get; protected set; } = "cfg";
 
         /// <summary>
@@ -43,11 +58,32 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         public IMachineEventHandler MachineEventHandler { get; set; }
 
+        /// <summary>
+        /// Nest改变事件
+        /// </summary>
         public event EventHandler NestChanged;
+        /// <summary>
+        /// 零件改变事件
+        /// </summary>
         public event EventHandler CurPartChanged;
+        /// <summary>
+        /// 宏改变事件
+        /// </summary>
         public event EventHandler CurMacroChanged;
+        /// <summary>
+        /// 工作流状态改变事件
+        /// </summary>
+        public event NestWorkflowEventHandler NestWorkflowStateChanged;
+
+        /// <summary>
+        /// 有新的型材到位，请求新Nest数据
+        /// </summary>
+        public Action<Nest> FeedNestRequest { get; set; }
 
 
+        /// <summary>
+        /// 重载Logger，统一和MacroWorkflow用同一个Logger
+        /// </summary>
         public override ILogger Logger
         {
             get
@@ -60,8 +96,6 @@ namespace Robim.Execution.ProfileCutting
                 MacroWorkflow.Logger = value;
             }
         }
-
-
 
         /// <summary>
         /// 当前加工的Nest
@@ -83,7 +117,7 @@ namespace Robim.Execution.ProfileCutting
                 }
                 catch (Exception ex)
                 {
-                    LogError($"CuttingProcessClient.GetNestGeomery Error.{ex.Message+ex.InnerException?.Message}");
+                    LogError($"CuttingProcessClient.GetNestGeomery Error.{ex.Message + ex.InnerException?.Message}");
                 }
 
                 ((NestContext)Context).Data = newNest;
@@ -95,11 +129,15 @@ namespace Robim.Execution.ProfileCutting
                 MacroWorkflow.Macro = FirstMacro;
                 ((MacroContext)MacroWorkflow.Context).Nest = newNest;
                 LogDebug("New nest data has been set.");
+                // 触发NestWorkflowStateChanged事件
+                NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
             }
         }
 
-
         int curPartIndex_ = 0;
+        /// <summary>
+        /// 当前加工零件索引
+        /// </summary>
         public int CurPartIndex
         {
             get
@@ -108,7 +146,7 @@ namespace Robim.Execution.ProfileCutting
             }
             set
             {
-                if(value >=0 && value < PartCount)
+                if (value >= 0 && value < PartCount)
                 {
                     curPartIndex_ = value;
                     CurPartChanged?.Invoke(this, EventArgs.Empty);
@@ -118,6 +156,9 @@ namespace Robim.Execution.ProfileCutting
         }
 
         int curMacroIndex_ = 0;
+        /// <summary>
+        /// 当前加工宏索引
+        /// </summary>
         public int CurMacroIndex
         {
             get
@@ -134,16 +175,22 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        /// <summary>
+        /// 零件数量
+        /// </summary>
         public int PartCount
         {
             get
             {
-                if(Nest == null)
+                if (Nest == null)
                     return 0;
                 return Nest.Parts.Count;
             }
         }
 
+        /// <summary>
+        /// 当前切割零件
+        /// </summary>
         public Part CurPart
         {
             get
@@ -156,6 +203,9 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        /// <summary>
+        /// 当前零件的宏数量
+        /// </summary>
         public int CurPartMacroCount
         {
             get
@@ -166,7 +216,9 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
-
+        /// <summary>
+        /// 当前切割宏
+        /// </summary>
         public Macro CurMacro
         {
             get
@@ -185,14 +237,20 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        /// <summary>
+        /// 当前是否为最后一个零件
+        /// </summary>
         public bool IsLastPart
         {
             get
             {
-                return CurPartIndex +1 >= PartCount;
+                return CurPartIndex + 1 >= PartCount;
             }
         }
 
+        /// <summary>
+        /// 当前是否为零件中的最后一个宏
+        /// </summary>
         public bool IsLastMacro
         {
             get
@@ -201,30 +259,40 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        /// <summary>
+        /// 第一个宏
+        /// </summary>
         public Macro FirstMacro
         {
             get
             {
                 if (Nest == null)
                     return null;
-                foreach(var part in  Nest.Parts)
+                foreach (var part in Nest.Parts)
                 {
-                    if(part.LeftMacro !=null)
+                    if (part.LeftMacro != null)
                         return part.LeftMacro;
-                    if(part.MidMacros.Count > 0)
+                    if (part.MidMacros.Count > 0)
                         return part.MidMacros[0];
-                    if(part.RightMacro != null)
+                    if (part.RightMacro != null)
                         return part.RightMacro;
                 }
                 return null;
             }
         }
 
+        #endregion  Properties
+
+
+        #region Constructor
+        /// <summary>
+        /// NestWorkflow 构造函数
+        /// </summary>
         public NestWorkflow()
             : base()
         {
             string currentPath = AppDomain.CurrentDomain.BaseDirectory;
-            ConfigDir= Path.Combine(currentPath, ConfigDir);
+            ConfigDir = Path.Combine(currentPath, ConfigDir);
             if (!Directory.Exists(ConfigDir))
             {
                 Directory.CreateDirectory(ConfigDir);
@@ -237,7 +305,7 @@ namespace Robim.Execution.ProfileCutting
             Executor.DeviceManager = DeviceManager;
 
             this.CuttingProcessClient = new CuttingProcessClient("127.0.0.1", 7979);
-     
+
             var nestContext = new NestContext(null) { };
             Context = nestContext;
 
@@ -258,6 +326,9 @@ namespace Robim.Execution.ProfileCutting
 
         }
 
+        #endregion  Constructor
+
+        #region EventHandler
         /// <summary>
         /// PLC消息处理
         /// </summary>
@@ -266,21 +337,27 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="newValue"></param>
         private void Plc_OnSubscription(string key, string nodeId, object newValue)
         {
-            if(MachineEventHandler == null)
+            if (MachineEventHandler == null)
             {
                 return;
             }
 
             // 发送设备消息通知
-            MachineEventHandler.OnMachineNotifications(MachineNotifications.Unkown, "nestID", 0,0, "");
+            MachineEventHandler.OnMachineNotifications(MachineNotifications.Unkown, "nestID", 0, 0, "");
         }
 
         private void MacroWorkflow_StateChanged(object sender, EventArgs e)
         {
 
-            
-        }
 
+        }
+        #endregion EventHandler
+
+        #region Execution
+        /// <summary>
+        /// 执行下一个任务
+        /// </summary>
+        /// <returns></returns>
         public override async Task<ActivityResult> NextAsync()
         {
             ActivityResult ar = null;
@@ -314,12 +391,12 @@ namespace Robim.Execution.ProfileCutting
 
             // 切下一个
             bool hasNext = false;
-            if(CurMacroIndex + 1 < CurPartMacroCount)
+            if (CurMacroIndex + 1 < CurPartMacroCount)
             {
                 CurMacroIndex++;
                 hasNext = true;
             }
-            else if(CurPartIndex +1 < PartCount)
+            else if (CurPartIndex + 1 < PartCount)
             {
                 CurPartIndex++;
                 hasNext = true;
@@ -349,37 +426,6 @@ namespace Robim.Execution.ProfileCutting
 
             return new ActivityResult(ActivityState.Failed);
             //return await base.NextAsync();
-        }
-
-
-
-
-        public async Task<ActivityResult> FeedToRollBed(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
-        {
-            //activityContext.
-
-            //activityContext.Data
-
-            return ActivityResult.Completed;
-        }
-
-
-
-        public async Task<ActivityResult> LaserMeasure(ActivityContext<Robim.Data.Process.Cutting.Macro> activityContext)
-        {
-            //var client = new Robim.Service.CommonClient(Config.ProcessServer.Address, Config.ProcessServer.Port);
-            //MeasurementWayPointList? measurementWayPointList =
-            //    await client.DoCmdAsync<BinaryParam, MeasurementWayPointList>(
-            //        "get_measurement_way_pointList_old", 
-            //        new BinaryParam() { Value = activityContext.Data.ExtraData }
-            //        );
-
-            MeasurementWayPointList? measurementWayPointList = activityContext.Data.LaserWayPoint;
-
-            //activityContext.Data.
-
-
-            return ActivityResult.Completed;
         }
 
 
@@ -413,11 +459,6 @@ namespace Robim.Execution.ProfileCutting
             LogDebug("End ProcessGeneration.");
             return ActivityResult.Completed;
         }
-
-
-
-
-
 
 
 
@@ -510,6 +551,7 @@ namespace Robim.Execution.ProfileCutting
             return laserProject;
         }
 
+        #endregion  Execution
 
         public void test()
         {

@@ -30,7 +30,7 @@ namespace Robim.Execution.Workflow
 
     }
 
-    public class ActivityResult
+    public class ActivityResult : ICloneable
     {
         public ActivityState State;
         public int ErrorCode;
@@ -66,6 +66,15 @@ namespace Robim.Execution.Workflow
             return $"{State}, ErrorCode={ErrorCode}, Message={Message}";
         }
 
+        object ICloneable.Clone()
+        {
+            return Clone();
+        }
+
+        public ActivityResult Clone()
+        {
+            return new ActivityResult(State, ErrorCode, Message);
+        }
 
         public static readonly ActivityResult Completed = new ActivityResult { State = ActivityState.Completed, ErrorCode = 0 };
 
