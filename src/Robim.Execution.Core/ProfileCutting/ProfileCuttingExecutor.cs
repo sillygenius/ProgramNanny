@@ -175,7 +175,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <returns></returns>
-        public static Robim.Data.Process.Process GetCuttingProcess(Robim.Data.Process.Process process)
+        public static Robim.Data.Process.Process GetCuttingProcess_old(Robim.Data.Process.Process process)
         {
             //// 从第二段开始
             //Robim.Data.Process.Process cuttingProcess = new Data.Process.Process
@@ -223,7 +223,81 @@ namespace Robim.Execution.ProfileCutting
             return macroScriptProcess;
         }
 
+        /// <summary>
+        /// 从macro的process中提取出切割步骤的Process
+        /// </summary>
+        /// <param name="process"></param>
+        /// <returns></returns>
+        public static Robim.Data.Process.Process GetCuttingProcess(Robim.Data.Process.Process process)
+        {
+            Robim.Data.Process.Process macroScriptProcess = new Data.Process.Process();
+            macroScriptProcess.ProcessSequence = new ProcessSequence();
+            Robim.Data.Process.Process macroProcess = process;
+            for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
+            {
+                //每一刀
+                Robim.Data.Process.Process cutProcess = new Data.Process.Process() { ProcessSequence = new ProcessSequence() };
 
+                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
+                //第一段是推料、靠近，后面是开关弧、切割
+                int cutStartIdx = 1;
+                //重置单步指令
+                cutProcess.ProcessSequence.ProcessList.Add(BuildResetStepCmdProces());
+
+
+                for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
+                {
+                    Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
+                    //if (cutProcess.ArmExecutePlan != null && cutProcess.ArmExecutePlan.ArmPlanData != null)
+                    //{
+                    //    cutProcess.ArmExecutePlan.ArmPlanData.Clear();
+                    //}
+                    //macroScriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
+                    if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ArmExecutePlan)
+                    {
+                        //Process newFabProcess = fabProcess.Clone();
+                        //newFabProcess.ArmExecutePlan.ArmExecutionData.Clear();
+                        foreach (var armExecutionData in fabProcess.ArmExecutePlan.ArmExecutionData)
+                        {
+                            //外部轴是否有变化
+                            //TODO 目前只有PTP会动外部轴
+                            if (armExecutionData.Type == Robim.Data.Process.ArmExecutionData.Types.Type.Ptp)
+                            {
+                                double firstExtAxisVal = armExecutionData.TargetPoint.First().ExternalAxis[0];
+                                double lastExtAxisVal = armExecutionData.TargetPoint.Last().ExternalAxis[0];
+                                if (Math.Abs(firstExtAxisVal - lastExtAxisVal) > 0.001)
+                                {
+                                    //使用最后一个ptp的外部轴， 外部轴到位后再执行这一段
+                                    foreach (var targetPoint in armExecutionData.TargetPoint)
+                                    {
+                                        targetPoint.ExternalAxis[0] = lastExtAxisVal;
+                                    }
+                                    //插入一个子程序, 执行G2，G3同步
+                                    macroScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
+                                    {
+                                        ExecuteSrc = new ProcExecuteSrc()
+                                        {
+                                            Operation = ProcExecuteSrc.Types.Operation.Run,
+                                            Src = new SrcFile()
+                                            {
+                                                Name = $"RP_PUSH_IN_CUT(({Math.Round(lastExtAxisVal - firstExtAxisVal, 3).ToString("F3")}))",
+                                            }
+                                        }
+                                    });
+                                }
+                            }
+                            //newFabProcess.ArmExecutePlan.ArmExecutionData.Add(armExecutionData);
+                            //macroScriptProcess.ProcessSequence.ProcessList.Add(newFabProcess);
+                        }
+                    }
+                    macroScriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
+                }
+
+                cutProcess.ProcessSequence.Name = "RP_CUT";
+                macroScriptProcess.ProcessSequence.ProcessList.Add(cutProcess);
+            }
+            return macroScriptProcess;
+        }
 
         /// <summary>
         /// 推料
