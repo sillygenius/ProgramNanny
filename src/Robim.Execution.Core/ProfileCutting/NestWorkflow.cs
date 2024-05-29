@@ -78,7 +78,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 有新的型材到位，请求新Nest数据
         /// </summary>
-        public Func<Nest> FeedNestRequest { get; set; }
+        public Func<Task<Nest>> FeedNestRequest { get; set; }
 
 
         /// <summary>
