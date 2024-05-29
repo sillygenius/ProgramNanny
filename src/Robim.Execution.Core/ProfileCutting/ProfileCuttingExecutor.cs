@@ -92,7 +92,7 @@ namespace Robim.Execution.ProfileCutting
                         {
                             Name = ontCutPushScriptProcess.ProcessSequence.Name,
                             //直接使用写好的后处理模板
-                            Content = ProfileCutPushTemplate.TEMPLATE
+                            Content = ProfileCutPushScript.TEMPLATE
                             .Replace("<ProgName>", ontCutPushScriptProcess.ProcessSequence.Name)
                             .Replace("<CreateDate>", DateTime.Now.ToString("yy-MM-dd"))
                             .Replace("<CreateTime>", DateTime.Now.ToString("HH:mm:ss"))
