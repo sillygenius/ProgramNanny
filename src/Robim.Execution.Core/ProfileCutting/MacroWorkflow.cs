@@ -582,14 +582,14 @@ namespace Robim.Execution.ProfileCutting
             planParam.Quadrants = options.Quadrant.Select(x => x).ToArray();
             //过渡段
             planParam.Continuous = true;
-            if (options.ZHeight != 0)
-            {
-                planParam.UseRect = true;
-                planParam.TcpRect = new double[3]
-                {
-                    0, 0, options.ZHeight
-                };
-            }
+            //if (options.ZHeight != 0)
+            //{
+            //    planParam.UseRect = true;
+            //    planParam.TcpRect = new double[3]
+            //    {
+            //        0, 0, options.ZHeight
+            //    };
+            //}
             if (options.RotationAxisZ.Step != 0)
             {
                 planParam.Constraints = new Robim.Robot.RobotSystem.PlanParam.Constraint()
