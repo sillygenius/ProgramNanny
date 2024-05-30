@@ -92,11 +92,16 @@ namespace Robim.Execution.ProfileCutting
                         {
                             Name = ontCutPushScriptProcess.ProcessSequence.Name,
                             //直接使用写好的后处理模板
-                            Content = ProfileCutPushScript.TEMPLATE
-                            .Replace("<ProgName>", ontCutPushScriptProcess.ProcessSequence.Name)
-                            .Replace("<CreateDate>", DateTime.Now.ToString("yy-MM-dd"))
-                            .Replace("<CreateTime>", DateTime.Now.ToString("HH:mm:ss"))
-                            .Replace("<PushVal>", extValStr)
+                            //Content = ProfileCutPushScript.TEMPLATE
+                            //.Replace("<ProgName>", ontCutPushScriptProcess.ProcessSequence.Name)
+                            //.Replace("<CreateDate>", DateTime.Now.ToString("yy-MM-dd"))
+                            //.Replace("<CreateTime>", DateTime.Now.ToString("HH:mm:ss"))
+                            //.Replace("<PushVal>", extValStr)
+                            Content = new ProfileCutPushScript()
+                            {
+                                ProgName =  "RP_ApproachArm",
+                                PushVal = extVal
+                            }.Print().ToString()
                         }
                     }
                 });
@@ -345,7 +350,7 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.Process processSeqence = null;
             if (process.ProcessCase == Data.Process.Process.ProcessOneofCase.ProcessSequence)
             {
-                processSeqence = process;
+                processSeqence = ApproachProcess;
                 processSeqence.ProcessSequence.Name = "RP_ApproachArm";
             }
             else
