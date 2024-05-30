@@ -99,7 +99,7 @@ namespace Robim.Execution.ProfileCutting
                             //.Replace("<PushVal>", extValStr)
                             Content = new ProfileCutPushScript()
                             {
-                                ProgName =  "RP_ApproachArm",
+                                ProgName = "RP_Push",
                                 PushVal = extVal
                             }.Print().ToString()
                         }
@@ -166,7 +166,7 @@ namespace Robim.Execution.ProfileCutting
                     //靠近的后处理
                     Robim.Data.Process.Process approchScriptProcess = new Robim.Data.Process.Process();
                     approchScriptProcess.ProcessSequence = new ProcessSequence();
-                    approchScriptProcess.ProcessSequence.Name = $"RP_APPROCH";
+                    approchScriptProcess.ProcessSequence.Name = $"RP_ApproachArm";
                     approchScriptProcess.ProcessSequence.ProcessList.Add(BuildResetStepCmdProces());
                     approchScriptProcess.ProcessSequence.ProcessList.Add(approchDataProcess);
                     approachScriptProcess.ProcessSequence.ProcessList.Add(approchScriptProcess);
@@ -321,7 +321,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 ProcessSequence = new ProcessSequence
                 {
-                    Name = "PushToCuttingPosition",
+                    Name = "RP_Push",
                     ProcessList =
                     {
                         pushProcess
@@ -341,7 +341,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         public ActionResult ApproachArm(Robim.Data.Process.Process process)
         {
-            var ApproachProcess = GetPushToCuttingPositionProcess(process);
+            var ApproachProcess = GetApproachArmProcess(process);
             if (null == ApproachProcess)
             {
                 return ResultError;
