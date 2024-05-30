@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using Robim.Data;
 using Robim.Data.Process.Cutting;
+using Robim.Device;
 using Robim.Execution.ProfileCutting;
 using Robim.Execution.Workflow;
 using System.IO;
@@ -211,106 +212,8 @@ namespace Robim.Execution.Test
         private void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
             //this.MouseEnter
-            Robim.Device.DeviceManager deviceManager = new Device.DeviceManager();
-            //Robim.Device.Robot.Robot robot = new Device.Robot.SimRobot();
-            Robim.Device.Robot.Robot robot = new Device.Robot.ProfileCuttingRobot();
-            robot.DeviceCommonData.ConnectionInfo = new Data.Device.ConnectionInfo
-            {
-                //Address = "172.32.1.147",
-                //Address = "127.0.0.1",
-                Address = "192.168.5.16",
-                Port = 7000,
-                Account = "anonymous",
-                Password = "",
-            };
-            robot.Name = "robot";
-            robot.ID = 1;
-            var dd = robot.DeviceData;
-            //dd.Brand = "kuka";
-            dd.Brand = "fanuc";
-            dd.Model = "kr210";
-            dd.ExAxisCount = 1;
-            dd.JointCount = 6;
-            dd.UrdfFile = "cfg/JingHang.urdf";
-            dd.ToolFile = "cfg/tool.json";
-            dd.PlanParamFile = "cfg/PlanParam.json";
-            dd.StartJointState = new Data.Process.JointState
-            {
-                Position =
-                {
-                    10.611,
-                    -53.5276,
-                    -55.2949,
-                    -19.6341,
-                    49.034,
-                    28.0392,
-                    -7000
-                }
-            };
-            dd.OriginPosition.AddRange(new double[] { -42.16, -137, 134.56, 88.85, 55.92, -83.66, -4504.34 });
-            dd.StartPosition.AddRange(new double[] { -42.16, -137, 134.56, 88.85, 55.92, -83.66, -4504.34 });
-            dd.BaseNum = 15;
-            dd.ToolNum = 15;
-            dd.SignalTable.AddRange(new Robim.Data.Device.NamePair[]
-            {
-                new Data.Device.NamePair{ Name = "cut_status", Value="DI15"},
-                new Data.Device.NamePair{ Name = "cut_power", Value="DO16"},
-                new Data.Device.NamePair{ Name = "cut_status", Value="DI15"},
-                new Data.Device.NamePair{ Name = "laser_dis", Value="laser_data_real"},
-                new Data.Device.NamePair{ Name = "laser_start_vision", Value="DO6"},
-                new Data.Device.NamePair{ Name = "laser_end_vision", Value="DO7"},
-            });
-            //dd.ControlMode = Data.Device.Robot.Types.ControlMode.OfflineProgramming;
-            dd.ControlMode = Data.Device.Robot.Types.ControlMode.DirectControl;
-            // 规划相关参数
-            dd.UToolNum = "1";
-            dd.UFrameNum = "1";
-            dd.ToolPRAddr = 1;
-            dd.FramePRAddr = 1;
-            dd.UploadProtocal = "FTP";
-            dd.UploadDir = "md:\\";
-            dd.JointGroups.AddRange(new Data.Device.Robot.Types.JointGroup[]
-            {
-                new Data.Device.Robot.Types.JointGroup
-                {
-                    GroupId = 1,
-                    Unit = "deg",
-                    Joints = {
-                        new Data.Device.Robot.Types.Joint{ Name="J1", Type=0, Index=0 },
-                        new Data.Device.Robot.Types.Joint{ Name="J2", Type=0, Index=1 },
-                        new Data.Device.Robot.Types.Joint{ Name="J3", Type=0, Index=2 },
-                        new Data.Device.Robot.Types.Joint{ Name="J4", Type=0, Index=3 },
-                        new Data.Device.Robot.Types.Joint{ Name="J5", Type=0, Index=4 },
-                        new Data.Device.Robot.Types.Joint{ Name="J6", Type=0, Index=5 },
-                    },
-                },
-                new Data.Device.Robot.Types.JointGroup
-                {
-                    GroupId = 2,
-                    Unit = "mm",
-                    Joints = {
-                        new Data.Device.Robot.Types.Joint{ Name="J1", Type=1, Index=0 },
-                    }
-                }
-            });
-
-
-
-            Robim.Device.PLC.PLC plc = new Device.PLC.PLC();
-            plc.ID = 2;
-            plc.Name = "plc";
-            plc.DeviceCommonData.ConnectionInfo = new Data.Device.ConnectionInfo
-            {
-                Address = "opc.tcp://192.168.2.117:53530/OPCUA/SimulationServer",
-            };
-
-            //this.MouseDown
-            deviceManager.AddDevice(robot);
-            deviceManager.AddDevice(plc);
-
-            //deviceManager.SaveConfigFile(@"f:\device_cfg.json");
             string cfgFile = @"cfg\DeviceManager.json";
-            deviceManager.SaveConfigFile(cfgFile);
+            DeviceManager.SaveExampleConfigFile(cfgFile);
             MessageBox.Show($"{cfgFile} saved");
         }
 
