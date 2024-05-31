@@ -5,17 +5,18 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Robim.Execution.Test"
         mc:Ignorable="d"
-        Title="型钢调试 Toooool" Height="650" Width="800">
+        Title="型钢调试 Toooools" Height="650" Width="1100">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="11*"/>
+            <ColumnDefinition Width="150"/>
+            <ColumnDefinition Width="100"/>
             <ColumnDefinition Width="29*"/>
         </Grid.ColumnDefinitions>
-        <StackPanel Width="200" HorizontalAlignment="Left" Grid.Column="0">
+        <StackPanel  HorizontalAlignment="Left" Grid.Column="0">
             <StackPanel Margin="10">
                 <TextBlock>Nest Test:</TextBlock>
                 <StackPanel Orientation="Horizontal">
-                    <TextBox x:Name="txtNestFile" Width="150"></TextBox>
+                    <TextBox x:Name="txtNestFile" Width="100"></TextBox>
                     <Button Width="15" Click="OnButtonSelectNestFile">...</Button>
                 </StackPanel>
                 <Button Click="OnButtonLoadNest">重新加载Nest</Button>
@@ -72,35 +73,28 @@
                 <Button x:Name="btnMacroNextAction" Click="Button_Macro_Next_Click">Next:</Button>
             </StackPanel>
         </StackPanel>
-        <Grid  Grid.Column="1" Margin="5" Grid.ColumnSpan="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="9*"/>
-                <ColumnDefinition Width="29*"/>
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="12*"/>
-                <RowDefinition Height="73*"/>
-            </Grid.RowDefinitions>
-            <StackPanel Grid.RowSpan="2" Grid.Row="0">
-                <TextBlock>OPCUA Test:</TextBlock>
-                <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>
-                <TextBlock x:Name="TextValue"></TextBlock>
-                <Button Click="OnButtonTest_Click">Test</Button>
-                <Button Click="OnButtonTestService_Click">TestService</Button>
-                <Button Click="OnButtonAssymbleNest_Click">拼个Nest</Button>
+        <StackPanel  Grid.Column="1">
+            <TextBlock>OPCUA Test:</TextBlock>
+            <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>
+            <TextBlock x:Name="TextValue"></TextBlock>
+            <Button Click="OnButtonTest_Click">Test</Button>
+            <Button Click="OnButtonTestService_Click">TestService</Button>
+            <Button Click="OnButtonAssymbleNest_Click">拼个Nest</Button>
 
-                <StackPanel Margin="10">
-                    <Button Click="OnButtonLoadUrdf">加载场景</Button>
-                    <Button Click="OnButtonPlan">规划</Button>
-                    <Button Click="OnButtonArmHome">回Home点</Button>
-                    <Button Click="OnButtonExecuteTest" Content="刷点测试"/>
+            <StackPanel Margin="10">
+                <Button Click="OnButtonLoadUrdf">加载场景</Button>
+                <Button Click="OnButtonPlan">规划</Button>
+                <Button Click="OnButtonArmHome">回Home点</Button>
+                <Button Click="OnButtonExecuteTest" Content="刷点测试"/>
 
-                </StackPanel>
-                
             </StackPanel>
+            <GroupBox Margin="5" Header="PLC">
+                <Button Click="OnButtonWritePlcNestInfo">下发工件信息</Button>
+            </GroupBox>
+        </StackPanel>
+        <!--<TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>-->
+        <WindowsFormsHost x:Name="consoleForm" Margin="5,5,5,5" Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="1"/>
 
-            <!--<TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>-->
-            <WindowsFormsHost x:Name="consoleForm" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>
-        </Grid>
+
     </Grid>
 </Window>

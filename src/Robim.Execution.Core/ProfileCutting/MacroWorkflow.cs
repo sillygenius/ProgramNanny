@@ -51,7 +51,8 @@ namespace Robim.Execution.ProfileCutting
         ShiftCutting = 9,           // 9移位切割
         CancelAction = 10,          // 10取消
         RedoAction = 11,            // 11重新执行
-        MoveToHomePosition = 12,    // 12回Home点
+        MoveToHomePosition = 12,    // 12回Home点 
+
     };
 
 

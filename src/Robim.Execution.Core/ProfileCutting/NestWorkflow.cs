@@ -553,6 +553,23 @@ namespace Robim.Execution.ProfileCutting
 
         #endregion  Execution
 
+
+        #region PLC
+
+        public async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
+        {
+            LogDebug("Start WritePlcNestInfo.");
+
+            var ret = await Task.Run(() => Executor.WritePlcNestInfo(Nest));
+
+            LogDebug("End WritePlcNestInfo.");
+
+            return ToActivityResult(ret); 
+        }
+
+
+        #endregion  PLC
+
         public void test()
         {
             Task.Run(() => { });
