@@ -1,4 +1,5 @@
 ﻿using Google.Protobuf;
+using Robim.Data;
 using Robim.Data.Process;
 using Robim.Device.Robot;
 using Robim.Device.Robot.ArmScript.Act.Fanuc;
@@ -8,6 +9,7 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Robim.Logging;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -36,29 +38,9 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <returns>返回多刀的推料</returns>
-        public static Robim.Data.Process.Process GetPushToCuttingPositionProcess(Robim.Data.Process.Process process)
+        public  Robim.Data.Process.Process GetPushToCuttingPositionProcess(Robim.Data.Process.Process process)
         {
-            //// 第1段
-            ////Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
-            ////    process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
-
-            //Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData =
-            //    process.ProcessSequence.ProcessList[0]
-            //    .ProcessSequence.ProcessList[0].
-            //    ArmExecutePlan.ArmExecutionData;
-
-            //// 推料,第1段的第一个ptp
-            //ArmExecutionData pushArmExecutionData = armExecutionData[0];
-            //if (pushArmExecutionData.Type == ArmExecutionData.Types.Type.Ptp)
-            //{
-            //    //推料的规划数据
-            //    Robim.Data.Process.Process pushDataProcess = new Robim.Data.Process.Process();
-            //    pushDataProcess.ArmExecutePlan = new ProcArmExecutePlan();
-            //    pushDataProcess.ArmExecutePlan.ArmExecutionData.Add(pushArmExecutionData);
-            //    return pushDataProcess;
-            //}
-
-            //return null;
+            DumpHelper.DumpMsg(process, "GetPushToCuttingPositionProcess_in.json", true);
 
             Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
             pushScriptProcess.ProcessSequence = new ProcessSequence();
@@ -84,6 +66,9 @@ namespace Robim.Execution.ProfileCutting
                 //TODO 可能有多个外部轴
                 double extVal = lastPushPoint.ExternalAxis[0];
                 string extValStr = Math.Round(extVal, 3).ToString("F3");
+
+                this.LogDebug($"推料外部轴位置：{extVal:F3}");
+
                 ontCutPushScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
                 {
                     ExecuteSrc = new ProcExecuteSrc()
@@ -107,6 +92,8 @@ namespace Robim.Execution.ProfileCutting
                 });
                 pushScriptProcess.ProcessSequence.ProcessList.Add(ontCutPushScriptProcess);
             }
+
+            DumpHelper.DumpMsg(pushScriptProcess, "GetPushToCuttingPositionProcess_out.json", true);
             return pushScriptProcess;
         }
 

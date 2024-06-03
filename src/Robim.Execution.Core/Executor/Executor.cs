@@ -5,14 +5,18 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Robim.Data.Process;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
+using Microsoft.Extensions.Logging;
+using Robim.Logging;
+
 namespace Robim.Execution
 {
-    public class Executor
+    public class Executor :ILoggerHost
     {
         public static readonly ActionResult ResultOk = new ActionResult { Ret = ErrorCode.Ok };
         public static readonly ActionResult ResultError = new ActionResult { Ret = ErrorCode.Error };
 
-
+        protected static readonly Robim.Data.DumpHelper DumpHelper = new Data.DumpHelper(@"Dump/Executor");
         protected Robim.Device.DeviceManager deviceManager_;
         public Robim.Device.DeviceManager DeviceManager
         {
@@ -26,11 +30,15 @@ namespace Robim.Execution
                 OnDeviceManagerChanged();
             }
         }
+
+        public ILogger Logger { get; set; }
+
         protected string DefaultRobotName = "robot";
         protected string DefaultPlcName = "plc";
         protected Robim.Data.Process.Process Process;
         protected Robim.Device.Robot.Robot Robot;
         protected Robim.Device.PLC.PLC PLC;
+
 
         public Executor()
         {

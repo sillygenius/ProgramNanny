@@ -94,6 +94,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 Logger_ = value;
                 MacroWorkflow.Logger = value;
+                Executor.Logger = value;
             }
         }
 

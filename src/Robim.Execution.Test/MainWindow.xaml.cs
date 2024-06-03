@@ -513,12 +513,12 @@ namespace Robim.Execution.Test
 
         private void OnButtonPrevPart(object sender, RoutedEventArgs e)
         {
-            NestWorkflow.CurPartIndex += 1;
+            NestWorkflow.CurPartIndex -= 1;
         }
 
         private void OnButtonNextPart(object sender, RoutedEventArgs e)
         {
-            NestWorkflow.CurPartIndex -= 1;
+            NestWorkflow.CurPartIndex += 1;
         }
 
         private void OnButtonAssymbleNest_Click(object sender, RoutedEventArgs e)

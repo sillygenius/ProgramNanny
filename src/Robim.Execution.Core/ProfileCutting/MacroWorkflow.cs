@@ -310,7 +310,7 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> FullMacroCut(MacroContext activityContext)
         {
             LogDebug("Start FullMacroCut.");
-            var procPush = ProfileCuttingExecutor.GetPushToCuttingPositionProcess(activityContext.Data.PlannedProcess);
+            var procPush = activityContext.Executor.GetPushToCuttingPositionProcess(activityContext.Data.PlannedProcess);
             var procCut = ProfileCuttingExecutor.GetCuttingProcess(activityContext.Data.PlannedProcess);
 
             if (procPush.ProcessCase != RDP.Process.ProcessOneofCase.ProcessSequence)
