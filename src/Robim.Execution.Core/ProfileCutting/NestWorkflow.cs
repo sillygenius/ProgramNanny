@@ -3,6 +3,7 @@ using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
+using System.IO;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 
@@ -286,10 +287,29 @@ namespace Robim.Execution.ProfileCutting
 
 
         #region Constructor
+        static NestWorkflow? instance_ = null;
+        /// <summary>
+        /// 单例
+        /// </summary>
+        public static NestWorkflow Instance
+        {
+            get
+            {
+                if(instance_ == null)
+                    instance_ = new NestWorkflow();
+                return instance_;
+            }
+            protected set
+            {
+                instance_ = value;
+            }
+        }
+
+
         /// <summary>
         /// NestWorkflow 构造函数
         /// </summary>
-        public NestWorkflow()
+        protected NestWorkflow()
             : base()
         {
             string currentPath = AppDomain.CurrentDomain.BaseDirectory;
@@ -325,6 +345,7 @@ namespace Robim.Execution.ProfileCutting
                 plc.OnSubscription += Plc_OnSubscription;
             }
 
+            //ShowDebugWindow();
         }
 
         #endregion  Constructor
@@ -571,10 +592,23 @@ namespace Robim.Execution.ProfileCutting
 
         #endregion  PLC
 
+
+        //Robim.Execution.Test.DebugWindow debugWindow_ = null;
+        //public void ShowDebugWindow()
+        //{
+        //    if(debugWindow_ == null)
+        //    {
+        //        debugWindow_ = new Test.DebugWindow();
+        //    }
+        //    debugWindow_.Show();
+        //}
+        
         public void test()
         {
             Task.Run(() => { });
         }
+
+
 
 
     }

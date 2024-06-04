@@ -1,4 +1,4 @@
-﻿<Window x:Class="Robim.Execution.Test.MainWindow"
+﻿<Window x:Class="Robim.Execution.Test.DebugWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -95,6 +95,7 @@
         <!--<TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>-->
         <WindowsFormsHost x:Name="consoleForm" Margin="5,5,5,5" Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="1"/>
 
+        <Button Grid.Column="2" Width="80" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnButtonEmbedConsole">嵌入Console</Button>
 
     </Grid>
 </Window>

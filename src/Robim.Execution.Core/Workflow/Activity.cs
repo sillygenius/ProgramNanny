@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 using Microsoft.Extensions.Logging;
 using Google.Protobuf;
+using System.IO;
 
 namespace Robim.Execution.Workflow
 {
