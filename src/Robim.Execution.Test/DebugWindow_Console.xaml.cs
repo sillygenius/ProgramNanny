@@ -412,14 +412,21 @@ namespace Robim.Execution.Test
 
         }
 
-        void UpdateConsolePos()
+        void UpdateConsolePos(bool bResize = false)
         {
             ConsoleHWnd = GetConsoleHWnd();
             Rectangle consoleRect = GetWindowRectangle(ConsoleHWnd);
 
             // 调整控制台窗口的大小和位置
             //bool brer = MoveWindow(ConsoleHWnd, (int)(Left+Width)-10, (int)Top, 500, 500, false);
-            bool brer = SetWindowPos(ConsoleHWnd, new WindowInteropHelper(this).Handle, (int)(Left + Width) - 10, (int)Top, 500, 500, SWP_NOSIZE |  SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            if (bResize)
+            {
+                bool brer = SetWindowPos(ConsoleHWnd, hWnd, (int)(Left + ActualWidth) , (int)Top, 950, 700, SWP_NOSIZE | SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            }
+            else
+            {
+                bool brer = SetWindowPos(ConsoleHWnd, hWnd, (int)(Left + ActualWidth) , (int)Top, 950, 700, SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            }
         }
 
         private void Window_LocationChanged(object sender, EventArgs e)
@@ -430,8 +437,10 @@ namespace Robim.Execution.Test
             }
         }
 
+        IntPtr hWnd = IntPtr.Zero;
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
+            hWnd = new WindowInteropHelper(this).Handle;
             ConsoleHWnd = GetConsoleHWnd();
 
             //SetConsole();

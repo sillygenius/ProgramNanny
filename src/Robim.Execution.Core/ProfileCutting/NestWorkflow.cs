@@ -94,9 +94,12 @@ namespace Robim.Execution.ProfileCutting
             set
             {
                 Logger_ = value;
-                MacroWorkflow.Logger = value;
-                Executor.Logger = value;
-                DeviceManager.Logger = value;
+                if(MacroWorkflow != null)
+                    MacroWorkflow.Logger = value;
+                if(Executor != null)
+                    Executor.Logger = value;
+                if(DeviceManager != null)
+                    DeviceManager.Logger = value;
             }
         }
 
@@ -306,6 +309,19 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        static ILogger slogger_ = null;
+        public static ILogger SetLogger(ILogger logger)
+        {
+            var old = slogger_;
+            slogger_ = logger;
+            return old;
+        }
+
+        public static ILogger GetLogger()
+        {
+            return slogger_;
+        }
+
 
         /// <summary>
         /// NestWorkflow 构造函数
@@ -313,14 +329,8 @@ namespace Robim.Execution.ProfileCutting
         protected NestWorkflow()
             : base()
         {
-            //if (this.Logger == null)
-            //{
-            //    log4net.Config.XmlConfigurator.Configure(System.IO.File.OpenRead("log4net.config"));
-            //    Logger = (ILogger?)log4net.LogManager.GetLogger("Test");
-            //    //Logger = log4net.LogManager.GetLogger("");
-
-            //    Logger.Info("Execution Test ....");
-            //}
+            if(slogger_ != null)
+                Logger = slogger_;
 
             string currentPath = AppDomain.CurrentDomain.BaseDirectory;
             ConfigDir = Path.Combine(currentPath, ConfigDir);
@@ -331,8 +341,10 @@ namespace Robim.Execution.ProfileCutting
 
             Config = new WorkflowConfig();
             DeviceManager = new DeviceManager();
+            DeviceManager.Logger = Logger;
             DeviceManager.LoadConfigFile(Path.Combine(ConfigDir, "DeviceManager.json"));
             Executor = new ProfileCuttingExecutor();
+            Executor.Logger = Logger;
             Executor.DeviceManager = DeviceManager;
 
             this.CuttingProcessClient = new CuttingProcessClient("127.0.0.1", 7979);
@@ -347,6 +359,7 @@ namespace Robim.Execution.ProfileCutting
                 IPointLaserAdjustment = CuttingProcessClient,
             };
             this.MacroWorkflow = new MacroWorkflow(macroContext);
+            MacroWorkflow.Logger = Logger;
             MacroWorkflow.StateChanged += MacroWorkflow_StateChanged;
 
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
@@ -597,6 +610,37 @@ namespace Robim.Execution.ProfileCutting
             LogDebug("End WritePlcNestInfo.");
 
             return ToActivityResult(ret); 
+        }
+
+
+        public bool AutoRun { get; set; } = false;
+
+        /// <summary>
+        /// 新型材到位执行的逻辑
+        /// </summary>
+        public async Task OnProfileFeedAsync()
+        {
+            LogInfo("ProfileFeed 信号触发.");
+            if (FeedNestRequest == null)
+            {
+                this.LogError("未设置FeedNestRequest！");
+                return;
+            }
+
+            this.Nest = await FeedNestRequest.Invoke();
+
+            if(Nest == null)
+            {
+                this.LogWarn("咋获取到的型材为null呢？执行不下去了。");
+                return;
+            }
+
+            if(AutoRun)
+            {
+                this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
+                await RunAsync();
+                this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
+            }
         }
 
 

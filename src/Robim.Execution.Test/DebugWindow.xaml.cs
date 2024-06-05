@@ -68,7 +68,19 @@ namespace Robim.Execution.Test
         Robim.Service.CommonServer commonServer_ = new Service.CommonServer();
         Robim.Execution.ProfileCutting.CuttingProcessTestService cuttingProcessTestService_ = new ProfileCutting.CuttingProcessTestService();
 
-        NestWorkflow NestWorkflow = NestWorkflow.Instance;
+        public NestWorkflow NestWorkflow
+        {
+            get
+            {
+                return NestWorkflow.Instance;
+            }
+            //set
+            //{
+
+            //}
+        }
+        //NestWorkflow NestWorkflow = NestWorkflow.Instance;
+
         public ILog Logger { get; set; }
 
         public DebugWindow()
@@ -81,15 +93,27 @@ namespace Robim.Execution.Test
             };
             consoleForm.Child = panel;
 
-            log4net.Config.XmlConfigurator.Configure(File.OpenRead("log4net.config"));
+            // 注册 GB2312 编码提供程序
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            string logCfgFile = "log4net.config";
+            //if (File.Exists(logCfgFile))
+            //{
+            //    Console.WriteLine($"{logCfgFile} 找到了。");
+            //}
+
+            log4net.Config.XmlConfigurator.Configure(File.OpenRead(logCfgFile));
             Logger = log4net.LogManager.GetLogger("Test");
             //Logger = log4net.LogManager.GetLogger("");
 
             Logger.Info("Execution Test ....");
             //Console.WriteLine("Execution Test ...");
 
-            NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
-            NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
+            if(NestWorkflow.GetLogger() == null)
+            {
+                NestWorkflow.SetLogger(new Robim.Logging.Log4NetLoggerAdapter(Logger));
+                //NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
+                NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
+            }
 
             NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
             {
@@ -558,6 +582,14 @@ namespace Robim.Execution.Test
 
         }
 
+        private async void OnButtonSimFeed(object sender, RoutedEventArgs e)
+        {
+            await NestWorkflow.OnProfileFeedAsync();
+        }
 
+        private void cbAutoRunCheckChanged(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.AutoRun = cbAutoRun.IsChecked.Value;
+        }
     }
 }

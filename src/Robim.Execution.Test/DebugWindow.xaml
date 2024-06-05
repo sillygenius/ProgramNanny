@@ -91,6 +91,16 @@
             <GroupBox Margin="5" Header="PLC">
                 <Button Click="OnButtonWritePlcNestInfo">下发工件信息</Button>
             </GroupBox>
+            <GroupBox Margin="5" Header="WebCam" Background="MediumPurple">
+                <StackPanel>
+                    <Button Click="OnButtonSimFeed" Margin="3">
+                        <Button.Content>
+                            <TextBlock TextWrapping="Wrap" TextAlignment="Center">模拟型材到位信号</TextBlock>
+                        </Button.Content>
+                    </Button>
+                    <CheckBox x:Name="cbAutoRun" Margin="5" ToolTip="选中后，收到型材信号自己开始整个型材的模拟加工。\n否则需要手动执行。" Checked="cbAutoRunCheckChanged" Unchecked="cbAutoRunCheckChanged">自动执行</CheckBox>
+                </StackPanel>
+            </GroupBox>
         </StackPanel>
         <!--<TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>-->
         <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right" >
