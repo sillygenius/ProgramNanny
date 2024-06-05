@@ -96,6 +96,7 @@ namespace Robim.Execution.ProfileCutting
                 Logger_ = value;
                 MacroWorkflow.Logger = value;
                 Executor.Logger = value;
+                DeviceManager.Logger = value;
             }
         }
 
@@ -312,6 +313,15 @@ namespace Robim.Execution.ProfileCutting
         protected NestWorkflow()
             : base()
         {
+            //if (this.Logger == null)
+            //{
+            //    log4net.Config.XmlConfigurator.Configure(System.IO.File.OpenRead("log4net.config"));
+            //    Logger = (ILogger?)log4net.LogManager.GetLogger("Test");
+            //    //Logger = log4net.LogManager.GetLogger("");
+
+            //    Logger.Info("Execution Test ....");
+            //}
+
             string currentPath = AppDomain.CurrentDomain.BaseDirectory;
             ConfigDir = Path.Combine(currentPath, ConfigDir);
             if (!Directory.Exists(ConfigDir))

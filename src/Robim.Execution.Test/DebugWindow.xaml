@@ -5,8 +5,8 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Robim.Execution.Test"
         mc:Ignorable="d"
-        Title="型钢调试 Toooools" Height="650" Width="1100">
-    <Grid>
+        Title="型钢调试 Toooools" Height="650" Width="1100" SizeChanged="Window_SizeChanged" LocationChanged="Window_LocationChanged" Loaded="Window_Loaded">
+    <Grid x:Name="gridMain">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="150"/>
             <ColumnDefinition Width="100"/>
@@ -93,9 +93,9 @@
             </GroupBox>
         </StackPanel>
         <!--<TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>-->
-        <WindowsFormsHost x:Name="consoleForm" Margin="5,5,5,5" Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="1"/>
-
-        <Button Grid.Column="2" Width="80" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnButtonEmbedConsole">嵌入Console</Button>
-
+        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right" >
+            <Button x:Name="btnDockConsole"  Height="20" Click="OnButtonDockConsole">嵌入Console</Button>
+        </StackPanel>
+        <WindowsFormsHost x:Name="consoleForm" Margin="5,5,5,5" Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="1" />
     </Grid>
 </Window>
