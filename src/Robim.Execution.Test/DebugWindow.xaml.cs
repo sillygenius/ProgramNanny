@@ -125,9 +125,9 @@ namespace Robim.Execution.Test
             };
             NestWorkflow.StateChanged += (object? sender, EventArgs e) => { txtState.Text = NestWorkflow.State.ToString(); };
 
-            NestWorkflow.MacroWorkflow.StateChanged += (object? sender, EventArgs e) =>
+            NestWorkflow.PartWorkflow.MacroWorkflow.StateChanged += (object? sender, EventArgs e) =>
             {
-                btnMacroNextAction.Content = NestWorkflow.MacroWorkflow.NextAction == 0 ? "无next" : "Next-> " + NestWorkflow.MacroWorkflow.NextAction.ToString();
+                btnMacroNextAction.Content = NestWorkflow.PartWorkflow.MacroWorkflow.NextAction == 0 ? "无next" : "Next-> " + NestWorkflow.PartWorkflow.MacroWorkflow.NextAction.ToString();
             };
 
             MacroWorkflow.StateChanged += (object? sender, EventArgs e) =>
@@ -240,7 +240,7 @@ namespace Robim.Execution.Test
         {
             get
             {
-                return NestWorkflow.MacroWorkflow;
+                return NestWorkflow.PartWorkflow.MacroWorkflow;
             }
         }
         private async void Button_Macro_Test_Click(object sender, RoutedEventArgs e)

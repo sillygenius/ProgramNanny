@@ -67,7 +67,7 @@ namespace Robim.Execution.ProfileCutting
         public Robim.Process.Cutting.IPointLaserAdjustment IPointLaserAdjustment { get; set; }
 
         public Nest Nest { get; set; }
-
+        public Part Part { get; set; }
     }
 
 
@@ -116,9 +116,10 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
             AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation);
             AddChildActivity(Actions.ApproachArm, ApproachArm);
-            AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint);
+            // enable=fasle代表不会在流程中执行，只能手动执行
+            AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
             AddChildActivity(Actions.Cut, Cut);
-            AddChildActivity(Actions.FullMacroCut, FullMacroCut);
+            AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
         }
 
         #region Actions
@@ -191,11 +192,11 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
         {
-            LogDebug("Start UpPressureRoller.");
+            LogInfo("Start UpPressureRoller.");
 
             var ret = await PressureRollerOp("RP_Up_Roller", activityContext, 1, 1, 1, 1);
 
-            LogDebug("End UpPressureRoller.");
+            LogInfo("End UpPressureRoller.");
             return ret;
         }
 
@@ -206,7 +207,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
-            LogDebug("Start PushToCuttingPosition.");
+            LogInfo("Start PushToCuttingPosition.");
 
 
             Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
@@ -216,7 +217,7 @@ namespace Robim.Execution.ProfileCutting
             }
 
             Sleep();
-            LogDebug($"End PushToCuttingPosition. {ret}");
+            LogInfo($"End PushToCuttingPosition. {ret}");
             return ActivityResult.Completed;
         }
 
@@ -228,11 +229,11 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected async Task<ActivityResult> DownPressureRoller(MacroContext activityContext)
         {
-            LogDebug("Start DownPressureRoller.");
+            LogInfo("Start DownPressureRoller.");
 
             var ret = await PressureRollerOp("RP_Down_Roller", activityContext, 2, 2, 2, 2);
 
-            LogDebug($"End DownPressureRoller. {ret}");
+            LogInfo($"End DownPressureRoller. {ret}");
             return ret;
         }
 
@@ -243,7 +244,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected async Task<ActivityResult> PressureRollerCompensation(MacroContext activityContext)
         {
-            LogDebug("Start PressureRollerCompensation.");
+            LogInfo("Start PressureRollerCompensation.");
 
             //activityContext.Data.PlannedProcess.ToJsonFile("")
             DumpMsg(activityContext.Data.PlannedProcess, "PressureRollerCompensation_in.json", true);
@@ -262,7 +263,7 @@ namespace Robim.Execution.ProfileCutting
             var processNew = activityContext.IPointLaserAdjustment.PressureRollerCompensate(adjustProcessParam);
             DumpMsg(processNew, "PressureRollerCompensation_out.json", true);
 
-            LogDebug("End PressureRollerCompensation.");
+            LogInfo("End PressureRollerCompensation.");
             return ActivityResult.Completed;
         }
 
@@ -276,11 +277,11 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
-            LogDebug("Start ApproachArm.");
+            LogInfo("Start ApproachArm.");
             Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess);
             //activityContext.Data
             Sleep();
-            LogDebug($"End ApproachArm. {ret}");
+            LogInfo($"End ApproachArm. {ret}");
             return ActivityResult.Completed;
         }
 
@@ -292,12 +293,12 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> Cut(MacroContext activityContext)
         {
-            LogDebug("Start Cut.");
+            LogInfo("Start Cut.");
             Robim.Data.Process.ActionResult ret = activityContext.Executor.Cut(activityContext.Data.PlannedProcess);
 
             //activityContext.Data
             Sleep();
-            LogDebug($"End Cut. {ret}");
+            LogInfo($"End Cut. {ret}");
             return ActivityResult.Completed;
         }
 
@@ -309,7 +310,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> FullMacroCut(MacroContext activityContext)
         {
-            LogDebug("Start FullMacroCut.");
+            LogInfo("Start FullMacroCut.");
             var procPush = activityContext.Executor.GetPushToCuttingPositionProcess(activityContext.Data.PlannedProcess);
             var procCut = ProfileCuttingExecutor.GetCuttingProcess(activityContext.Data.PlannedProcess);
 
@@ -365,7 +366,7 @@ namespace Robim.Execution.ProfileCutting
 
           //activityContext.Data
             Sleep();
-            LogDebug("End FullMacroCut.");
+            LogInfo("End FullMacroCut.");
             return ActivityResult.Completed;
         }
 
@@ -422,9 +423,6 @@ namespace Robim.Execution.ProfileCutting
         }
 
         #endregion  // Actions
-
-
-
 
      }
 }

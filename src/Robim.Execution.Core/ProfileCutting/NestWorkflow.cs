@@ -23,7 +23,7 @@ namespace Robim.Execution.ProfileCutting
     /// <summary>
     /// Nest加工流程
     /// </summary>
-    public class NestWorkflow : Robim.Execution.Workflow.Sequence<NestContext, Actions, MacroContext>
+    public class NestWorkflow : Robim.Execution.Workflow.Sequence<NestContext, Actions, PartContext>
     {
         #region Properties
 
@@ -43,7 +43,8 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 宏处理子流程
         /// </summary>
-        public MacroWorkflow MacroWorkflow { get; protected set; }
+        //public MacroWorkflow MacroWorkflow { get; protected set; }
+        public PartWorkflow PartWorkflow { get; protected set; }
         /// <summary>
         /// 工艺客户端
         /// </summary>
@@ -94,8 +95,8 @@ namespace Robim.Execution.ProfileCutting
             set
             {
                 Logger_ = value;
-                if(MacroWorkflow != null)
-                    MacroWorkflow.Logger = value;
+                if(PartWorkflow != null)
+                    PartWorkflow.Logger = value;
                 if(Executor != null)
                     Executor.Logger = value;
                 if(DeviceManager != null)
@@ -130,10 +131,13 @@ namespace Robim.Execution.ProfileCutting
 
                 NestChanged?.Invoke(this, EventArgs.Empty);
                 CurPartIndex = 0;
-                CurMacroIndex = 0;
+                //CurMacroIndex = 0;
                 State = ActivityState.NotStarted;
-                MacroWorkflow.Macro = FirstMacro;
-                ((MacroContext)MacroWorkflow.Context).Nest = newNest;
+                //MacroWorkflow.Macro = FirstMacro;
+                //((MacroContext)MacroWorkflow.Context).Nest = newNest;
+                PartWorkflow.Part = FirstPart;
+                ((PartContext)PartWorkflow.Context).Nest = newNest;
+
                 LogDebug("New nest data has been set.");
                 // 触发NestWorkflowStateChanged事件
                 NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
@@ -156,12 +160,12 @@ namespace Robim.Execution.ProfileCutting
                 {
                     curPartIndex_ = value;
                     CurPartChanged?.Invoke(this, EventArgs.Empty);
-                    CurMacroIndex = 0;
+                    //CurMacroIndex = 0;
                 }
             }
         }
 
-        int curMacroIndex_ = 0;
+        //int curMacroIndex_ = 0;
         /// <summary>
         /// 当前加工宏索引
         /// </summary>
@@ -169,15 +173,17 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                return curMacroIndex_;
+                return PartWorkflow.CurMacroIndex;
+                //return curMacroIndex_;
             }
             set
             {
-                if (value >= 0 && value < CurPartMacroCount)
-                {
-                    curMacroIndex_ = value;
-                    CurMacroChanged?.Invoke(this, EventArgs.Empty);
-                }
+                //if (value >= 0 && value < CurPartMacroCount)
+                //{
+                //    curMacroIndex_ = value;
+                //    CurMacroChanged?.Invoke(this, EventArgs.Empty);
+                //}
+                PartWorkflow.CurMacroIndex = value;
             }
         }
 
@@ -218,7 +224,9 @@ namespace Robim.Execution.ProfileCutting
             {
                 if (Nest == null)
                     return 0;
-                return CurPart.MidMacros.Count + 2;
+
+                //return CurPart.MidMacros.Count + 2;
+                return PartWorkflow.MacroCount;
             }
         }
 
@@ -231,15 +239,16 @@ namespace Robim.Execution.ProfileCutting
             {
                 if (null == CurPart)
                     return null;
-                if (CurPartMacroCount <= CurMacroIndex)
-                    return null;
+                //if (CurPartMacroCount <= CurMacroIndex)
+                //    return null;
 
-                if (0 == CurMacroIndex)
-                    return CurPart.LeftMacro;
-                else if (CurPartMacroCount == CurMacroIndex + 1)
-                    return CurPart.RightMacro;
-                else
-                    return CurPart.MidMacros[CurMacroIndex - 1];
+                //if (0 == CurMacroIndex)
+                //    return CurPart.LeftMacro;
+                //else if (CurPartMacroCount == CurMacroIndex + 1)
+                //    return CurPart.RightMacro;
+                //else
+                //    return CurPart.MidMacros[CurMacroIndex - 1];
+                return PartWorkflow.CurMacro;
             }
         }
 
@@ -261,7 +270,11 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                return CurMacroIndex + 1 >= CurPartMacroCount;
+                //return CurMacroIndex + 1 >= CurPartMacroCount;
+                if (CurPart == null)
+                    return true;
+
+                return PartWorkflow.IsLastMacro;
             }
         }
 
@@ -274,19 +287,37 @@ namespace Robim.Execution.ProfileCutting
             {
                 if (Nest == null)
                     return null;
-                foreach (var part in Nest.Parts)
-                {
-                    if (part.LeftMacro != null)
-                        return part.LeftMacro;
-                    if (part.MidMacros.Count > 0)
-                        return part.MidMacros[0];
-                    if (part.RightMacro != null)
-                        return part.RightMacro;
-                }
-                return null;
+                //foreach (var part in Nest.Parts)
+                //{
+                //    if (part.LeftMacro != null)
+                //        return part.LeftMacro;
+                //    if (part.MidMacros.Count > 0)
+                //        return part.MidMacros[0];
+                //    if (part.RightMacro != null)
+                //        return part.RightMacro;
+                //}
+                if (CurPart == null)
+                    return null;
+
+                return PartWorkflow.FirstMacro;
             }
         }
 
+        /// <summary>
+        /// 返回需要加工的第一个零件
+        /// </summary>
+        public Part FirstPart
+        {
+            get
+            {
+                if (Nest == null)
+                    return null;
+                if (Nest.Parts.Count < 1)
+                    return null;
+
+                return Nest.Parts[0];
+            }
+        }
         #endregion  Properties
 
 
@@ -352,15 +383,16 @@ namespace Robim.Execution.ProfileCutting
             var nestContext = new NestContext(null) { };
             Context = nestContext;
 
-            var macroContext = new MacroContext(null)
+            var partContext = new PartContext(null)
             {
                 Executor = Executor,
                 ICuttingService = CuttingProcessClient,
                 IPointLaserAdjustment = CuttingProcessClient,
             };
-            this.MacroWorkflow = new MacroWorkflow(macroContext);
-            MacroWorkflow.Logger = Logger;
-            MacroWorkflow.StateChanged += MacroWorkflow_StateChanged;
+            this.PartWorkflow = new PartWorkflow(partContext);
+            PartWorkflow.Logger = Logger;
+            PartWorkflow.StateChanged += PartWorkflow_StateChanged;
+            PartWorkflow.CurMacroChanged += PartWorkflow_CurMacroChanged;
 
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
             if (null != plc)
@@ -369,6 +401,11 @@ namespace Robim.Execution.ProfileCutting
             }
 
             //ShowDebugWindow();
+        }
+
+        private void PartWorkflow_CurMacroChanged(object? sender, EventArgs e)
+        {
+            CurMacroChanged?.Invoke(this, e);
         }
 
         #endregion  Constructor
@@ -391,7 +428,7 @@ namespace Robim.Execution.ProfileCutting
             MachineEventHandler.OnMachineNotifications(MachineNotifications.Unkown, "nestID", 0, 0, "");
         }
 
-        private void MacroWorkflow_StateChanged(object sender, EventArgs e)
+        private void PartWorkflow_StateChanged(object sender, EventArgs e)
         {
 
 
@@ -408,20 +445,20 @@ namespace Robim.Execution.ProfileCutting
             ActivityResult ar = null;
 
 
-            // 先执行当前的宏加工
-            // 如果这个宏都完成了则切到下一个
-            if (MacroWorkflow.Macro == null)
+            // 先执行当前零件的加工
+            // 如果这个零件都完成了则切到下一个
+            if (PartWorkflow.Part == null)
             {
-                MacroWorkflow.Macro = CurMacro;
+                PartWorkflow.Part = CurPart;
             }
             State = ActivityState.InProgress;
 
-            // 如果当前宏还没有加工完成，则继续加工当前宏
-            if (MacroWorkflow.State != ActivityState.AllCompleted)// || MacroWorkflow.State == ActivityState.NotStarted)
+            // 如果当前零件还没有加工完成，则继续加工当前零件
+            if (PartWorkflow.State != ActivityState.AllCompleted)// || MacroWorkflow.State == ActivityState.NotStarted)
             {
-                ar = await MacroWorkflow.NextAsync();
+                ar = await PartWorkflow.NextAsync();
                 SubResult = ar;
-                if (MacroWorkflow.State == ActivityState.AllCompleted && IsLastPart && IsLastMacro)
+                if (PartWorkflow.State == ActivityState.AllCompleted && IsLastPart)
                 {
                     State = ActivityState.AllCompleted;
                     return ar;
@@ -436,12 +473,7 @@ namespace Robim.Execution.ProfileCutting
 
             // 切下一个
             bool hasNext = false;
-            if (CurMacroIndex + 1 < CurPartMacroCount)
-            {
-                CurMacroIndex++;
-                hasNext = true;
-            }
-            else if (CurPartIndex + 1 < PartCount)
+            if (CurPartIndex + 1 < PartCount)
             {
                 CurPartIndex++;
                 hasNext = true;
@@ -455,10 +487,10 @@ namespace Robim.Execution.ProfileCutting
 
             if (hasNext)
             {
-                MacroWorkflow.Macro = CurMacro;
-                ar = await MacroWorkflow.NextAsync();
+                PartWorkflow.Part = CurPart;
+                ar = await PartWorkflow.NextAsync();
                 SubResult = ar;
-                if (MacroWorkflow.State == ActivityState.AllCompleted && IsLastPart && IsLastMacro)
+                if (PartWorkflow.State == ActivityState.AllCompleted && IsLastPart)
                 {
                     State = ActivityState.AllCompleted;
                 }
@@ -471,6 +503,12 @@ namespace Robim.Execution.ProfileCutting
 
             return new ActivityResult(ActivityState.Failed);
             //return await base.NextAsync();
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            PartWorkflow.Reset();
         }
 
 

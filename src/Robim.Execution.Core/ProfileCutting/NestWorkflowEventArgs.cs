@@ -57,15 +57,16 @@ namespace Robim.Execution.ProfileCutting
 
             NestId = NestWorkflow.Nest?.Id;
             PartId = NestWorkflow.CurPart?.Id;
-            MacroId = NestWorkflow.CurMacro?.Id;
+//            MacroId = NestWorkflow.CurMacro?.Id;
+            MacroId = NestWorkflow.PartWorkflow.CurMacro?.Id;
 
             PartIndex = NestWorkflow.CurPartIndex;
-            MacroIndex = NestWorkflow.CurMacroIndex;
+            MacroIndex = NestWorkflow.PartWorkflow.CurMacroIndex;
 
             NestResult = NestWorkflow.Result.Clone();
-            PartResult = NestWorkflow.SubResult.Clone();
-            MacroResult = NestWorkflow.MacroWorkflow.Result.Clone();
-            MacroSubResult = NestWorkflow.MacroWorkflow.SubResult.Clone();
+            PartResult = NestWorkflow.PartWorkflow.Result.Clone();
+            MacroResult = NestWorkflow.PartWorkflow.MacroWorkflow.Result.Clone();
+            MacroSubResult = NestWorkflow.PartWorkflow.MacroWorkflow.SubResult.Clone();
 
             CurrentAction = NestWorkflow.CurrentActivity?.ActionType ?? Actions.Unknown;
             NextAction = NestWorkflow.NextAction;

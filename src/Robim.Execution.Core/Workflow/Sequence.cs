@@ -164,6 +164,11 @@ namespace Robim.Execution.Workflow
         {
         }
 
+        /// <summary>
+        /// 根据TChildAction获取对应Activity的索引
+        /// </summary>
+        /// <param name="actionType"></param>
+        /// <returns>对应Activity的索引，找不到返回-1</returns>
 
         public int GetActivityIndex(TChildAction actionType)
         {
@@ -176,7 +181,11 @@ namespace Robim.Execution.Workflow
             return -1;
         }
 
-
+        /// <summary>
+        /// 把一个ChildActivity加入到Sequence中
+        /// </summary>
+        /// <param name="childActivity"></param>
+        /// <returns></returns>
         public bool AddChildActivity(ChildActivity<TChildAction, TChildContext> childActivity)
         {
             if (activitesDict_.ContainsKey(childActivity.ActionType))
@@ -194,7 +203,14 @@ namespace Robim.Execution.Workflow
             SubStateChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        public bool AddChildActivity(TChildAction childAction, Func<TChildContext, Task<ActivityResult>> childFun)
+        /// <summary>
+        /// 把一个函数当作ChildActivity加入到Sequence中
+        /// </summary>
+        /// <param name="childAction">对应的ChildAction</param>
+        /// <param name="childFun">执行函数</param>
+        /// <param name="enable">是否可以在Run自动执行</param>
+        /// <returns></returns>
+        public bool AddChildActivity(TChildAction childAction, Func<TChildContext, Task<ActivityResult>> childFun, bool enable = true)
         {
             Func<ActivityContext, Task<ActivityResult>> fun = delegate (ActivityContext context)
             {
@@ -202,11 +218,16 @@ namespace Robim.Execution.Workflow
             };
             
             ChildActivity<TChildAction, TChildContext> childActivity = new ChildActivity<TChildAction, TChildContext>(childAction, fun);
+            childActivity.Enable = enable;
 
             return AddChildActivity(childActivity);
         }
 
 
+        /// <summary>
+        /// 异步执行Sequence中的每一个ChildActivity，并跳过enable为false的ChildActivity
+        /// </summary>
+        /// <returns></returns>
         public virtual async Task<ActivityResult> RunAsync()
         {
             while(State != ActivityState.AllCompleted)
@@ -216,6 +237,11 @@ namespace Robim.Execution.Workflow
             return Result;
         }
 
+        /// <summary>
+        /// 执行指定TChildAction类型的ChildActivity
+        /// </summary>
+        /// <param name="actionType"></param>
+        /// <returns></returns>
         public virtual async Task<ActivityResult> RunAsync(TChildAction actionType)
         {
             LogDebug($"Start RunAsync({actionType}).");
@@ -283,6 +309,9 @@ namespace Robim.Execution.Workflow
             }
         }
 
+        /// <summary>
+        /// 下一个执行的TChildAction
+        /// </summary>
         public virtual TChildAction? NextAction
         {
             get
@@ -293,6 +322,8 @@ namespace Robim.Execution.Workflow
                 return activities_[NextActionIndex].ActionType;
             }
         }
+
+
 
         /// <summary>
         /// 执行下一个子程序
@@ -353,6 +384,9 @@ namespace Robim.Execution.Workflow
             return r;
         }
 
+        /// <summary>
+        /// 复位执行序列，可以再次从头开始执行
+        /// </summary>
         public override void Reset()
         {
             CurrentActivityIndex = 0;
