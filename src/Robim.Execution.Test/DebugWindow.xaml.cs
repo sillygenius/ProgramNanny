@@ -101,19 +101,19 @@ namespace Robim.Execution.Test
             //    Console.WriteLine($"{logCfgFile} 找到了。");
             //}
 
-            log4net.Config.XmlConfigurator.Configure(File.OpenRead(logCfgFile));
-            Logger = log4net.LogManager.GetLogger("Test");
-            //Logger = log4net.LogManager.GetLogger("");
+            //log4net.Config.XmlConfigurator.Configure(File.OpenRead(logCfgFile));
+            //Logger = log4net.LogManager.GetLogger("Test");
+            ////Logger = log4net.LogManager.GetLogger("");
 
-            Logger.Info("Execution Test ....");
-            //Console.WriteLine("Execution Test ...");
+            //Logger.Info("Execution Test ....");
+            ////Console.WriteLine("Execution Test ...");
 
-            if(NestWorkflow.GetLogger() == null)
-            {
-                NestWorkflow.SetLogger(new Robim.Logging.Log4NetLoggerAdapter(Logger));
-                //NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
-                NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
-            }
+            //if(NestWorkflow.GetLogger() == null)
+            //{
+            //    NestWorkflow.SetLogger(new Robim.Logging.Log4NetLoggerAdapter(Logger));
+            //    //NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
+            //    NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
+            //}
 
             NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
             {
