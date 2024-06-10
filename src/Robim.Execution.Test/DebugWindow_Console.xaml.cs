@@ -416,6 +416,7 @@ namespace Robim.Execution.Test
         {
             ConsoleHWnd = GetConsoleHWnd();
             Rectangle consoleRect = GetWindowRectangle(ConsoleHWnd);
+            Rectangle mainRect = GetWindowRectangle(hWnd);
 
             // 调整控制台窗口的大小和位置
             //bool brer = MoveWindow(ConsoleHWnd, (int)(Left+Width)-10, (int)Top, 500, 500, false);
@@ -425,7 +426,7 @@ namespace Robim.Execution.Test
             }
             else
             {
-                bool brer = SetWindowPos(ConsoleHWnd, hWnd, (int)(Left + ActualWidth) , (int)Top, 950, 700, SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+                bool brer = SetWindowPos(ConsoleHWnd, hWnd, (int)(mainRect.Right) - 10 , (int)Top, 950, 700, SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             }
         }
 
