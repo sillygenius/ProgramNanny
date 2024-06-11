@@ -6,6 +6,7 @@ using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.ProfileCutting;
 using Robim.Execution.Workflow;
+using Robim.Logging;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -63,7 +64,7 @@ namespace Robim.Execution.Test
     /// <summary>
     /// Interaction logic for DebugWindow.xaml
     /// </summary>
-    public partial class DebugWindow : Window
+    public partial class DebugWindow : Window, Robim.Logging.ILoggerHost
     {
         Robim.Service.CommonServer commonServer_ = new Service.CommonServer();
         Robim.Execution.ProfileCutting.CuttingProcessTestService cuttingProcessTestService_ = new ProfileCutting.CuttingProcessTestService();
@@ -81,7 +82,7 @@ namespace Robim.Execution.Test
         }
         //NestWorkflow NestWorkflow = NestWorkflow.Instance;
 
-        public ILog Logger { get; set; }
+        ILogger ILoggerHost.Logger { get ; set; }
 
         public DebugWindow()
         {
@@ -96,25 +97,19 @@ namespace Robim.Execution.Test
             // 注册 GB2312 编码提供程序
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
             string logCfgFile = "log4net.config";
-            //if (File.Exists(logCfgFile))
-            //{
-            //    Console.WriteLine($"{logCfgFile} 找到了。");
-            //}
-
-            log4net.Config.XmlConfigurator.Configure(File.OpenRead(logCfgFile));
-            Logger = log4net.LogManager.GetLogger("Test");
-            //Logger = log4net.LogManager.GetLogger("");
-
-            Logger.Info("Execution Test ....");
-            //Console.WriteLine("Execution Test ...");
-
-            if(NestWorkflow.GetLogger() == null)
+            if (NestWorkflow.GetLogger() == null && File.Exists(logCfgFile))
             {
-                NestWorkflow.SetLogger(new Robim.Logging.Log4NetLoggerAdapter(Logger));
+                log4net.Config.XmlConfigurator.Configure(File.OpenRead(logCfgFile));
+                var logger = log4net.LogManager.GetLogger("Test");
+                //Logger = log4net.LogManager.GetLogger("");
+
+                logger.Info("Execution Test ....");
+                //Console.WriteLine("Execution Test ...");
+                ((ILoggerHost)this).Logger = new Robim.Logging.Log4NetLoggerAdapter(logger);
+                NestWorkflow.SetLogger(((ILoggerHost)this).Logger);
                 //NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
                 NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
             }
-
             NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
             {
                 txtCurPartIndex.Text = $"{(NestWorkflow.CurPartIndex + 1).ToString()}/{NestWorkflow.PartCount}";
@@ -243,6 +238,7 @@ namespace Robim.Execution.Test
                 return NestWorkflow.PartWorkflow.MacroWorkflow;
             }
         }
+
         private async void Button_Macro_Test_Click(object sender, RoutedEventArgs e)
         {
             Button btn = (Button)sender;
