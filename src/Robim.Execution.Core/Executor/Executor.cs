@@ -75,7 +75,7 @@ namespace Robim.Execution
                 {
                     return new ActionResult { Ret = ErrorCode.Error, Info = $"UploadScript({srcFile.Name}" };
                 }
-                if(!robot.RunScript(srcFile.Name))
+                if (!robot.RunScript(srcFile.Name))
                 {
                     return new ActionResult { Ret = ErrorCode.Error, Info = $"RunScript({srcFile.Name}" };
                 }

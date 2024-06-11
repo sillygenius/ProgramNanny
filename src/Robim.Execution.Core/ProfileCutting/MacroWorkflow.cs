@@ -312,59 +312,49 @@ namespace Robim.Execution.ProfileCutting
         {
             LogInfo("Start FullMacroCut.");
             var procPush = activityContext.Executor.GetPushToCuttingPositionProcess(activityContext.Data.PlannedProcess);
+            procPush.ProcessSequence.Name = "RP_Push";
+            var procApproach = ProfileCuttingExecutor.GetApproachArmProcess(activityContext.Data.PlannedProcess);
+            procApproach.ProcessSequence.Name = "RP_ApproachArm";
             var procCut = ProfileCuttingExecutor.GetCuttingProcess(activityContext.Data.PlannedProcess);
+            procCut.ProcessSequence.Name = "RP_Cut";
 
             if (procPush.ProcessCase != RDP.Process.ProcessOneofCase.ProcessSequence)
+                return ActivityResult.Failed;
+            if (procApproach.ProcessCase != RDP.Process.ProcessOneofCase.ProcessSequence)
                 return ActivityResult.Failed;
             if (procCut.ProcessCase != RDP.Process.ProcessOneofCase.ProcessSequence)
                 return ActivityResult.Failed;
 
             RDP.ActionResult ar = new RDP.ActionResult();
-            if(procCut.ProcessSequence.ProcessList.Count != procPush.ProcessSequence.ProcessList.Count)
+            //推料
+            LogDebug($"Start Push");
+            ar = activityContext.Executor.DoProcess(procPush);
+            LogDebug($"End Push {ar}");
+            if (ar != Executor.ResultOk)
             {
-                LogError($"Cut count({procCut.ProcessSequence.ProcessList.Count}) does not match Push count({procPush.ProcessSequence.ProcessList.Count}).");
                 return ActivityResult.Failed;
             }
-            for (int i = 0; i < procCut.ProcessSequence.ProcessList.Count; i++)
+            //靠近
+            LogDebug($"Start Approach");
+            ar = activityContext.Executor.DoProcess(procApproach);
+            LogDebug($"End Approach {ar}");
+            if (ar != Executor.ResultOk)
             {
-                int idx = i + 1;
-                LogDebug($"Start Push [{idx}]");
-                //procPush.ProcessSequence.ProcessList[i].ProcessSequence.Name = $"RP_Push_{idx}";
-                var processSeqence = new Robim.Data.Process.Process()
-                {
-                    ProcessSequence = new RDP.ProcessSequence
-                    {
-                        Name = $"RP_Push_{idx}",
-                        ProcessList =
-                        {
-                            procPush.ProcessSequence.ProcessList[i]
-                        }
-                    }
-                };
-                ar =  activityContext.Executor.DoProcess(processSeqence);
-                LogDebug($"End Push [{idx}] {ar}");
-
-                LogDebug($"Start Cut [{idx}]");
-
-                var processSeqence2 = new Robim.Data.Process.Process()
-                {
-                    ProcessSequence = new RDP.ProcessSequence
-                    {
-                        Name = $"RP_Cut_{idx}",
-                        ProcessList =
-                        {
-                            procCut.ProcessSequence.ProcessList[i]
-                        }
-                    }
-                };
-                ar = activityContext.Executor.DoProcess(processSeqence2);
-                LogDebug($"End Cut [{idx}] {ar}");
+                return ActivityResult.Failed;
+            }
+            //切割
+            LogDebug($"Start Cut []");
+            ar = activityContext.Executor.DoProcess(procCut);
+            LogDebug($"End Cut [] {ar}");
+            if (ar != Executor.ResultOk)
+            {
+                return ActivityResult.Failed;
             }
 
             //activityContext.Data.PlannedProcess.ProcessSequence.Name = "RP_FullMacroCut";
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.DoProcess(activityContext.Data.PlannedProcess);
 
-          //activityContext.Data
+            //activityContext.Data
             Sleep();
             LogInfo("End FullMacroCut.");
             return ActivityResult.Completed;
