@@ -6,11 +6,14 @@ using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.ProfileCutting;
 using Robim.Execution.Workflow;
+using Robim.Logging;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Forms;
 using System.Windows.Forms.Integration;
 using System.Windows.Interop;
 using Button = System.Windows.Controls.Button;
@@ -19,6 +22,7 @@ using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using RDP = Robim.Data.Process;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using TextBox = System.Windows.Controls.TextBox;
+
 
 namespace Robim.Execution.Test
 {
@@ -58,78 +62,54 @@ namespace Robim.Execution.Test
     }
 
     /// <summary>
-    /// Interaction logic for MainWindow.xaml
+    /// Interaction logic for DebugWindow.xaml
     /// </summary>
-    public partial class MainWindow : Window
+    public partial class DebugWindow : Window, Robim.Logging.ILoggerHost
     {
-        [DllImport("kernel32.dll")]
-        private static extern bool AllocConsole();
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern IntPtr GetConsoleWindow();
-
-        [DllImport("user32.dll", SetLastError = true)]
-        private static extern IntPtr SetParent(IntPtr hWndChild, IntPtr hWndNewParent);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        private static extern IntPtr GetParent(IntPtr hWnd);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
-
-        [DllImport("user32.dll")]
-        private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
-
-        [DllImport("user32.dll")]
-        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        static extern bool EnumWindows(EnumWindowsProc enumFunc, IntPtr lParam);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        static extern uint GetWindowThreadProcessId(IntPtr hWnd, out int processId);
-
-        // Delegate to define the callback function for EnumWindows
-        delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-
-
-        private const int GWL_EXSTYLE = -20;
-        private const int WS_EX_WINDOWEDGE = 0x00000100;
-        private const int WS_CAPTION = 0x00C00000;
-        private const int WS_THICKFRAME = 0x00040000;
-        private const uint SWP_NOMOVE = 0x0002;
-        private const uint SWP_NOSIZE = 0x0001;
-        private const uint SWP_NOZORDER = 0x0004;
-        private const uint SWP_NOREDRAW = 0x0008;
-        private const uint SWP_NOACTIVATE = 0x0010;
-        private const uint SWP_FRAMECHANGED = 0x0020;
-
         Robim.Service.CommonServer commonServer_ = new Service.CommonServer();
         Robim.Execution.ProfileCutting.CuttingProcessTestService cuttingProcessTestService_ = new ProfileCutting.CuttingProcessTestService();
 
-        NestWorkflow NestWorkflow = new NestWorkflow();
-        public ILog Logger { get; set; }
+        public NestWorkflow NestWorkflow
+        {
+            get
+            {
+                return NestWorkflow.Instance;
+            }
+            //set
+            //{
 
-        public MainWindow()
+            //}
+        }
+        //NestWorkflow NestWorkflow = NestWorkflow.Instance;
+
+        ILogger ILoggerHost.Logger { get ; set; }
+
+        public DebugWindow()
         {
             InitializeComponent();
-            SetConsole();
+            // 创建一个Panel作为容器
+            var panel = new System.Windows.Forms.Panel
+            {
+                Dock = System.Windows.Forms.DockStyle.Fill
+            };
+            consoleForm.Child = panel;
 
+            // 注册 GB2312 编码提供程序
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            string logCfgFile = "log4net.config";
+            if (NestWorkflow.GetLogger() == null && File.Exists(logCfgFile))
+            {
+                log4net.Config.XmlConfigurator.Configure(File.OpenRead(logCfgFile));
+                var logger = log4net.LogManager.GetLogger("Test");
+                //Logger = log4net.LogManager.GetLogger("");
 
-            log4net.Config.XmlConfigurator.Configure(File.OpenRead("log4net.config"));
-            Logger = log4net.LogManager.GetLogger("Test");
-            //Logger = log4net.LogManager.GetLogger("");
-
-            Logger.Info("Execution Test ....");
-            //Console.WriteLine("Execution Test ...");
-
-            NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
-            NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
-
+                logger.Info("Execution Test ....");
+                //Console.WriteLine("Execution Test ...");
+                ((ILoggerHost)this).Logger = new Robim.Logging.Log4NetLoggerAdapter(logger);
+                NestWorkflow.SetLogger(((ILoggerHost)this).Logger);
+                //NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
+                NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
+            }
             NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
             {
                 txtCurPartIndex.Text = $"{(NestWorkflow.CurPartIndex + 1).ToString()}/{NestWorkflow.PartCount}";
@@ -137,12 +117,13 @@ namespace Robim.Execution.Test
             NestWorkflow.CurMacroChanged += (object? sender, EventArgs e) =>
             {
                 txtCurMacroIndex.Text = $"{(NestWorkflow.CurMacroIndex + 1).ToString()}/{NestWorkflow.CurPartMacroCount}";
+                txtMacroType.Text = $"类型: {NestWorkflow.PartWorkflow.MacroWorkflow.Macro.Position}";
             };
             NestWorkflow.StateChanged += (object? sender, EventArgs e) => { txtState.Text = NestWorkflow.State.ToString(); };
 
-            NestWorkflow.MacroWorkflow.StateChanged += (object? sender, EventArgs e) =>
+            NestWorkflow.PartWorkflow.MacroWorkflow.StateChanged += (object? sender, EventArgs e) =>
             {
-                btnMacroNextAction.Content = NestWorkflow.MacroWorkflow.NextAction == 0 ? "无next" : "Next-> " + NestWorkflow.MacroWorkflow.NextAction.ToString();
+                btnMacroNextAction.Content = NestWorkflow.PartWorkflow.MacroWorkflow.NextAction == 0 ? "无next" : "Next-> " + NestWorkflow.PartWorkflow.MacroWorkflow.NextAction.ToString();
             };
 
             MacroWorkflow.StateChanged += (object? sender, EventArgs e) =>
@@ -168,130 +149,6 @@ namespace Robim.Execution.Test
 
             //commonServer_.Start(9527);
         }
-
-        static IntPtr FindConsoleWnd(int targetProcessId)
-        {
-            // 要查询的进程ID
-            //int targetProcessId = System.Diagnostics.Process.GetCurrentProcess().Id;
-
-            // 存储找到的Windows Terminal窗口
-            List<IntPtr> terminalWindows = new List<IntPtr>();
-
-            // 枚举所有顶层窗口
-            EnumWindows((hWnd, _) =>
-            {
-                // 获取窗口的进程ID
-                GetWindowThreadProcessId(hWnd, out int processId);
-
-                // 检查进程ID是否匹配
-                if (processId == (uint)targetProcessId)
-                {
-                    // 检查窗口是否是Windows Terminal
-                    if (IsTerminalWindow(hWnd))
-                    {
-                        terminalWindows.Add(hWnd);
-                    }
-                }
-                return true; // 继续枚举
-            }, IntPtr.Zero);
-
-            // 输出找到的Windows Terminal窗口
-            foreach (var windowHandle in terminalWindows)
-            {
-                Console.WriteLine($"找到Windows Terminal窗口的句柄: {windowHandle}");
-            }
-
-            if (terminalWindows.Count > 0)
-                return terminalWindows[0];
-
-            return 0;
-        }
-
-
-        // 辅助函数，用于检查窗口是否是Windows Terminal
-        static bool IsTerminalWindow(IntPtr hWnd)
-        {
-            // 获取窗口的类名
-            const int classNameSize = 256;
-            StringBuilder className = new StringBuilder(classNameSize);
-
-            // P/Invoke declaration for GetClassName function
-            [DllImport("user32.dll", SetLastError = true)]
-            static extern int GetClassName(IntPtr hWnd, StringBuilder className, int classNameSize);
-
-            GetClassName(hWnd, className, classNameSize);
-
-            Console.WriteLine($"className= {className}");
-            // 检查类名是否匹配"WindowsTerminal"
-            return className.ToString().Equals("PseudoConsoleWindow", StringComparison.OrdinalIgnoreCase);
-        }
-
-
-        void SetConsole()
-        {
-            // 注册 GB2312 编码提供程序
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-            // 将控制台输出重定向到文本框
-            //Console.SetOut(new ControlWriter(ConsoleTextBox));
-            AllocConsole();
-            Console.SetOut(TextWriter.Synchronized(new StreamWriter(Console.OpenStandardOutput(), Encoding.UTF8) { AutoFlush = true }));
-            Console.SetError(TextWriter.Synchronized(new StreamWriter(Console.OpenStandardError(), Encoding.UTF8) { AutoFlush = true }));
-            // 获取当前控制台窗口句柄
-            IntPtr consoleHandle = GetConsoleWindow();
-
-            //IntPtr consoleParentHandle = GetParent(consoleHandle);
-            
-            //GetWindowThreadProcessId(consoleHandle, out int processId);
-            //int targetProcessId = System.Diagnostics.Process.GetCurrentProcess().Id;
-            //targetProcessId = processId;
-            //consoleParentHandle = FindConsoleWnd(targetProcessId);
-            //if(consoleParentHandle != null)
-            //    consoleHandle = consoleParentHandle;
-            if (consoleHandle != IntPtr.Zero)
-            {
-                // 创建一个Panel作为容器
-                var panel = new System.Windows.Forms.Panel
-                {
-                    Dock = System.Windows.Forms.DockStyle.Fill
-                };
-                consoleForm.Child = panel;
-
-                // 将控制台窗口嵌入到Panel中
-                IntPtr panelHandle = panel.Handle;
-                nint nrer = SetParent(consoleHandle, panelHandle);
-
-
-                // 调整控制台窗口的大小和位置
-                bool brer = MoveWindow(consoleHandle, 0, 0, panel.Width, panel.Height, true);
-
-                // 如果Panel大小改变，同步调整控制台窗口的大小和位置
-                panel.SizeChanged += (s, args) =>
-                {
-                    MoveWindow(consoleHandle, 0, 0, panel.Width, panel.Height, true);
-                };
-
-                // 获取当前窗口的扩展样式
-                int exStyle = GetWindowLong(consoleHandle, GWL_EXSTYLE);
-
-                // 移除WS_EX_WINDOWEDGE样式，使窗口不可移动
-                exStyle &= ~(WS_EX_WINDOWEDGE | WS_CAPTION | WS_THICKFRAME);
-
-                // 设置新的扩展样式
-                SetWindowLong(consoleHandle, GWL_EXSTYLE, exStyle);
-
-                // 刷新窗口以应用新的样式（可选）
-                SetWindowPos(consoleHandle, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-
-
-            }
-            else
-            {
-                MessageBox.Show("控制台窗口句柄未找到。");
-            }
-
-        }
-
-
 
         Robim.Device.PLC.PLC plc = null;
         private void OnButtonOPC_Test_Click(object sender, RoutedEventArgs e)
@@ -379,9 +236,10 @@ namespace Robim.Execution.Test
         {
             get
             {
-                return NestWorkflow.MacroWorkflow;
+                return NestWorkflow.PartWorkflow.MacroWorkflow;
             }
         }
+
         private async void Button_Macro_Test_Click(object sender, RoutedEventArgs e)
         {
             Button btn = (Button)sender;
@@ -513,12 +371,12 @@ namespace Robim.Execution.Test
 
         private void OnButtonPrevPart(object sender, RoutedEventArgs e)
         {
-            NestWorkflow.CurPartIndex += 1;
+            NestWorkflow.CurPartIndex -= 1;
         }
 
         private void OnButtonNextPart(object sender, RoutedEventArgs e)
         {
-            NestWorkflow.CurPartIndex -= 1;
+            NestWorkflow.CurPartIndex += 1;
         }
 
         private void OnButtonAssymbleNest_Click(object sender, RoutedEventArgs e)
@@ -708,5 +566,29 @@ namespace Robim.Execution.Test
         {
             await NestWorkflow.WritePlcNestInfoAsync(null);
         }
+
+        private void OnButtonEmbedConsole(object sender, RoutedEventArgs e)
+        {
+            SetConsole();
+        }
+        private void OnButtonDockConsole(object sender, RoutedEventArgs e)
+        {
+            var t = gridMain.ColumnDefinitions[2].Width;
+
+            DockConsole(!t.IsStar);
+
+        }
+
+        private async void OnButtonSimFeed(object sender, RoutedEventArgs e)
+        {
+            await NestWorkflow.OnProfileFeedAsync();
+        }
+
+        private void cbAutoRunCheckChanged(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.AutoRun = cbAutoRun.IsChecked.Value;
+        }
+
+
     }
 }

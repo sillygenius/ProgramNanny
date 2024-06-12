@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "Robim.Execution.Test": {
+      "commandName": "Project"
+    },
+    "conhost": {
+      "commandName": "Executable",
+      "executablePath": "conhost.exe",
+      "commandLineArgs": "$(TargetDir)/$(TargetName).exe",
+      "workingDirectory": "$(TargetDir)"
+    }
+  }
+}
