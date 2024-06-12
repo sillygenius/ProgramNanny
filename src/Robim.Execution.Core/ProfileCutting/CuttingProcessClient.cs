@@ -237,6 +237,11 @@ namespace Robim.Execution.ProfileCutting
             return await DoCmdAsync<IPointLaserAdjustment, AdjustProcessParam, Data.Process.Process>("PressureRollerCompensate", adjustProcessParam);
         }
 
+        public Data.Process.Process Test3LaserPointAdjustProcess(AdjustProcessParam adjustProcessParam)
+        {
+            throw new NotImplementedException();
+        }
+
         #endregion  IPointLaserAdjustment
     }
 
