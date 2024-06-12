@@ -587,5 +587,7 @@ namespace Robim.Execution.Test
         {
             NestWorkflow.AutoRun = cbAutoRun.IsChecked.Value;
         }
+
+
     }
 }

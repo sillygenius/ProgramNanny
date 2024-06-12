@@ -83,6 +83,17 @@ namespace Robim.Execution.Test
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
+        // SetForegroundWindow函数
+        [DllImport("user32.dll")]
+        static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        // PostMessage函数
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+        // 定义WM_SETFOREGROUND消息
+        private const uint WM_SETFOREGROUND = 0x0030;
+
         // Constants for ShowWindow
         public const int SW_HIDE = 0;
         public const int SW_SHOWNORMAL = 1;
@@ -415,19 +426,20 @@ namespace Robim.Execution.Test
         void UpdateConsolePos(bool bResize = false)
         {
             ConsoleHWnd = GetConsoleHWnd();
-            Rectangle consoleRect = GetWindowRectangle(ConsoleHWnd);
+            //Rectangle consoleRect = GetWindowRectangle(ConsoleHWnd);
             Rectangle mainRect = GetWindowRectangle(hWnd);
 
             // 调整控制台窗口的大小和位置
             //bool brer = MoveWindow(ConsoleHWnd, (int)(Left+Width)-10, (int)Top, 500, 500, false);
             if (bResize)
             {
-                bool brer = SetWindowPos(ConsoleHWnd, hWnd, (int)(Left + ActualWidth) , (int)Top, 950, 700, SWP_NOSIZE | SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+                bool brer = SetWindowPos(ConsoleHWnd, hWnd, (int)(mainRect.Right) - 10, (int)mainRect.Top, 950, 700, SWP_NOSIZE | SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             }
             else
             {
-                bool brer = SetWindowPos(ConsoleHWnd, hWnd, (int)(mainRect.Right) - 10 , (int)Top, 950, 700, SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+                bool brer = SetWindowPos(ConsoleHWnd, hWnd, (int)(mainRect.Right) - 10 , (int)mainRect.Top, 950, 700, SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             }
+
         }
 
         private void Window_LocationChanged(object sender, EventArgs e)
@@ -447,6 +459,25 @@ namespace Robim.Execution.Test
             //SetConsole();
             DockConsole(false);
 
+        }
+
+        private void Window_Activated(object sender, EventArgs e)
+        {
+            if (!IsConsoleDocking)
+            {
+                 UpdateConsolePos();
+            }
+
+        }
+
+        private void Window_Unloaded(object sender, RoutedEventArgs e)
+        {
+
+        }
+
+        private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            DockConsole(false);
         }
     }
 }    
