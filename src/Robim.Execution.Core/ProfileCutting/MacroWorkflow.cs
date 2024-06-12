@@ -90,6 +90,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 ((MacroContext)Context).Data = value;
                 ((MacroContext)ChildContext).Data = value;
+                LogDebug($"New Macro(id={Macro?.Id}) data has been set.");
                 MacroChanged?.Invoke(this, EventArgs.Empty);
                 Reset();
             }

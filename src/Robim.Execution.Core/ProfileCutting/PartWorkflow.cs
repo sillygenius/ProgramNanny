@@ -93,10 +93,10 @@ namespace Robim.Execution.ProfileCutting
                 PartChanged?.Invoke(this, EventArgs.Empty);
                 CurMacroIndex = 0;
                 State = ActivityState.NotStarted;
-                MacroWorkflow.Macro = FirstMacro;
+                //MacroWorkflow.Macro = FirstMacro;
                 //((MacroContext)MacroWorkflow.Context).Nest = newNest;
                 ((MacroContext)MacroWorkflow.Context).Part = newPart;
-                LogDebug("New Part data has been set.");
+                LogDebug($"New Part(id={Part?.Id}) data has been set.");
                 // 触发NestWorkflowStateChanged事件
                 //PartWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
             }
@@ -117,6 +117,7 @@ namespace Robim.Execution.ProfileCutting
                 if (value >= 0 && value < MacroCount)
                 {
                     macroIndex_ = value;
+                    MacroWorkflow.Macro = CurMacro;
                     CurMacroChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
