@@ -314,7 +314,7 @@ namespace Robim.Execution.ProfileCutting
         {
             LogInfo("Start DownPressureRoller.");
 
-            var ret = await PressureRollerOp("RP_Down_Roller", activityContext, 2, 2, 2, 2);
+            var ret = await PressureRollerOp("RP_Down_Roller", activityContext, 1, 1, 2, 2);
 
             LogInfo($"End DownPressureRoller. {ret}");
             return ret;
