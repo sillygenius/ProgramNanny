@@ -24,7 +24,7 @@ namespace Robim.Execution.ProfileCutting
         public Robim.Process.Cutting.ICuttingService ICuttingService { get; set; }
         public Robim.Process.Cutting.IPointLaserAdjustment IPointLaserAdjustment { get; set; }
 
-        public Nest Nest { get; set; }
+        //public Nest Nest { get; set; }
     }
 
     /// <summary>
@@ -43,6 +43,7 @@ namespace Robim.Execution.ProfileCutting
         /// 宏处理子流程
         /// </summary>
         public MacroWorkflow MacroWorkflow { get; protected set; }
+        public NestWorkflow NestWorkflow { get; protected set; }
 
         /// <summary>
         /// 零件改变事件
@@ -95,8 +96,8 @@ namespace Robim.Execution.ProfileCutting
                 State = ActivityState.NotStarted;
                 //MacroWorkflow.Macro = FirstMacro;
                 //((MacroContext)MacroWorkflow.Context).Nest = newNest;
-                ((MacroContext)MacroWorkflow.Context).Part = newPart;
-                LogDebug($"New Part(id={Part?.Id}) data has been set.");
+                //((MacroContext)MacroWorkflow.Context).Part = newPart;
+                LogDebug($"New Part[{NestWorkflow.CurPartIndex}](id={Part?.Id}) data has been set.");
                 // 触发NestWorkflowStateChanged事件
                 //PartWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
             }
@@ -162,6 +163,17 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
+        /// 当前是否为零件中的第一个宏
+        /// </summary>
+        public bool IsFirstMacro
+        {
+            get
+            {
+                return CurMacroIndex == 0;
+            }
+        }
+
+        /// <summary>
         /// 第一个宏
         /// </summary>
         public Macro FirstMacro
@@ -171,6 +183,8 @@ namespace Robim.Execution.ProfileCutting
                 return GetMacro(0);
             }
         }
+
+
 
         /// <summary>
         /// 获取第index个宏，base 0
@@ -212,14 +226,15 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// PartWorkflow 构造函数
         /// </summary>
-        internal PartWorkflow()
-            : this(new PartContext(null))
-        {
+        //internal PartWorkflow()
+        //    : this(new PartContext(null), null)
+        //{
 
-        }
-        public PartWorkflow(PartContext partContext)
+        //}
+        internal PartWorkflow(PartContext partContext, NestWorkflow nestWorkflow)
             : base()
         {
+            this.NestWorkflow = nestWorkflow;
             Config = new WorkflowConfig();
 
             Context = partContext;
@@ -228,11 +243,10 @@ namespace Robim.Execution.ProfileCutting
                 Executor = partContext.Executor,
                 ICuttingService = partContext.ICuttingService,
                 IPointLaserAdjustment = partContext.IPointLaserAdjustment,
-                Nest = partContext.Nest,
-                Part = partContext.Data
+                //Nest = partContext.Nest,
             };
             ChildContext = macroContext;
-            this.MacroWorkflow = new MacroWorkflow(macroContext);
+            this.MacroWorkflow = new MacroWorkflow(macroContext, this);
             MacroWorkflow.Logger = Logger;
             MacroWorkflow.StateChanged += MacroWorkflow_StateChanged;
 
@@ -299,7 +313,7 @@ namespace Robim.Execution.ProfileCutting
 
             if (hasNext)
             {
-                MacroWorkflow.Macro = CurMacro;
+                //MacroWorkflow.Macro = CurMacro;
                 ar = await MacroWorkflow.NextAsync();
                 SubResult = ar;
                 if (MacroWorkflow.State == ActivityState.AllCompleted && IsLastMacro)

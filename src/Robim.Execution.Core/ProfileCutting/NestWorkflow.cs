@@ -136,7 +136,7 @@ namespace Robim.Execution.ProfileCutting
                 //MacroWorkflow.Macro = FirstMacro;
                 //((MacroContext)MacroWorkflow.Context).Nest = newNest;
                 //PartWorkflow.Part = FirstPart;
-                ((PartContext)PartWorkflow.Context).Nest = newNest;
+                //((PartContext)PartWorkflow.Context).Nest = newNest;
 
                 LogDebug($"New Nest(id={Nest?.Id}) data has been set.");
                 // 触发NestWorkflowStateChanged事件
@@ -265,20 +265,44 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
-        /// 当前是否为零件中的最后一个宏
+        /// 当前是否为第一个零件
+        /// </summary>
+        public bool IsFirstPart
+        {
+            get
+            {
+                return CurPartIndex == 0;
+            }
+        }
+
+        /// <summary>
+        /// 当前是否为最后一个零件中的最后一个宏
         /// </summary>
         public bool IsLastMacro
         {
             get
             {
-                //return CurMacroIndex + 1 >= CurPartMacroCount;
                 if (CurPart == null)
                     return true;
 
-                return PartWorkflow.IsLastMacro;
+                return (IsLastPart && PartWorkflow.IsLastMacro);
             }
         }
 
+        /// <summary>
+        /// 当前是否为第一个零件中的第一个宏
+        /// </summary>
+        public bool IsFirstMacro
+        {
+            get
+            {
+                if (CurPart == null)
+                    return false;
+
+                return (IsFirstPart && PartWorkflow.IsFirstMacro);
+            }
+
+        }
         /// <summary>
         /// 第一个宏
         /// </summary>
@@ -389,8 +413,9 @@ namespace Robim.Execution.ProfileCutting
                 Executor = Executor,
                 ICuttingService = CuttingProcessClient,
                 IPointLaserAdjustment = CuttingProcessClient,
+                //Nest = Nest
             };
-            this.PartWorkflow = new PartWorkflow(partContext);
+            this.PartWorkflow = new PartWorkflow(partContext, this);
             PartWorkflow.Logger = Logger;
             PartWorkflow.StateChanged += PartWorkflow_StateChanged;
             PartWorkflow.CurMacroChanged += PartWorkflow_CurMacroChanged;

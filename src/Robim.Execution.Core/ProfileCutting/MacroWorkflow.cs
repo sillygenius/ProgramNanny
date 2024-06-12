@@ -66,8 +66,8 @@ namespace Robim.Execution.ProfileCutting
         public Robim.Process.Cutting.ICuttingService ICuttingService { get; set; }
         public Robim.Process.Cutting.IPointLaserAdjustment IPointLaserAdjustment { get; set; }
 
-        public Nest Nest { get; set; }
-        public Part Part { get; set; }
+        //public Nest Nest { get; set; }
+        //public Part Part { get; set; }
     }
 
 
@@ -90,22 +90,33 @@ namespace Robim.Execution.ProfileCutting
             {
                 ((MacroContext)Context).Data = value;
                 ((MacroContext)ChildContext).Data = value;
-                LogDebug($"New Macro(id={Macro?.Id}) data has been set.");
+                LogDebug($"New {Macro.Position} Macro[{PartWorkflow.CurMacroIndex}](id={Macro?.Id}) data has been set.");
                 MacroChanged?.Invoke(this, EventArgs.Empty);
                 Reset();
             }
         }
 
-        public MacroWorkflow()
-            : this(new MacroContext(null))
-        {
+        public PartWorkflow PartWorkflow { get; protected set; }
 
+        public NestWorkflow NestWorkflow
+        {
+            get
+            {
+                return PartWorkflow.NestWorkflow;
+            }
         }
 
+        //public MacroWorkflow()
+        //    : this(new MacroContext(null))
+        //{
 
-        public MacroWorkflow(MacroContext macroContext)
+        //}
+
+
+        internal MacroWorkflow(MacroContext macroContext, PartWorkflow partWorkflow)
             : base()
         {
+            this.PartWorkflow = partWorkflow;
             Config = new WorkflowConfig();
 
             Context = macroContext;
@@ -149,7 +160,7 @@ namespace Robim.Execution.ProfileCutting
                 Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
                 Src = new RDP.SrcFile
                 {
-                    Name = "Z_Air_cylider_control"
+                    Name = "a_air_cylider_judgment_q"
                 }
             };
 
@@ -187,6 +198,65 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
+        /// 压辊自动操作
+        /// </summary>
+        /// <param name="scriptName"></param>
+        /// <param name="activityContext"></param>
+        /// <param name="rightUnclamped">是否脱手切割</param>
+        /// <param name="macroPosition">型材序号	1：第一个宏；2：不是第一个宏；3：最后一个宏</param>
+        /// <param name="macroType">零件序号	1：左端宏；2：中间宏；3：右端宏</param>
+        /// <param name="profileHeight">型材界面高度</param>
+        /// <param name="profileWidth">型材界面宽度</param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType, int profileHeight, int profileWidth)
+        {
+            LogDebug("Start PressureRollerAutoOp.");
+
+            RDP.ProcExecuteSrc procSrc = new RDP.ProcExecuteSrc()
+            {
+                Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
+                Src = new RDP.SrcFile
+                {
+                    Name = "a_air_cylider_judgment_f"
+                }
+            };
+
+            RDP.Process process = new RDP.Process()
+            {
+                ProcessSequence = new RDP.ProcessSequence()
+                {
+                    Name = scriptName,
+                    ProcessList =
+                    {
+                        // 是否脱手切割,1：脱手；2：非脱手
+                        RDP.ProcessExtention.CreateProcSetVar(113, rightUnclamped?1:2),
+                        // 型材序号	1：第一个宏；2：不是第一个宏；3：最后一个宏
+                        RDP.ProcessExtention.CreateProcSetVar(114, macroPosition),
+                        // 零件序号	1：左端宏；2：中间宏；3：右端宏
+                        RDP.ProcessExtention.CreateProcSetVar(115, macroType),
+                        // 型材界面高度
+                        RDP.ProcessExtention.CreateProcSetVar(117, profileHeight),
+                        // 型材界面宽度
+                        RDP.ProcessExtention.CreateProcSetVar(118, profileWidth),
+                        // 执行后处理
+                        new RDP.Process
+                        {
+                            ExecuteSrc = procSrc,
+                        }
+                    }
+                }
+            };
+
+            DumpMsg(process, "PressureRollerAutoOp_out.json", true);
+
+            Robim.Data.Process.ActionResult ret =
+                await Task.FromResult(activityContext.Executor.DoProcess(process));
+
+            LogDebug("End PressureRollerAutoOp.");
+            return ToActivityResult(ret);
+        }
+
+        /// <summary>
         /// 抬压辊
         /// </summary>
         /// <param name="activityContext"></param>
@@ -194,8 +264,20 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
         {
             LogInfo("Start UpPressureRoller.");
+            // 余料长度
+            float offcuts = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
+            // 是否脱手宏
+            bool rightUnclamped = (NestWorkflow.IsLastMacro && (offcuts < 500));
+            // 型材序号	1：第一个宏；2：不是第一个宏；3：最后一个宏
+            int macroPosition = NestWorkflow.IsFirstMacro ? 1 : NestWorkflow.IsLastMacro ? 3 : 2;
+            // 零件序号	1：左端宏；2：中间宏；3：右端宏
+            int macroType = Macro.Position == Macro.Types.Position.Left ? 1 : Macro.Position ==  Macro.Types.Position.Mid ? 2 : 3;
+            // 型材界面高度
+            int profileHeight = (int)NestWorkflow.Nest.Profile.ParamA;
+            // 型材界面宽度
+            int profileWidth = (int)NestWorkflow.Nest.Profile.ParamB;
 
-            var ret = await PressureRollerOp("RP_Up_Roller", activityContext, 1, 1, 1, 1);
+            var ret = await PressureRollerAutoOp("RP_Up_Roller", activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth);
 
             LogInfo("End UpPressureRoller.");
             return ret;
@@ -252,11 +334,11 @@ namespace Robim.Execution.ProfileCutting
 
             AdjustProcessParam adjustProcessParam = new AdjustProcessParam()
             {
-                 MacroExtraData = activityContext.Data.ExtraData,
-                 NestParam = activityContext.Nest.NestParam,
-                 Process = activityContext.Data.PlannedProcess,
+                 MacroExtraData = Macro.ExtraData,
+                 NestParam = NestWorkflow.Nest.NestParam,
+                 Process = Macro.PlannedProcess,
             };
-            adjustProcessParam.CutParamList.AddRange(activityContext.Nest.CutParamList);
+            adjustProcessParam.CutParamList.AddRange(NestWorkflow.Nest.CutParamList);
             // 宽在前，高在后
             adjustProcessParam.MeasurementData.Add(138.51f);
             adjustProcessParam.MeasurementData.Add(74.72f);

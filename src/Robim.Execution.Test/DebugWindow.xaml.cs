@@ -117,6 +117,7 @@ namespace Robim.Execution.Test
             NestWorkflow.CurMacroChanged += (object? sender, EventArgs e) =>
             {
                 txtCurMacroIndex.Text = $"{(NestWorkflow.CurMacroIndex + 1).ToString()}/{NestWorkflow.CurPartMacroCount}";
+                txtMacroType.Text = $"类型: {NestWorkflow.PartWorkflow.MacroWorkflow.Macro.Position}";
             };
             NestWorkflow.StateChanged += (object? sender, EventArgs e) => { txtState.Text = NestWorkflow.State.ToString(); };
 
