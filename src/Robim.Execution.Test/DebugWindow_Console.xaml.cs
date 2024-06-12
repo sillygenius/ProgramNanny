@@ -175,7 +175,9 @@ namespace Robim.Execution.Test
 
         IntPtr ConsoleHWnd = IntPtr.Zero;
 
-        static IntPtr GetConsoleHWnd()
+        public string ConsoleTitle { get; set; } = @"Robim Debug Toooools";
+        const string FindMagicTitle = @"<Guid(""F6FC188E-FEC2-4A88-861C-3708DE745241"")>";
+        IntPtr GetConsoleHWnd()
         {
             var consoleHWnd = GetConsoleWindow();
             uint errorCode = 0;
@@ -188,10 +190,10 @@ namespace Robim.Execution.Test
 
                 StringBuilder buffer = new StringBuilder(256);
                 GetConsoleTitle(buffer, 256);
-                string consoleTitle = @"Robim Debug Toooools";
+                string consoleTitle = FindMagicTitle;
                 SetConsoleTitle(consoleTitle);
-
                 IntPtr consoleHandle2 = FindWindow(null, consoleTitle);
+                SetConsoleTitle(buffer.ToString());
                 if (consoleHandle2 != IntPtr.Zero)
                     consoleHWnd = consoleHandle2;
             }
@@ -201,7 +203,7 @@ namespace Robim.Execution.Test
 
         void SetConsole()
         {
-            ConsoleHWnd = GetConsoleHWnd();
+            //ConsoleHWnd = GetConsoleHWnd();
             // 注册 GB2312 编码提供程序
             //Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
             // 将控制台输出重定向到文本框
@@ -425,7 +427,7 @@ namespace Robim.Execution.Test
 
         void UpdateConsolePos(bool bResize = false)
         {
-            ConsoleHWnd = GetConsoleHWnd();
+            //ConsoleHWnd = GetConsoleHWnd();
             //Rectangle consoleRect = GetWindowRectangle(ConsoleHWnd);
             Rectangle mainRect = GetWindowRectangle(hWnd);
 

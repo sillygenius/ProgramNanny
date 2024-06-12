@@ -84,6 +84,12 @@ namespace Robim.Execution.Test
 
         ILogger ILoggerHost.Logger { get ; set; }
 
+        public DebugWindow(string title)
+            :this()
+        {
+            ConsoleTitle = title;
+            //Title = title;
+        }
         public DebugWindow()
         {
             InitializeComponent();
