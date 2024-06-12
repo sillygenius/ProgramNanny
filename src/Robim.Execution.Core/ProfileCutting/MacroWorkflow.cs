@@ -208,7 +208,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="profileHeight">型材界面高度</param>
         /// <param name="profileWidth">型材界面宽度</param>
         /// <returns></returns>
-        protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType, int profileHeight, int profileWidth)
+        protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType, float profileHeight, float profileWidth)
         {
             LogDebug("Start PressureRollerAutoOp.");
 
@@ -273,9 +273,9 @@ namespace Robim.Execution.ProfileCutting
             // 零件序号	1：左端宏；2：中间宏；3：右端宏
             int macroType = Macro.Position == Macro.Types.Position.Left ? 1 : Macro.Position ==  Macro.Types.Position.Mid ? 2 : 3;
             // 型材界面高度
-            int profileHeight = (int)NestWorkflow.Nest.Profile.ParamA;
+            float profileHeight = (float)NestWorkflow.Nest.Profile.ParamA;
             // 型材界面宽度
-            int profileWidth = (int)NestWorkflow.Nest.Profile.ParamB;
+            float profileWidth = (float)NestWorkflow.Nest.Profile.ParamB;
 
             var ret = await PressureRollerAutoOp("RP_Up_Roller", activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth);
 
