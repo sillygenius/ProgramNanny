@@ -144,15 +144,8 @@ namespace Robim.Execution.ProfileCutting
             {
                 if (null == Part)
                     return null;
-                if (MacroCount <= CurMacroIndex)
-                    return null;
 
-                if (0 == CurMacroIndex)
-                    return Part.LeftMacro;
-                else if (MacroCount == CurMacroIndex + 1)
-                    return Part.RightMacro;
-                else
-                    return Part.MidMacros[CurMacroIndex - 1];
+                return GetMacro(CurMacroIndex);
             }
         }
 
@@ -175,14 +168,40 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                if (Part.LeftMacro != null)
-                    return Part.LeftMacro;
-
-                return null;
+                return GetMacro(0);
             }
         }
 
+        /// <summary>
+        /// 获取第index个宏，base 0
+        /// </summary>
+        /// <param name="index">宏索引 base 0 </param>
+        /// <param name="rightToLeft">true为从右到左，false为从左到右</param>
+        /// <returns></returns>
+        public Macro GetMacro(int index, bool rightToLeft = true)
+        {
+            if (index < 0 || index >= MacroCount)
+                return null;
 
+            if (rightToLeft)
+            {
+                if (0 == index)
+                    return Part.RightMacro;
+                else if (MacroCount == index + 1)
+                    return Part.LeftMacro;
+                else
+                    return Part.MidMacros.OrderByDescending(x => x.OriginDistance).ElementAt(index - 1);
+            }
+            else
+            {
+                if (0 == index)
+                    return Part.LeftMacro;
+                else if (MacroCount == index + 1)
+                    return Part.RightMacro;
+                else
+                    return Part.MidMacros.OrderBy(x => x.OriginDistance).ElementAt(index - 1);
+            }
+        }
 
 
         #endregion  Properties
