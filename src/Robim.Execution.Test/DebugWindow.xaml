@@ -21,8 +21,11 @@
                 </StackPanel>
                 <Button Click="OnButtonLoadNest">重新加载Nest</Button>
                 <Button Click="OnButtonSaveNest">Nest另存为</Button>
-                <GroupBox Header="宏信息" Background="Aqua">
+                <GroupBox Header="工件信息" Background="Aqua">
                     <StackPanel>
+                        <StackPanel>
+                            <TextBlock x:Name="txtNestName"></TextBlock>
+                        </StackPanel>
                         <StackPanel>
                             <TextBlock x:Name="txtMacroType"></TextBlock>
                         </StackPanel>

@@ -116,6 +116,10 @@ namespace Robim.Execution.Test
                 //NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
                 NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
             }
+            NestWorkflow.NestChanged += (object? sender, EventArgs e) =>
+            {
+                txtNestName.Text = $"Nest: {NestWorkflow.Nest.SerialNumber}";
+            };
             NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
             {
                 txtCurPartIndex.Text = $"{(NestWorkflow.CurPartIndex + 1).ToString()}/{NestWorkflow.PartCount}";

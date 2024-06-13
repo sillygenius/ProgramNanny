@@ -69,7 +69,7 @@ namespace Robim.Execution.ProfileCutting
             MacroSubResult = NestWorkflow.PartWorkflow.MacroWorkflow.SubResult.Clone();
 
             CurrentAction = NestWorkflow.CurrentActivity?.ActionType ?? Actions.Unknown;
-            NextAction = NestWorkflow.NextAction;
+            NextAction = NestWorkflow.PartWorkflow.MacroWorkflow.NextAction;
         }
 
     }

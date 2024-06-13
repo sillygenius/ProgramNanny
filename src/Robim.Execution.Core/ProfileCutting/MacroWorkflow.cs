@@ -339,9 +339,26 @@ namespace Robim.Execution.ProfileCutting
                  Process = Macro.PlannedProcess,
             };
             adjustProcessParam.CutParamList.AddRange(NestWorkflow.Nest.CutParamList);
+
+            var robot = activityContext.Executor.CutRobot;
+            // R[10]   进料口垂直压辊真实数据
+            // R[11]   进料口水直压辊真实数据
+            // R[12]   出料口垂直压辊真实数据
+            // R[13]   出料口水平压辊真实数据
+            float inV = float.Parse(robot.RpRobotInterface.ReadVar("R[10]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
+            float inH = float.Parse(robot.RpRobotInterface.ReadVar("R[11]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
+            float outV = float.Parse(robot.RpRobotInterface.ReadVar("R[12]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
+            float outH = float.Parse(robot.RpRobotInterface.ReadVar("R[13]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
+
+            this.LogDebug($"读取到压辊值（inV={inV}，inH={inH}，outV={outV}， outH={outH}）");
+
             // 宽在前，高在后
-            adjustProcessParam.MeasurementData.Add(138.51f);
-            adjustProcessParam.MeasurementData.Add(74.72f);
+            //adjustProcessParam.MeasurementData.Add(138.51f);
+            //adjustProcessParam.MeasurementData.Add(74.72f);
+            adjustProcessParam.MeasurementData.Add(inH);
+            adjustProcessParam.MeasurementData.Add(inV);
+            adjustProcessParam.MeasurementData.Add(outH);
+            adjustProcessParam.MeasurementData.Add(outV);
 
             var processNew = activityContext.IPointLaserAdjustment.PressureRollerCompensate(adjustProcessParam);
             DumpMsg(processNew, "PressureRollerCompensation_out.json", true);
