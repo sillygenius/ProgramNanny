@@ -138,7 +138,7 @@ namespace Robim.Execution.ProfileCutting
                 //PartWorkflow.Part = FirstPart;
                 //((PartContext)PartWorkflow.Context).Nest = newNest;
 
-                LogDebug($"New Nest(id={Nest?.Id}) data has been set.");
+                LogDebug($"New Nest: {Nest.SerialNumber} (id={Nest?.Id}) data has been set.");
                 // 触发NestWorkflowStateChanged事件
                 NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
             }

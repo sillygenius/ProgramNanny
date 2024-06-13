@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Robim.Execution.Test"
         mc:Ignorable="d"
-        Title="型钢调试 Toooools" Height="650" Width="1100" SizeChanged="Window_SizeChanged" LocationChanged="Window_LocationChanged" Loaded="Window_Loaded" Activated="Window_Activated" Unloaded="Window_Unloaded" Closing="Window_Closing">
+        Title="型钢调试 Toooools" Height="650" Width="1100" SizeChanged="Window_SizeChanged" LocationChanged="Window_LocationChanged" Loaded="Window_Loaded" Activated="Window_Activated" Unloaded="Window_Unloaded" Closing="Window_Closing" Icon="pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png">
     <Grid x:Name="gridMain">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="150"/>
@@ -24,7 +24,7 @@
                 <GroupBox Header="工件信息" Background="Aqua">
                     <StackPanel>
                         <StackPanel>
-                            <TextBlock x:Name="txtNestName"></TextBlock>
+                            <TextBlock x:Name="txtNestName" Background="Bisque"></TextBlock>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock x:Name="txtMacroType"></TextBlock>
@@ -55,9 +55,9 @@
                 <Button Click="OnButtonDoNext">下一步</Button>
                 <Button Click="OnButtonRun">自动执行</Button>
 
-                <StackPanel Orientation="Horizontal">
+                    <StackPanel Orientation="Vertical" Background="Coral">
                     <TextBlock>Action:</TextBlock>
-                    <TextBlock x:Name="txtMacroAction"  Margin="5,0,0,0" ></TextBlock>
+                    <TextBlock x:Name="txtMacroAction"  Margin="0,0,0,0"  ></TextBlock>
                 </StackPanel>
 
 

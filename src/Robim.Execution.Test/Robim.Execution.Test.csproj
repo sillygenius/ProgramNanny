@@ -13,11 +13,20 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+	  <None Remove="Image\LOGO_1.png" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\..\..\robim_device\src\Robim.Device.Core\Robim.Device.Core.csproj" />
 		<ProjectReference Include="..\Robim.Execution.Core\Robim.Execution.Core.csproj" />
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="log4net" Version="2.0.15" />
+	</ItemGroup>
+	<ItemGroup>
+	  <Resource Include="Image\LOGO_1.png">
+	    <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+	  </Resource>
 	</ItemGroup>
 	<ItemGroup>
 	  <None Update="log4net.config">
