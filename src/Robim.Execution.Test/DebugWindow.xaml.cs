@@ -560,7 +560,8 @@ namespace Robim.Execution.Test
         {
             var robot = NestWorkflow.Executor.CutRobot;
 
-            robot.RunScript("RP_HOME");
+            //robot.RunScript("RP_HOME");
+            robot.RunScript("A_HOME");
             return;
 
 
