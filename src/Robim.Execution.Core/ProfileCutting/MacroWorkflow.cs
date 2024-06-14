@@ -37,21 +37,21 @@ namespace Robim.Execution.ProfileCutting
         Unknown = 0,
         //FeedToRollBed = 1,          // 1上料至辊道
         //GripperFeed = 2,            // 2夹持进料
-        ProcessGeneration,          // 工艺生成
-        UpPressureRoller,           // 抬起压辊
-        PushToCuttingPosition = 3,  // 3推料
-        DownPressureRoller = 4,     // 4压辊下压并测量
-        PressureRollerCompensation, // 压辊补偿
-        MeasureLaserPoint = 5,      // 5点激光测量
-        LaserPointCompensation,    // 点激光补偿
-        ApproachArm = 6,            // 6机械臂靠近
-        Cut = 7,                    // 7起弧切割
-        FullMacroCut,               // 整个宏切割
-        UnloadPart = 8,             // 8出料
-        ShiftCutting = 9,           // 9移位切割
-        CancelAction = 10,          // 10取消
-        RedoAction = 11,            // 11重新执行
-        MoveToHomePosition = 12,    // 12回Home点 
+        ProcessGeneration = 3,          // 工艺生成
+        UpPressureRoller = 4,           // 抬起压辊
+        PushToCuttingPosition = 5,  // 3推料
+        DownPressureRoller = 6,     // 4压辊下压并测量
+        PressureRollerCompensation = 7, // 压辊补偿
+        MeasureLaserPoint = 8,      // 5点激光测量
+        LaserPointCompensation = 9,    // 点激光补偿
+        ApproachArm = 10,            // 6机械臂靠近
+        Cut = 11,                    // 7起弧切割
+        FullMacroCut = 12,               // 整个宏切割
+        UnloadPart = 13,             // 8出料
+        ShiftCutting = 14,           // 9移位切割
+        CancelAction = 15,          // 10取消
+        RedoAction = 16,            // 11重新执行
+        MoveToHomePosition = 17,    // 12回Home点 
 
     };
 
