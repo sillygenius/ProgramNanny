@@ -271,7 +271,8 @@ namespace Robim.Execution.ProfileCutting
             // 型材序号	1：第一个宏；2：不是第一个宏；3：最后一个宏
             int macroPosition = NestWorkflow.IsFirstMacro ? 1 : NestWorkflow.IsLastMacro ? 3 : 2;
             // 零件序号	1：左端宏；2：中间宏；3：右端宏
-            int macroType = Macro.Position == Macro.Types.Position.Left ? 1 : Macro.Position ==  Macro.Types.Position.Mid ? 2 : 3;
+            // 机械臂理解的左端宏和套料是反的！！！！！！！！！！！
+            int macroType = Macro.Position == Macro.Types.Position.Left ? 3 : Macro.Position ==  Macro.Types.Position.Mid ? 2 : 1;
             // 型材界面高度
             float profileHeight = (float)NestWorkflow.Nest.Profile.ParamA;
             // 型材界面宽度
