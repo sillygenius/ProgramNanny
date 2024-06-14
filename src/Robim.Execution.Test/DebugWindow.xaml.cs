@@ -82,7 +82,7 @@ namespace Robim.Execution.Test
         }
         //NestWorkflow NestWorkflow = NestWorkflow.Instance;
 
-        ILogger ILoggerHost.Logger { get ; set; }
+        public ILogger Logger { get ; set; }
 
         public DebugWindow(string title)
             :this()

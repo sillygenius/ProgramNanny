@@ -6,6 +6,7 @@ using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.ProfileCutting;
 using Robim.Execution.Workflow;
+using Robim.Logging;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -180,6 +181,7 @@ namespace Robim.Execution.Test
         IntPtr GetConsoleHWnd()
         {
             var consoleHWnd = GetConsoleWindow();
+            this.LogDebug($"GetConsoleWindow()={consoleHWnd}");
             uint errorCode = 0;
             bool bret = ShowWindow(consoleHWnd, SW_SHOWNORMAL);
             //if (!bret)
@@ -190,6 +192,7 @@ namespace Robim.Execution.Test
 
                 StringBuilder buffer = new StringBuilder(256);
                 GetConsoleTitle(buffer, 256);
+                //string consoleTitle = ConsoleTitle;
                 string consoleTitle = FindMagicTitle;
                 SetConsoleTitle(consoleTitle);
                 IntPtr consoleHandle2 = FindWindow(null, consoleTitle);
@@ -197,6 +200,11 @@ namespace Robim.Execution.Test
                 if (consoleHandle2 != IntPtr.Zero)
                     consoleHWnd = consoleHandle2;
             }
+
+            IntPtr consoleParentHandle = GetParent(consoleHWnd);
+            this.LogDebug($"GetParent()={consoleParentHandle}");
+            if(consoleParentHandle != IntPtr.Zero)
+                return consoleHWnd = consoleParentHandle;
 
             return consoleHWnd;
         }
@@ -480,6 +488,13 @@ namespace Robim.Execution.Test
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             DockConsole(false);
+        }
+
+        private void OnButtonFindConsole(object sender, RoutedEventArgs e)
+        {
+            this.LogDebug($"Old ConsoleHWnd = {ConsoleHWnd}");
+            ConsoleHWnd = GetConsoleHWnd();
+            this.LogDebug($"New ConsoleHWnd = {ConsoleHWnd}");
         }
     }
 }    

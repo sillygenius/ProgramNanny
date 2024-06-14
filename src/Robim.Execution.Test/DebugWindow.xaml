@@ -115,7 +115,8 @@
             </GroupBox>
         </StackPanel>
         <!--<TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>-->
-        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right" >
+        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right"  Orientation="Horizontal">
+            <Button x:Name="btnFindConsole"  Height="20" Click="OnButtonFindConsole" Margin="0 0 10 0">F</Button>
             <Button x:Name="btnDockConsole"  Height="20" Click="OnButtonDockConsole">嵌入Console</Button>
         </StackPanel>
         <WindowsFormsHost x:Name="consoleForm" Margin="5,5,5,5" Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="1" />
