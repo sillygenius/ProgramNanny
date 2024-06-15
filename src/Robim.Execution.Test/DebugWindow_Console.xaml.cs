@@ -316,7 +316,7 @@ namespace Robim.Execution.Test
 
                     //WindowMoverListener(ConsoleHWnd);
 
-                    UpdateConsolePos();
+                    UpdateConsolePos(true);
                     IsConsoleDocking = false;
                 }
 
@@ -443,11 +443,11 @@ namespace Robim.Execution.Test
             //bool brer = MoveWindow(ConsoleHWnd, (int)(Left+Width)-10, (int)Top, 500, 500, false);
             if (bResize)
             {
-                bool brer = SetWindowPos(ConsoleHWnd, hWnd, (int)(mainRect.Right) - 10, (int)mainRect.Top, 1050, 800, SWP_NOSIZE | SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+                bool brer = SetWindowPos(ConsoleHWnd, hWnd, (int)(mainRect.Right) - 10, (int)mainRect.Top, (int)(mainRect.Width * 3.5), mainRect.Height, SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             }
             else
             {
-                bool brer = SetWindowPos(ConsoleHWnd, hWnd, (int)(mainRect.Right) - 10 , (int)mainRect.Top, 1050, 800, SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+                bool brer = SetWindowPos(ConsoleHWnd, hWnd, (int)(mainRect.Right) - 10, (int)mainRect.Top, 1050, 900, SWP_NOSIZE | SWP_NOREDRAW | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             }
 
         }

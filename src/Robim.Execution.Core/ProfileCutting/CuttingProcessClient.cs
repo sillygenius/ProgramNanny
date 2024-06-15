@@ -217,6 +217,16 @@ namespace Robim.Execution.ProfileCutting
             return await DoCmdAsync<IPointLaserAdjustment, BinaryParam, MeasurementWayPointList>("GetMeasurementWayPointList", macroExtraData);
         }
 
+        public MeasurementWayPointList GetOneFaceMeasurementWayPointList(BinaryParam macroExtraData)
+        {
+            return DoCmd<IPointLaserAdjustment, BinaryParam, MeasurementWayPointList>("GetOneFaceMeasurementWayPointList", macroExtraData);
+        }
+        public async Task<MeasurementWayPointList> GetOneFaceMeasurementWayPointListAsync(BinaryParam macroExtraData)
+        {
+            return await DoCmdAsync<IPointLaserAdjustment, BinaryParam, MeasurementWayPointList>("GetOneFaceMeasurementWayPointList", macroExtraData);
+        }
+
+
         public Data.Process.Process AdjustProcess(AdjustProcessParam adjustProcessParam)
         {
             return DoCmd<IPointLaserAdjustment, AdjustProcessParam, Data.Process.Process>("AdjustProcess", adjustProcessParam);
