@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Robim.Device;
 using Robim.Data;
+using Robim.Data.Math;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -302,6 +303,39 @@ namespace Robim.Execution.ProfileCutting
 
             Sleep();
             LogInfo($"End PushToCuttingPosition. {ret}");
+
+            // 获取点激光测量点
+            var wpList = await NestWorkflow.CuttingProcessClient.GetOneFaceMeasurementWayPointListAsync(
+                    new BinaryParam()
+                    {
+                        Value = Macro.ExtraData,
+                    }
+                );
+
+            // 推料外部轴的值
+            float exVaule = ret.Data.Unpack<FloatValue>().Value;
+            var pose = wpList.Items.First().Pose;
+            pose.Euler = pose.Orientation.ToEuler();
+            // 发那科 W,P,R是绕 x,y,z旋转
+            // 欧拉的A, B, C是绕 ZYX
+            LogInfo($"点激光测量点工件坐标为：(X:{pose.Position.X},Y:{pose.Position.Y},Z:{pose.Position.Z}),(W={pose.Euler.C},P={pose.Euler.B},R={pose.Euler.A})");
+            LogInfo($"推料外部轴的值={exVaule}");
+            var poseList = new List<RDP.Pose>()
+            {
+                pose,
+            };
+
+            var basePoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
+                poseList,   // cap pose就是张艺工件坐标系下的pose,
+                NestWorkflow.Nest.Workpiece.OriginPose, // workpose就是之前说的 那个oriGin pose,
+                // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
+               new RDP.Pose { Position= new Data.Geometry.Point { X=0, Y=0,Z=0}, Orientation=new Quaternion { X=0, Y=0, Z=0, W=1} },
+               exVaule,
+               true
+                );
+            var basePose = basePoseList.First();
+            LogInfo($"点激光测量点base坐标为：(X:{basePose.Position.X},Y:{basePose.Position.Y},Z:{basePose.Position.Z}),(W={basePose.Euler.C},P={basePose.Euler.B},R={basePose.Euler.A})");
+
             return ActivityResult.Completed;
         }
 
@@ -411,6 +445,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> FullMacroCut(MacroContext activityContext)
         {
+#if false
             LogInfo("Start FullMacroCut.");
             var procPush = activityContext.Executor.GetPushToCuttingPositionProcess(activityContext.Data.PlannedProcess);
             procPush.ProcessSequence.Name = "RP_Push";
@@ -458,6 +493,7 @@ namespace Robim.Execution.ProfileCutting
             //activityContext.Data
             Sleep();
             LogInfo("End FullMacroCut.");
+#endif
             return ActivityResult.Completed;
         }
 
@@ -513,7 +549,7 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
-        #endregion  // Actions
+#endregion  // Actions
 
      }
 }

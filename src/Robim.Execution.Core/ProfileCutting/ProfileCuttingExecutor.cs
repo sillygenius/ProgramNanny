@@ -10,6 +10,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Robim.Logging;
+using Google.Protobuf.WellKnownTypes;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -38,13 +39,14 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <returns>返回第一刀的推料</returns>
-        public  Robim.Data.Process.Process GetPushToCuttingPositionProcess(Robim.Data.Process.Process process)
+        public (Robim.Data.Process.Process process, double extVal) GetPushToCuttingPositionProcess(Robim.Data.Process.Process process)
         {
             DumpHelper.DumpMsg(process, "GetPushToCuttingPositionProcess_in.json", true);
 
             Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
             pushScriptProcess.ProcessSequence = new ProcessSequence();
             Robim.Data.Process.Process macroProcess = process;
+            double extVal = 0;
             for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
                 //每一刀
@@ -64,7 +66,7 @@ namespace Robim.Execution.ProfileCutting
                 //TODO 每一刀推料可能会不同，存在前后、后退的情况
                 TargetPoint lastPushPoint = pushArmExecutionData.TargetPoint.Last();
                 //TODO 可能有多个外部轴
-                double extVal = lastPushPoint.ExternalAxis[0];
+                extVal = lastPushPoint.ExternalAxis[0];
                 string extValStr = Math.Round(extVal, 3).ToString("F3");
 
                 this.LogDebug($"推料外部轴位置：{extVal:F3}");
@@ -89,7 +91,7 @@ namespace Robim.Execution.ProfileCutting
             }
 
             DumpHelper.DumpMsg(pushScriptProcess, "GetPushToCuttingPositionProcess_out.json", true);
-            return pushScriptProcess;
+            return (pushScriptProcess, extVal);
         }
 
 
@@ -229,7 +231,7 @@ namespace Robim.Execution.ProfileCutting
         public ActionResult PushToCuttingPosition(Robim.Data.Process.Process process)
         {
             var pushProcess = GetPushToCuttingPositionProcess(process);
-            if (null == pushProcess)
+            if (null == pushProcess.process)
             {
                 return ResultError;
             }
@@ -241,13 +243,16 @@ namespace Robim.Execution.ProfileCutting
                     Name = "RP_Push",
                     ProcessList =
                     {
-                        pushProcess
+                        pushProcess.process
                     }
                 }
             };
             //.RpRobotInterface.Move(pushProcess);
 
-            return DoProcess(processSeqence);
+            var ret = DoProcess(processSeqence);
+            ret.Data = Any.Pack(new FloatValue { Value = (float)pushProcess.extVal });
+
+            return ret;
         }
 
 
