@@ -325,14 +325,26 @@ namespace Robim.Execution.ProfileCutting
                 pose,
             };
 
+            var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
+            originPose.Position.X = -originPose.Position.X;
+            originPose.Position.Y = -originPose.Position.Y;
+            originPose.Position.Z = -originPose.Position.Z;
+            originPose.Orientation.W = 1;
+
+
+            DumpMsg(pose, "capPose.json", true);
+            DumpMsg(originPose, "originPose.json", true);
+
             var basePoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
                 poseList,   // cap pose就是张艺工件坐标系下的pose,
-                NestWorkflow.Nest.Workpiece.OriginPose, // workpose就是之前说的 那个oriGin pose,
+                originPose, // workpose就是之前说的 那个oriGin pose,
                 // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
                new RDP.Pose { Position= new Data.Geometry.Point { X=0, Y=0,Z=0}, Orientation=new Quaternion { X=0, Y=0, Z=0, W=1} },
-               exVaule,
-               true
+               exVaule, // ex就是外部轴值
+               true // 如果你想最后获得的是机器人坐标系下的，就给TRUE
                 );
+
+
             var basePose = basePoseList.First();
             LogInfo($"点激光测量点base坐标为：(X:{basePose.Position.X},Y:{basePose.Position.Y},Z:{basePose.Position.Z}),(W={basePose.Euler.C},P={basePose.Euler.B},R={basePose.Euler.A})");
 

@@ -173,8 +173,8 @@ namespace Robim.Execution.Workflow
             }
         }
 
-        static string DumpDir = @"temp\dump";
-        static string DumpErroDir = @"temp\dump\erro";
+        static string DumpDir = @"Dump\Activity";
+        static string DumpErroDir = @"Dump\Activity\erro";
         static Activity()
         {
             string currentPath = AppDomain.CurrentDomain.BaseDirectory;
