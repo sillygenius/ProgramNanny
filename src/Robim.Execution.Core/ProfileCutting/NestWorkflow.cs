@@ -690,8 +690,15 @@ namespace Robim.Execution.ProfileCutting
                 this.LogError("未设置FeedNestRequest！");
                 return;
             }
-
-            this.Nest = await FeedNestRequest.Invoke();
+            try
+            {
+                this.Nest = await FeedNestRequest.Invoke();
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"获取型材信息异常:{ex.Message}");
+                return;
+            }
 
             if(Nest == null)
             {
