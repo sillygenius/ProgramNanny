@@ -526,19 +526,31 @@ namespace Robim.Execution.ProfileCutting
             DumpMsg(pose, "capPose.json", true);
             DumpMsg(originPose, "originPose.json", true);
 
+            var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
             var basePoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
                 poseList,   // cap pose就是张艺工件坐标系下的pose,
-                originPose, // workpose就是之前说的 那个oriGin pose,
-                            // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
-               new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } },
-               exVaule, // ex就是外部轴值
-               false // 如果你想最后获得的是机器人坐标系下的，就给TRUE
+                originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
+                identityPose.Clone(),            // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
+                exVaule, // ex就是外部轴值
+               true // 如果你想最后获得的是机器人坐标系下的，就给TRUE
                 );
 
 
             var basePose = basePoseList.First();
             basePose.Euler = basePose.Orientation.ToEuler();
             dumpPose("点激光测量点base坐标为：", basePose);
+
+            var baseOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
+    new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
+    originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
+                // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
+   identityPose.Clone(),
+   exVaule, // ex就是外部轴值
+   true // 如果你想最后获得的是机器人坐标系下的，就给TRUE
+    );
+            baseOriginPoseList[0].Euler = baseOriginPoseList[0].Orientation.ToEuler();
+            dumpPose("工件原点base坐标为:", baseOriginPoseList[0]);
+
 
 
             Sleep();
