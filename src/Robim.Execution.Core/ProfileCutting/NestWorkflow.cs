@@ -425,6 +425,10 @@ namespace Robim.Execution.ProfileCutting
             {
                 plc.OnSubscription += Plc_OnSubscription;
             }
+            else
+            {
+                this.LogError("未正确配置PLC设备");
+            }
 
             //ShowDebugWindow();
         }

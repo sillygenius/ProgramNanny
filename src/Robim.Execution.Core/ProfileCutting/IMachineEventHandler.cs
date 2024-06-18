@@ -13,8 +13,8 @@ namespace Robim.Execution.ProfileCutting
     public enum MachineNotifications
     {
         Unkown = 0,
-        PaintStart = 1,
-        PaintFinish = 2,
+        SprayStart = 1,     // 喷码开始
+        SprayFinish = 2,    // 喷码结束
         Error = 0x80,
     };
 
