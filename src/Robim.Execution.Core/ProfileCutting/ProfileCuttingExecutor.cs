@@ -11,6 +11,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Robim.Logging;
 using Google.Protobuf.WellKnownTypes;
+using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -425,6 +426,36 @@ namespace Robim.Execution.ProfileCutting
                 IntValue = 0,
             });
             return new Robim.Data.Process.Process() { SetVar = restStepCmdNum };
+        }
+
+
+        /// <summary>
+        /// 型材下料
+        /// </summary>
+        /// <param name="process"></param>
+        /// <returns></returns>
+        public ActionResult ProfileDischarge(float profileRestLen)
+        {
+            Robim.Data.Process.Process scriptProcess =  new Robim.Data.Process.Process()
+            {
+                ProcessSequence = new ProcessSequence
+                {
+                    Name = "RP_PROFILE_DISCHARGE",
+                }
+            };
+            scriptProcess.ProcessSequence.ProcessList.Add(new Data.Process.Process() { ExecuteSrc = new ProcExecuteSrc()
+            {
+                Operation = ProcExecuteSrc.Types.Operation.Upload,
+                Src = new SrcFile()
+                {
+                    Name = "RP_PROFILE_DISCHARGE",
+                    Content = new ProfileCutNestDischargeScript()
+                    {
+                        ProfileRestLen = profileRestLen
+                    }.Print().ToString()
+                }
+            }});
+            return DoProcess(scriptProcess);
         }
 
 
