@@ -420,18 +420,20 @@ namespace Robim.Execution.ProfileCutting
             PartWorkflow.StateChanged += PartWorkflow_StateChanged;
             PartWorkflow.CurMacroChanged += PartWorkflow_CurMacroChanged;
 
-            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            var plc0 = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
+            Robim.Device.PLC.ProfilePLC plc = plc0 as Robim.Device.PLC.ProfilePLC;
             if (null != plc)
             {
                 plc.OnSubscription += Plc_OnSubscription;
+                plc.SprayStatusChanged += Plc_SprayStatusChanged;
+                plc.CutStatusChanged += Plc_CutStatusChanged;
             }
             else
             {
                 this.LogError("未正确配置PLC设备");
             }
 
-            plc.SprayStatusChanged += Plc_SprayStatusChanged;
-            plc.CutStatusChanged += Plc_CutStatusChanged;
+
             //ShowDebugWindow();
         }
 
@@ -743,7 +745,7 @@ namespace Robim.Execution.ProfileCutting
                     this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
                     await OnProfileFeedAsync();
                     ret = await WritePlcNestInfoAsync((NestContext)Context);
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (UInt16)2, true);
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (Byte)2, true);
                     this.LogInfo($"喷码状态字节={e},信息发送完成");
                     break;
                 case 2:

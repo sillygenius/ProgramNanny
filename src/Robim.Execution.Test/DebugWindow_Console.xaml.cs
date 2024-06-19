@@ -88,6 +88,10 @@ namespace Robim.Execution.Test
         [DllImport("user32.dll")]
         static extern bool SetForegroundWindow(IntPtr hWnd);
 
+        [DllImport("user32.dll")]
+        static extern bool IsIconic(IntPtr hWnd);
+
+
         // PostMessage函数
         [DllImport("user32.dll", SetLastError = true)]
         static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
@@ -456,6 +460,11 @@ namespace Robim.Execution.Test
         {
             if (!IsConsoleDocking)
             {
+                if(IsIconic(ConsoleHWnd))
+                {
+                    ShowWindow(ConsoleHWnd, SW_RESTORE);
+                    Activate();
+                }
                 UpdateConsolePos();
             }
         }
@@ -475,7 +484,12 @@ namespace Robim.Execution.Test
         {
             if (!IsConsoleDocking)
             {
-                 UpdateConsolePos();
+                if (IsIconic(ConsoleHWnd))
+                {
+                    ShowWindow(ConsoleHWnd, SW_RESTORE);
+                    this.Activate();
+                }
+                UpdateConsolePos();
             }
 
         }
