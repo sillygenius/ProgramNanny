@@ -855,10 +855,13 @@ namespace Robim.Execution.ProfileCutting
                     scriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
                 }
             }
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[50]=LPOS" } });
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[GP1:50,3]=PR[GP1:50,3] + 100" } });
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " L PR[50] 100mm/sec CNT100" } });
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL RP_HOME" } });
+            if (partIdx >= NestWorkflow.Nest.Parts.Count - 1 && macroIdx >= partMacros.Count - 1)
+            {
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[50]=LPOS" } });
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[GP1:50,3]=PR[GP1:50,3] + 100" } });
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " L PR[50] 100mm/sec CNT100" } });
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL RP_HOME" } });
+            }
             //重置检测压辊压空或者压过条件
             scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(77, 0));
             //重置脱手宏偏移
