@@ -431,6 +431,7 @@ namespace Robim.Execution.ProfileCutting
             }
 
             plc.SprayStatusChanged += Plc_SprayStatusChanged;
+            plc.CutStatusChanged += Plc_CutStatusChanged;
             //ShowDebugWindow();
         }
 
@@ -770,6 +771,20 @@ namespace Robim.Execution.ProfileCutting
                     break;
             }
         }
+
+
+        private void Plc_CutStatusChanged(object? sender, int e)
+        {
+            // 切割工位状态字节为1：型材归零位，准备切割
+            switch(e)
+            {
+                case 1:
+                    this.LogInfo($"切割工位状态字节为={e},型材归零位，准备切割");
+                    break;
+            }
+
+        }
+
 
         #endregion  PLC
 
