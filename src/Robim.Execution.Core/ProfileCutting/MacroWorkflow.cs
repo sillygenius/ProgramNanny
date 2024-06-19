@@ -1025,17 +1025,34 @@ namespace Robim.Execution.ProfileCutting
             dumpPose("点激光测量点base坐标为：", basePose);
 
             var baseOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
-    new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
-    originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
-                // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
-   identityPose.Clone(),
-   exVaule, // ex就是外部轴值
-   true // 如果你想最后获得的是机器人坐标系下的，就给TRUE
-    );
+                new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
+                originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
+                                    // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
+                identityPose.Clone(),
+                exVaule, // ex就是外部轴值
+                true // 如果你想最后获得的是机器人坐标系下的，就给TRUE
+                );
             baseOriginPoseList[0].Euler = baseOriginPoseList[0].Orientation.ToEuler();
             dumpPose("工件原点base坐标为:", baseOriginPoseList[0]);
 
 
+            var robot = activityContext.Executor.CutRobot;
+            // RP[53] RP[54] RP[55]
+            string p1 = robot.RpRobotInterface.ReadVar("RP[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
+            string p2 = robot.RpRobotInterface.ReadVar("RP[54]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
+            string p3 = robot.RpRobotInterface.ReadVar("RP[55]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
+            this.LogInfo($"点激光测量点p1={p1}");
+            this.LogInfo($"点激光测量点p1={p2}");
+            this.LogInfo($"点激光测量点p1={p3}");
+
+            //float inV = float.Parse(robot.RpRobotInterface.ReadVar("R[10]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
+
+
+
+
+
+            //this.LogInfo("")
+            //NestWorkflow.CuttingProcessClient.
 
             Sleep();
             LogDebug("End MeasureLaserPoint.");
