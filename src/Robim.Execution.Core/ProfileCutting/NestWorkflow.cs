@@ -420,7 +420,7 @@ namespace Robim.Execution.ProfileCutting
             PartWorkflow.StateChanged += PartWorkflow_StateChanged;
             PartWorkflow.CurMacroChanged += PartWorkflow_CurMacroChanged;
 
-            var plc = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
             if (null != plc)
             {
                 plc.OnSubscription += Plc_OnSubscription;
@@ -430,8 +430,11 @@ namespace Robim.Execution.ProfileCutting
                 this.LogError("未正确配置PLC设备");
             }
 
+            plc.SprayStatusChanged += Plc_SprayStatusChanged;
             //ShowDebugWindow();
         }
+
+
 
         private void PartWorkflow_CurMacroChanged(object? sender, EventArgs e)
         {
@@ -718,8 +721,55 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
-        
 
+        private async void Plc_SprayStatusChanged(object? sender, int e)
+        {
+            ActivityResult ret = ActivityResult.Completed;
+            bool bret = false;
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            // 1：型材到达喷码位，请求型材信息 
+            // 2：信息发送完成
+            // 3：端面测量程序中
+            // 4：宽度测量程序中
+            // 100：型材比对OK
+            // 101：型材比对NG
+            // 5：机器人喷码姿态调整中
+            // 6：喷码中
+            // 7：喷码完成
+            switch (e)
+            {
+                case 1:
+                    this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
+                    await OnProfileFeedAsync();
+                    ret = await WritePlcNestInfoAsync((NestContext)Context);
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (UInt16)2, true);
+                    this.LogInfo($"喷码状态字节={e},信息发送完成");
+                    break;
+                case 2:
+                    break;
+                case 3:
+                    this.LogInfo($"喷码状态字节={e},端面测量程序中");
+                    break;
+                case 4:
+                    this.LogInfo($"喷码状态字节={e},宽度测量程序中");
+                    break;
+                case 5:
+                    this.LogInfo($"喷码状态字节={e},机器人喷码姿态调整中");
+                    break;
+                case 6:
+                    this.LogInfo($"喷码状态字节={e},喷码中");
+                    break;
+                case 7:
+                    this.LogInfo($"喷码状态字节={e},喷码完成");
+                    break;
+                case 100:
+                    this.LogInfo($"喷码状态字节={e},型材比对OK");
+                    break;
+                case 101:
+                    this.LogInfo($"喷码状态字节={e},型材比对NG");
+                    break;
+            }
+        }
 
         #endregion  PLC
 
@@ -733,7 +783,7 @@ namespace Robim.Execution.ProfileCutting
         //    }
         //    debugWindow_.Show();
         //}
-        
+
         public void test()
         {
             Task.Run(() => { });
