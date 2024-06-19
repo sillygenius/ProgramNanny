@@ -118,32 +118,55 @@ namespace Robim.Execution.Test
             }
             NestWorkflow.NestChanged += (object? sender, EventArgs e) =>
             {
-                txtNestName.Text = $"Nest: {NestWorkflow.Nest.SerialNumber}";
+                Dispatcher.Invoke(() =>
+                {
+                    txtNestName.Text = $"Nest: {NestWorkflow.Nest.SerialNumber}";
+                });
             };
             NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
             {
-                txtCurPartIndex.Text = $"{(NestWorkflow.CurPartIndex + 1).ToString()}/{NestWorkflow.PartCount}";
+                Dispatcher.Invoke(() =>
+                {
+                    txtCurPartIndex.Text = $"{(NestWorkflow.CurPartIndex + 1).ToString()}/{NestWorkflow.PartCount}";
+                });
             };
             NestWorkflow.CurMacroChanged += (object? sender, EventArgs e) =>
             {
-                txtCurMacroIndex.Text = $"{(NestWorkflow.CurMacroIndex + 1).ToString()}/{NestWorkflow.CurPartMacroCount}";
-                txtMacroType.Text = $"类型: {NestWorkflow.PartWorkflow.MacroWorkflow.Macro.Position}";
+                Dispatcher.Invoke(() =>
+                {
+                    txtCurMacroIndex.Text = $"{(NestWorkflow.CurMacroIndex + 1).ToString()}/{NestWorkflow.CurPartMacroCount}";
+                    txtMacroType.Text = $"类型: {NestWorkflow.PartWorkflow.MacroWorkflow.Macro.Position}";
+                });
             };
-            NestWorkflow.StateChanged += (object? sender, EventArgs e) => { txtState.Text = NestWorkflow.State.ToString(); };
+            NestWorkflow.StateChanged += (object? sender, EventArgs e) => {
+                Dispatcher.Invoke(() =>
+                {
+                    txtState.Text = NestWorkflow.State.ToString();
+                });
+            };
 
             NestWorkflow.PartWorkflow.MacroWorkflow.StateChanged += (object? sender, EventArgs e) =>
             {
-                btnMacroNextAction.Content = NestWorkflow.PartWorkflow.MacroWorkflow.NextAction == 0 ? "无next" : "Next-> " + NestWorkflow.PartWorkflow.MacroWorkflow.NextAction.ToString();
+                Dispatcher.Invoke(() =>
+                {
+                    btnMacroNextAction.Content = NestWorkflow.PartWorkflow.MacroWorkflow.NextAction == 0 ? "无next" : "Next-> " + NestWorkflow.PartWorkflow.MacroWorkflow.NextAction.ToString();
+                });
             };
 
             MacroWorkflow.StateChanged += (object? sender, EventArgs e) =>
             {
-                txtMacroState.Text = MacroWorkflow.State.ToString();
+                Dispatcher.Invoke(() =>
+                {
+                    txtMacroState.Text = MacroWorkflow.State.ToString();
+                });
             };
             MacroWorkflow.SubStateChanged += (object? sender, EventArgs e) =>
             {
-                txtMacroSubState.Text = MacroWorkflow.SubState.ToString();
-                txtMacroAction.Text = MacroWorkflow.CurrentActivity?.ActionType.ToString();
+                Dispatcher.Invoke(() =>
+                {
+                    txtMacroSubState.Text = MacroWorkflow.SubState.ToString();
+                    txtMacroAction.Text = MacroWorkflow.CurrentActivity?.ActionType.ToString();
+                });
             };
 
             //bool i1 = typeof(Robim.Data.Process.Process).IsAssignableTo(typeof(Google.Protobuf.IMessage));

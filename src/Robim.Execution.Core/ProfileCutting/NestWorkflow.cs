@@ -744,6 +744,7 @@ namespace Robim.Execution.ProfileCutting
                 case 1:
                     this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
                     await OnProfileFeedAsync();
+                    //this.Nest = await FeedNestRequest.Invoke();
                     ret = await WritePlcNestInfoAsync((NestContext)Context);
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (Byte)2, true);
                     this.LogInfo($"喷码状态字节={e},信息发送完成");
