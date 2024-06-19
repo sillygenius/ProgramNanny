@@ -12,6 +12,9 @@ using Robim.Device;
 using Robim.Data;
 using Robim.Data.Math;
 using Org.BouncyCastle.Ocsp;
+using Robim.Device.Robot.ArmScript.Act.Fanuc;
+using Org.BouncyCastle.Asn1.Ocsp;
+using System.Diagnostics;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -75,6 +78,36 @@ namespace Robim.Execution.ProfileCutting
 
     public class MacroWorkflow : Robim.Execution.Workflow.Sequence<MacroContext, Actions, MacroContext>
     {
+        /// <summary>
+        /// 脱手宏推料阈值
+        /// </summary>
+        public static readonly double RELEASE_HAND_PUSH_VAL = 200;
+
+        /// <summary>
+        /// 出料水平阈值
+        /// </summary>
+        public static double[] OUT_ROLLER_HORIZONTAL_DIS_ARR = new double[] { 1014.808 - 80, 1014.808 };
+
+        /// <summary>
+        /// 出料垂直阈值 
+        /// </summary>
+        public static double[] OUT_ROLLER_VERTICAL_DIS_ARR = new double[] { 1150.311 - 80, 1150.311 };
+
+        /// <summary>
+        /// 板链同步阈值
+        /// </summary>
+        public static double PLANT_CHAIN_HORIZONTAL_DIS = 1150.311;
+
+        /// <summary>
+        /// 脱手宏型材剩余长度阈值
+        /// </summary>
+        public static double RELEASE_HAND_PROFILE_REST_LEN = 500;
+
+        /// <summary>
+        /// 零件出料长度阈值
+        /// </summary>
+        public static double TRANSLATE_PART_LEN = 500;
+
         public Robim.Data.Process.Cutting.WorkflowConfig Config {  get; protected set; }
 
         public event EventHandler MacroChanged;
@@ -209,8 +242,10 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="macroType">零件序号	1：左端宏；2：中间宏；3：右端宏</param>
         /// <param name="profileHeight">型材界面高度</param>
         /// <param name="profileWidth">型材界面宽度</param>
+        /// <param name="prePushVal">上一次的推料值</param>
+        /// <param name="releaseHandNo">脱手宏序号</param>
         /// <returns></returns>
-        protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType, float profileHeight, float profileWidth)
+        protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType, float profileHeight, float profileWidth, float prePushVal, int releaseHandNo)
         {
             LogDebug("Start PressureRollerAutoOp.");
 
@@ -232,6 +267,9 @@ namespace Robim.Execution.ProfileCutting
                     {
                         // 是否脱手切割,1：脱手；2：非脱手
                         RDP.ProcessExtention.CreateProcSetVar(113, rightUnclamped?1:2),
+                        RDP.ProcessExtention.CreateProcSetVar(143, releaseHandNo),
+                        //上一次的推料值
+                        RDP.ProcessExtention.CreateProcSetVar(144, prePushVal),
                         // 型材序号	1：第一个宏；2：不是第一个宏；3：最后一个宏
                         RDP.ProcessExtention.CreateProcSetVar(114, macroPosition),
                         // 零件序号	1：左端宏；2：中间宏；3：右端宏
@@ -279,11 +317,101 @@ namespace Robim.Execution.ProfileCutting
             float profileHeight = (float)NestWorkflow.Nest.Profile.ParamA;
             // 型材界面宽度
             float profileWidth = (float)NestWorkflow.Nest.Profile.ParamB;
+            //上一次的推料值
+            float prePushVal = 0;
+            //上一个宏
+            Macro preMacro = null;
+            List<Macro> profileMacros = new List<Macro>();
+            for (int partIdx = 0; partIdx < NestWorkflow.Nest.Parts.Count; partIdx++)
+            {
+                Part part = NestWorkflow.Nest.Parts[partIdx];
+                profileMacros.Add(part.RightMacro);
+                profileMacros.AddRange(part.MidMacros);
+                profileMacros.Add(part.LeftMacro);
+            }
+            for (int i = 0; i < profileMacros.Count; i++)
+            {
+                Macro curtMacro = profileMacros[i];
+                if (curtMacro.Id.Equals(activityContext.Data.Id))
+                {
+                    break;
+                }
+                preMacro = curtMacro;
+            }
+            float[] maxPrePushValArr = new float[1];
+            if (preMacro == null)
+            {
+                ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, maxPrePushValArr);
+            }
+            else
+            {
+                ExtractMacroMaxPushVal(preMacro.PlannedProcess, maxPrePushValArr);
+            }
+            prePushVal = maxPrePushValArr[0];
+            //是否是脱手宏
+            rightUnclamped = prePushVal >= RELEASE_HAND_PUSH_VAL;
+            //第几个脱手宏
+            int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, activityContext.Data);
 
-            var ret = await PressureRollerAutoOp("RP_Up_Roller", activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth);
+            var ret = await PressureRollerAutoOp("RP_Up_Roller", activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth, prePushVal, releaseHandNum);
 
             LogInfo("End UpPressureRoller.");
             return ret;
+        }
+
+        /// <summary>
+        /// 计算当前是第几个脱手宏
+        /// </summary>
+        /// <param name="profileMacros"></param>
+        /// <param name="curtMacro"></param>
+        /// <returns></returns>
+        /// <exception cref="NotImplementedException"></exception>
+        private int CalcReleaseHandMacroNo(List<Macro> profileMacros, Macro curtMacro)
+        {
+            int no = 0;
+            foreach (var macro in profileMacros)
+            {
+                float[] extVal = new float[1];
+                ExtractMacroMaxPushVal(macro.PlannedProcess, extVal);
+                if (extVal[0] >= RELEASE_HAND_PUSH_VAL)
+                {
+                    no++;
+                }
+                if (macro.Id.Equals(curtMacro.Id))
+                {
+                    break;
+                }
+            }
+            return no;
+        }
+
+        /// <summary>
+        /// 提取最大推料轴值
+        /// </summary>
+        /// <param name="process"></param>
+        /// <param name="maxExtVal"></param>
+        private void ExtractMacroMaxPushVal(Robim.Data.Process.Process process, float[] maxExtVal)
+        {
+            if (process.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
+            {
+                foreach (var subProcss in process.ProcessSequence.ProcessList)
+                {
+                    ExtractMacroMaxPushVal(subProcss, maxExtVal);
+                }
+            }
+            else if (process.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan)
+            {
+                foreach (var armExecutionData in process.ArmExecutePlan.ArmExecutionData)
+                {
+                    foreach (var targetPoint in armExecutionData.TargetPoint)
+                    {
+                        if (maxExtVal[0] < targetPoint.ExternalAxis[0])
+                        {
+                            maxExtVal[0] = ((float)targetPoint.ExternalAxis[0]);
+                        }
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -296,7 +424,79 @@ namespace Robim.Execution.ProfileCutting
             LogInfo("Start PushToCuttingPosition.");
 
 
-            Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
+            //Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
+
+            Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
+            pushScriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            pushScriptProcess.ProcessSequence.Name = "RP_PUSH";
+            Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
+            //零件索引
+            int partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
+            //型材剩余长度
+            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
+            //宏的索引
+            int macroIdx = 0;
+            Part part = NestWorkflow.Nest.Parts[partIdx];
+            List<Macro> partMacros = new List<Macro>();
+            partMacros.Add(part.RightMacro);
+            partMacros.AddRange(part.MidMacros);
+            partMacros.Add(part.LeftMacro);
+            for (; macroIdx < partMacros.Count; macroIdx++)
+            {
+                if (partMacros[macroIdx].Id == activityContext.Data.Id)
+                {
+                    break;
+                }
+            }
+            //每一刀
+            var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[0];
+            //第1段
+            Google.Protobuf.Collections.RepeatedField<RDP.ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+            //第一个ptp
+            RDP.ArmExecutionData pushArmExecutionData = armExecutionData[0];
+            if (pushArmExecutionData.Type != RDP.ArmExecutionData.Types.Type.Ptp)
+            {
+                throw new Exception($"未匹配到推料对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
+            }
+            //提取最后一个外部轴
+            //TODO 每一刀推料可能会不同，存在前后、后退的情况
+            RDP.TargetPoint lastPushPoint = pushArmExecutionData.TargetPoint.Last();
+            //TODO 可能有多个外部轴
+            double extVal = lastPushPoint.ExternalAxis[0];
+            string extValStr = Math.Round(extVal, 3).ToString("F3");
+            this.LogDebug($"推料外部轴位置：{extVal:F3}");
+            //板链同步
+            double profileLeft = profileRestLen + extVal;
+            bool plateChainMove = profileLeft >= PLANT_CHAIN_HORIZONTAL_DIS;
+            //等待下料完成
+            bool waitPartTrslateSignal = false;
+            if (partIdx > 0)
+            {
+                if (macroIdx == 1)
+                {
+                    //TODO 前一个零件可能掉料框了
+                    waitPartTrslateSignal = true;
+                }
+            }
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
+            {
+                ExecuteSrc = new RDP.ProcExecuteSrc()
+                {
+                    Src = new RDP.SrcFile()
+                    {
+                        Name = pushScriptProcess.ProcessSequence.Name,
+                        Content = new ProfileCutPushScript()
+                        {
+                            ProgName = "RP_PUSH",
+                            PushVal = extVal,
+                            PlateChainMove = plateChainMove,
+                            WaitPartTrslateSignal = waitPartTrslateSignal,
+                        }.Print().ToString()
+                    }
+                }
+            });
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(pushScriptProcess));
+
             if (ret.Ret != RDP.ErrorCode.Ok)
             {
 
@@ -308,6 +508,134 @@ namespace Robim.Execution.ProfileCutting
            return ActivityResult.Completed;
         }
 
+        /// <summary>
+        /// 计算型材剩余长度
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <param name="macro"></param>
+        /// <returns></returns>
+        private float CalcProfileRestLen(Nest nest, Macro macro)
+        {
+            int partIdx = CalcPartIndex(nest, macro);
+            return CalcProfileRestLen(nest, partIdx);
+        }
+
+        private float CalcProfileRestLen(Nest nest, int curtPartIdx)
+        {
+            float edgeDistance = nest.NestParam.EdgeDistance;
+            float partClearance = nest.NestParam.PartClearance;
+            if (edgeDistance == null || edgeDistance <= 0)
+            {
+                edgeDistance = 15;
+            }
+            if (partClearance == null || partClearance <= 0)
+            {
+                partClearance = 10;
+            }
+            float rawLength = nest.Profile.RawLength;
+            if (curtPartIdx <= 0)
+            {
+                return rawLength;
+            }
+            float profileRestLenTemp = rawLength - edgeDistance;
+            for (int partIdx = 0; partIdx < curtPartIdx; partIdx++)
+            {
+                if (partIdx > 0)
+                {
+                    profileRestLenTemp = profileRestLenTemp - partClearance;
+                }
+                profileRestLenTemp = profileRestLenTemp - nest.Parts[partIdx].Length;
+            }
+            return profileRestLenTemp;
+        }
+
+        /// <summary>
+        /// 零件索引
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <param name="macro"></param>
+        /// <returns></returns>
+        private int CalcPartIndex(Nest nest, Macro macro)
+        {
+            int partIdx = 0;
+            for (; partIdx < nest.Parts.Count; partIdx++)
+            {
+                Part part = nest.Parts[partIdx];
+                if (part.LeftMacro.Id.Equals(macro.Id))
+                {
+                    break;
+                }
+                if (part.RightMacro.Id.Equals(macro.Id))
+                {
+                    break;
+                }
+                if (part.MidMacros != null)
+                {
+                    bool hit = false;
+                    foreach (var midMacro in part.MidMacros)
+                    {
+                        if (midMacro.Id.Equals(macro.Id))
+                        {
+                            hit = true;
+                            break ;
+                        }
+                    }
+                    if (hit)
+                    {
+                        break;
+                    }
+                }
+            }
+            return partIdx;
+        }
+
+        
+
+
+        /// <summary>
+        /// 初始外部轴值
+        /// </summary>
+        /// <param name="nestProcess"></param>
+        /// <returns></returns>
+        private double? FistPushExtVal(Robim.Data.Process.Process nestProcess)
+        {
+            for (int partIdx = 0; partIdx < nestProcess.ProcessSequence.ProcessList.Count; partIdx++)
+            {
+                //零件
+                Robim.Data.Process.Process partProcess = nestProcess.ProcessSequence.ProcessList[partIdx];
+                for (int macroIdx = 0; macroIdx < partProcess.ProcessSequence.ProcessList.Count; macroIdx++)
+                {
+                    //宏
+                    Robim.Data.Process.Process macroProcess = partProcess.ProcessSequence.ProcessList[macroIdx];
+                    for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
+                    {
+                        //每一刀
+                        var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
+                        foreach (Robim.Data.Process.Process fabProcess in oneCutGroupProcess.ProcessSequence.ProcessList)
+                        {
+                            if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ArmExecutePlan)
+                            {
+                                foreach (var armExecutionData in fabProcess.ArmExecutePlan.ArmExecutionData)
+                                {
+                                    if (armExecutionData.Type == Robim.Data.Process.ArmExecutionData.Types.Type.Ptp)
+                                    {
+                                        //TODO 不一定是0
+                                        double extJointVal = armExecutionData.TargetPoint[0].ExternalAxis[0];
+                                        return extJointVal;
+                                    }
+                                    else if (armExecutionData.Type == Robim.Data.Process.ArmExecutionData.Types.Type.Line)
+                                    {
+                                        double extJointVal = armExecutionData.TargetPoint[0].ExternalAxis[0];
+                                        return extJointVal;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return null;
+        }
 
         /// <summary>
         /// 压下压辊并测量
@@ -319,6 +647,40 @@ namespace Robim.Execution.ProfileCutting
             LogInfo("Start DownPressureRoller.");
 
             var ret = await PressureRollerOp("RP_Down_Roller", activityContext, 1, 1, 2, 2);
+
+            int inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+            int inHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+            int outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+            int outHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+            //型材剩余长度
+            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, activityContext.Data);
+            //推料值
+            float[] pushValArr = new float[1];
+            ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, pushValArr);
+            //零件左端值
+            float partLeftOriginDis = pushValArr[0] + profileRestLen;
+            //零件左端是否超过出料水平压辊
+            if (partLeftOriginDis > OUT_ROLLER_HORIZONTAL_DIS_ARR[1])
+            {
+                //TODO 计算中间宏会不会和水平压辊干涉
+                outHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+            }
+            else
+            {
+                outHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+            }
+            //零件左端是否超过出料垂直压辊
+            if (partLeftOriginDis > OUT_ROLLER_VERTICAL_DIS_ARR[1])
+            {
+                outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+            }
+            else
+            {
+                outVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+            }
+            //TODO 进料压辊, 判断切割路径是否干涉
+            inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+            inHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
 
             LogInfo($"End DownPressureRoller. {ret}");
             return ret;
@@ -404,6 +766,118 @@ namespace Robim.Execution.ProfileCutting
             Sleep();
             LogInfo($"End Cut. {ret}");
             return ActivityResult.Completed;
+        }
+
+        public Robim.Data.Process.Process GetCuttingProcess(Macro macro)
+        {
+            Robim.Data.Process.Process macroScriptProcess = new Data.Process.Process();
+            macroScriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
+            Robim.Data.Process.Process macroProcess = macro.PlannedProcess;
+            //零件
+            int partIdx = CalcPartIndex(NestWorkflow.Nest, macro);
+            Part part = NestWorkflow.Nest.Parts[partIdx];
+            //宏的索引
+            int macroIdx = 0;
+            List<Macro> partMacros = new List<Macro>();
+            partMacros.Add(part.RightMacro);
+            partMacros.AddRange(part.MidMacros);
+            partMacros.Add(part.LeftMacro);
+            for (; macroIdx < partMacros.Count; macroIdx++)
+            {
+                if (partMacros[macroIdx].Id == macro.Id)
+                {
+                    break;
+                }
+            }
+            //
+            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
+            //推料值
+            float[] pushValArr = new float[1];
+            ExtractMacroMaxPushVal(macroProcess, pushValArr);
+            //零件左端值
+            float partLeftOriginDis = pushValArr[0] + profileRestLen;
+            for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
+            {
+                //每一刀
+                Robim.Data.Process.Process cutProcess = new Data.Process.Process() { ProcessSequence = new Data.Process.ProcessSequence() };
+
+                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
+                //第一段是推料、靠近，后面是开关弧、切割
+                int cutStartIdx = 1;
+                //重置单步指令
+                cutProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(120, 0));
+                //切割过程中检测压辊压空或者压过条件
+                macroScriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(77, 1));
+                for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
+                {
+                    Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
+                    if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ArmExecutePlan)
+                    {
+                        foreach (var armExecutionData in fabProcess.ArmExecutePlan.ArmExecutionData)
+                        {
+                            //外部轴是否有变化
+                            //TODO 目前只有PTP会动外部轴
+                            if (armExecutionData.Type == Robim.Data.Process.ArmExecutionData.Types.Type.Ptp)
+                            {
+                                double firstExtAxisVal = armExecutionData.TargetPoint.First().ExternalAxis[0];
+                                double lastExtAxisVal = armExecutionData.TargetPoint.Last().ExternalAxis[0];
+                                if (Math.Abs(firstExtAxisVal - lastExtAxisVal) > 0.001)
+                                {
+                                    //使用最后一个ptp的外部轴， 外部轴到位后再执行这一段
+                                    foreach (var targetPoint in armExecutionData.TargetPoint)
+                                    {
+                                        targetPoint.ExternalAxis[0] = lastExtAxisVal;
+                                    }
+                                    //插入一个子程序, 执行G2，G3同步
+                                    macroScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
+                                    {
+                                        ExecuteSrc = new RDP.ProcExecuteSrc()
+                                        {
+                                            Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
+                                            Src = new RDP.SrcFile()
+                                            {
+                                                Name = $"RP_PUSH_IN_CUT(({Math.Round(lastExtAxisVal - firstExtAxisVal, 3).ToString("F3")}))",
+                                            }
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                    }
+                    macroScriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
+                }
+                //重置检测压辊压空或者压过条件
+                macroScriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(77, 0));
+                //重置脱手宏偏移
+                macroScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS" } });
+                //同步执行零件出料
+                if (macroIdx >= partMacros.Count - 1)
+                {
+                    float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
+                    if (partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5)
+                    {
+                        //设置零件长度
+                        macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
+                        //同步运行下料程序
+                        macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
+                    }
+                    //if (partlen < TRANSLATE_PART_LEN)
+                    //{
+                    //    //TODO 判断是否会掉进料框
+                    //    int a = 0;
+                    //}
+                    //else
+                    //{
+                    //    //设置零件长度
+                    //    macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
+                    //    //同步运行下料程序
+                    //    macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
+                    //}
+                }
+                cutProcess.ProcessSequence.Name = "RP_CUT";
+                macroScriptProcess.ProcessSequence.ProcessList.Add(cutProcess);
+            }
+            return macroScriptProcess;
         }
 
 

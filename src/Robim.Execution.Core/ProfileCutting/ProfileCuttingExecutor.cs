@@ -70,7 +70,10 @@ namespace Robim.Execution.ProfileCutting
                 string extValStr = Math.Round(extVal, 3).ToString("F3");
 
                 this.LogDebug($"推料外部轴位置：{extVal:F3}");
-
+                //板链同步
+                bool plateChainMove = false;
+                //等待下料完成
+                bool waitPartTrslateSignal = false;
                 ontCutPushScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
                 {
                     ExecuteSrc = new ProcExecuteSrc()
@@ -81,7 +84,9 @@ namespace Robim.Execution.ProfileCutting
                             Content = new ProfileCutPushScript()
                             {
                                 ProgName = "RP_Push",
-                                PushVal = extVal
+                                PushVal = extVal,
+                                PlateChainMove = plateChainMove,
+                                WaitPartTrslateSignal = waitPartTrslateSignal,
                             }.Print().ToString()
                         }
                     }
@@ -151,6 +156,17 @@ namespace Robim.Execution.ProfileCutting
                     approchScriptProcess.ProcessSequence = new ProcessSequence();
                     approchScriptProcess.ProcessSequence.Name = $"RP_ApproachArm";
                     approchScriptProcess.ProcessSequence.ProcessList.Add(BuildResetStepCmdProces());
+                    //小车松夹爪
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " IF(R[113]=1 AND R[143]=1) THEN " } });
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " CALL A_CAR_RELEASE " } });
+                    //小车回零位
+                    //approchScriptProcess.ProcessSequence.ProcessList.Add(new Process() { CustomCommand = new ProcCustomCommand(){CustomCommand = " --ch:RUN A_E3_GOHOME " } });
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " RUN A_E3_GOHOME " } });
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " ENDIF " } });
+                    //板链拖动型材到切割位
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " IF(R[113]=1) THEN" } });
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " CALL  D_PLATE_CHAIN_TRANSMISSION" } });
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " ENDIF " } });
                     approchScriptProcess.ProcessSequence.ProcessList.Add(approchDataProcess);
                     approachScriptProcess.ProcessSequence.ProcessList.Add(approchScriptProcess);
                 }
