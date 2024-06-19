@@ -773,13 +773,20 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
-        private void Plc_CutStatusChanged(object? sender, int e)
+        private async void Plc_CutStatusChanged(object? sender, int e)
         {
+            ActivityResult ret = ActivityResult.Completed;
+
             // 切割工位状态字节为1：型材归零位，准备切割
-            switch(e)
+            switch (e)
             {
                 case 1:
                     this.LogInfo($"切割工位状态字节为={e},型材归零位，准备切割");
+                    this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
+
+                    await RunAsync();
+                    this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
+
                     break;
             }
 
