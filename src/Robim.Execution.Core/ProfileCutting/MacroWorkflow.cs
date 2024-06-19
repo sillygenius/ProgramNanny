@@ -849,34 +849,34 @@ namespace Robim.Execution.ProfileCutting
                     }
                     scriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
                 }
-                //重置检测压辊压空或者压过条件
-                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(77, 0));
-                //重置脱手宏偏移
-                scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS" } });
-                //同步执行零件出料
-                if (macroIdx >= partMacros.Count - 1)
+            }
+            //重置检测压辊压空或者压过条件
+            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(77, 0));
+            //重置脱手宏偏移
+            scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS" } });
+            //同步执行零件出料
+            if (macroIdx >= partMacros.Count - 1)
+            {
+                float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
+                if (partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5)
                 {
-                    float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
-                    if (partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5)
-                    {
-                        //设置零件长度
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
-                        //同步运行下料程序
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
-                    }
-                    //if (partlen < TRANSLATE_PART_LEN)
-                    //{
-                    //    //TODO 判断是否会掉进料框
-                    //    int a = 0;
-                    //}
-                    //else
-                    //{
-                    //    //设置零件长度
-                    //    macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
-                    //    //同步运行下料程序
-                    //    macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
-                    //}
+                    //设置零件长度
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
+                    //同步运行下料程序
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
                 }
+                //if (partlen < TRANSLATE_PART_LEN)
+                //{
+                //    //TODO 判断是否会掉进料框
+                //    int a = 0;
+                //}
+                //else
+                //{
+                //    //设置零件长度
+                //    macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
+                //    //同步运行下料程序
+                //    macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
+                //}
             }
             return scriptProcess;
         }
