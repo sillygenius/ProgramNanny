@@ -159,7 +159,7 @@ namespace Robim.Execution.ProfileCutting
 
             //AddChildActivity()
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
-            AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition, true);
+            AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
             AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation);
             AddChildActivity(Actions.ApproachArm, ApproachArm);
@@ -331,7 +331,7 @@ namespace Robim.Execution.ProfileCutting
             List<Macro> profileMacros = new List<Macro>();
             for (int partIdx = 0; partIdx < NestWorkflow.Nest.Parts.Count; partIdx++)
             {
-                Part part = NestWorkflow.Nest.Parts.Reverse().ToList()[partIdx];
+                Part part = NestWorkflow.Nest.Parts[partIdx];
                 profileMacros.Add(part.RightMacro);
                 profileMacros.AddRange(part.MidMacros);
                 profileMacros.Add(part.LeftMacro);
@@ -447,7 +447,7 @@ namespace Robim.Execution.ProfileCutting
             float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
             //宏的索引
             int macroIdx = 0;
-            Part part = NestWorkflow.Nest.Parts.Reverse().ToList()[partIdx];
+            Part part = NestWorkflow.Nest.Parts[partIdx];
             List<Macro> partMacros = new List<Macro>();
             partMacros.Add(part.RightMacro);
             partMacros.AddRange(part.MidMacros);
@@ -555,7 +555,7 @@ namespace Robim.Execution.ProfileCutting
                 {
                     profileRestLenTemp = profileRestLenTemp - partClearance;
                 }
-                profileRestLenTemp = profileRestLenTemp - nest.Parts.Reverse().ToList()[partIdx].Length;
+                profileRestLenTemp = profileRestLenTemp - nest.Parts[partIdx].Length;
             }
             return profileRestLenTemp;
         }
@@ -571,7 +571,7 @@ namespace Robim.Execution.ProfileCutting
             int partIdx = 0;
             for (; partIdx < nest.Parts.Count; partIdx++)
             {
-                Part part = nest.Parts.Reverse().ToList()[partIdx];
+                Part part = nest.Parts[partIdx];
                 if (part.LeftMacro.Id.Equals(macro.Id))
                 {
                     break;
@@ -811,7 +811,7 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.Process macroProcess = macro.PlannedProcess;
             //零件
             int partIdx = CalcPartIndex(NestWorkflow.Nest, macro);
-            Part part = NestWorkflow.Nest.Parts.Reverse().ToList()[partIdx];
+            Part part = NestWorkflow.Nest.Parts[partIdx];
             //宏的索引
             int macroIdx = 0;
             List<Macro> partMacros = new List<Macro>();
@@ -885,8 +885,7 @@ namespace Robim.Execution.ProfileCutting
                     scriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
                 }
             }
-            // 判断是否是最后一个零件最后一个宏（零件倒序）
-            if (partIdx ==0 && macroIdx >= partMacros.Count - 1)
+            if (partIdx >= NestWorkflow.Nest.Parts.Count - 1 && macroIdx >= partMacros.Count - 1)
             {
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[50]=LPOS" } });
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[GP1:50,3]=PR[GP1:50,3] + 100" } });
@@ -900,7 +899,7 @@ namespace Robim.Execution.ProfileCutting
             //同步执行零件出料
             if (macroIdx >= partMacros.Count - 1)
             {
-                float partlen = NestWorkflow.Nest.Parts.Reverse().ToList()[partIdx].Length;
+                float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
                 if (partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5)
                 {
                     //设置零件长度

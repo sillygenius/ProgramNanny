@@ -371,7 +371,7 @@ namespace Robim.Execution.Workflow
             }
             else if (NextActionIndex != -1)
             {
-                CurrentActivityIndex = NextActionIndex;
+                CurrentActivityIndex++;
             }
             else
             {
