@@ -45,6 +45,14 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         //public MacroWorkflow MacroWorkflow { get; protected set; }
         public PartWorkflow PartWorkflow { get; protected set; }
+
+        public MacroWorkflow MacroWorkflow
+        {
+            get
+            {
+                return PartWorkflow?.MacroWorkflow;
+            }
+        }
         /// <summary>
         /// 工艺客户端
         /// </summary>
@@ -421,6 +429,12 @@ namespace Robim.Execution.ProfileCutting
             PartWorkflow.StateChanged += PartWorkflow_StateChanged;
             PartWorkflow.CurMacroChanged += PartWorkflow_CurMacroChanged;
 
+            //ShowDebugWindow();
+        }
+
+
+        public bool Init()
+        {
             var plc0 = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
             Robim.Device.PLC.ProfilePLC plc = plc0 as Robim.Device.PLC.ProfilePLC;
             if (null != plc)
@@ -434,11 +448,8 @@ namespace Robim.Execution.ProfileCutting
                 this.LogError("未正确配置PLC设备");
             }
 
-
-            //ShowDebugWindow();
+            return true;
         }
-
-
 
         private void PartWorkflow_CurMacroChanged(object? sender, EventArgs e)
         {
@@ -690,6 +701,38 @@ namespace Robim.Execution.ProfileCutting
 
 
         public bool AutoRun { get; set; } = false;
+
+        /// <summary>
+        /// 加工一个指定的宏
+        /// </summary>
+        /// <param name="partIndex">零件索引</param>
+        /// <param name="macroIndex">宏索引</param>
+        /// <returns></returns>
+        public async Task<ActivityResult> ProcessMacro(int partIndex, int macroIndex)
+        {
+            if(partIndex != CurPartIndex)
+            {
+                if(partIndex < 0 || partIndex+1>PartCount)
+                {
+                    this.LogError($"切换零件{partIndex + 1}失败。零件数量{PartCount}");
+                    return ActivityResult.Failed;
+                }
+                CurPartIndex = partIndex;
+                this.LogInfo($"切换到第{partIndex + 1}个零件。");
+            }
+            if (macroIndex != CurMacroIndex)
+            {
+                if (macroIndex < 0 || macroIndex + 1 > CurPartMacroCount)
+                {
+                    this.LogError($"切换宏{macroIndex + 1}失败。宏数量{CurPartMacroCount}");
+                    return ActivityResult.Failed;
+                }
+                CurMacroIndex = macroIndex;
+                this.LogInfo($"切换到第{macroIndex + 1}个宏。");
+            }
+
+            return await MacroWorkflow.RunAsync();
+        }
 
         /// <summary>
         /// 新型材到位执行的逻辑

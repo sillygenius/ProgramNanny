@@ -171,6 +171,13 @@ namespace Robim.Execution.ProfileCutting
 
         #region Actions
 
+        protected override bool OnAfterExecuteChild(Workflow.Activity childActivity)
+        {
+            var robot = NestWorkflow.Executor.CutRobot;
+            robot.WaitForScriptFinish();
+            return base.OnAfterExecuteChild(childActivity);
+        }
+
         void Sleep()
         {
             Thread.Sleep(1000 * 1);

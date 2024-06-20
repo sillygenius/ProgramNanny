@@ -623,6 +623,9 @@ namespace Robim.Execution.Test
             NestWorkflow.AutoRun = cbAutoRun.IsChecked.Value;
         }
 
-
+        private async void OnButtonProcessCurrentMacro(object sender, RoutedEventArgs e)
+        {
+            await NestWorkflow.ProcessMacro(NestWorkflow.CurPartIndex, NestWorkflow.CurMacroIndex);
+        }
     }
 }

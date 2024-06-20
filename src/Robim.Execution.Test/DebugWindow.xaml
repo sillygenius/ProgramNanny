@@ -101,7 +101,10 @@
 
             </StackPanel>
             <GroupBox Margin="5" Header="PLC">
-                <Button Click="OnButtonWritePlcNestInfo">下发工件信息</Button>
+                <StackPanel>
+                    <Button Click="OnButtonWritePlcNestInfo" Margin="2">下发工件信息</Button>
+                    <Button Click="OnButtonProcessCurrentMacro" Margin="2">切割当前宏</Button>
+                </StackPanel>
             </GroupBox>
             <GroupBox Margin="5" Header="WebCam" Background="MediumPurple">
                 <StackPanel>

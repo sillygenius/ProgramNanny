@@ -285,6 +285,26 @@ namespace Robim.Execution.Workflow
         }
 
         /// <summary>
+        /// 执行子Activity前执行，如果返回fales则不继续执行
+        /// </summary>
+        /// <param name="childActivity"></param>
+        /// <returns></returns>
+        protected virtual bool OnBeforeExecuteChild(Activity childActivity)
+        {
+            return true;
+        }
+        /// <summary>
+        /// 执行子Activity后执行，如果返回fales则不继续执行
+        /// </summary>
+        /// <param name="childActivity"></param>
+        /// <returns></returns>
+        protected virtual bool OnAfterExecuteChild(Activity childActivity)
+        {
+            return true;
+        }
+
+
+        /// <summary>
         /// 下一个有效Action的索引
         /// </summary>
         public virtual int NextActionIndex
@@ -369,7 +389,19 @@ namespace Robim.Execution.Workflow
 
             State = ActivityState.InProgress;
             LogDebug($"Execute {CurrentActivity.ActionType} ...");
+            if(!OnBeforeExecuteChild(CurrentActivity))
+            {
+                Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnBeforeExecuteChild Failed.");
+                return Result;
+            }
             var r = await CurrentActivity.Execute(childActivityContext_);
+
+            if (!OnAfterExecuteChild(CurrentActivity))
+            {
+                Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnAfterExecuteChild Failed.");
+                return Result;
+            }
+
             if (NextActionIndex != -1)
             {
                 State = ActivityState.Paused;
@@ -379,6 +411,8 @@ namespace Robim.Execution.Workflow
             {
                 State = ActivityState.AllCompleted;
             }
+
+
 
             LogDebug($"End NextAsync. {r}");
             return r;
