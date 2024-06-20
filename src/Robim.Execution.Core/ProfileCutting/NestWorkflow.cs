@@ -220,8 +220,8 @@ namespace Robim.Execution.ProfileCutting
                     return null;
                 if (PartCount <= CurPartIndex)
                     return null;
-                // 加工顺序按零件顺序的倒序
-                return Nest.Parts[PartCount - CurPartIndex - 1];
+                // 加工顺序按零件顺序！ 不用倒序
+                return Nest.Parts[CurPartIndex];
             }
         }
 

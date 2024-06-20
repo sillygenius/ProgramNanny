@@ -476,6 +476,9 @@ namespace Robim.Execution.ProfileCutting
             double extVal = lastPushPoint.ExternalAxis[0];
             string extValStr = Math.Round(extVal, 3).ToString("F3");
             this.LogDebug($"推料外部轴位置：{extVal:F3}");
+
+            //return ActivityResult.Completed;
+
             //板链同步
             double profileLeft = profileRestLen + extVal;
             bool plateChainMove = profileLeft >= PLANT_CHAIN_HORIZONTAL_DIS;
