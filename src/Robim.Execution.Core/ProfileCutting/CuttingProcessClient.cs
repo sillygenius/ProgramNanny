@@ -250,7 +250,11 @@ namespace Robim.Execution.ProfileCutting
 
         public Data.Process.Process Test3LaserPointAdjustProcess(AdjustProcessParam adjustProcessParam)
         {
-            throw new NotImplementedException();
+            return DoCmd<IPointLaserAdjustment, AdjustProcessParam, Data.Process.Process>("Test3LaserPointAdjustProcess", adjustProcessParam);
+        }
+        public async Task<Data.Process.Process> Test3LaserPointAdjustProcessAsync(AdjustProcessParam adjustProcessParam)
+        {
+            return await DoCmdAsync<IPointLaserAdjustment, AdjustProcessParam, Data.Process.Process>("Test3LaserPointAdjustProcess", adjustProcessParam);
         }
 
         #endregion  IPointLaserAdjustment
