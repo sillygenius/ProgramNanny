@@ -447,22 +447,6 @@ namespace Robim.Execution.ProfileCutting
         #endregion  Constructor
 
         #region EventHandler
-        /// <summary>
-        /// PLC消息处理
-        /// </summary>
-        /// <param name="key"></param>
-        /// <param name="nodeId"></param>
-        /// <param name="newValue"></param>
-        private void Plc_OnSubscription(string key, string nodeId, object newValue)
-        {
-            if (MachineEventHandler == null)
-            {
-                return;
-            }
-
-            // 发送设备消息通知
-            MachineEventHandler.OnMachineNotifications(MachineNotifications.Unkown, "nestID", 0, 0, "");
-        }
 
         private void PartWorkflow_StateChanged(object sender, EventArgs e)
         {
@@ -674,6 +658,23 @@ namespace Robim.Execution.ProfileCutting
 
 
         #region PLC
+
+        /// <summary>
+        /// PLC消息处理
+        /// </summary>
+        /// <param name="key"></param>
+        /// <param name="nodeId"></param>
+        /// <param name="newValue"></param>
+        private void Plc_OnSubscription(string key, string nodeId, object newValue)
+        {
+            if (MachineEventHandler == null)
+            {
+                return;
+            }
+
+            // 发送设备消息通知
+            MachineEventHandler.OnMachineNotifications(MachineNotifications.Unkown, "nestID", 0, 0, "");
+        }
 
         public async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
         {

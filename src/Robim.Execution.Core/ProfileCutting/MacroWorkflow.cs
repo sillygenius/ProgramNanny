@@ -721,13 +721,36 @@ namespace Robim.Execution.ProfileCutting
 
             this.LogDebug($"读取到压辊值（inV={inV}，inH={inH}，outV={outV}， outH={outH}）");
 
+            const float minH = 5;
+            const float maxH = 300;
+            const float minV = 5;
+            const float maxV = 300;
+
+            var isInRange = (float x, float min, float max) => { return x >= min && x <= max; };
+            var getValidValue = (float x1, float x2, float min, float max) =>
+            {
+                bool valid1 = isInRange(x1, min, max);
+                bool valid2 = isInRange(x2, min, max);
+                if (valid1 && valid2) { return (x1 + x2) / 2; }
+                else if (valid1) return x1;
+                else if (valid2) return x2;
+
+                return -1;
+            };
+
+            float valueH = getValidValue(inH, outH, minH, maxH);
+            float valueV = getValidValue(inV, outV, minV, maxV);
+            this.LogInfo($"压辊水平值={valueH}, 压辊垂直值={valueV} ---- ");
+
             // 宽在前，高在后
             //adjustProcessParam.MeasurementData.Add(138.51f);
             //adjustProcessParam.MeasurementData.Add(74.72f);
-            adjustProcessParam.MeasurementData.Add(inH);
-            adjustProcessParam.MeasurementData.Add(inV);
-            adjustProcessParam.MeasurementData.Add(outH);
-            adjustProcessParam.MeasurementData.Add(outV);
+            //adjustProcessParam.MeasurementData.Add(inH);
+            //adjustProcessParam.MeasurementData.Add(inV);
+            //adjustProcessParam.MeasurementData.Add(outH);
+            //adjustProcessParam.MeasurementData.Add(outV);
+            adjustProcessParam.MeasurementData.Add(valueH);
+            adjustProcessParam.MeasurementData.Add(valueV);
 
             var processNew = activityContext.IPointLaserAdjustment.PressureRollerCompensate(adjustProcessParam);
             DumpMsg(processNew, "PressureRollerCompensation_out.json", true);
