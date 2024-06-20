@@ -314,9 +314,9 @@ namespace Robim.Execution.ProfileCutting
             // 机械臂理解的左端宏和套料是反的！！！！！！！！！！！
             int macroType = Macro.Position == Macro.Types.Position.Left ? 3 : Macro.Position ==  Macro.Types.Position.Mid ? 2 : 1;
             // 型材界面高度
-            float profileHeight = (float)NestWorkflow.Nest.Profile.ParamA;
+            float profileHeight = (float)NestWorkflow.Nest.Profile.IdealHeight;
             // 型材界面宽度
-            float profileWidth = (float)NestWorkflow.Nest.Profile.ParamB;
+            float profileWidth = (float)NestWorkflow.Nest.Profile.IdealWidth;
             //上一次的推料值
             float prePushVal = 0;
             //上一个宏
@@ -721,10 +721,10 @@ namespace Robim.Execution.ProfileCutting
 
             this.LogDebug($"读取到压辊值（inV={inV}，inH={inH}，outV={outV}， outH={outH}）");
 
-            const float minH = 5;
-            const float maxH = 300;
-            const float minV = 5;
-            const float maxV = 300;
+            float minH = NestWorkflow.Nest.Profile.IdealWidth * 0.9f;
+            float maxH = NestWorkflow.Nest.Profile.IdealWidth * 1.1f;
+            float minV = NestWorkflow.Nest.Profile.IdealHeight * 0.9f;
+            float maxV = NestWorkflow.Nest.Profile.IdealHeight * 1.1f;
 
             var isInRange = (float x, float min, float max) => { return x >= min && x <= max; };
             var getValidValue = (float x1, float x2, float min, float max) =>
@@ -740,7 +740,7 @@ namespace Robim.Execution.ProfileCutting
 
             float valueH = getValidValue(inH, outH, minH, maxH);
             float valueV = getValidValue(inV, outV, minV, maxV);
-            this.LogInfo($"压辊水平值={valueH}, 压辊垂直值={valueV} ---- ");
+            this.LogInfo($"压辊水平值={valueH}[{minV}-{maxV}], 压辊垂直值={valueV}[{minH}-{maxV}]");
 
             // 宽在前，高在后
             //adjustProcessParam.MeasurementData.Add(138.51f);
@@ -986,6 +986,16 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
             LogDebug("Start MeasureLaserPoint.");
+
+            var robot = activityContext.Executor.CutRobot;
+            // RP[53] RP[54] RP[55]
+            string p1 = robot.RpRobotInterface.ReadVar("PR[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
+            string p2 = robot.RpRobotInterface.ReadVar("PR[54]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
+            string p3 = robot.RpRobotInterface.ReadVar("PR[55]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
+            this.LogInfo($"点激光测量点p1={p1}");
+            this.LogInfo($"点激光测量点p2={p2}");
+            this.LogInfo($"点激光测量点p3={p3}");
+
             //var client = new Robim.Service.CommonClient(Config.ProcessServer.Address, Config.ProcessServer.Port);
             //MeasurementWayPointList? measurementWayPointList =
             //    await client.DoCmdAsync<BinaryParam, MeasurementWayPointList>(
@@ -1062,14 +1072,6 @@ namespace Robim.Execution.ProfileCutting
             dumpPose("工件原点base坐标为:", baseOriginPoseList[0]);
 
 
-            var robot = activityContext.Executor.CutRobot;
-            // RP[53] RP[54] RP[55]
-            string p1 = robot.RpRobotInterface.ReadVar("RP[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-            string p2 = robot.RpRobotInterface.ReadVar("RP[54]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-            string p3 = robot.RpRobotInterface.ReadVar("RP[55]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-            this.LogInfo($"点激光测量点p1={p1}");
-            this.LogInfo($"点激光测量点p1={p2}");
-            this.LogInfo($"点激光测量点p1={p3}");
 
             //float inV = float.Parse(robot.RpRobotInterface.ReadVar("R[10]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
 
