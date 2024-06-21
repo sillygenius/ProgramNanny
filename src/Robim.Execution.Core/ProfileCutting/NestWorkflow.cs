@@ -442,6 +442,7 @@ namespace Robim.Execution.ProfileCutting
                 plc.OnSubscription += Plc_OnSubscription;
                 plc.SprayStatusChanged += Plc_SprayStatusChanged;
                 plc.CutStatusChanged += Plc_CutStatusChanged;
+                plc.CutControlByteChanged += Plc_CutControlByteChanged;
             }
             else
             {
@@ -735,6 +736,27 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
+        /// 加工一个指定的零件
+        /// </summary>
+        /// <param name="partIndex">零件索引</param>
+        /// <returns></returns>
+        public async Task<ActivityResult> ProcessPart(int partIndex)
+        {
+            if (partIndex != CurPartIndex)
+            {
+                if (partIndex < 0 || partIndex + 1 > PartCount)
+                {
+                    this.LogError($"切换零件{partIndex + 1}失败。零件数量{PartCount}");
+                    return ActivityResult.Failed;
+                }
+                CurPartIndex = partIndex;
+                this.LogInfo($"切换到第{partIndex + 1}个零件。");
+            }
+
+            return await PartWorkflow.RunAsync();
+        }
+
+        /// <summary>
         /// 新型材到位执行的逻辑
         /// </summary>
         public async Task OnProfileFeedAsync()
@@ -792,7 +814,7 @@ namespace Robim.Execution.ProfileCutting
                     //this.Nest = await FeedNestRequest.Invoke();
                     ret = await WritePlcNestInfoAsync((NestContext)Context);
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (Byte)2, true);
-                    this.LogInfo($"喷码状态字节={e},信息发送完成");
+                    this.LogInfo($"写喷码状态字节=2,信息发送完成");
                     break;
                 case 2:
                     break;
@@ -824,21 +846,92 @@ namespace Robim.Execution.ProfileCutting
         private async void Plc_CutStatusChanged(object? sender, int e)
         {
             ActivityResult ret = ActivityResult.Completed;
+            bool bret = false;
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
 
             // 切割工位状态字节为1：型材归零位，准备切割
+            // 切割工位状态字节为2：PC 切割准备完整
             switch (e)
             {
                 case 1:
                     this.LogInfo($"切割工位状态字节为={e},型材归零位，准备切割");
-                    this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
+                    ret = await WritePlcNestInfoAsync((NestContext)Context);
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
+                    this.LogInfo($"写切割工位状态字节为=2,信息发送完成");
 
-                    await RunAsync();
-                    this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
+
+                    //this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
+
+                    ////await RunAsync();
+                    //this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
 
                     break;
             }
 
         }
+
+
+        private async void Plc_CutControlByteChanged(object? sender, int e)
+        {
+            ActivityResult ret = ActivityResult.Completed;
+            bool bret = false;
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+
+            //切割控制字节3：PLC 发送索引完成
+            //切割控制字节4：PC 当前宏切割完成 宏索引+1
+            //切割控制字节10：PLC所有切割完成
+            switch (e)
+            {
+                case 3:
+                    int partIdx = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, true);
+                    int macroIdx = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
+                    this.LogInfo($"收到切割控制字节={e},PLC 发送索引完成,partIdx={partIdx},macroIdx={macroIdx}");
+                    //if(partIdx < 0 || partIdx +1 > PartCount)
+                    //{
+                    //    this.LogError($"零件索引{partIdx}超出范围！零件数量{PartCount}。");
+                    //    return;
+                    //}
+                    //CurPartIndex = partIdx;
+                    //if (macroIdx < 0 || macroIdx + 1 > CurPartMacroCount)
+                    //{
+                    //    this.LogError($"宏索引{macroIdx}超出范围！零件[{partIdx}]的宏数量{CurPartMacroCount}。");
+                    //    return;
+                    //}
+                    CurMacroIndex = macroIdx;
+
+                    ret = await ProcessMacro(partIdx, macroIdx);
+
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)4, true);
+                    this.LogInfo($"写入切割控制字节=4,PC执行宏切割完成。");
+
+                    //this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
+
+                    ////await RunAsync();
+                    //this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
+
+                    break;
+
+                case 10:
+                    this.LogInfo($"收到切割控制字节={e}, PLC所有切割完成。");
+                    break;
+
+                case 6:
+                    this.LogInfo($"收到切割控制字节={e}, 自动执行整个Nest切割。");
+                    this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
+                    ret = await RunAsync();
+                    this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)9, true);
+                    this.LogInfo($"写入切割控制字节=9,PC自动执行整个Nest切割完成。");
+
+                    break;
+
+
+                default:
+                    this.LogInfo($"收到切割控制字节={e}。");
+                    break;
+            }
+        }
+
 
 
         #endregion  PLC

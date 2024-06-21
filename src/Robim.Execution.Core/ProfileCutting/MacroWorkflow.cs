@@ -326,6 +326,8 @@ namespace Robim.Execution.ProfileCutting
             float profileWidth = (float)NestWorkflow.Nest.Profile.IdealWidth;
             //上一次的推料值
             float prePushVal = 0;
+            //当前推料轴值
+            float pushAxisVal = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess);
             //上一个宏
             Macro preMacro = null;
             List<Macro> profileMacros = new List<Macro>();
@@ -347,14 +349,14 @@ namespace Robim.Execution.ProfileCutting
             }
             if (preMacro == null)
             {
-                prePushVal = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess);
+                prePushVal = pushAxisVal;
             }
             else
             {
                 prePushVal = ExtractMacroMaxPushVal(preMacro.PlannedProcess);
             }
             //是否是脱手宏
-            rightUnclamped = prePushVal >= RELEASE_HAND_PUSH_VAL;
+            rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
             //第几个脱手宏
             int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, activityContext.Data);
 

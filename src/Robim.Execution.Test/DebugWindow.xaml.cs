@@ -627,5 +627,10 @@ namespace Robim.Execution.Test
         {
             await NestWorkflow.ProcessMacro(NestWorkflow.CurPartIndex, NestWorkflow.CurMacroIndex);
         }
+
+        private async void OnButtonProcessCurrentPart(object sender, RoutedEventArgs e)
+        {
+            await NestWorkflow.ProcessPart(NestWorkflow.CurPartIndex);
+        }
     }
 }
