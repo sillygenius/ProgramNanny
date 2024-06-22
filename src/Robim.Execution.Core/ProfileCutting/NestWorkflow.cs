@@ -880,6 +880,8 @@ namespace Robim.Execution.ProfileCutting
             //切割控制字节3：PLC 发送索引完成
             //切割控制字节4：PC 当前宏切割完成 宏索引+1
             //切割控制字节10：PLC所有切割完成
+            //切割控制字节6：PC自动切割整个型材Nest
+            //切割控制字节9：PC自动切割整个型材完成
             switch (e)
             {
                 case 3:
