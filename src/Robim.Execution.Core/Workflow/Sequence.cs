@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using System;
 using System.Collections.Generic;
 using System.Data.SqlTypes;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -230,9 +231,21 @@ namespace Robim.Execution.Workflow
         /// <returns></returns>
         public virtual async Task<ActivityResult> RunAsync()
         {
-            while(State != ActivityState.AllCompleted)
+            if (!OnBeforeExecute(Context))
+            {
+                State = ActivityState.Failed;
+                Result = new ActivityResult(State, "OnBeforeExecute Error.");
+                return Result;
+            }
+            while (State != ActivityState.AllCompleted)
             {
                 await NextAsync();
+            }
+            if (!OnAfterExecute(Context))
+            {
+                State = ActivityState.Failed;
+                Result = new ActivityResult(State, "OnAfterExecute Error.");
+                return Result;
             }
             return Result;
         }

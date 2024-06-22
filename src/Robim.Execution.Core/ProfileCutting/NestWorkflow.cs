@@ -148,6 +148,7 @@ namespace Robim.Execution.ProfileCutting
 
                 LogDebug($"New Nest: {Nest.SerialNumber} (id={Nest?.Id}) data has been set.");
                 // 触发NestWorkflowStateChanged事件
+                this.LogInfo($"setNest触发NestWorkflowStateChanged事件.");
                 NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
             }
         }
@@ -464,17 +465,39 @@ namespace Robim.Execution.ProfileCutting
         private void PartWorkflow_StateChanged(object sender, EventArgs e)
         {
             // 触发NestWorkflowStateChanged事件
-            NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
+            //this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.");
+            //NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
 
         }
 
-        protected override bool OnAfterExecute(NestContext activityContext)
-        {
+        //protected override bool OnAfterExecute(NestContext activityContext)
+        //{
 
+        //    // 触发NestWorkflowStateChanged事件
+        //    this.LogInfo($"OnAfterExecute触发NestWorkflowStateChanged事件.");
+        //    NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
+        //    return base.OnAfterExecute(activityContext);
+        //}
+
+        protected override bool OnAfterExecute(ActivityContext activityContext)
+        {
             // 触发NestWorkflowStateChanged事件
+            this.LogInfo($"OnAfterExecute(ActivityContext)触发NestWorkflowStateChanged事件.");
             NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
             return base.OnAfterExecute(activityContext);
         }
+
+        protected override bool OnBeforeExecute(ActivityContext activityContext)
+        {
+            this.LogInfo($"OnBeforeExecute(ActivityContext)触发NestWorkflowStateChanged事件.");
+            NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
+            return base.OnBeforeExecute(activityContext);
+        }
+
+        //protected override bool OnBeforeExecute(NestContext activityContext)
+        //{
+        //    return base.OnBeforeExecute(activityContext);
+        //}
 
         #endregion EventHandler
 
