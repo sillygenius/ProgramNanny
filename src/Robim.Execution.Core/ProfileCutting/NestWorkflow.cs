@@ -463,9 +463,19 @@ namespace Robim.Execution.ProfileCutting
 
         private void PartWorkflow_StateChanged(object sender, EventArgs e)
         {
-
+            // 触发NestWorkflowStateChanged事件
+            NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
 
         }
+
+        protected override bool OnAfterExecute(NestContext activityContext)
+        {
+
+            // 触发NestWorkflowStateChanged事件
+            NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
+            return base.OnAfterExecute(activityContext);
+        }
+
         #endregion EventHandler
 
         #region Execution
@@ -759,13 +769,13 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 新型材到位执行的逻辑
         /// </summary>
-        public async Task OnProfileFeedAsync()
+        public async Task<Nest> OnProfileFeedAsync()
         {
             LogInfo("ProfileFeed 信号触发.");
             if (FeedNestRequest == null)
             {
                 this.LogError("未设置FeedNestRequest！");
-                return;
+                return null;
             }
             try
             {
@@ -774,13 +784,13 @@ namespace Robim.Execution.ProfileCutting
             catch (Exception ex)
             {
                 this.LogError($"获取型材信息异常:{ex.Message}");
-                return;
+                return null;
             }
 
             if(Nest == null)
             {
                 this.LogWarn("咋获取到的型材为null呢？执行不下去了。");
-                return;
+                return null;
             }
 
             if(AutoRun)
@@ -789,6 +799,8 @@ namespace Robim.Execution.ProfileCutting
                 await RunAsync();
                 this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
             }
+
+            return this.Nest;
         }
 
 
@@ -810,8 +822,13 @@ namespace Robim.Execution.ProfileCutting
             {
                 case 1:
                     this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
-                    await OnProfileFeedAsync();
                     //this.Nest = await FeedNestRequest.Invoke();
+                    await OnProfileFeedAsync();
+                    if(null == this.Nest)
+                    {
+                        this.LogError($"获取Nest信息失败，无法发送喷码信息。");
+                        return;
+                    }
                     ret = await WritePlcNestInfoAsync((NestContext)Context);
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (Byte)2, true);
                     this.LogInfo($"写喷码状态字节=2,信息发送完成");
