@@ -42,7 +42,8 @@ namespace Robim.Execution.ProfileCutting
         Unknown = 0,
         //FeedToRollBed = 1,          // 1上料至辊道
         //GripperFeed = 2,            // 2夹持进料
-        ProfileLenCompare= 2,         // 型材长度对比
+        ProfileLenMeasure = 1,         // 型材长度测量
+        ProfileLenOffset = 2,         // 型材长度偏移
         ProcessGeneration = 3,          // 工艺生成
         UpPressureRoller = 4,           // 抬起压辊
         PushToCuttingPosition = 5,  // 3推料
@@ -159,7 +160,8 @@ namespace Robim.Execution.ProfileCutting
             ChildContext = macroContext;
 
             //AddChildActivity()
-            //AddChildActivity(Actions.ProfileLenCompare, ProfileLenCompare);
+            //AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
+            //AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
@@ -186,18 +188,38 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
-        /// 型材长度对比
+        /// 型材长度测量
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> ProfileLenCompare(MacroContext activityContext)
+        protected async Task<ActivityResult> ProfileLenMeasure(MacroContext activityContext)
         {
-            LogInfo("Start ProfileLenCompare.------------------------------------------");
+            //零件索引
+            int partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
+            //型材剩余长度
+            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
+            //宏的索引
+            int macroIdx = 0;
+            Part part = NestWorkflow.Nest.Parts[partIdx];
+            List<Macro> partMacros = new List<Macro>();
+            partMacros.Add(part.RightMacro);
+            partMacros.AddRange(part.MidMacros);
+            partMacros.Add(part.LeftMacro);
+            for (; macroIdx < partMacros.Count; macroIdx++)
+            {
+                if (partMacros[macroIdx].Id == activityContext.Data.Id)
+                {
+                    break;
+                }
+            }
+            if (partIdx != 0 || macroIdx != 0)
+            {
+                return ActivityResult.Completed;
+            }
+            LogInfo("Start ProfileLenMeasure.------------------------------------------");
             Robim.Data.Process.Process compareScriptProcess = new Data.Process.Process();
             compareScriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             compareScriptProcess.ProcessSequence.Name = "RP_COMPARE_E";
-            Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
-            float profileRestLen = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
             compareScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
             {
                 ExecuteSrc = new RDP.ProcExecuteSrc()
@@ -209,12 +231,52 @@ namespace Robim.Execution.ProfileCutting
                         {
                             ProgName = compareScriptProcess.ProcessSequence.Name,
                             ProfileLen = NestWorkflow.Nest.Profile.RawLength,
-                            ProfileRestLen = profileRestLen
+                            ProfileRestLen = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength
                         }.Print().ToString()
                     }
                 }
             });
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(compareScriptProcess));
+            Robim.Data.Process.ActionResult actionResult = await Task.FromResult(activityContext.Executor.DoProcess(compareScriptProcess));
+            if (actionResult.Ret != RDP.ErrorCode.Ok)
+            {
+                LogInfo($"ProfileLenCompare,执行后处理失败");
+
+                return ActivityResult.Failed;
+            }
+            LogInfo("End ProfileLenMeasure.------------------------------------------");
+            return ActivityResult.Completed;
+        }
+
+        /// <summary>
+        /// 型材长度对比
+        /// </summary>
+        /// <param name="context"></param>
+        /// <returns></returns>
+        private async Task<ActivityResult> ProfileLenOffset(MacroContext context)
+        {
+            //零件索引
+            int partIdx = CalcPartIndex(NestWorkflow.Nest, context.Data);
+            //型材剩余长度
+            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
+            //宏的索引
+            int macroIdx = 0;
+            Part part = NestWorkflow.Nest.Parts[partIdx];
+            List<Macro> partMacros = new List<Macro>();
+            partMacros.Add(part.RightMacro);
+            partMacros.AddRange(part.MidMacros);
+            partMacros.Add(part.LeftMacro);
+            for (; macroIdx < partMacros.Count; macroIdx++)
+            {
+                if (partMacros[macroIdx].Id == context.Data.Id)
+                {
+                    break;
+                }
+            }
+            if (partIdx != 0 || macroIdx != 0)
+            {
+                return ActivityResult.Completed;
+            }
+            LogInfo("Start ProfileLenOffset.------------------------------------------");
             //读取测量结果
             string? compareVal = NestWorkflow.Executor.CutRobot.ReadVar("R[45]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             if (compareVal.IsNullOrEmpty())
@@ -239,11 +301,6 @@ namespace Robim.Execution.ProfileCutting
             float realProfileLen = float.Parse(realProfileLenStr);
             //校验
             float offsetLen = NestWorkflow.Nest.Profile.RawLength - realProfileLen;
-            if (offsetLen <= 0.1)
-            {
-                LogInfo($"ProfileLenCompare，误差：{offsetLen} < 0.1mm, 忽略");
-                return ActivityResult.Completed;
-            }
             //实际长度短 && 余料长度不够用
             if (offsetLen > 0 && offsetLen >= profileRestLen)
             {
@@ -251,9 +308,9 @@ namespace Robim.Execution.ProfileCutting
                 return ActivityResult.Failed;
             }
             //偏移
-            OffsetPushAxis(activityContext.Data.PlannedProcess, offsetLen);
-            LogInfo("End ProfileLenCompare.------------------------------------------");
-            return ToActivityResult(ret);
+            OffsetPushAxis(context.Data.PlannedProcess, offsetLen);
+            LogInfo("End ProfileLenOffset.------------------------------------------");
+            return ActivityResult.Completed;
         }
 
         /// <summary>
