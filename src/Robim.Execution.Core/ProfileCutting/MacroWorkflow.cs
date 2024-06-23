@@ -1094,7 +1094,7 @@ namespace Robim.Execution.ProfileCutting
                         {
                             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " WAIT R[130]=1" } });
                         }
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[131]={Math.Round(restLen, 3).ToString("F3")}" } });
+                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[142]={Math.Round(restLen, 3).ToString("F3")}" } });
                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN CALL A_RollOut" } });
                     }
                 }
