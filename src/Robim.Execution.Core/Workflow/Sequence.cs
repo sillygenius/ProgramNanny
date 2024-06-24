@@ -366,6 +366,8 @@ namespace Robim.Execution.Workflow
         {
             LogDebug($"Start NextAsync.");
 
+            Stopwatch sw = Stopwatch.StartNew();
+
             // 如果正在执行则不能继续执行
             lock (this)
             {
@@ -380,10 +382,12 @@ namespace Robim.Execution.Workflow
             if (State == ActivityState.NotStarted)
             {
                 // 先执行当前Activity
+                this.LogDebug($"目前State=={State}， 开始执行。");
 
             }
             else if (NextActionIndex != -1)
             {
+                this.LogDebug($"CurrentActivityIndex={CurrentActivityIndex}，Change to NextActionIndex={NextActionIndex}");
                 CurrentActivityIndex = NextActionIndex;
             }
             else
@@ -396,12 +400,13 @@ namespace Robim.Execution.Workflow
 
             if (null == CurrentActivity)
             {
+                LogWarn($"Can't Start. CurrentActivity=null.");
                 Result = new ActivityResult(ActivityState.Failed, "CurrentActivity == null");
                 return Result;
             }
 
             State = ActivityState.InProgress;
-            LogDebug($"Execute {CurrentActivity.ActionType} ...");
+            LogDebug($"Start Execute {CurrentActivity.ActionType}.");
             if(!OnBeforeExecuteChild(CurrentActivity))
             {
                 Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnBeforeExecuteChild Failed.");
@@ -414,20 +419,21 @@ namespace Robim.Execution.Workflow
                 Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnAfterExecuteChild Failed.");
                 return Result;
             }
+            LogDebug($"End Execute {CurrentActivity.ActionType} ...");
 
             if (NextActionIndex != -1)
             {
                 State = ActivityState.Paused;
                 Result.Message = r.Message;
+                LogDebug($"Set State={State}, NexAction={NextAction}");
             }
             else
             {
                 State = ActivityState.AllCompleted;
             }
+            LogDebug($"Set State={State}, NexAction={NextAction}");
 
-
-
-            LogDebug($"End NextAsync. {r}");
+            LogDebug($"End NextAsync {CurrentActivity.ActionType}. Used time = {sw}, threadId={Thread.CurrentThread.ManagedThreadId}. {r}");
             return r;
         }
 

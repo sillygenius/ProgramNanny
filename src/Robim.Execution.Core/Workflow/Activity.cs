@@ -7,6 +7,8 @@ using ILogger = Microsoft.Extensions.Logging.ILogger;
 using Microsoft.Extensions.Logging;
 using Google.Protobuf;
 using System.IO;
+using System.Runtime.CompilerServices;
+using System.Diagnostics;
 
 namespace Robim.Execution.Workflow
 {
@@ -228,7 +230,12 @@ namespace Robim.Execution.Workflow
         {
             if (Logger != null)
             {
-                Logger.LogInformation(message, args);
+                StackTrace st = new StackTrace(true);
+                StackFrame sf = st.GetFrame(1);
+                string filePath = sf.GetFileName();
+                filePath = Path.GetFileName(filePath);
+                int lineNumber = sf.GetFileLineNumber();
+                Logger.LogInformation($"[{filePath}:{lineNumber}]{message}", args);
             }
         }
 
@@ -236,7 +243,12 @@ namespace Robim.Execution.Workflow
         {
             if (Logger != null)
             {
-                Logger.LogWarning(message, args);
+                StackTrace st = new StackTrace(true);
+                StackFrame sf = st.GetFrame(1);
+                string filePath = sf.GetFileName();
+                filePath = Path.GetFileName(filePath);
+                int lineNumber = sf.GetFileLineNumber();
+                Logger.LogWarning($"[{filePath}:{lineNumber}]{message}", args);
             }
         }
 
@@ -244,7 +256,12 @@ namespace Robim.Execution.Workflow
         {
             if (Logger != null)
             {
-                Logger.LogError(message, args);
+                StackTrace st = new StackTrace(true);
+                StackFrame sf = st.GetFrame(1);
+                string filePath = sf.GetFileName();
+                filePath = Path.GetFileName(filePath);
+                int lineNumber = sf.GetFileLineNumber();
+                Logger.LogError($"[{filePath}:{lineNumber}]{message}", args);
             }
         }
 
@@ -252,7 +269,12 @@ namespace Robim.Execution.Workflow
         {
             if (Logger != null)
             {
-                Logger.LogDebug(message, args);
+                StackTrace st = new StackTrace(true);
+                StackFrame sf = st.GetFrame(1);
+                string filePath = sf.GetFileName();
+                filePath = Path.GetFileName(filePath);
+                int lineNumber = sf.GetFileLineNumber();
+                Logger.LogDebug($"[{filePath}:{lineNumber}]{message}", args);
             }
         }
 
