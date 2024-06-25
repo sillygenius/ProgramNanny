@@ -606,7 +606,7 @@ namespace Robim.Execution.Test
 
         private async void OnButtonWritePlcNestInfo(object sender, RoutedEventArgs e)
         {
-            await NestWorkflow.WritePlcNestInfoAsync(null);
+            await NestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync(null);
         }
 
         private void OnButtonEmbedConsole(object sender, RoutedEventArgs e)
