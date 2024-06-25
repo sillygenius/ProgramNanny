@@ -92,7 +92,8 @@ namespace Robim.Execution.ProfileCutting
             Executor = nw.Executor;
             this.CuttingProcessClient = nw.CuttingProcessClient;
 
-            var nestContext = nw.Context;
+            //var nestContext = nw.Context;
+            var nestContext = new NestContext(null) { };
             Context = nestContext;
         }
 
@@ -166,7 +167,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         public async Task<Nest> OnProfileFeedAsync()
         {
-            LogInfo("ProfileFeed 信号触发.");
+            LogInfo("喷码型材到位ProfileFeed 信号触发.");
             if (FeedNestRequest == null)
             {
                 this.LogError("未设置FeedNestRequest！");
