@@ -829,7 +829,7 @@ namespace Robim.Execution.ProfileCutting
                 if(nestID == null || nestID == "")
                 {
                     this.LogError($"从PLC读取切割工位型材ID失败。");
-                    if (NestSprayWorkflow.Nest != null && (this.Nest == null || NestSprayWorkflow.Nest.Id != this.Nest?.Id))
+                    if (NestSprayWorkflow.Nest != null)// && (this.Nest == null || NestSprayWorkflow.Nest.Id != this.Nest?.Id))
                     {
                         this.LogWarn($"尝试使用喷码型材ID替换切割工位型材ID。");
                         this.Nest = NestSprayWorkflow.Nest;
