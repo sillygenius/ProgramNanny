@@ -825,7 +825,7 @@ namespace Robim.Execution.ProfileCutting
             try
             {
                 var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-                string nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID);
+                string nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
                 if(nestID == null || nestID == "")
                 {
                     this.LogError($"从PLC读取切割工位型材ID失败。");
