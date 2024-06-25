@@ -72,5 +72,21 @@ namespace Robim.Execution.ProfileCutting
             NextAction = NestWorkflow.PartWorkflow.MacroWorkflow.NextAction;
         }
 
+        public override string ToString()
+        {
+            string s = $"""
+                NestId={NestId},
+                PartId={PartId},
+                MacroId={MacroId},
+                [{PartIndex}, {MacroIndex}],
+                NestResult={NestResult},
+                PartResult={PartResult},
+                MacroResult={MacroResult},
+                CurrentAction = {CurrentAction},
+                NextAction = {NextAction}
+                """;
+            return "{\n" + s + "\n}";
+        }
+
     }
 }

@@ -120,7 +120,7 @@ namespace Robim.Execution.Test
             {
                 Dispatcher.Invoke(() =>
                 {
-                    txtNestName.Text = $"Nest: {NestWorkflow.Nest.SerialNumber}";
+                    txtNestName.Text = $"{NestWorkflow.Nest.SerialNumber}";
                 });
             };
             NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
@@ -166,6 +166,14 @@ namespace Robim.Execution.Test
                 {
                     txtMacroSubState.Text = MacroWorkflow.SubState.ToString();
                     txtMacroAction.Text = MacroWorkflow.CurrentActivity?.ActionType.ToString();
+                });
+            };
+
+            NestWorkflow.NestSprayWorkflow.NestChanged += (object? sender, EventArgs e) =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    txtSprayNestName.Text = $"{NestWorkflow.NestSprayWorkflow.Nest.SerialNumber}";
                 });
             };
 
@@ -613,7 +621,11 @@ namespace Robim.Execution.Test
 
         }
 
-        private async void OnButtonSimFeed(object sender, RoutedEventArgs e)
+        private async void OnButtonSimFeedSpray(object sender, RoutedEventArgs e)
+        {
+            await NestWorkflow.NestSprayWorkflow.OnProfileFeedAsync();
+        }
+        private async void OnButtonSimFeedCut(object sender, RoutedEventArgs e)
         {
             await NestWorkflow.OnProfileFeedAsync();
         }
@@ -632,5 +644,7 @@ namespace Robim.Execution.Test
         {
             await NestWorkflow.ProcessPart(NestWorkflow.CurPartIndex);
         }
+
+
     }
 }
