@@ -1,0 +1,259 @@
+﻿using Google.Protobuf.WellKnownTypes;
+using Robim.Data.Process;
+using Robim.Data.Process.Cutting;
+using Robim.Device;
+using Robim.Execution.Workflow;
+using System.IO;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
+
+
+namespace Robim.Execution.ProfileCutting
+{
+    /// <summary>
+    /// Nest喷码加工流程
+    /// </summary>
+    public class NestSprayWorkflow : Robim.Execution.Workflow.Sequence<NestContext, Actions, PartContext>
+    {
+        #region Properties
+
+        /// <summary>
+        /// 设备管理器
+        /// </summary>
+        public DeviceManager DeviceManager { get; protected set; }
+        /// <summary>
+        /// 执行器
+        /// </summary>
+        public ProfileCuttingExecutor Executor { get; protected set; }
+
+        /// <summary>
+        /// 工艺客户端
+        /// </summary>
+        public CuttingProcessClient CuttingProcessClient { get; protected set; }
+
+        public NestWorkflow NestWorkflow { get; protected set; }
+        /// <summary>
+        /// Nest改变事件
+        /// </summary>
+        public event EventHandler NestChanged;
+
+        /// <summary>
+        /// 请求Nest数据
+        /// </summary>
+        public Func<string, Task<Nest>> FeedNestRequest { get; set; }
+
+        /// <summary>
+        /// 当前加工的Nest
+        /// </summary>
+        public Nest Nest
+        {
+            get
+            {
+                return ((NestContext)Context).Data;
+            }
+            set
+            {
+                var newNest = value;
+
+                ((NestContext)Context).Data = newNest;
+
+                NestChanged?.Invoke(this, EventArgs.Empty);
+                State = ActivityState.NotStarted;
+                LogDebug($"喷码New Nest: {Nest.SerialNumber} (id={Nest?.Id}) data has been set.");
+
+            }
+        }
+
+        /// <summary>
+        /// 零件数量
+        /// </summary>
+        public int PartCount
+        {
+            get
+            {
+                if (Nest == null)
+                    return 0;
+                return Nest.Parts.Count;
+            }
+        }
+
+        #endregion  Properties
+
+
+        #region Constructor
+        /// <summary>
+        /// NestWorkflow 构造函数
+        /// </summary>
+        public NestSprayWorkflow(NestWorkflow nw)
+            : base()
+        {
+            this.NestWorkflow = nw;
+
+            DeviceManager = nw.DeviceManager;
+            Executor = nw.Executor;
+            this.CuttingProcessClient = nw.CuttingProcessClient;
+
+            var nestContext = nw.Context;
+            Context = nestContext;
+        }
+
+
+        public bool Init()
+        {
+            var plc0 = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
+            Robim.Device.PLC.ProfilePLC plc = plc0 as Robim.Device.PLC.ProfilePLC;
+            if (null != plc)
+            {
+                plc.SprayStatusChanged += Plc_SprayStatusChanged;
+            }
+            else
+            {
+                this.LogError("未正确配置PLC设备");
+            }
+
+            return true;
+        }
+
+        #endregion  Constructor
+
+        #region EventHandler
+
+ 
+
+        protected override bool OnAfterExecute(ActivityContext activityContext)
+        {
+            // 触发NestWorkflowStateChanged事件
+            this.LogInfo($"OnAfterExecute(ActivityContext)触发NestWorkflowStateChanged事件.");
+            //NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
+            return base.OnAfterExecute(activityContext);
+        }
+
+        protected override bool OnBeforeExecute(ActivityContext activityContext)
+        {
+            this.LogInfo($"OnBeforeExecute(ActivityContext)触发NestWorkflowStateChanged事件.");
+            //NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
+            return base.OnBeforeExecute(activityContext);
+        }
+
+        //protected override bool OnBeforeExecute(NestContext activityContext)
+        //{
+        //    return base.OnBeforeExecute(activityContext);
+        //}
+
+        #endregion EventHandler
+
+        #region Execution
+  
+        #endregion  Execution
+
+
+        #region PLC
+
+        public async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
+        {
+            LogDebug("Start WritePlcNestInfo.");
+
+            var ret = await Task.Run(() => Executor.WritePlcNestInfo(Nest));
+
+            LogDebug("End WritePlcNestInfo.");
+
+            return ToActivityResult(ret); 
+        }
+
+
+ 
+        /// <summary>
+        /// 新型材到位执行的逻辑
+        /// </summary>
+        public async Task<Nest> OnProfileFeedAsync()
+        {
+            LogInfo("ProfileFeed 信号触发.");
+            if (FeedNestRequest == null)
+            {
+                this.LogError("未设置FeedNestRequest！");
+                return null;
+            }
+            try
+            {
+                this.Nest = await FeedNestRequest.Invoke(null);
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"获取型材信息异常:{ex.Message}");
+                return null;
+            }
+
+            if(Nest == null)
+            {
+                this.LogWarn("咋获取到的型材为null呢？执行不下去了。");
+                return null;
+            }
+
+            return this.Nest;
+        }
+
+
+        private async void Plc_SprayStatusChanged(object? sender, int e)
+        {
+            ActivityResult ret = ActivityResult.Completed;
+            bool bret = false;
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            // 1：型材到达喷码位，请求型材信息 
+            // 2：信息发送完成
+            // 3：端面测量程序中
+            // 4：宽度测量程序中
+            // 100：型材比对OK
+            // 101：型材比对NG
+            // 5：机器人喷码姿态调整中
+            // 6：喷码中
+            // 7：喷码完成
+            switch (e)
+            {
+                case 1:
+                    this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
+                    //this.Nest = await FeedNestRequest.Invoke();
+                    await OnProfileFeedAsync();
+                    if(null == this.Nest)
+                    {
+                        this.LogError($"获取Nest信息失败，无法发送喷码信息。");
+                        return;
+                    }
+                    ret = await WritePlcNestInfoAsync((NestContext)Context);
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (Byte)2, true);
+                    this.LogInfo($"写喷码状态字节=2,信息发送完成");
+                    break;
+                case 2:
+                    break;
+                case 3:
+                    this.LogInfo($"喷码状态字节={e},端面测量程序中");
+                    break;
+                case 4:
+                    this.LogInfo($"喷码状态字节={e},宽度测量程序中");
+                    break;
+                case 5:
+                    this.LogInfo($"喷码状态字节={e},机器人喷码姿态调整中");
+                    break;
+                case 6:
+                    this.LogInfo($"喷码状态字节={e},喷码中");
+                    break;
+                case 7:
+                    this.LogInfo($"喷码状态字节={e},喷码完成");
+                    break;
+                case 100:
+                    this.LogInfo($"喷码状态字节={e},型材比对OK");
+                    break;
+                case 101:
+                    this.LogInfo($"喷码状态字节={e},型材比对NG");
+                    break;
+            }
+        }
+
+        #endregion  PLC
+
+
+
+
+
+
+
+    }
+}
