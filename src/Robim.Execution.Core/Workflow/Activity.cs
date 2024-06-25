@@ -12,6 +12,9 @@ using System.Diagnostics;
 
 namespace Robim.Execution.Workflow
 {
+    /// <summary>
+    /// Activity的状态
+    /// </summary>
     public enum ActivityState
     {
         // 表示动作状态未知
@@ -30,8 +33,33 @@ namespace Robim.Execution.Workflow
         Failed = 0x80,
         // 未实现
         NotImplement = 0x81
-
     }
+
+    /// <summary>
+    /// Activity变化事件
+    /// </summary>
+    public enum ActivityEvent
+    {
+        // 表示未知事件
+        Unknown = 0x00,
+        // 初始化完成
+        Initialized = 0x01,
+        // 表示动作已经开始
+        Started = 0x02,
+        // 表示动作已经停止
+        Stoped = 0x03,
+        // 表示动作已经暂停
+        Paused = 0x04,
+        // 表示动作已经从暂停恢复执行
+        Resumed = 0x05,
+        // 表示动作已完成
+        Completed = 0x06,
+        // 表示所有动作都已完成（包含所有子活动)
+        AllCompleted = 0x07,
+        // 表示动作失败
+        Failed = 0x80,
+    }
+
 
     public class ActivityResult : ICloneable
     {

@@ -17,11 +17,22 @@ namespace Robim.Execution.ProfileCutting
     /// <param name="e"></param>
     public delegate void NestWorkflowEventHandler(object? sender, NestWorkflowEventArgs e);
 
+    public enum NestWorkflowEventType
+    {
+        Unknown = 0,
+        Nest = 1,
+        Part = 2,
+        Macro = 3,
+    }
+
     /// <summary>
     /// Nest加工流程事件消息
     /// </summary>
     public class NestWorkflowEventArgs : EventArgs
     {
+        public NestWorkflowEventType EventType { get; set; }
+        public ActivityEvent Event { get; set; }
+
         public NestWorkflow NestWorkflow { get; protected set; }
         public Nest Nest { get; protected set; }
         public string NestId { get; set; }
@@ -50,8 +61,11 @@ namespace Robim.Execution.ProfileCutting
         /// 构造函数
         /// </summary>
         /// <param name="nestWorkflow"></param>
-        public NestWorkflowEventArgs(NestWorkflow nestWorkflow)
+        public NestWorkflowEventArgs(NestWorkflow nestWorkflow, NestWorkflowEventType eventType, ActivityEvent activityEvent)
         {
+            this.EventType = eventType;
+            this.Event = activityEvent;
+
             NestWorkflow = nestWorkflow;
             Nest = nestWorkflow.Nest;
 
@@ -75,6 +89,7 @@ namespace Robim.Execution.ProfileCutting
         public override string ToString()
         {
             string s = $"""
+                EventType={EventType}, Event = {Event},
                 NestId={NestId},
                 PartId={PartId},
                 MacroId={MacroId},
@@ -82,8 +97,7 @@ namespace Robim.Execution.ProfileCutting
                 NestResult={NestResult},
                 PartResult={PartResult},
                 MacroResult={MacroResult},
-                CurrentAction = {CurrentAction},
-                NextAction = {NextAction}
+                CurrentAction = {CurrentAction}, NextAction = {NextAction}
                 """;
             return "{\n" + s + "\n}";
         }

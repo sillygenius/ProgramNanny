@@ -164,8 +164,9 @@ namespace Robim.Execution.ProfileCutting
 
                 LogDebug($"New Nest: {Nest.SerialNumber} (id={Nest?.Id}) data has been set.");
                 // 触发NestWorkflowStateChanged事件
-                this.LogInfo($"setNest触发NestWorkflowStateChanged事件.");
-                NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
+                var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Initialized);
+                this.LogInfo($"setNest触发NestWorkflowStateChanged事件. {nwe}");
+                NestWorkflowStateChanged?.Invoke(this, nwe);
             }
         }
 
@@ -501,7 +502,7 @@ namespace Robim.Execution.ProfileCutting
         protected override bool OnAfterExecute(ActivityContext activityContext)
         {
             // 触发NestWorkflowStateChanged事件
-            var nwe = new NestWorkflowEventArgs(this);
+            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
             this.LogInfo($"OnAfterExecute(ActivityContext)触发NestWorkflowStateChanged事件. {nwe}");
             NestWorkflowStateChanged?.Invoke(this, nwe);
             return base.OnAfterExecute(activityContext);
@@ -509,7 +510,7 @@ namespace Robim.Execution.ProfileCutting
 
         protected override bool OnBeforeExecute(ActivityContext activityContext)
         {
-            var nwe = new NestWorkflowEventArgs(this);
+            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Started);
             this.LogInfo($"OnBeforeExecute(ActivityContext)触发NestWorkflowStateChanged事件.{nwe}");
             NestWorkflowStateChanged?.Invoke(this, nwe);
             return base.OnBeforeExecute(activityContext);
