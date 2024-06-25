@@ -475,7 +475,10 @@ namespace Robim.Execution.ProfileCutting
 
         private void PartWorkflow_CurMacroChanged(object? sender, EventArgs e)
         {
-            CurMacroChanged?.Invoke(this, e);
+            //触发NestWorkflowStateChanged事件
+            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Macro, ActivityEvent.AllCompleted);
+            this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
+            NestWorkflowStateChanged?.Invoke(this, nwe);
         }
 
         #endregion  Constructor
@@ -484,10 +487,10 @@ namespace Robim.Execution.ProfileCutting
 
         private void PartWorkflow_StateChanged(object sender, EventArgs e)
         {
-            ////触发NestWorkflowStateChanged事件
-            //var nwe = new NestWorkflowEventArgs(this);
-            //this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
-            //NestWorkflowStateChanged?.Invoke(this, nwe);
+            //触发NestWorkflowStateChanged事件
+            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
+            this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
+            NestWorkflowStateChanged?.Invoke(this, nwe);
         }
 
         //protected override bool OnAfterExecute(NestContext activityContext)
