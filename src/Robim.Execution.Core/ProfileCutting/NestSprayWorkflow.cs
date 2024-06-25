@@ -53,6 +53,18 @@ namespace Robim.Execution.ProfileCutting
             set
             {
                 var newNest = value;
+                try
+                {
+                    newNest = CuttingProcessClient.GetNestGeomery(value);
+                    LogDebug("New nest GetNestGeomery done.");
+
+                }
+                catch (Exception ex)
+                {
+                    LogError($"CuttingProcessClient.GetNestGeomery Error.{ex.Message + ex.InnerException?.Message}");
+                }
+
+                ((NestContext)Context).Data = newNest;
 
                 ((NestContext)Context).Data = newNest;
 

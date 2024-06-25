@@ -127,7 +127,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 ((MacroContext)Context).Data = value;
                 ((MacroContext)ChildContext).Data = value;
-                LogDebug($"New {Macro.Position} Macro[{PartWorkflow.CurMacroIndex}](id={Macro?.Id}) data has been set.");
+                LogDebug($"New {Macro.Position} Macro[{PartWorkflow.CurMacroIndex}](id={Macro?.Id},OriginDistanc={Macro?.OriginDistance}) data has been set.");
                 MacroChanged?.Invoke(this, EventArgs.Empty);
                 Reset();
             }
@@ -201,10 +201,7 @@ namespace Robim.Execution.ProfileCutting
             //宏的索引
             int macroIdx = 0;
             Part part = NestWorkflow.Nest.Parts[partIdx];
-            List<Macro> partMacros = new List<Macro>();
-            partMacros.Add(part.RightMacro);
-            partMacros.AddRange(part.MidMacros);
-            partMacros.Add(part.LeftMacro);
+            List<Macro> partMacros = CollectPartMacros(part);
             for (; macroIdx < partMacros.Count; macroIdx++)
             {
                 if (partMacros[macroIdx].Id == activityContext.Data.Id)
@@ -247,6 +244,18 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
+        private List<Macro> CollectPartMacros(Part part)
+        {
+            List<Macro> partMacros = new List<Macro>();
+            partMacros.Add(part.RightMacro);
+            if (part.MidMacros != null)
+            {
+                partMacros.AddRange(part.MidMacros.OrderByDescending(p => p.OriginDistance));
+            }
+            partMacros.Add(part.LeftMacro);
+            return partMacros;
+        }
+
         /// <summary>
         /// 型材长度对比
         /// </summary>
@@ -261,10 +270,7 @@ namespace Robim.Execution.ProfileCutting
             //宏的索引
             int macroIdx = 0;
             Part part = NestWorkflow.Nest.Parts[partIdx];
-            List<Macro> partMacros = new List<Macro>();
-            partMacros.Add(part.RightMacro);
-            partMacros.AddRange(part.MidMacros);
-            partMacros.Add(part.LeftMacro);
+            List<Macro> partMacros = CollectPartMacros(part);
             for (; macroIdx < partMacros.Count; macroIdx++)
             {
                 if (partMacros[macroIdx].Id == context.Data.Id)
@@ -466,7 +472,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
         {
-            LogInfo("Start UpPressureRoller.");
+            LogInfo($"Start UpPressureRoller.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             // 余料长度
             float offcuts = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
             // 是否脱手宏
@@ -485,14 +491,17 @@ namespace Robim.Execution.ProfileCutting
             //当前推料轴值
             float pushAxisVal = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess);
             //上一个宏
-            Macro preMacro = null;
+            Macro preMacro = PartWorkflow.GetMacro(PartWorkflow.CurMacroIndex - 1);
+            if(preMacro == null && NestWorkflow.CurPartIndex > 0)
+            {
+                Part prePart = NestWorkflow.Nest.Parts[NestWorkflow.CurPartIndex - 1];
+                preMacro = prePart.LeftMacro;
+            }
             List<Macro> profileMacros = new List<Macro>();
             for (int partIdx = 0; partIdx < NestWorkflow.Nest.Parts.Count; partIdx++)
             {
                 Part part = NestWorkflow.Nest.Parts[partIdx];
-                profileMacros.Add(part.RightMacro);
-                profileMacros.AddRange(part.MidMacros);
-                profileMacros.Add(part.LeftMacro);
+                profileMacros.AddRange(CollectPartMacros(part));
             }
             for (int i = 0; i < profileMacros.Count; i++)
             {
@@ -511,6 +520,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 prePushVal = ExtractMacroMaxPushVal(preMacro.PlannedProcess);
             }
+            LogInfo($"Start UpPressureRoller.PrePushVal:{prePushVal}");
             //是否是脱手宏
             rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
             //第几个脱手宏
@@ -590,7 +600,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
-            LogInfo("Start PushToCuttingPosition.");
+            LogInfo($"Start PushToCuttingPosition.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
 
 
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
@@ -606,10 +616,7 @@ namespace Robim.Execution.ProfileCutting
             //宏的索引
             int macroIdx = 0;
             Part part = NestWorkflow.Nest.Parts[partIdx];
-            List<Macro> partMacros = new List<Macro>();
-            partMacros.Add(part.RightMacro);
-            partMacros.AddRange(part.MidMacros);
-            partMacros.Add(part.LeftMacro);
+            List<Macro> partMacros = CollectPartMacros(part);
             for (; macroIdx < partMacros.Count; macroIdx++)
             {
                 if (partMacros[macroIdx].Id == activityContext.Data.Id)
@@ -816,7 +823,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected async Task<ActivityResult> DownPressureRoller(MacroContext activityContext)
         {
-            LogInfo("Start DownPressureRoller.");
+            LogInfo($"Start DownPressureRoller..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
 
             //var ret = await PressureRollerOp("RP_Down_Roller", activityContext, 1, 1, 2, 2);
 
@@ -937,7 +944,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
-            LogInfo("Start ApproachArm.");
+            LogInfo($"Start ApproachArm..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess);
             //activityContext.Data
             Sleep();
@@ -953,7 +960,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> Cut(MacroContext activityContext)
         {
-            LogInfo("Start Cut.");
+            LogInfo($"Start Cut..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.Cut(activityContext.Data.PlannedProcess);
             RDP.Process scriptProcess = GetCuttingProcess(activityContext.Data);
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess));
@@ -975,10 +982,7 @@ namespace Robim.Execution.ProfileCutting
             Part part = NestWorkflow.Nest.Parts[partIdx];
             //宏的索引
             int macroIdx = 0;
-            List<Macro> partMacros = new List<Macro>();
-            partMacros.Add(part.RightMacro);
-            partMacros.AddRange(part.MidMacros);
-            partMacros.Add(part.LeftMacro);
+            List<Macro> partMacros = CollectPartMacros(part);
             for (; macroIdx < partMacros.Count; macroIdx++)
             {
                 if (partMacros[macroIdx].Id == macro.Id)
