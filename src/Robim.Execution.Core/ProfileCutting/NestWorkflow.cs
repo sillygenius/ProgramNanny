@@ -370,6 +370,78 @@ namespace Robim.Execution.ProfileCutting
                 return Nest.Parts[0];
             }
         }
+
+        /// <summary>
+        /// 上一个零件
+        /// </summary>
+        public Part PrePart
+        {
+            get
+            {
+                if (Nest == null)
+                    return null;
+                if (IsFirstPart)
+                    return null;
+                return Nest.Parts[CurPartIndex - 1];
+            }
+        }
+
+        /// <summary>
+        /// 下一个零件
+        /// </summary>
+        public Part NextPart
+        {
+            get
+            {
+                if (Nest == null)
+                    return null;
+                if (IsLastPart)
+                    return null;
+                return Nest.Parts[CurPartIndex + 1];
+            }
+        }
+
+        /// <summary>
+        /// 全局的上一个宏
+        /// </summary>
+        public Macro PreMacro
+        {
+            get
+            {
+                Macro preMacro = null;
+                if (CurPart == null)
+                    return null;
+                preMacro = PartWorkflow.PreMacro;
+                if(null == preMacro)
+                {
+                    Part prePart = PrePart;
+                    preMacro = prePart?.LeftMacro;
+
+                }
+                return preMacro;
+            }
+        }
+
+        /// <summary>
+        /// 全局下一个宏
+        /// </summary>
+        public Macro NextMacro
+        {
+            get
+            {
+                Macro nextMacro = null;
+                if (CurPart == null)
+                    return null;
+                nextMacro = PartWorkflow.NextMacro;
+                if( null == nextMacro)
+                {
+                    Part nextPart = NextPart;
+                    nextMacro = nextPart?.RightMacro;
+                }
+                return nextMacro;
+            }
+        }
+
         #endregion  Properties
 
 

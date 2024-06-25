@@ -217,6 +217,31 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        /// <summary>
+        /// 在Part范围内的上一个宏，没有上一个则返回null
+        /// </summary>
+        public Macro PreMacro
+        {
+            get
+            {
+                if (IsFirstMacro)
+                    return null;
+                return GetMacro(CurMacroIndex - 1);
+            }
+        }
+
+        /// <summary>
+        /// 在Part范围内的下一个宏，没有则返回null
+        /// </summary>
+        public Macro NextMacro
+        {
+            get
+            {
+                if (IsLastMacro)
+                    return null;
+                return GetMacro(CurMacroIndex + 1);
+            }
+        }
 
         #endregion  Properties
 
