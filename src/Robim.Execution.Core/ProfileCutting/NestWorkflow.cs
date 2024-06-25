@@ -933,6 +933,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 case 1:
                     this.LogInfo($"切割工位状态字节为={e},型材归零位，准备切割");
+                    await OnProfileFeedAsync();
                     ret = await WritePlcNestInfoAsync((NestContext)Context);
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
                     this.LogInfo($"写切割工位状态字节为=2,信息发送完成");
