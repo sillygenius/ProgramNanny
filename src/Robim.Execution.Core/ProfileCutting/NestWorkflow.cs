@@ -53,6 +53,9 @@ namespace Robim.Execution.ProfileCutting
                 return PartWorkflow?.MacroWorkflow;
             }
         }
+
+        public NestSprayWorkflow NestSprayWorkflow { get; protected set; }
+
         /// <summary>
         /// 工艺客户端
         /// </summary>
@@ -88,8 +91,19 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 有新的型材到位，请求新Nest数据
         /// </summary>
-        public Func<string, Task<Nest>> FeedNestRequest { get; set; }
-
+        Func<string, Task<Nest>> feedNestRequest_;
+        public Func<string, Task<Nest>> FeedNestRequest
+        {
+            get
+            {
+                return feedNestRequest_;
+            }
+            set
+            {
+                feedNestRequest_ = value;
+                this.NestSprayWorkflow.FeedNestRequest = value;
+            }
+        }
 
         /// <summary>
         /// 重载Logger，统一和MacroWorkflow用同一个Logger
@@ -109,6 +123,8 @@ namespace Robim.Execution.ProfileCutting
                     Executor.Logger = value;
                 if(DeviceManager != null)
                     DeviceManager.Logger = value;
+                if (NestSprayWorkflow != null)
+                    NestSprayWorkflow.Logger = value;
             }
         }
 
@@ -146,10 +162,11 @@ namespace Robim.Execution.ProfileCutting
                 //PartWorkflow.Part = FirstPart;
                 //((PartContext)PartWorkflow.Context).Nest = newNest;
 
-                LogDebug($"New Nest: {Nest.SerialNumber} (id={Nest?.Id}) data has been set.");
+                LogDebug($"切割New Nest: {Nest.SerialNumber} (id={Nest?.Id}) data has been set.");
                 // 触发NestWorkflowStateChanged事件
-                this.LogInfo($"setNest触发NestWorkflowStateChanged事件.");
-                NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
+                var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Initialized);
+                this.LogInfo($"setNest触发NestWorkflowStateChanged事件. {nwe}");
+                NestWorkflowStateChanged?.Invoke(this, nwe);
             }
         }
 
@@ -430,6 +447,8 @@ namespace Robim.Execution.ProfileCutting
             PartWorkflow.StateChanged += PartWorkflow_StateChanged;
             PartWorkflow.CurMacroChanged += PartWorkflow_CurMacroChanged;
 
+            NestSprayWorkflow = new NestSprayWorkflow(this);
+            NestSprayWorkflow.Logger = Logger;
             //ShowDebugWindow();
         }
 
@@ -441,7 +460,7 @@ namespace Robim.Execution.ProfileCutting
             if (null != plc)
             {
                 plc.OnSubscription += Plc_OnSubscription;
-                plc.SprayStatusChanged += Plc_SprayStatusChanged;
+                //plc.SprayStatusChanged += Plc_SprayStatusChanged;
                 plc.CutStatusChanged += Plc_CutStatusChanged;
                 plc.CutControlByteChanged += Plc_CutControlByteChanged;
             }
@@ -450,7 +469,8 @@ namespace Robim.Execution.ProfileCutting
                 this.LogError("未正确配置PLC设备");
             }
 
-            return true;
+            return NestSprayWorkflow.Init();
+            //return true;
         }
 
         private void PartWorkflow_CurMacroChanged(object? sender, EventArgs e)
@@ -464,10 +484,10 @@ namespace Robim.Execution.ProfileCutting
 
         private void PartWorkflow_StateChanged(object sender, EventArgs e)
         {
-            // 触发NestWorkflowStateChanged事件
-            //this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.");
-            //NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
-
+            ////触发NestWorkflowStateChanged事件
+            //var nwe = new NestWorkflowEventArgs(this);
+            //this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
+            //NestWorkflowStateChanged?.Invoke(this, nwe);
         }
 
         //protected override bool OnAfterExecute(NestContext activityContext)
@@ -482,15 +502,17 @@ namespace Robim.Execution.ProfileCutting
         protected override bool OnAfterExecute(ActivityContext activityContext)
         {
             // 触发NestWorkflowStateChanged事件
-            this.LogInfo($"OnAfterExecute(ActivityContext)触发NestWorkflowStateChanged事件.");
-            NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
+            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+            this.LogInfo($"OnAfterExecute(ActivityContext)触发NestWorkflowStateChanged事件. {nwe}");
+            NestWorkflowStateChanged?.Invoke(this, nwe);
             return base.OnAfterExecute(activityContext);
         }
 
         protected override bool OnBeforeExecute(ActivityContext activityContext)
         {
-            this.LogInfo($"OnBeforeExecute(ActivityContext)触发NestWorkflowStateChanged事件.");
-            NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
+            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Started);
+            this.LogInfo($"OnBeforeExecute(ActivityContext)触发NestWorkflowStateChanged事件.{nwe}");
+            NestWorkflowStateChanged?.Invoke(this, nwe);
             return base.OnBeforeExecute(activityContext);
         }
 
@@ -790,11 +812,11 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
-        /// 新型材到位执行的逻辑
+        /// 新型材切割到位执行的逻辑
         /// </summary>
         public async Task<Nest> OnProfileFeedAsync()
         {
-            LogInfo("ProfileFeed 信号触发.");
+            LogInfo("切割位型材到位信号触发.");
             if (FeedNestRequest == null)
             {
                 this.LogError("未设置FeedNestRequest！");
@@ -802,7 +824,23 @@ namespace Robim.Execution.ProfileCutting
             }
             try
             {
-                this.Nest = await FeedNestRequest.Invoke("");
+                var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                string nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                if(nestID == null || nestID == "")
+                {
+                    this.LogError($"从PLC读取切割工位型材ID失败。");
+                    if (NestSprayWorkflow.Nest != null)// && (this.Nest == null || NestSprayWorkflow.Nest.Id != this.Nest?.Id))
+                    {
+                        this.LogWarn($"尝试使用喷码型材ID替换切割工位型材ID。");
+                        this.Nest = NestSprayWorkflow.Nest;
+                    }
+                    else
+                    {
+                        return null;
+                    }
+                }
+                this.LogInfo($"切割工位型材ID为：{nestID}");
+                this.Nest = await FeedNestRequest.Invoke(nestID);
             }
             catch (Exception ex)
             {
@@ -826,7 +864,7 @@ namespace Robim.Execution.ProfileCutting
             return this.Nest;
         }
 
-
+#if false
         private async void Plc_SprayStatusChanged(object? sender, int e)
         {
             ActivityResult ret = ActivityResult.Completed;
@@ -881,7 +919,7 @@ namespace Robim.Execution.ProfileCutting
                     break;
             }
         }
-
+#endif
 
         private async void Plc_CutStatusChanged(object? sender, int e)
         {
@@ -895,6 +933,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 case 1:
                     this.LogInfo($"切割工位状态字节为={e},型材归零位，准备切割");
+                    await OnProfileFeedAsync();
                     ret = await WritePlcNestInfoAsync((NestContext)Context);
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
                     this.LogInfo($"写切割工位状态字节为=2,信息发送完成");
@@ -976,7 +1015,7 @@ namespace Robim.Execution.ProfileCutting
 
 
 
-        #endregion  PLC
+#endregion  PLC
 
 
         //Robim.Execution.Test.DebugWindow debugWindow_ = null;

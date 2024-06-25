@@ -24,23 +24,32 @@
                 <GroupBox Header="工件信息" Background="Aqua">
                     <StackPanel>
                         <StackPanel>
-                            <TextBlock x:Name="txtNestName" Background="Bisque"></TextBlock>
+                            <GroupBox Header="喷码工件">
+                                <TextBlock x:Name="txtSprayNestName" Background="Coral"></TextBlock>
+                            </GroupBox>
                         </StackPanel>
-                        <StackPanel>
-                            <TextBlock x:Name="txtMacroType"></TextBlock>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Click="OnButtonPrevPart">《</Button>
-                            <TextBlock>Part索引:</TextBlock>
-                            <TextBlock x:Name="txtCurPartIndex" Margin="5,0,0,0" ></TextBlock>
-                            <Button Click="OnButtonNextPart">》</Button>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Click="OnButtonPrevMacro">《</Button>
-                            <TextBlock>Macro索引:</TextBlock>
-                            <TextBlock x:Name="txtCurMacroIndex"  Margin="5,0,0,0" ></TextBlock>
-                            <Button Click="OnButtonNextMacro">》</Button>
-                        </StackPanel>
+                        <GroupBox Header="切割工件">
+                            <StackPanel>
+                                <StackPanel>
+                                    <TextBlock x:Name="txtNestName" Background="LawnGreen"></TextBlock>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock x:Name="txtMacroType"></TextBlock>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Click="OnButtonPrevPart">《</Button>
+                                    <TextBlock>Part索引:</TextBlock>
+                                    <TextBlock x:Name="txtCurPartIndex" Margin="5,0,0,0" ></TextBlock>
+                                    <Button Click="OnButtonNextPart">》</Button>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Click="OnButtonPrevMacro">《</Button>
+                                    <TextBlock>Macro索引:</TextBlock>
+                                    <TextBlock x:Name="txtCurMacroIndex"  Margin="5,0,0,0" ></TextBlock>
+                                    <Button Click="OnButtonNextMacro">》</Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </GroupBox>
                     </StackPanel>
                 </GroupBox>
                
@@ -110,9 +119,14 @@
             </GroupBox>
             <GroupBox Margin="5" Header="WebCam" Background="MediumPurple">
                 <StackPanel>
-                    <Button Click="OnButtonSimFeed" Margin="3">
+                    <Button Click="OnButtonSimFeedSpray" Margin="3" Background="Coral">
                         <Button.Content>
-                            <TextBlock TextWrapping="Wrap" TextAlignment="Center">模拟型材到位信号</TextBlock>
+                            <TextBlock TextWrapping="Wrap" TextAlignment="Center">模拟型材到喷码位信号</TextBlock>
+                        </Button.Content>
+                    </Button>
+                    <Button Click="OnButtonSimFeedCut" Margin="3" Background="LawnGreen">
+                        <Button.Content>
+                            <TextBlock TextWrapping="Wrap" TextAlignment="Center">模拟型材到切割位信号</TextBlock>
                         </Button.Content>
                     </Button>
                     <CheckBox x:Name="cbAutoRun" Margin="5" ToolTip="选中后，收到型材信号自己开始整个型材的模拟加工。\n否则需要手动执行。" Checked="cbAutoRunCheckChanged" Unchecked="cbAutoRunCheckChanged">自动执行</CheckBox>
