@@ -88,7 +88,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 有新的型材到位，请求新Nest数据
         /// </summary>
-        public Func<Task<Nest>> FeedNestRequest { get; set; }
+        public Func<string, Task<Nest>> FeedNestRequest { get; set; }
 
 
         /// <summary>
@@ -802,7 +802,7 @@ namespace Robim.Execution.ProfileCutting
             }
             try
             {
-                this.Nest = await FeedNestRequest.Invoke();
+                this.Nest = await FeedNestRequest.Invoke("");
             }
             catch (Exception ex)
             {
