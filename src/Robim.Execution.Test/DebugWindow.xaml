@@ -8,7 +8,7 @@
         Title="型钢调试 Toooools" Height="650" Width="1100" SizeChanged="Window_SizeChanged" LocationChanged="Window_LocationChanged" Loaded="Window_Loaded" Activated="Window_Activated" Unloaded="Window_Unloaded" Closing="Window_Closing" Icon="pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png">
     <Grid x:Name="gridMain">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="150"/>
+            <ColumnDefinition Width="160"/>
             <ColumnDefinition Width="100"/>
             <ColumnDefinition Width="29*"/>
         </Grid.ColumnDefinitions>
