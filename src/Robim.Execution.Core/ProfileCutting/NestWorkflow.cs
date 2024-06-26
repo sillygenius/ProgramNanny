@@ -548,10 +548,10 @@ namespace Robim.Execution.ProfileCutting
         private void PartWorkflow_CurMacroChanged(object? sender, EventArgs e)
         {
             CurMacroChanged?.Invoke(this, e);
-            ////触发NestWorkflowStateChanged事件
-            //var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Macro, ActivityEvent.AllCompleted);
-            //this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
-            //NestWorkflowStateChanged?.Invoke(this, nwe);
+            //触发NestWorkflowStateChanged事件
+            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Macro, ActivityEvent.AllCompleted);
+            this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
+            NestWorkflowStateChanged?.Invoke(this, nwe);
         }
 
         #endregion  Constructor
@@ -560,20 +560,11 @@ namespace Robim.Execution.ProfileCutting
 
         private void PartWorkflow_StateChanged(object sender, EventArgs e)
         {
-            ////触发NestWorkflowStateChanged事件
-            //var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
-            //this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
-            //NestWorkflowStateChanged?.Invoke(this, nwe);
+            //触发NestWorkflowStateChanged事件
+            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
+            this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
+            NestWorkflowStateChanged?.Invoke(this, nwe);
         }
-
-        //protected override bool OnAfterExecute(NestContext activityContext)
-        //{
-
-        //    // 触发NestWorkflowStateChanged事件
-        //    this.LogInfo($"OnAfterExecute触发NestWorkflowStateChanged事件.");
-        //    NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
-        //    return base.OnAfterExecute(activityContext);
-        //}
 
         protected override bool OnAfterExecute(ActivityContext activityContext)
         {
@@ -591,11 +582,6 @@ namespace Robim.Execution.ProfileCutting
             NestWorkflowStateChanged?.Invoke(this, nwe);
             return base.OnBeforeExecute(activityContext);
         }
-
-        //protected override bool OnBeforeExecute(NestContext activityContext)
-        //{
-        //    return base.OnBeforeExecute(activityContext);
-        //}
 
         #endregion EventHandler
 
