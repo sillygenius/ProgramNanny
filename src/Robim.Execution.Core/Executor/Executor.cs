@@ -59,7 +59,7 @@ namespace Robim.Execution
         /// <param name="process"></param>
         /// <param name="armName"></param>
         /// <returns></returns>
-        public virtual ActionResult DoProcess(Robim.Data.Process.Process process, string armName = "")
+        public virtual ActionResult DoProcess(Robim.Data.Process.Process process, string armName = "", CancellationToken token=default)
         {
             if (armName == "")
                 armName = DefaultRobotName;
@@ -75,7 +75,7 @@ namespace Robim.Execution
                 {
                     return new ActionResult { Ret = ErrorCode.Error, Info = $"UploadScript({srcFile.Name}" };
                 }
-                if (!robot.RunScript(srcFile.Name))
+                if (!robot.RunScript(srcFile.Name, token))
                 {
                     return new ActionResult { Ret = ErrorCode.Error, Info = $"RunScript({srcFile.Name}" };
                 }

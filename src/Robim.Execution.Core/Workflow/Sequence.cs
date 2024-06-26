@@ -231,6 +231,7 @@ namespace Robim.Execution.Workflow
         /// <returns></returns>
         public virtual async Task<ActivityResult> RunAsync()
         {
+            CancellationTokenSource = new CancellationTokenSource();
             if (!OnBeforeExecute(Context))
             {
                 State = ActivityState.Failed;
@@ -239,7 +240,19 @@ namespace Robim.Execution.Workflow
             }
             while (State != ActivityState.AllCompleted)
             {
-                await NextAsync();
+                if(CancellationToken.IsCancellationRequested)
+                {
+                    this.LogDebug($"CancellationToken.IsCancellationRequested 取消执行。");
+                    return new ActivityResult(ActivityState.Stoped, "CancellationToken.IsCancellationRequested 取消执行。");
+                }
+                var ar =  await NextAsync();
+                if(ar.State != ActivityState.Completed)
+                {
+                    State = ActivityState.Failed;
+                    Result = new ActivityResult(State, $"Execute child activity CurrentActivityIndex={CurrentActivityIndex} Faile. {ar}");
+                    this.LogError($"NextAsync 失败。 {ar}");
+                    return Result;
+                }
             }
             if (!OnAfterExecute(Context))
             {
@@ -258,6 +271,8 @@ namespace Robim.Execution.Workflow
         public virtual async Task<ActivityResult> RunAsync(TChildAction actionType)
         {
             LogDebug($"Start RunAsync({actionType}).");
+            CancellationTokenSource = new CancellationTokenSource();
+
             var actIndex = GetActivityIndex(actionType);
             if (actIndex == -1)
             {
@@ -365,7 +380,7 @@ namespace Robim.Execution.Workflow
         public virtual async Task<ActivityResult> NextAsync()
         {
             LogDebug($"Start NextAsync.");
-
+            CancellationTokenSource = new CancellationTokenSource();
             Stopwatch sw = Stopwatch.StartNew();
 
             // 如果正在执行则不能继续执行
@@ -442,15 +457,27 @@ namespace Robim.Execution.Workflow
         /// </summary>
         public override void Reset()
         {
+            Stop().Wait();
             CurrentActivityIndex = 0;
             Result = new ActivityResult(ActivityState.NotStarted);
             foreach(var activity in activities_)
             {
                 activity.Reset();
             }
+            CancellationTokenSource = new CancellationTokenSource();
         }
 
-
+        /// <summary>
+        /// 停止执行
+        /// </summary>
+        /// <returns></returns>
+        public override async Task<ActivityResult> Stop()
+        {
+            this.LogDebug($"Stop()");
+            CancellationTokenSource.Cancel();
+            CurrentActivity?.Stop();
+            return ActivityResult.Completed;
+        }
 
         public async Task Pause()
         {
@@ -458,11 +485,6 @@ namespace Robim.Execution.Workflow
         }
 
         public async Task Resume()
-        {
-
-        }
-
-        public async Task Stop()
         {
 
         }

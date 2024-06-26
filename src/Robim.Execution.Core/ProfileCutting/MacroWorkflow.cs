@@ -178,7 +178,7 @@ namespace Robim.Execution.ProfileCutting
         protected override bool OnAfterExecuteChild(Workflow.Activity childActivity)
         {
             var robot = NestWorkflow.Executor.CutRobot;
-            robot.WaitForScriptFinish();
+            robot.WaitForScriptFinish(CancellationToken);
             return base.OnAfterExecuteChild(childActivity);
         }
 
@@ -395,7 +395,7 @@ namespace Robim.Execution.ProfileCutting
             DumpMsg(process, "PressureRollerOp_out.json", true);
 
             Robim.Data.Process.ActionResult ret =
-                await Task.FromResult(activityContext.Executor.DoProcess(process));
+                await Task.FromResult(activityContext.Executor.DoProcess(process, "", CancellationToken));
 
             LogDebug("End PressureRollerOp.");
             return ToActivityResult(ret);
@@ -459,7 +459,7 @@ namespace Robim.Execution.ProfileCutting
             DumpMsg(process, "PressureRollerAutoOp_out.json", true);
 
             Robim.Data.Process.ActionResult ret =
-                await Task.FromResult(activityContext.Executor.DoProcess(process));
+                await Task.FromResult(activityContext.Executor.DoProcess(process, "", CancellationToken));
 
             LogDebug("End PressureRollerAutoOp.");
             return ToActivityResult(ret);
@@ -674,7 +674,7 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             });
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(pushScriptProcess));
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(pushScriptProcess, "", CancellationToken));
 
             if (ret.Ret != RDP.ErrorCode.Ok)
             {
@@ -873,63 +873,70 @@ namespace Robim.Execution.ProfileCutting
         {
             LogInfo("Start PressureRollerCompensation.");
 
-            //activityContext.Data.PlannedProcess.ToJsonFile("")
-            DumpMsg(activityContext.Data.PlannedProcess, "PressureRollerCompensation_in.json", true);
-
-            AdjustProcessParam adjustProcessParam = new AdjustProcessParam()
+            try
             {
-                 MacroExtraData = Macro.ExtraData,
-                 NestParam = NestWorkflow.Nest.NestParam,
-                 Process = Macro.PlannedProcess,
-            };
-            adjustProcessParam.CutParamList.AddRange(NestWorkflow.Nest.CutParamList);
+                //activityContext.Data.PlannedProcess.ToJsonFile("")
+                DumpMsg(activityContext.Data.PlannedProcess, "PressureRollerCompensation_in.json", true);
 
-            var robot = activityContext.Executor.CutRobot;
-            // R[10]   进料口垂直压辊真实数据
-            // R[11]   进料口水直压辊真实数据
-            // R[12]   出料口垂直压辊真实数据
-            // R[13]   出料口水平压辊真实数据
-            float inV = float.Parse(robot.RpRobotInterface.ReadVar("R[10]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
-            float inH = float.Parse(robot.RpRobotInterface.ReadVar("R[11]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
-            float outV = float.Parse(robot.RpRobotInterface.ReadVar("R[12]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
-            float outH = float.Parse(robot.RpRobotInterface.ReadVar("R[13]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
+                AdjustProcessParam adjustProcessParam = new AdjustProcessParam()
+                {
+                    MacroExtraData = Macro.ExtraData,
+                    NestParam = NestWorkflow.Nest.NestParam,
+                    Process = Macro.PlannedProcess,
+                };
+                adjustProcessParam.CutParamList.AddRange(NestWorkflow.Nest.CutParamList);
 
-            this.LogDebug($"读取到压辊值（inV={inV}，inH={inH}，outV={outV}， outH={outH}）");
+                var robot = activityContext.Executor.CutRobot;
+                // R[10]   进料口垂直压辊真实数据
+                // R[11]   进料口水直压辊真实数据
+                // R[12]   出料口垂直压辊真实数据
+                // R[13]   出料口水平压辊真实数据
+                float inV = float.Parse(robot.RpRobotInterface.ReadVar("R[10]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
+                float inH = float.Parse(robot.RpRobotInterface.ReadVar("R[11]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
+                float outV = float.Parse(robot.RpRobotInterface.ReadVar("R[12]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
+                float outH = float.Parse(robot.RpRobotInterface.ReadVar("R[13]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
 
-            float minH = NestWorkflow.Nest.Profile.IdealWidth * 0.9f;
-            float maxH = NestWorkflow.Nest.Profile.IdealWidth * 1.1f;
-            float minV = NestWorkflow.Nest.Profile.IdealHeight * 0.9f;
-            float maxV = NestWorkflow.Nest.Profile.IdealHeight * 1.1f;
+                this.LogDebug($"读取到压辊值（inV={inV}，inH={inH}，outV={outV}， outH={outH}）");
 
-            var isInRange = (float x, float min, float max) => { return x >= min && x <= max; };
-            var getValidValue = (float x1, float x2, float min, float max) =>
+                float minH = NestWorkflow.Nest.Profile.IdealWidth * 0.9f;
+                float maxH = NestWorkflow.Nest.Profile.IdealWidth * 1.1f;
+                float minV = NestWorkflow.Nest.Profile.IdealHeight * 0.9f;
+                float maxV = NestWorkflow.Nest.Profile.IdealHeight * 1.1f;
+
+                var isInRange = (float x, float min, float max) => { return x >= min && x <= max; };
+                var getValidValue = (float x1, float x2, float min, float max) =>
+                {
+                    bool valid1 = isInRange(x1, min, max);
+                    bool valid2 = isInRange(x2, min, max);
+                    if (valid1 && valid2) { return (x1 + x2) / 2; }
+                    else if (valid1) return x1;
+                    else if (valid2) return x2;
+
+                    return -1;
+                };
+
+                float valueH = getValidValue(inH, outH, minH, maxH);
+                float valueV = getValidValue(inV, outV, minV, maxV);
+                this.LogInfo($"压辊水平值={valueH}[{minV}-{maxV}], 压辊垂直值={valueV}[{minH}-{maxV}]");
+
+                // 宽在前，高在后
+                //adjustProcessParam.MeasurementData.Add(138.51f);
+                //adjustProcessParam.MeasurementData.Add(74.72f);
+                //adjustProcessParam.MeasurementData.Add(inH);
+                //adjustProcessParam.MeasurementData.Add(inV);
+                //adjustProcessParam.MeasurementData.Add(outH);
+                //adjustProcessParam.MeasurementData.Add(outV);
+                adjustProcessParam.MeasurementData.Add(valueH);
+                adjustProcessParam.MeasurementData.Add(valueV);
+
+                var processNew = activityContext.IPointLaserAdjustment.PressureRollerCompensate(adjustProcessParam);
+                DumpMsg(processNew, "PressureRollerCompensation_out.json", true);
+
+            }
+            catch (Exception ex)
             {
-                bool valid1 = isInRange(x1, min, max);
-                bool valid2 = isInRange(x2, min, max);
-                if (valid1 && valid2) { return (x1 + x2) / 2; }
-                else if (valid1) return x1;
-                else if (valid2) return x2;
-
-                return -1;
-            };
-
-            float valueH = getValidValue(inH, outH, minH, maxH);
-            float valueV = getValidValue(inV, outV, minV, maxV);
-            this.LogInfo($"压辊水平值={valueH}[{minV}-{maxV}], 压辊垂直值={valueV}[{minH}-{maxV}]");
-
-            // 宽在前，高在后
-            //adjustProcessParam.MeasurementData.Add(138.51f);
-            //adjustProcessParam.MeasurementData.Add(74.72f);
-            //adjustProcessParam.MeasurementData.Add(inH);
-            //adjustProcessParam.MeasurementData.Add(inV);
-            //adjustProcessParam.MeasurementData.Add(outH);
-            //adjustProcessParam.MeasurementData.Add(outV);
-            adjustProcessParam.MeasurementData.Add(valueH);
-            adjustProcessParam.MeasurementData.Add(valueV);
-
-            var processNew = activityContext.IPointLaserAdjustment.PressureRollerCompensate(adjustProcessParam);
-            DumpMsg(processNew, "PressureRollerCompensation_out.json", true);
-
+                this.LogError($"{ex}-{ex.StackTrace}");
+            }
             LogInfo("End PressureRollerCompensation.");
             return ActivityResult.Completed;
         }
@@ -945,7 +952,7 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
             LogInfo($"Start ApproachArm..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess);
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess, CancellationToken);
             //activityContext.Data
             Sleep();
             LogInfo($"End ApproachArm. {ret}");
@@ -963,7 +970,7 @@ namespace Robim.Execution.ProfileCutting
             LogInfo($"Start Cut..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.Cut(activityContext.Data.PlannedProcess);
             RDP.Process scriptProcess = GetCuttingProcess(activityContext.Data);
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess));
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
 
             //activityContext.Data
             Sleep();

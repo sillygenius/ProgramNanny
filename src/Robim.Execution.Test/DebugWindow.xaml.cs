@@ -592,7 +592,7 @@ namespace Robim.Execution.Test
             var robot = NestWorkflow.Executor.CutRobot;
 
             //robot.RunScript("RP_HOME");
-            robot.RunScript("A_HOME");
+            robot.RunScript("A_HOME", default);
             return;
 
 
@@ -645,6 +645,9 @@ namespace Robim.Execution.Test
             await NestWorkflow.ProcessPart(NestWorkflow.CurPartIndex);
         }
 
-
+        private async void OnButtonStop(object sender, RoutedEventArgs e)
+        {
+            await NestWorkflow.Stop();
+        }
     }
 }

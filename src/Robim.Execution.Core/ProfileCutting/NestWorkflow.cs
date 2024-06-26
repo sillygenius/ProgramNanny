@@ -154,13 +154,8 @@ namespace Robim.Execution.ProfileCutting
                 ((NestContext)Context).Data = newNest;
 
                 NestChanged?.Invoke(this, EventArgs.Empty);
-                CurPartIndex = 0;
-                //CurMacroIndex = 0;
-                State = ActivityState.NotStarted;
-                //MacroWorkflow.Macro = FirstMacro;
-                //((MacroContext)MacroWorkflow.Context).Nest = newNest;
-                //PartWorkflow.Part = FirstPart;
-                //((PartContext)PartWorkflow.Context).Nest = newNest;
+
+                Reset();
 
                 LogDebug($"切割New Nest: {Nest.SerialNumber} (id={Nest?.Id}) data has been set.");
                 // 触发NestWorkflowStateChanged事件
@@ -658,7 +653,28 @@ namespace Robim.Execution.ProfileCutting
         public override void Reset()
         {
             base.Reset();
-            PartWorkflow.Reset();
+            PartWorkflow?.Reset();
+            MacroWorkflow?.Reset();
+
+            CurPartIndex = 0;
+            //CurMacroIndex = 0;
+            State = ActivityState.NotStarted;
+            //MacroWorkflow.Macro = FirstMacro;
+            //((MacroContext)MacroWorkflow.Context).Nest = newNest;
+            //PartWorkflow.Part = FirstPart;
+            //((PartContext)PartWorkflow.Context).Nest = newNest;
+        }
+
+        /// <summary>
+        /// 停止执行
+        /// </summary>
+        /// <returns></returns>
+        public override async Task<ActivityResult> Stop()
+        {
+            var r = await base.Stop();
+            await PartWorkflow.Stop();
+            await MacroWorkflow.Stop();
+            return r;
         }
 
 

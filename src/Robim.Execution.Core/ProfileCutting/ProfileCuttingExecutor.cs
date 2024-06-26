@@ -278,7 +278,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <returns></returns>
-        public ActionResult ApproachArm(Robim.Data.Process.Process process)
+        public ActionResult ApproachArm(Robim.Data.Process.Process process, CancellationToken token)
         {
             var ApproachProcess = GetApproachArmProcess(process);
             if (null == ApproachProcess)
@@ -308,7 +308,7 @@ namespace Robim.Execution.ProfileCutting
             }
             //CutRobot.RpRobotInterface.Move(ApproachProcess);
 
-            return DoProcess(processSeqence);
+            return DoProcess(processSeqence, "", token);
         }
 
         /// <summary>

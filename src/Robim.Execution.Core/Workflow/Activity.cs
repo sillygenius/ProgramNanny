@@ -29,6 +29,8 @@ namespace Robim.Execution.Workflow
         Completed = 0x04,
         // 表示所有动作都已完成（包含所有子活动)
         AllCompleted = 0x05,
+        // 表示执行中被停止
+        Stoped = 0x06,
         // 表示动作失败
         Failed = 0x80,
         // 未实现
@@ -134,6 +136,8 @@ namespace Robim.Execution.Workflow
         public event EventHandler StateChanged;
 
         protected CancellationTokenSource CancellationTokenSource = new CancellationTokenSource();
+
+        protected CancellationToken CancellationToken => CancellationTokenSource.Token;
 
         ActivityContext activityContext_;
         public virtual ActivityContext Context
@@ -319,6 +323,7 @@ namespace Robim.Execution.Workflow
             //ActivityResult activityResult;
             try
             {
+                CancellationTokenSource = new CancellationTokenSource();
                 if (!OnBeforeExecute(activityContext))
                 {
                     State = ActivityState.Failed;
@@ -326,7 +331,9 @@ namespace Robim.Execution.Workflow
                     return Result;
                 }
 
-                ActivityResult  activityResult = await Task.Run(() => func_(activityContext));
+                //ActivityResult  activityResult = await Task.Run(() => func_(activityContext));
+                ActivityResult activityResult = await Task.Run(() => func_(activityContext), this.CancellationTokenSource.Token);
+
                 State = ActivityState.Completed;
                 if (null == activityResult)
                     activityResult = new ActivityResult(ActivityState.Failed, "Return null.");
@@ -359,7 +366,7 @@ namespace Robim.Execution.Workflow
         public virtual async Task<ActivityResult> Stop()
         {
             CancellationTokenSource.Cancel();
-            return ActivityResult.Failed;
+            return ActivityResult.Completed;
         }
 
 
@@ -375,6 +382,8 @@ namespace Robim.Execution.Workflow
 
         public virtual void Reset()
         {
+            Stop().Wait();
+            CancellationTokenSource = new CancellationTokenSource();
             Result = null;
         }
 

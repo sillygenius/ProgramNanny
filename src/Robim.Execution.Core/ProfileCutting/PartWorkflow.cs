@@ -132,6 +132,8 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
+                if(null == Part)
+                    return 0;
                 return Part.MidMacros.Count + 2;
             }
         }
