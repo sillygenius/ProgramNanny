@@ -257,6 +257,9 @@ namespace Robim.Execution.ProfileCutting
                 case 101:
                     this.LogInfo($"喷码状态字节={e},型材比对NG");
                     break;
+                default:
+                    this.LogInfo($"喷码状态字节={e}.");
+                    break;
             }
         }
 
