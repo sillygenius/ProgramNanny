@@ -24,5 +24,36 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         public MacroWorkflow(MacroContext macroContext, PartWorkflow partWorkflow) : base(macroContext, partWorkflow)
         {
         }
+
+        /// <summary>
+        /// 推料
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected override Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
+        {
+            return base.PushToCuttingPosition(activityContext);
+        }
+
+        /// <summary>
+        /// 靠近
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected override Task<ActivityResult> ApproachArm(MacroContext activityContext)
+        {
+            return base.ApproachArm(activityContext);
+        }
+
+        /// <summary>
+        /// 切割
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected override Task<ActivityResult> Cut(MacroContext activityContext)
+        {
+            return base.Cut(activityContext);
+        }
+
     }
 }

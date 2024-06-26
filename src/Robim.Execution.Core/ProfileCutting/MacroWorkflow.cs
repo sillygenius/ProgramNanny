@@ -598,7 +598,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns>执行结果</returns>
-        protected async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
+        protected virtual async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
             LogInfo($"Start PushToCuttingPosition.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
 
@@ -949,7 +949,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> ApproachArm(MacroContext activityContext)
+        protected virtual async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
             LogInfo($"Start ApproachArm..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess, CancellationToken);
@@ -965,7 +965,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> Cut(MacroContext activityContext)
+        protected virtual async Task<ActivityResult> Cut(MacroContext activityContext)
         {
             LogInfo($"Start Cut..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.Cut(activityContext.Data.PlannedProcess);
