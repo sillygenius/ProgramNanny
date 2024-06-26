@@ -273,10 +273,25 @@ namespace Robim.Execution.ProfileCutting
                 //Nest = partContext.Nest,
             };
             ChildContext = macroContext;
-            this.MacroWorkflow = new MacroWorkflow(macroContext, this);
+        }
+
+        public void Init()
+        {
+            string nsRoot = "Robim.Execution.ProfileCutting.";
+            nsRoot += NestWorkflow.Config.ProjectNamespace + ".";
+            string macroWfTypeName = nsRoot + "MacroWorkflow";
+            System.Type typeMacroWf = System.Type.GetType(macroWfTypeName);
+            if (null == typeMacroWf)
+            {
+                this.LogError($"G了找不到{macroWfTypeName}， 无法继续。");
+            }
+            object[] args = { ChildContext, this };
+            var macroWorkflow = (MacroWorkflow)Activator.CreateInstance(typeMacroWf, args);
+            this.MacroWorkflow = macroWorkflow; //new MacroWorkflow(macroContext, this);
+            this.LogInfo($"创建{macroWfTypeName}完成。");
+
             MacroWorkflow.Logger = Logger;
             MacroWorkflow.StateChanged += MacroWorkflow_StateChanged;
-
         }
         #endregion  Constructor
 

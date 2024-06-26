@@ -1,9 +1,11 @@
 ﻿using Google.Protobuf.WellKnownTypes;
+using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
 using System.IO;
+using System.Xml.Linq;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
 
@@ -489,7 +491,21 @@ namespace Robim.Execution.ProfileCutting
                 Directory.CreateDirectory(ConfigDir);
             }
 
-            Config = new WorkflowConfig();
+            // 加载配置文件
+            string configFile = Path.Combine(ConfigDir, "NestWorkflow.json");
+            if (System.IO.File.Exists(configFile))
+            {
+                Config = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Cutting.WorkflowConfig>(configFile);
+            }
+            else
+            {
+                Config = new WorkflowConfig();
+                Config.ProjectNamespace = "JingHang";
+                Config.ToJsonFile(configFile, true);
+            }
+
+
+
             DeviceManager = new DeviceManager();
             DeviceManager.Logger = Logger;
             DeviceManager.LoadConfigFile(Path.Combine(ConfigDir, "DeviceManager.json"));
@@ -513,6 +529,7 @@ namespace Robim.Execution.ProfileCutting
             PartWorkflow.Logger = Logger;
             PartWorkflow.StateChanged += PartWorkflow_StateChanged;
             PartWorkflow.CurMacroChanged += PartWorkflow_CurMacroChanged;
+            PartWorkflow.Init();
 
             NestSprayWorkflow = new NestSprayWorkflow(this);
             NestSprayWorkflow.Logger = Logger;
