@@ -13,7 +13,7 @@
             <ColumnDefinition Width="29*"/>
         </Grid.ColumnDefinitions>
         <StackPanel  HorizontalAlignment="Left" Grid.Column="0">
-            <StackPanel Margin="10">
+            <StackPanel Margin="5">
                 <TextBlock>Nest Test:</TextBlock>
                 <StackPanel Orientation="Horizontal">
                     <TextBox x:Name="txtNestFile" Width="100"></TextBox>
@@ -38,15 +38,15 @@
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal">
                                     <Button Click="OnButtonPrevPart">《</Button>
-                                    <TextBlock>Part索引:</TextBlock>
-                                    <TextBlock x:Name="txtCurPartIndex" Margin="5,0,0,0" ></TextBlock>
+                                    <TextBlock>零件索引:</TextBlock>
+                                    <TextBlock x:Name="txtCurPartIndex" Margin="5,0,0,0" MinWidth="40"></TextBlock>
                                     <Button Click="OnButtonNextPart">》</Button>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal">
                                     <Button Click="OnButtonPrevMacro">《</Button>
-                                    <TextBlock>Macro索引:</TextBlock>
-                                    <TextBlock x:Name="txtCurMacroIndex"  Margin="5,0,0,0" ></TextBlock>
-                                    <Button Click="OnButtonNextMacro">》</Button>
+                                    <TextBlock>宏索引:</TextBlock>
+                                    <TextBlock x:Name="txtCurMacroIndex"  Margin="5,0,0,0" MinWidth="50"></TextBlock>
+                                    <Button Click="OnButtonNextMacro" HorizontalAlignment="Right">》</Button>
                                 </StackPanel>
                             </StackPanel>
                         </GroupBox>

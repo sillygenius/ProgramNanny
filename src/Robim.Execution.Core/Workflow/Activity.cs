@@ -133,6 +133,7 @@ namespace Robim.Execution.Workflow
         /// </summary>
         public event EventHandler StateChanged;
 
+        protected CancellationTokenSource CancellationTokenSource = new CancellationTokenSource();
 
         ActivityContext activityContext_;
         public virtual ActivityContext Context
@@ -349,6 +350,16 @@ namespace Robim.Execution.Workflow
             //activityResult = new ActivityResult(State);
             LogDebug("End Execute");
             return Result;
+        }
+
+        /// <summary>
+        /// 停止执行
+        /// </summary>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> Stop()
+        {
+            CancellationTokenSource.Cancel();
+            return ActivityResult.Failed;
         }
 
 
