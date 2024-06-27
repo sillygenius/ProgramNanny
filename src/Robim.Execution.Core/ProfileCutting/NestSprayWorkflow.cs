@@ -55,9 +55,11 @@ namespace Robim.Execution.ProfileCutting
                 var newNest = value;
                 try
                 {
-                    newNest = CuttingProcessClient.GetNestGeomery(value);
-                    LogDebug("New nest GetNestGeomery done.");
-
+                    if (newNest != null)
+                    {
+                        newNest = CuttingProcessClient.GetNestGeomery(value);
+                        LogDebug("New nest GetNestGeomery done.");
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -66,11 +68,9 @@ namespace Robim.Execution.ProfileCutting
 
                 ((NestContext)Context).Data = newNest;
 
-                ((NestContext)Context).Data = newNest;
-
                 NestChanged?.Invoke(this, EventArgs.Empty);
                 State = ActivityState.NotStarted;
-                LogDebug($"喷码New Nest: {Nest.SerialNumber} (id={Nest?.Id}) data has been set.");
+                LogDebug($"喷码New Nest: {Nest?.SerialNumber} (id={Nest?.Id}) data has been set.");
 
             }
         }

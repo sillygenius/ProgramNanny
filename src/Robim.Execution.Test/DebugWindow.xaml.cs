@@ -120,7 +120,7 @@ namespace Robim.Execution.Test
             {
                 Dispatcher.Invoke(() =>
                 {
-                    txtNestName.Text = $"{NestWorkflow.Nest.SerialNumber}";
+                    txtNestName.Text = $"{NestWorkflow.Nest?.SerialNumber}";
                 });
             };
             NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
@@ -173,7 +173,7 @@ namespace Robim.Execution.Test
             {
                 Dispatcher.Invoke(() =>
                 {
-                    txtSprayNestName.Text = $"{NestWorkflow.NestSprayWorkflow.Nest.SerialNumber}";
+                    txtSprayNestName.Text = $"{NestWorkflow.NestSprayWorkflow.Nest?.SerialNumber}";
                 });
             };
 

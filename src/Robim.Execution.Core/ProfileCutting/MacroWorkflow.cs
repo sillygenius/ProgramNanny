@@ -15,6 +15,7 @@ using Org.BouncyCastle.Ocsp;
 using Robim.Device.Robot.ArmScript.Act.Fanuc;
 using Org.BouncyCastle.Asn1.Ocsp;
 using System.Diagnostics;
+using Robim.Data.Process;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -1185,13 +1186,6 @@ namespace Robim.Execution.ProfileCutting
             LogDebug("Start MeasureLaserPoint.");
 
             var robot = activityContext.Executor.CutRobot;
-            // RP[53] RP[54] RP[55]
-            string p1 = robot.RpRobotInterface.ReadVar("PR[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-            string p2 = robot.RpRobotInterface.ReadVar("PR[54]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-            string p3 = robot.RpRobotInterface.ReadVar("PR[55]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-            this.LogInfo($"点激光测量点p1={p1}");
-            this.LogInfo($"点激光测量点p2={p2}");
-            this.LogInfo($"点激光测量点p3={p3}");
 
             //var client = new Robim.Service.CommonClient(Config.ProcessServer.Address, Config.ProcessServer.Port);
             //MeasurementWayPointList? measurementWayPointList =
@@ -1268,18 +1262,100 @@ namespace Robim.Execution.ProfileCutting
             baseOriginPoseList[0].Euler = baseOriginPoseList[0].Orientation.ToEuler();
             dumpPose("工件原点base坐标为:", baseOriginPoseList[0]);
 
+            // ------------------------------------------------------------- //
+            // 这里调用点激光后处理 //
+            // ------------------------------------------------------------- //
+
+            // RP[53] RP[54] RP[55]
+#if false
+            string p1 = robot.RpRobotInterface.ReadVar("PR[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
+            string p2 = robot.RpRobotInterface.ReadVar("PR[54]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
+            string p3 = robot.RpRobotInterface.ReadVar("PR[55]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
+#else
+            string p1 = "1424.564, 212.009, 1254.950, 134.232, -39.509, -147.708, 0.000, 0.000, 0.000, 0, 0, 0";
+            string p2 = "1424.564, 212.009, 1254.950, 134.232, -39.509, -147.708, 0.000, 0.000, 0.000, 0, 0, 0";
+            string p3 = "1424.564, 212.009, 1254.950, 134.232, -39.509, -147.708, 0.000, 0.000, 0.000, 0, 0, 0";
+#endif
+            this.LogInfo($"点激光测量点p1={p1}");
+            this.LogInfo($"点激光测量点p2={p2}");
+            this.LogInfo($"点激光测量点p3={p3}");
+
+            var parsePose = (string str) =>
+            {
+                // 去除括号并按逗号分割字符串
+                string[] valuesStr = str.Trim('(', ')').Split(',');
+                // 检查分割后的数组长度是否正确
+                //if (valuesStr.Length != 9)
+                //{
+                //    throw new ArgumentException("The input string does not contain the correct number of values.");
+                //}
+                // 将字符串数组转换为double数组
+                double[] values = new double[valuesStr.Length];
+                for (int i = 0; i < valuesStr.Length; i++)
+                {
+                    values[i] = double.Parse(valuesStr[i]);//, CultureInfo.InvariantCulture);
+                }
+                // 创建Pose对象并赋值
+                Pose pose = new Pose
+                {
+                    Position = new Robim.Data.Geometry.Point
+                    {
+                        X = values[0],
+                        Y = values[1],
+                        Z = values[2]
+                    },
+                    Euler = new Robim.Data.Math.Euler
+                    {
+                        C = values[3],
+                        B = values[4],
+                        A = values[5]
+                    }
+                };
+                pose.Orientation = pose.Euler.ToQuaternion();
+                return pose;
+            };
+            //Pose pose1 = Robim.Data.Process.ProcessExtention.CreatePose();
+            //Pose pose2 = Robim.Data.Process.ProcessExtention.CreatePose();
+            //Pose pose3 = Robim.Data.Process.ProcessExtention.CreatePose();
+            Pose pose1 = parsePose(p1);
+            Pose pose2 = parsePose(p2);
+            Pose pose3 = parsePose(p3);
+
+            var laserPointPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
+                new List<RDP.Pose> { pose1.Clone(), pose2.Clone(), pose3.Clone() },   // cap pose就是张艺工件坐标系下的pose,
+                originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
+                                    // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
+                identityPose.Clone(),
+                exVaule, // ex就是外部轴值
+                false // 如果你想最后获得的是机器人坐标系下的，就给TRUE
+                );
+
+            dumpPose("点激光测量平面点1坐标:", laserPointPoseList[0]);
+            dumpPose("点激光测量平面点2坐标:", laserPointPoseList[1]);
+            dumpPose("点激光测量平面点3坐标:", laserPointPoseList[2]);
 
 
-            //float inV = float.Parse(robot.RpRobotInterface.ReadVar("R[10]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
+            //pose1, pose2, pose3
+            var adjustProcessParam = new AdjustProcessParam()
+            {
+                MacroExtraData = Macro.ExtraData,
+                NestParam = NestWorkflow.Nest.NestParam,
+                Process = Macro.PlannedProcess,
+                //MeasurementData = {  },
+                LaserPointOnSurface = { laserPointPoseList[0], laserPointPoseList[1], laserPointPoseList[2] },
+                //RefSystem = 
+            };
+            try
+            {
+                //return await client.DoCmdAsync<AdjustProcessParam, RDP.Process >("adjust_process", param);
+                var compensationedProc = NestWorkflow.CuttingProcessClient.Test3LaserPointAdjustProcess(adjustProcessParam);
+                Macro.PlannedProcess = compensationedProc;
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"点激光补偿计算失败.{ex} - {ex.InnerException}");
+            }
 
-
-
-
-
-            //this.LogInfo("")
-            //NestWorkflow.CuttingProcessClient.
-
-            Sleep();
             LogDebug("End MeasureLaserPoint.");
             return ActivityResult.Completed;
         }

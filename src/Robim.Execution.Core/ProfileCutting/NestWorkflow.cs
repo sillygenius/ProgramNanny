@@ -144,8 +144,11 @@ namespace Robim.Execution.ProfileCutting
                 var newNest = value.Clone();
                 try
                 {
-                    newNest = CuttingProcessClient.GetNestGeomery(value);
-                    LogDebug("New nest GetNestGeomery done.");
+                    if (newNest != null)
+                    {
+                        newNest = CuttingProcessClient.GetNestGeomery(value);
+                        LogDebug("New nest GetNestGeomery done.");
+                    }
 
                 }
                 catch (Exception ex)
@@ -936,6 +939,8 @@ namespace Robim.Execution.ProfileCutting
                 }
                 this.LogInfo($"切割工位型材ID为：{nestID}");
                 this.Nest = await FeedNestRequest.Invoke(nestID);
+                NestSprayWorkflow.Nest = null;
+                this.LogInfo($"喷码型材已经移置切割位，置空等待新的型材。");
             }
             catch (Exception ex)
             {
