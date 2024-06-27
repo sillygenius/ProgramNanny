@@ -930,7 +930,9 @@ namespace Robim.Execution.ProfileCutting
                     if (NestSprayWorkflow.Nest != null)// && (this.Nest == null || NestSprayWorkflow.Nest.Id != this.Nest?.Id))
                     {
                         this.LogWarn($"尝试使用喷码型材ID替换切割工位型材ID。");
-                        this.Nest = NestSprayWorkflow.Nest;
+                        nestID = NestSprayWorkflow.Nest.Id;
+                        //this.Nest = await FeedNestRequest.Invoke(NestSprayWorkflow.Nest.Id);
+                        //this.Nest = NestSprayWorkflow.Nest;
                     }
                     else
                     {
@@ -939,6 +941,7 @@ namespace Robim.Execution.ProfileCutting
                 }
                 this.LogInfo($"切割工位型材ID为：{nestID}");
                 this.Nest = await FeedNestRequest.Invoke(nestID);
+                this.LogInfo($"获取到切割工位型材ID为：{this.Nest?.Id}");
                 NestSprayWorkflow.Nest = null;
                 this.LogInfo($"喷码型材已经移置切割位，置空等待新的型材。");
             }
