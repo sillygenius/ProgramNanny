@@ -95,19 +95,22 @@
             </GroupBox>
         </StackPanel>
         <StackPanel  Grid.Column="1">
-            <TextBlock>OPCUA Test:</TextBlock>
-            <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>
-            <TextBlock x:Name="TextValue"></TextBlock>
-            <Button Click="OnButtonTest_Click">Test</Button>
-            <Button Click="OnButtonTestService_Click">TestService</Button>
-            <Button Click="OnButtonAssymbleNest_Click">拼个Nest</Button>
-
-            <StackPanel Margin="10">
-                <Button Click="OnButtonLoadUrdf">加载场景</Button>
-                <Button Click="OnButtonPlan">规划</Button>
-                <Button Click="OnButtonExecuteTest" Content="刷点测试"/>
-
-            </StackPanel>
+            <GroupBox Header="杂项测试">
+                <StackPanel>
+                    <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>
+                    <TextBlock x:Name="TextValue"></TextBlock>
+                    <Button Click="OnButtonTest_Click" Margin="2">读PLC数据</Button>
+                    <Button Click="OnButtonTestService_Click" Margin="2">TestService</Button>
+                    <Button Click="OnButtonAssymbleNest_Click" Margin="2">拼个Nest</Button>
+                </StackPanel>
+            </GroupBox>
+            <GroupBox Header="规划测试">
+                <StackPanel Margin="10">
+                    <Button Click="OnButtonLoadUrdf">加载场景</Button>
+                    <Button Click="OnButtonPlan">规划</Button>
+                    <Button Click="OnButtonExecuteTest" Content="刷点测试"/>
+                </StackPanel>
+            </GroupBox>
             <GroupBox Margin="5" Header="PLC">
                 <StackPanel>
                     <Button Click="OnButtonWritePlcNestInfo" Margin="2">下发工件信息</Button>

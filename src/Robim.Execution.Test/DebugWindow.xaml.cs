@@ -230,9 +230,16 @@ namespace Robim.Execution.Test
         private void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
             //this.MouseEnter
-            string cfgFile = @"cfg\DeviceManager.json";
-            DeviceManager.SaveExampleConfigFile(cfgFile);
-            MessageBox.Show($"{cfgFile} saved");
+            //string cfgFile = @"cfg\DeviceManager.json";
+            //DeviceManager.SaveExampleConfigFile(cfgFile);
+            //MessageBox.Show($"{cfgFile} saved");
+
+            var dm = NestWorkflow.Instance.DeviceManager;
+            var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
+            var powerConsumption =  plc.ReadNamedValue<double>("能耗");
+            var airPressure = plc.ReadNamedValue<double>("气压");
+            this.LogInfo($"能耗={powerConsumption:F2}W");
+            this.LogInfo($"气压={airPressure:F2}MPA");
         }
 
 
