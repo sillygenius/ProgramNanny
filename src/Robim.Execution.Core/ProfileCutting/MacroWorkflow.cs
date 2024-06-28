@@ -1343,6 +1343,7 @@ namespace Robim.Execution.ProfileCutting
                 Process = Macro.PlannedProcess,
                 //MeasurementData = {  },
                 LaserPointOnSurface = { laserPointPoseList[0], laserPointPoseList[1], laserPointPoseList[2] },
+                LaserPointOnSurfaceByWorldSys = { laserPointPoseList[0], laserPointPoseList[1], laserPointPoseList[2] },
                 //RefSystem = 
             };
             try
