@@ -942,8 +942,13 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"切割工位型材ID为：{nestID}");
                 this.Nest = await FeedNestRequest.Invoke(nestID);
                 this.LogInfo($"获取到切割工位型材ID为：{this.Nest?.Id}");
-                NestSprayWorkflow.Nest = null;
-                this.LogInfo($"喷码型材已经移置切割位，置空等待新的型材。");
+
+                // 只有当id相同的时候才清空喷码nest
+                if (nestID == NestSprayWorkflow.Nest?.Id)
+                {
+                    NestSprayWorkflow.Nest = null;
+                    this.LogInfo($"喷码型材已经全部移置切割位，置空等待新的型材。");
+                }
             }
             catch (Exception ex)
             {
@@ -1100,8 +1105,14 @@ namespace Robim.Execution.ProfileCutting
                     break;
 
                 case 6:
-                    this.LogInfo($"收到切割控制字节={e}, 自动执行整个Nest切割。");
-                    this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
+                    this.LogInfo($"收到切割控制字节={e}, 准备自动执行整个Nest切割。");
+                    int cutStatus = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, true);
+                    if(2 != cutStatus)
+                    {
+                        this.LogError($"切割工位状态错误，期望为2实际为{cutStatus}. 验证保护触发，不进行自动切割！");
+                        return;
+                    }
+                    this.LogInfo($"开始自动执行整个Nest切割({this.Nest.SerialNumber})-{this.Nest.Id}.");
                     ret = await RunAsync();
                     this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)9, true);

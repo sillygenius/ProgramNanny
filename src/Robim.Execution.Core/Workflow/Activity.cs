@@ -268,7 +268,7 @@ namespace Robim.Execution.Workflow
                 string filePath = sf.GetFileName();
                 filePath = Path.GetFileName(filePath);
                 int lineNumber = sf.GetFileLineNumber();
-                Logger.LogInformation($"[{filePath}:{lineNumber}]{message}", args);
+                Logger.LogWarning($"[{filePath}:{lineNumber}]{message}", args);
             }
         }
 
@@ -307,7 +307,7 @@ namespace Robim.Execution.Workflow
                 string filePath = sf.GetFileName();
                 filePath = Path.GetFileName(filePath);
                 int lineNumber = sf.GetFileLineNumber();
-                Logger.LogDebug($"[{filePath}:{lineNumber}]{message}", args);
+                Logger.LogWarning($"[{filePath}:{lineNumber}]{message}", args);
             }
         }
 
