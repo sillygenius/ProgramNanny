@@ -1341,7 +1341,7 @@ namespace Robim.Execution.ProfileCutting
                 MacroExtraData = Macro.ExtraData,
                 NestParam = NestWorkflow.Nest.NestParam,
                 Process = Macro.PlannedProcess,
-                //MeasurementData = {  },
+                MeasurementData = { 10, 10, 10 },
                 LaserPointOnSurface = { laserPointPoseList[0], laserPointPoseList[1], laserPointPoseList[2] },
                 LaserPointOnSurfaceByWorldSys = { laserPointPoseList[0], laserPointPoseList[1], laserPointPoseList[2] },
                 //RefSystem = 
