@@ -5,7 +5,7 @@ using Robim.Device;
 using Robim.Execution.Workflow;
 using System.IO;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
-
+using Robim.Logging;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -97,7 +97,7 @@ namespace Robim.Execution.ProfileCutting
                 //MacroWorkflow.Macro = FirstMacro;
                 //((MacroContext)MacroWorkflow.Context).Nest = newNest;
                 //((MacroContext)MacroWorkflow.Context).Part = newPart;
-                LogDebug($"New Part[{NestWorkflow.CurPartIndex}](id={Part?.Id}) data has been set.");
+                this.LogDebug($"New Part[{NestWorkflow.CurPartIndex}](id={Part?.Id}) data has been set.");
                 // 触发NestWorkflowStateChanged事件
                 //PartWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
             }

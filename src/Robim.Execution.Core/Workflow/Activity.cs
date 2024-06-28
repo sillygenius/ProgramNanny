@@ -9,6 +9,7 @@ using Google.Protobuf;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Diagnostics;
+using Robim.Logging;
 
 namespace Robim.Execution.Workflow
 {
@@ -115,7 +116,7 @@ namespace Robim.Execution.Workflow
 
     }
 
-    public class Activity
+    public class Activity : ILoggerHost
     {
         protected ILogger Logger_ = null;
         public virtual ILogger Logger
@@ -258,7 +259,7 @@ namespace Robim.Execution.Workflow
                 Message = actionResult.Info,
             };
         }
-
+#if false
         protected void LogInfo(string message, params object[] args)
         {
             if (Logger != null)
@@ -310,6 +311,7 @@ namespace Robim.Execution.Workflow
                 Logger.LogWarning($"[{filePath}:{lineNumber}]{message}", args);
             }
         }
+#endif
 
         public virtual async Task<ActivityResult> Execute()
         {
@@ -318,7 +320,7 @@ namespace Robim.Execution.Workflow
 
         public virtual async Task<ActivityResult> Execute(ActivityContext activityContext)
         {
-            LogDebug("Start Execute");
+            this.LogDebug("Start Execute");
             State = ActivityState.InProgress;
             //ActivityResult activityResult;
             try
@@ -355,7 +357,7 @@ namespace Robim.Execution.Workflow
             }
 
             //activityResult = new ActivityResult(State);
-            LogDebug("End Execute");
+            this.LogDebug("End Execute");
             return Result;
         }
 

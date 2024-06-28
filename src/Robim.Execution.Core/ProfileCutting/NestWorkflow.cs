@@ -4,10 +4,10 @@ using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
+using Robim.Logging;
 using System.IO;
 using System.Xml.Linq;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
-
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -147,13 +147,13 @@ namespace Robim.Execution.ProfileCutting
                     if (newNest != null)
                     {
                         newNest = CuttingProcessClient.GetNestGeomery(value);
-                        LogDebug("New nest GetNestGeomery done.");
+                        this.LogDebug("New nest GetNestGeomery done.");
                     }
 
                 }
                 catch (Exception ex)
                 {
-                    LogError($"CuttingProcessClient.GetNestGeomery Error.{ex.Message + ex.InnerException?.Message}");
+                    this.LogError($"CuttingProcessClient.GetNestGeomery Error.{ex.Message + ex.InnerException?.Message}");
                 }
 
                 ((NestContext)Context).Data = newNest;
@@ -162,7 +162,7 @@ namespace Robim.Execution.ProfileCutting
 
                 Reset();
 
-                LogDebug($"切割New Nest: {Nest.SerialNumber} (id={Nest?.Id}) data has been set.");
+                this.LogDebug($"切割New Nest: {Nest.SerialNumber} (id={Nest?.Id}) data has been set.");
                 // 触发NestWorkflowStateChanged事件
                 var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Initialized);
                 this.LogInfo($"setNest触发NestWorkflowStateChanged事件. {nwe}");
@@ -705,27 +705,27 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         public async Task<ActivityResult> ProcessGeneration(NestContext activityContext)
         {
-            LogDebug("Start ProcessGeneration.");
+            this.LogDebug("Start ProcessGeneration.");
 
-            LogDebug("Start GetNestGeomery.");
+            this.LogDebug("Start GetNestGeomery.");
             DumpMsg(Nest, "GetNestGeomery_in.json", true);
             Nest = CuttingProcessClient.GetNestGeomery(Nest);
             DumpMsg(Nest, "GetNestGeomery_out.json", true);
-            LogDebug("End GetNestGeomery.");
+            this.LogDebug("End GetNestGeomery.");
 
-            LogDebug("Start GenerateCuttingProcess_in.");
+            this.LogDebug("Start GenerateCuttingProcess_in.");
             DumpMsg(Nest, "GenerateCuttingProcess_in.json", true);
             Nest = CuttingProcessClient.GenerateCuttingProcess(Nest);
             DumpMsg(Nest, "GenerateCuttingProcess_out.json", true);
-            LogDebug("End GenerateCuttingProcess_in.");
+            this.LogDebug("End GenerateCuttingProcess_in.");
 
-            LogDebug("Start GenerateCuttingPath.");
+            this.LogDebug("Start GenerateCuttingPath.");
             DumpMsg(Nest, "GenerateCuttingPath_in.json", true);
             Nest = CuttingProcessClient.GenerateCuttingPath(Nest);
             DumpMsg(Nest, "GenerateCuttingPath_out.json", true);
-            LogDebug("End GenerateCuttingPath.");
+            this.LogDebug("End GenerateCuttingPath.");
 
-            LogDebug("End ProcessGeneration.");
+            this.LogDebug("End ProcessGeneration.");
             return ActivityResult.Completed;
         }
 
@@ -844,11 +844,11 @@ namespace Robim.Execution.ProfileCutting
 
         public async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
         {
-            LogDebug("Start WritePlcNestInfo.");
+            this.LogDebug("Start WritePlcNestInfo.");
 
             var ret = await Task.Run(() => Executor.WritePlcNestInfo(Nest));
 
-            LogDebug("End WritePlcNestInfo.");
+            this.LogDebug("End WritePlcNestInfo.");
 
             return ToActivityResult(ret);
         }
@@ -914,7 +914,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         public async Task<Nest> OnProfileFeedAsync()
         {
-            LogInfo("切割位型材到位信号触发.");
+            this.LogInfo("切割位型材到位信号触发.");
             if (FeedNestRequest == null)
             {
                 this.LogError("未设置FeedNestRequest！");

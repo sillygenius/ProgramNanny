@@ -11,11 +11,9 @@ using System.Threading.Tasks;
 using Robim.Device;
 using Robim.Data;
 using Robim.Data.Math;
-using Org.BouncyCastle.Ocsp;
 using Robim.Device.Robot.ArmScript.Act.Fanuc;
-using Org.BouncyCastle.Asn1.Ocsp;
-using System.Diagnostics;
 using Robim.Data.Process;
+using Robim.Logging;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -128,7 +126,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 ((MacroContext)Context).Data = value;
                 ((MacroContext)ChildContext).Data = value;
-                LogDebug($"New {Macro.Position} Macro[{PartWorkflow.CurMacroIndex}](id={Macro?.Id},OriginDistanc={Macro?.OriginDistance}) data has been set.");
+                this.LogDebug($"New {Macro.Position} Macro[{PartWorkflow.CurMacroIndex}](id={Macro?.Id},OriginDistanc={Macro?.OriginDistance}) data has been set.");
                 MacroChanged?.Invoke(this, EventArgs.Empty);
                 Reset();
             }
@@ -214,7 +212,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 return ActivityResult.Completed;
             }
-            LogInfo("Start ProfileLenMeasure.------------------------------------------");
+            this.LogInfo("Start ProfileLenMeasure.------------------------------------------");
             Robim.Data.Process.Process compareScriptProcess = new Data.Process.Process();
             compareScriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             compareScriptProcess.ProcessSequence.Name = "RP_COMPARE_E";
@@ -237,11 +235,11 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.ActionResult actionResult = await Task.FromResult(activityContext.Executor.DoProcess(compareScriptProcess));
             if (actionResult.Ret != RDP.ErrorCode.Ok)
             {
-                LogInfo($"ProfileLenCompare,执行后处理失败");
+                this.LogInfo($"ProfileLenCompare,执行后处理失败");
 
                 return ActivityResult.Failed;
             }
-            LogInfo("End ProfileLenMeasure.------------------------------------------");
+            this.LogInfo("End ProfileLenMeasure.------------------------------------------");
             return ActivityResult.Completed;
         }
 
@@ -283,14 +281,14 @@ namespace Robim.Execution.ProfileCutting
             {
                 return ActivityResult.Completed;
             }
-            LogInfo("Start ProfileLenOffset.------------------------------------------");
+            this.LogInfo("Start ProfileLenOffset.------------------------------------------");
             //读取测量结果
             string? compareVal = NestWorkflow.Executor.CutRobot.ReadVar("R[45]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             if (compareVal.IsNullOrEmpty())
             {
-                LogInfo($"ProfileLenCompare：读取型材长度校验结果失败");
+                this.LogInfo($"ProfileLenCompare：读取型材长度校验结果失败");
             }
-            LogInfo($"ProfileLenCompare 型材长度校验结果:{compareVal}");
+            this.LogInfo($"ProfileLenCompare 型材长度校验结果:{compareVal}");
             if (compareVal.Equals("2"))
             {
                 return ActivityResult.Failed;
@@ -298,9 +296,9 @@ namespace Robim.Execution.ProfileCutting
             string? realProfileLenStr = NestWorkflow.Executor.CutRobot.ReadVar("R[94]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             if (realProfileLenStr.IsNullOrEmpty())
             {
-                LogInfo($"ProfileLenCompare：读取型材实测长度失败");
+                this.LogInfo($"ProfileLenCompare：读取型材实测长度失败");
             }
-            LogInfo($"ProfileLenCompare： 型材长度校验失败，理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr}");
+            this.LogInfo($"ProfileLenCompare： 型材长度校验失败，理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr}");
             if (compareVal.IsNullOrEmpty())
             {
                 return ActivityResult.Failed;
@@ -311,12 +309,12 @@ namespace Robim.Execution.ProfileCutting
             //实际长度短 && 余料长度不够用
             if (offsetLen > 0 && offsetLen >= profileRestLen)
             {
-                LogInfo($"ProfileLenCompare，余料长度不足，偏移值：{offsetLen}，型材剩余长度：{profileRestLen}");
+                this.LogInfo($"ProfileLenCompare，余料长度不足，偏移值：{offsetLen}，型材剩余长度：{profileRestLen}");
                 return ActivityResult.Failed;
             }
             //偏移
             OffsetPushAxis(context.Data.PlannedProcess, offsetLen);
-            LogInfo("End ProfileLenOffset.------------------------------------------");
+            this.LogInfo("End ProfileLenOffset.------------------------------------------");
             return ActivityResult.Completed;
         }
 
@@ -358,7 +356,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> PressureRollerOp(string scriptName, MacroContext activityContext, int inV, int inH, int outV, int outH)
         {
-            LogDebug("Start PressureRollerOp.");
+            this.LogDebug("Start PressureRollerOp.");
 
             RDP.ProcExecuteSrc procSrc = new RDP.ProcExecuteSrc()
             {
@@ -398,7 +396,7 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.ActionResult ret =
                 await Task.FromResult(activityContext.Executor.DoProcess(process, "", CancellationToken));
 
-            LogDebug("End PressureRollerOp.");
+            this.LogDebug("End PressureRollerOp.");
             return ToActivityResult(ret);
         }
 
@@ -417,7 +415,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType, float profileHeight, float profileWidth, float prePushVal, int releaseHandNo)
         {
-            LogDebug("Start PressureRollerAutoOp.");
+            this.LogDebug("Start PressureRollerAutoOp.");
 
             RDP.ProcExecuteSrc procSrc = new RDP.ProcExecuteSrc()
             {
@@ -462,7 +460,7 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.ActionResult ret =
                 await Task.FromResult(activityContext.Executor.DoProcess(process, "", CancellationToken));
 
-            LogDebug("End PressureRollerAutoOp.");
+            this.LogDebug("End PressureRollerAutoOp.");
             return ToActivityResult(ret);
         }
 
@@ -473,7 +471,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
         {
-            LogInfo($"Start UpPressureRoller.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            this.LogInfo($"Start UpPressureRoller.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             // 余料长度
             float offcuts = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
             // 是否脱手宏
@@ -521,7 +519,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 prePushVal = ExtractMacroMaxPushVal(preMacro.PlannedProcess);
             }
-            LogInfo($"Start UpPressureRoller.PrePushVal:{prePushVal}");
+            this.LogInfo($"Start UpPressureRoller.PrePushVal:{prePushVal}");
             //是否是脱手宏
             rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
             //第几个脱手宏
@@ -529,7 +527,7 @@ namespace Robim.Execution.ProfileCutting
 
             var ret = await PressureRollerAutoOp("RP_Up_Roller", activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth, prePushVal, releaseHandNum);
 
-            LogInfo("End UpPressureRoller.");
+            this.LogInfo("End UpPressureRoller.");
             return ret;
         }
 
@@ -601,7 +599,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected virtual async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
-            LogInfo($"Start PushToCuttingPosition.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            this.LogInfo($"Start PushToCuttingPosition.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
 
 
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
@@ -683,7 +681,7 @@ namespace Robim.Execution.ProfileCutting
             }
 
             Sleep();
-            LogInfo($"End PushToCuttingPosition. {ret}");
+            this.LogInfo($"End PushToCuttingPosition. {ret}");
 
            return ActivityResult.Completed;
         }
@@ -824,7 +822,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected async Task<ActivityResult> DownPressureRoller(MacroContext activityContext)
         {
-            LogInfo($"Start DownPressureRoller..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            this.LogInfo($"Start DownPressureRoller..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
 
             //var ret = await PressureRollerOp("RP_Down_Roller", activityContext, 1, 1, 2, 2);
 
@@ -861,7 +859,7 @@ namespace Robim.Execution.ProfileCutting
             inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
             inHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
             var ret = await PressureRollerOp("RP_Down_Roller", activityContext, inVerticalSignal, inHorizontalSignal, outVerticalSignal, outHorizontalSignal);
-            LogInfo($"End DownPressureRoller. {ret}");
+            this.LogInfo($"End DownPressureRoller. {ret}");
             return ret;
         }
 
@@ -872,7 +870,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected async Task<ActivityResult> PressureRollerCompensation(MacroContext activityContext)
         {
-            LogInfo("Start PressureRollerCompensation.");
+            this.LogInfo("Start PressureRollerCompensation.");
 
             try
             {
@@ -938,7 +936,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 this.LogError($"{ex}-{ex.StackTrace}");
             }
-            LogInfo("End PressureRollerCompensation.");
+            this.LogInfo("End PressureRollerCompensation.");
             return ActivityResult.Completed;
         }
 
@@ -952,11 +950,11 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
-            LogInfo($"Start ApproachArm..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            this.LogInfo($"Start ApproachArm..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess, CancellationToken);
             //activityContext.Data
             Sleep();
-            LogInfo($"End ApproachArm. {ret}");
+            this.LogInfo($"End ApproachArm. {ret}");
             return ActivityResult.Completed;
         }
 
@@ -968,14 +966,14 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual async Task<ActivityResult> Cut(MacroContext activityContext)
         {
-            LogInfo($"Start Cut..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            this.LogInfo($"Start Cut..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.Cut(activityContext.Data.PlannedProcess);
             RDP.Process scriptProcess = GetCuttingProcess(activityContext.Data);
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
 
             //activityContext.Data
             Sleep();
-            LogInfo($"End Cut. {ret}");
+            this.LogInfo($"End Cut. {ret}");
             return ActivityResult.Completed;
         }
 
@@ -1099,7 +1097,7 @@ namespace Robim.Execution.ProfileCutting
                     float restLen = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
                     float pushAxisVal = ExtractMacroMaxPushVal(macro.PlannedProcess);
                     bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
-                    LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand},零件下料：{partTranslate}");
+                    this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand},零件下料：{partTranslate}");
                     if (!releaseHand)
                     {
                         if (partTranslate)
@@ -1123,7 +1121,7 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> FullMacroCut(MacroContext activityContext)
         {
 #if false
-            LogInfo("Start FullMacroCut.");
+            this.LogInfo("Start FullMacroCut.");
             var procPush = activityContext.Executor.GetPushToCuttingPositionProcess(activityContext.Data.PlannedProcess);
             procPush.ProcessSequence.Name = "RP_Push";
             var procApproach = ProfileCuttingExecutor.GetApproachArmProcess(activityContext.Data.PlannedProcess);
@@ -1142,23 +1140,23 @@ namespace Robim.Execution.ProfileCutting
             //推料
             LogDebug($"Start Push");
             ar = activityContext.Executor.DoProcess(procPush);
-            LogDebug($"End Push {ar}");
+            this.LogDebug($"End Push {ar}");
             if (ar != Executor.ResultOk)
             {
                 return ActivityResult.Failed;
             }
             //靠近
-            LogDebug($"Start Approach");
+            this.LogDebug($"Start Approach");
             ar = activityContext.Executor.DoProcess(procApproach);
-            LogDebug($"End Approach {ar}");
+            this.LogDebug($"End Approach {ar}");
             if (ar != Executor.ResultOk)
             {
                 return ActivityResult.Failed;
             }
             //切割
-            LogDebug($"Start Cut []");
+            this.LogDebug($"Start Cut []");
             ar = activityContext.Executor.DoProcess(procCut);
-            LogDebug($"End Cut [] {ar}");
+            this.LogDebug($"End Cut [] {ar}");
             if (ar != Executor.ResultOk)
             {
                 return ActivityResult.Failed;
@@ -1169,7 +1167,7 @@ namespace Robim.Execution.ProfileCutting
 
             //activityContext.Data
             Sleep();
-            LogInfo("End FullMacroCut.");
+            this.LogInfo("End FullMacroCut.");
 #endif
             return ActivityResult.Completed;
         }
@@ -1183,7 +1181,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
-            LogDebug("Start MeasureLaserPoint.");
+            this.LogDebug("Start MeasureLaserPoint.");
 
             var robot = activityContext.Executor.CutRobot;
 
@@ -1220,10 +1218,10 @@ namespace Robim.Execution.ProfileCutting
                 // 欧拉的A, B, C是绕 ZYX
                 if (x.Euler == null)
                     x.Euler = x.Orientation?.ToEuler();
-                LogInfo($"{label}(X:{x.Position?.X:F2},Y:{x.Position?.Y:F2},Z:{x.Position?.Z:F2}),(W={x.Euler?.C:F2},P={x.Euler?.B:F2},R={x.Euler?.A:F2})");
+                this.LogInfo($"{label}(X:{x.Position?.X:F2},Y:{x.Position?.Y:F2},Z:{x.Position?.Z:F2}),(W={x.Euler?.C:F2},P={x.Euler?.B:F2},R={x.Euler?.A:F2})");
             };
             dumpPose("点激光测量点工件坐标为:", pose);
-            LogInfo($"推料外部轴的值={exVaule:F3}");
+            this.LogInfo($"推料外部轴的值={exVaule:F3}");
             var poseList = new List<RDP.Pose>()
             {
                 pose,
@@ -1358,7 +1356,7 @@ namespace Robim.Execution.ProfileCutting
                 this.LogError($"点激光补偿计算失败.{ex} - {ex.InnerException}");
             }
 
-            LogDebug("End MeasureLaserPoint.");
+            this.LogDebug("End MeasureLaserPoint.");
             return ActivityResult.Completed;
         }
 

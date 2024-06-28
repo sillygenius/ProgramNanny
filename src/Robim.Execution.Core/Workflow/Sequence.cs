@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
+using Robim.Logging;
 
 namespace Robim.Execution.Workflow
 {
@@ -270,13 +271,13 @@ namespace Robim.Execution.Workflow
         /// <returns></returns>
         public virtual async Task<ActivityResult> RunAsync(TChildAction actionType)
         {
-            LogDebug($"Start RunAsync({actionType}).");
+            this.LogDebug($"Start RunAsync({actionType}).");
             CancellationTokenSource = new CancellationTokenSource();
 
             var actIndex = GetActivityIndex(actionType);
             if (actIndex == -1)
             {
-                LogError($"RunAsyncError. Can not find({actionType}).");
+                this.LogError($"RunAsyncError. Can not find({actionType}).");
                 return ActivityResult.Failed;
             }
 
@@ -285,7 +286,7 @@ namespace Robim.Execution.Workflow
             {
                 if (this.SubState == ActivityState.InProgress)
                 {
-                    LogWarn($"RunAsync Faild. ({actionType}) is in progress.");
+                    this.LogWarn($"RunAsync Faild. ({actionType}) is in progress.");
                     return ActivityResult.Failed;
                 }
             }
@@ -293,7 +294,7 @@ namespace Robim.Execution.Workflow
             CurrentActivityIndex = actIndex;
             if (CurrentActivity == null)
             {
-                LogError($"RunAsyncError. CurrentActivity == null.");
+                this.LogError($"RunAsyncError. CurrentActivity == null.");
                 return ActivityResult.Failed;
             }
 
@@ -304,10 +305,10 @@ namespace Robim.Execution.Workflow
             }
             catch(Exception ex)
             {
-                LogError($"{CurrentActivity.ActionType} Execute Error., {ex.Message + ex.InnerException?.Message}");
+                this.LogError($"{CurrentActivity.ActionType} Execute Error., {ex.Message + ex.InnerException?.Message}");
                 r = new ActivityResult(ActivityState.Failed, $"{ex.Message + ex.InnerException?.Message}");
             }
-            LogDebug($"End RunAsync({actionType}).");
+            this.LogDebug($"End RunAsync({actionType}).");
             return r;
 
         }
@@ -379,7 +380,7 @@ namespace Robim.Execution.Workflow
         /// <returns>返回子程序执行结果</returns>
         public virtual async Task<ActivityResult> NextAsync()
         {
-            LogDebug($"Start NextAsync.");
+            this.LogDebug($"Start NextAsync.");
             CancellationTokenSource = new CancellationTokenSource();
             Stopwatch sw = Stopwatch.StartNew();
 
@@ -388,8 +389,8 @@ namespace Robim.Execution.Workflow
             {
                 if (this.SubState == ActivityState.InProgress)
                 {
-                    LogWarn($"Can't Start. {CurrentActivity.ActionType} is in progress.");
-                    LogDebug($"End NextAsync.");
+                    this.LogWarn($"Can't Start. {CurrentActivity.ActionType} is in progress.");
+                    this.LogDebug($"End NextAsync.");
                     return new ActivityResult(this.SubState);
                 }
             }
@@ -408,20 +409,20 @@ namespace Robim.Execution.Workflow
             else
             {
                 Result = new ActivityResult(ActivityState.AllCompleted);
-                LogWarn($"Can't Start. All activties in sequence are completed.");
-                LogDebug($"End NextAsync.");
+                this.LogWarn($"Can't Start. All activties in sequence are completed.");
+                this.LogDebug($"End NextAsync.");
                 return Result;
             }
 
             if (null == CurrentActivity)
             {
-                LogWarn($"Can't Start. CurrentActivity=null.");
+                this.LogWarn($"Can't Start. CurrentActivity=null.");
                 Result = new ActivityResult(ActivityState.Failed, "CurrentActivity == null");
                 return Result;
             }
 
             State = ActivityState.InProgress;
-            LogDebug($"Start Execute {CurrentActivity.ActionType}.");
+            this.LogDebug($"Start Execute {CurrentActivity.ActionType}.");
             if(!OnBeforeExecuteChild(CurrentActivity))
             {
                 Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnBeforeExecuteChild Failed.");
@@ -434,21 +435,21 @@ namespace Robim.Execution.Workflow
                 Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnAfterExecuteChild Failed.");
                 return Result;
             }
-            LogDebug($"End Execute {CurrentActivity.ActionType} ...");
+            this.LogDebug($"End Execute {CurrentActivity.ActionType} ...");
 
             if (NextActionIndex != -1)
             {
                 State = ActivityState.Paused;
                 Result.Message = r.Message;
-                LogDebug($"Set State={State}, NexAction={NextAction}");
+                this.LogDebug($"Set State={State}, NexAction={NextAction}");
             }
             else
             {
                 State = ActivityState.AllCompleted;
             }
-            LogDebug($"Set State={State}, NexAction={NextAction}");
+            this.LogDebug($"Set State={State}, NexAction={NextAction}");
 
-            LogDebug($"End NextAsync {CurrentActivity.ActionType}. Used time = {sw}, threadId={Thread.CurrentThread.ManagedThreadId}. {r}");
+            this.LogDebug($"End NextAsync {CurrentActivity.ActionType}. Used time = {sw}, threadId={Thread.CurrentThread.ManagedThreadId}. {r}");
             return r;
         }
 

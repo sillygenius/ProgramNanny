@@ -1,6 +1,7 @@
 ﻿using Robim.Data.Process;
 using Robim.Execution.Workflow;
 using RDP = Robim.Data.Process;
+using Robim.Logging;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan
 {
@@ -17,7 +18,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// <returns></returns>
         protected override async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
-            LogInfo($"Start PushToCuttingPosition----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            this.LogInfo($"Start PushToCuttingPosition----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
             pushScriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             pushScriptProcess.ProcessSequence.Name = "RP_PUSH";
@@ -49,7 +50,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 return ActivityResult.Failed;
             }
-            LogInfo($"End PushToCuttingPosition.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            this.LogInfo($"End PushToCuttingPosition.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             return ActivityResult.Completed;
 
         }
@@ -61,7 +62,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// <returns></returns>
         protected override async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
-            LogInfo($"Start ApproachArm----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            this.LogInfo($"Start ApproachArm----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             Robim.Data.Process.Process approachScriptProcess = new Data.Process.Process();
             approachScriptProcess.ProcessSequence = new ProcessSequence() { Name = "RP_ApproachArm" };
             Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
@@ -86,7 +87,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 return ActivityResult.Failed;
             }
-            LogInfo($"End ApproachArm.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            this.LogInfo($"End ApproachArm.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             return ActivityResult.Completed;
         }
 
@@ -97,7 +98,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// <returns></returns>
         protected override async Task<ActivityResult> Cut(MacroContext activityContext)
         {
-            LogInfo($"Start Cut----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            this.LogInfo($"Start Cut----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_CUT";
@@ -126,7 +127,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 return ActivityResult.Failed;
             }
-            LogInfo($"End Cut.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            this.LogInfo($"End Cut.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             return ActivityResult.Completed;
         }
 

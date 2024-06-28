@@ -5,7 +5,7 @@ using Robim.Device;
 using Robim.Execution.Workflow;
 using System.IO;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
-
+using Robim.Logging;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -58,19 +58,19 @@ namespace Robim.Execution.ProfileCutting
                     if (newNest != null)
                     {
                         newNest = CuttingProcessClient.GetNestGeomery(value);
-                        LogDebug("New nest GetNestGeomery done.");
+                        this.LogDebug("New nest GetNestGeomery done.");
                     }
                 }
                 catch (Exception ex)
                 {
-                    LogError($"CuttingProcessClient.GetNestGeomery Error.{ex.Message + ex.InnerException?.Message}");
+                    this.LogError($"CuttingProcessClient.GetNestGeomery Error.{ex.Message + ex.InnerException?.Message}");
                 }
 
                 ((NestContext)Context).Data = newNest;
 
                 NestChanged?.Invoke(this, EventArgs.Empty);
                 State = ActivityState.NotStarted;
-                LogDebug($"喷码New Nest: {Nest?.SerialNumber} (id={Nest?.Id}) data has been set.");
+                this.LogDebug($"喷码New Nest: {Nest?.SerialNumber} (id={Nest?.Id}) data has been set.");
 
             }
         }
@@ -163,11 +163,11 @@ namespace Robim.Execution.ProfileCutting
 
         public async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
         {
-            LogDebug("Start WritePlcNestInfo.");
+            this.LogDebug("Start WritePlcNestInfo.");
 
             var ret = await Task.Run(() => Executor.WritePlcNestInfo(Nest));
 
-            LogDebug("End WritePlcNestInfo.");
+            this.LogDebug("End WritePlcNestInfo.");
 
             return ToActivityResult(ret); 
         }
@@ -179,7 +179,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         public async Task<Nest> OnProfileFeedAsync()
         {
-            LogInfo("喷码型材到位ProfileFeed 信号触发.");
+            this.LogInfo("喷码型材到位ProfileFeed 信号触发.");
             if (FeedNestRequest == null)
             {
                 this.LogError("未设置FeedNestRequest！");
