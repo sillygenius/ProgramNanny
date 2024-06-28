@@ -109,6 +109,7 @@
                     <Button Click="OnButtonLoadUrdf">加载场景</Button>
                     <Button Click="OnButtonPlan">规划</Button>
                     <Button Click="OnButtonExecuteTest" Content="刷点测试"/>
+                    <Button Click="OnButtonGetJointState" Content="读当前轴值"/>
                 </StackPanel>
             </GroupBox>
             <GroupBox Margin="5" Header="PLC">

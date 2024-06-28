@@ -1218,6 +1218,8 @@ namespace Robim.Execution.ProfileCutting
             {
                 // 发那科 W,P,R是绕 x,y,z旋转
                 // 欧拉的A, B, C是绕 ZYX
+                if (x.Euler == null)
+                    x.Euler = x.Orientation?.ToEuler();
                 LogInfo($"{label}(X:{x.Position?.X:F2},Y:{x.Position?.Y:F2},Z:{x.Position?.Z:F2}),(W={x.Euler?.C:F2},P={x.Euler?.B:F2},R={x.Euler?.A:F2})");
             };
             dumpPose("点激光测量点工件坐标为:", pose);

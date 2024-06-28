@@ -656,5 +656,29 @@ namespace Robim.Execution.Test
         {
             await NestWorkflow.Stop();
         }
+
+        private void OnButtonGetJointState(object sender, RoutedEventArgs e)
+        {
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            var spray_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            if (cut_robot != null)
+            {
+                var cutJoints = cut_robot.RpRobotInterface.GetJointState();
+                this.LogInfo($"切割机器人轴值: {cutJoints.Position}");
+            }
+            else
+            {
+                this.LogError($"切割机器人:robot获取失败。");
+            }
+            if (spray_robot != null)
+            {
+                var spraJoints = spray_robot.RpRobotInterface.GetJointState();
+                this.LogInfo($"喷码机器人轴值: {spraJoints.Position}");
+            }
+            else
+            {
+                this.LogError($"喷码机器人:spray_robot获取失败。");
+            }
+        }
     }
 }
