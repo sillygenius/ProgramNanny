@@ -672,8 +672,15 @@ namespace Robim.Execution.Test
             }
             if (spray_robot != null)
             {
-                var spraJoints = spray_robot.RpRobotInterface.GetJointState();
-                this.LogInfo($"喷码机器人轴值: {spraJoints.Position}");
+                if (!spray_robot.RpRobotInterface.Connect())
+                {
+                    this.LogError($"喷码机器人:spray_robot. {spray_robot.ConnectionInfo.Address}:{spray_robot.ConnectionInfo.Port}连接失败。");
+                }
+                else
+                {
+                    var spraJoints = spray_robot.RpRobotInterface.GetJointState();
+                    this.LogInfo($"喷码机器人轴值: {spraJoints.Position}");
+                }
             }
             else
             {
