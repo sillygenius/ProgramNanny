@@ -1,21 +1,6 @@
-﻿using Google.Protobuf.WellKnownTypes;
-using RDP = Robim.Data.Process;
-using Robim.Data.Process.Cutting;
-using Robim.Data.Service;
+﻿using Robim.Data.Process;
 using Robim.Execution.Workflow;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Robim.Device;
-using Robim.Data;
-using Robim.Data.Math;
-using Org.BouncyCastle.Ocsp;
-using Robim.Device.Robot.ArmScript.Act.Fanuc;
-using Org.BouncyCastle.Asn1.Ocsp;
-using System.Diagnostics;
-using Robim.Execution.ProfileCutting;
+using RDP = Robim.Data.Process;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan
 {
@@ -30,9 +15,43 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected override Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
+        protected override async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
-            return base.PushToCuttingPosition(activityContext);
+            LogInfo($"Start PushToCuttingPosition----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
+            pushScriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            pushScriptProcess.ProcessSequence.Name = "RP_PUSH";
+            Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
+            //推理规划数据
+            //TODO 先动外部轴，再动机械臂
+            RDP.Process pushPlanProcess = new Robim.Data.Process.Process()
+            {
+                ArmExecutePlan = new ProcArmExecutePlan()
+            };
+            var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[0];
+            Google.Protobuf.Collections.RepeatedField<RDP.ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+            RDP.ArmExecutionData pushArmExecutionData = armExecutionData[0];
+            if (pushArmExecutionData.Type != RDP.ArmExecutionData.Types.Type.Ptp)
+            {
+                throw new Exception($"未匹配到推料对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
+            }
+            RDP.TargetPoint lastPushPoint = pushArmExecutionData.TargetPoint.Last();
+            double extVal = lastPushPoint.ExternalAxis[0];
+            string extValStr = Math.Round(extVal, 3).ToString("F3");
+            this.LogDebug($"推料外部轴位置：{extVal:F3}");
+            pushPlanProcess.ArmExecutePlan.ArmExecutionData.Add(pushArmExecutionData);
+            //TODO 添加偏移字段
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS"} });
+            pushScriptProcess.ProcessSequence.ProcessList.Add(pushPlanProcess);
+            //
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(pushScriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+            LogInfo($"End PushToCuttingPosition.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            return ActivityResult.Completed;
+
         }
 
         /// <summary>
@@ -40,9 +59,35 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected override Task<ActivityResult> ApproachArm(MacroContext activityContext)
+        protected override async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
-            return base.ApproachArm(activityContext);
+            LogInfo($"Start ApproachArm----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            Robim.Data.Process.Process approachScriptProcess = new Data.Process.Process();
+            approachScriptProcess.ProcessSequence = new ProcessSequence() { Name = "RP_ApproachArm" };
+            Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
+            //TODO 添加偏移字段
+            approachScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS" } });
+            for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
+            {
+                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
+                Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+                if (armExecutionData.Count < 2)
+                {
+                    throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
+                }
+                ArmExecutionData approchArmExecutionData = armExecutionData[1];
+                RDP.Process approachPlanData = new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan()};
+                approachPlanData.ArmExecutePlan.ArmExecutionData.Add(approchArmExecutionData);
+                approachScriptProcess.ProcessSequence.ProcessList.Add(approachPlanData);
+                break;
+            }
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(approachScriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+            LogInfo($"End ApproachArm.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            return ActivityResult.Completed;
         }
 
         /// <summary>
@@ -50,9 +95,39 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected override Task<ActivityResult> Cut(MacroContext activityContext)
+        protected override async Task<ActivityResult> Cut(MacroContext activityContext)
         {
-            return base.Cut(activityContext);
+            LogInfo($"Start Cut----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_CUT";
+            Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
+            //TODO 添加偏移字段
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS" } });
+            for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
+            {
+                //每一刀
+                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
+                //第一段是推料、靠近，后面是开关弧、切割
+                int cutStartIdx = 1;
+                if (cutIdx > 0)
+                {
+                    //第二刀不区分推料、靠近
+                    cutStartIdx = 0;
+                }
+                for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
+                {
+                    Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
+                    scriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
+                }
+            }
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+            LogInfo($"End Cut.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            return ActivityResult.Completed;
         }
 
     }
