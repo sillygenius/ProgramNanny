@@ -15,6 +15,7 @@ namespace Robim.Execution.ProfileCutting
     public class NestSprayWorkflow : Robim.Execution.Workflow.Sequence<NestContext, Actions, PartContext>
     {
         #region Properties
+        protected Robim.Data.DumpHelper DumpHelper => new Data.DumpHelper(@"Dump/NestSprayWorkflow");
 
         /// <summary>
         /// 设备管理器
@@ -59,6 +60,7 @@ namespace Robim.Execution.ProfileCutting
                     {
                         newNest = CuttingProcessClient.GetNestGeomery(value);
                         this.LogDebug("New nest GetNestGeomery done.");
+                        DumpHelper.DumpMsg(newNest, $"Nest_{newNest.SerialNumber}.json", true);
                     }
                 }
                 catch (Exception ex)
@@ -211,9 +213,10 @@ namespace Robim.Execution.ProfileCutting
             bool bret = false;
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
             // 1：型材到达喷码位，请求型材信息 
-            // 2：信息发送完成
+            // 2：信息发送完成 PC->PLC
             // 3：端面测量程序中
             // 4：宽度测量程序中
+            // 99:无可用工单 PC->PLC
             // 100：型材比对OK
             // 101：型材比对NG
             // 5：机器人喷码姿态调整中
@@ -224,10 +227,12 @@ namespace Robim.Execution.ProfileCutting
                 case 1:
                     this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
                     //this.Nest = await FeedNestRequest.Invoke();
-                    await OnProfileFeedAsync();
+                    var newNest = await OnProfileFeedAsync();
                     if(null == this.Nest)
                     {
                         this.LogError($"获取Nest信息失败，无法发送喷码信息。");
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (Byte)99, true);
+                        this.LogInfo($"写喷码状态字节=99,信息发送完成");
                         return;
                     }
                     ret = await WritePlcNestInfoAsync((NestContext)Context);

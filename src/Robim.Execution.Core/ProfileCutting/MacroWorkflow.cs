@@ -683,7 +683,7 @@ namespace Robim.Execution.ProfileCutting
             Sleep();
             this.LogInfo($"End PushToCuttingPosition. {ret}");
 
-           return ActivityResult.Completed;
+           return ToActivityResult(ret);
         }
 
         /// <summary>
@@ -871,7 +871,7 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> PressureRollerCompensation(MacroContext activityContext)
         {
             this.LogInfo("Start PressureRollerCompensation.");
-
+            ActivityResult ar = ActivityResult.Completed;
             try
             {
                 //activityContext.Data.PlannedProcess.ToJsonFile("")
@@ -935,9 +935,10 @@ namespace Robim.Execution.ProfileCutting
             catch (Exception ex)
             {
                 this.LogError($"{ex}-{ex.StackTrace}");
+                ar = new ActivityResult(ActivityState.Failed, $"{ex}-{ex.StackTrace}");
             }
             this.LogInfo("End PressureRollerCompensation.");
-            return ActivityResult.Completed;
+            return ar;
         }
 
 
@@ -955,7 +956,8 @@ namespace Robim.Execution.ProfileCutting
             //activityContext.Data
             Sleep();
             this.LogInfo($"End ApproachArm. {ret}");
-            return ActivityResult.Completed;
+            return ToActivityResult(ret);
+            //return ActivityResult.Completed;
         }
 
 
@@ -974,7 +976,8 @@ namespace Robim.Execution.ProfileCutting
             //activityContext.Data
             Sleep();
             this.LogInfo($"End Cut. {ret}");
-            return ActivityResult.Completed;
+            return ToActivityResult(ret);
+            //return ActivityResult.Completed;
         }
 
         public Robim.Data.Process.Process GetCuttingProcess(Macro macro)

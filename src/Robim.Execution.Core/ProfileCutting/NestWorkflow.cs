@@ -29,6 +29,8 @@ namespace Robim.Execution.ProfileCutting
     {
         #region Properties
 
+        protected Robim.Data.DumpHelper DumpHelper => new Data.DumpHelper(@"Dump/NestWorkflow");
+
         /// <summary>
         /// Nest工作流配置文件
         /// </summary>
@@ -147,7 +149,8 @@ namespace Robim.Execution.ProfileCutting
                     if (newNest != null)
                     {
                         newNest = CuttingProcessClient.GetNestGeomery(value);
-                        this.LogDebug("New nest GetNestGeomery done.");
+                        this.LogDebug("New Cut nest GetNestGeomery done.");
+                        DumpHelper.DumpMsg(newNest, $"Nest_{newNest.SerialNumber}.json", true);
                     }
 
                 }
@@ -166,7 +169,8 @@ namespace Robim.Execution.ProfileCutting
                 // 触发NestWorkflowStateChanged事件
                 var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Initialized);
                 this.LogInfo($"setNest触发NestWorkflowStateChanged事件. {nwe}");
-                NestWorkflowStateChanged?.Invoke(this, nwe);
+                TriggerNestWorkflowStateChanged(nwe);
+                //NestWorkflowStateChanged?.Invoke(this, nwe);
             }
         }
 
@@ -566,19 +570,32 @@ namespace Robim.Execution.ProfileCutting
             //触发NestWorkflowStateChanged事件
             var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Macro, ActivityEvent.AllCompleted);
             this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
-            NestWorkflowStateChanged?.Invoke(this, nwe);
+            TriggerNestWorkflowStateChanged(nwe);
+            //NestWorkflowStateChanged?.Invoke(this, nwe);
         }
 
         #endregion  Constructor
 
         #region EventHandler
 
+        protected void TriggerNestWorkflowStateChanged(NestWorkflowEventArgs e)
+        {
+            try
+            {
+                NestWorkflowStateChanged?.Invoke(this, e);
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"TriggerNestWorkflowStateChanged Error. {ex}");
+            }
+        }
         private void PartWorkflow_StateChanged(object sender, EventArgs e)
         {
             //触发NestWorkflowStateChanged事件
             var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
             this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
-            NestWorkflowStateChanged?.Invoke(this, nwe);
+            //NestWorkflowStateChanged?.Invoke(this, nwe);
+            TriggerNestWorkflowStateChanged(nwe);
         }
 
         protected override bool OnAfterExecute(ActivityContext activityContext)
@@ -586,7 +603,8 @@ namespace Robim.Execution.ProfileCutting
             // 触发NestWorkflowStateChanged事件
             var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
             this.LogInfo($"OnAfterExecute(ActivityContext)触发NestWorkflowStateChanged事件. {nwe}");
-            NestWorkflowStateChanged?.Invoke(this, nwe);
+            TriggerNestWorkflowStateChanged(nwe);
+            //NestWorkflowStateChanged?.Invoke(this, nwe);
             return base.OnAfterExecute(activityContext);
         }
 
@@ -594,7 +612,8 @@ namespace Robim.Execution.ProfileCutting
         {
             var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Started);
             this.LogInfo($"OnBeforeExecute(ActivityContext)触发NestWorkflowStateChanged事件.{nwe}");
-            NestWorkflowStateChanged?.Invoke(this, nwe);
+            TriggerNestWorkflowStateChanged(nwe);
+            //NestWorkflowStateChanged?.Invoke(this, nwe);
             return base.OnBeforeExecute(activityContext);
         }
 
@@ -912,7 +931,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 新型材切割到位执行的逻辑
         /// </summary>
-        public async Task<Nest> OnProfileFeedAsync()
+        public async Task<Nest> OnProfileFeedAsync(bool simNestID = false)
         {
             this.LogInfo("切割位型材到位信号触发.");
             if (FeedNestRequest == null)
@@ -927,27 +946,30 @@ namespace Robim.Execution.ProfileCutting
                 if(nestID == null || nestID == "")
                 {
                     this.LogError($"从PLC读取切割工位型材ID失败。");
-                    if (NestSprayWorkflow.Nest != null)// && (this.Nest == null || NestSprayWorkflow.Nest.Id != this.Nest?.Id))
+                    if (simNestID && NestSprayWorkflow.Nest != null)// && (this.Nest == null || NestSprayWorkflow.Nest.Id != this.Nest?.Id))
                     {
-                        this.LogWarn($"尝试使用喷码型材ID替换切割工位型材ID。");
+                        this.LogWarn($"仿真尝试使用喷码型材ID替换切割工位型材ID。");
                         nestID = NestSprayWorkflow.Nest.Id;
                         //this.Nest = await FeedNestRequest.Invoke(NestSprayWorkflow.Nest.Id);
                         //this.Nest = NestSprayWorkflow.Nest;
                     }
-                    else
-                    {
-                        return null;
-                    }
                 }
                 this.LogInfo($"切割工位型材ID为：{nestID}");
-                this.Nest = await FeedNestRequest.Invoke(nestID);
-                this.LogInfo($"获取到切割工位型材ID为：{this.Nest?.Id}");
-
-                // 只有当id相同的时候才清空喷码nest
-                if (nestID == NestSprayWorkflow.Nest?.Id)
+                if (null == nestID)
                 {
-                    NestSprayWorkflow.Nest = null;
-                    this.LogInfo($"喷码型材已经全部移置切割位，置空等待新的型材。");
+                    this.LogError($"切割工位型材ID为空，无法继续。");
+                }
+                else
+                {
+                    this.Nest = await FeedNestRequest.Invoke(nestID);
+                    this.LogInfo($"获取到切割工位型材ID为：{this.Nest?.Id}");
+
+                    // 只有当id相同的时候才清空喷码nest
+                    if (nestID == NestSprayWorkflow.Nest?.Id)
+                    {
+                        NestSprayWorkflow.Nest = null;
+                        this.LogInfo($"喷码型材已经全部移置切割位，置空等待新的型材。");
+                    }
                 }
             }
             catch (Exception ex)
