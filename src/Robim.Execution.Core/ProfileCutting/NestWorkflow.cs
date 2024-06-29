@@ -1063,12 +1063,17 @@ namespace Robim.Execution.ProfileCutting
             {
                 case 1:
                     this.LogInfo($"切割工位状态字节为={e},型材归零位，准备切割");
-                    await OnProfileFeedAsync();
-                    //ret = await WritePlcNestInfoAsync((NestContext)Context);
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
-                    this.LogInfo($"写切割工位状态字节为=2,信息发送完成");
-
-
+                    var newNest = await OnProfileFeedAsync();
+                    if( newNest != null)
+                    {
+                        //ret = await WritePlcNestInfoAsync((NestContext)Context);
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
+                        this.LogInfo($"写切割工位状态字节为=2,信息发送完成");
+                    }
+                    else
+                    {
+                        this.LogError($"获取切割上料Nest信息失败！不会发送切割工位状态字节为=2。");
+                    }
                     //this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
 
                     ////await RunAsync();
