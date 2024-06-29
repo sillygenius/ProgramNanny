@@ -23,9 +23,15 @@
                 <Button Click="OnButtonSaveNest">Nest另存为</Button>
                 <GroupBox Header="工件信息" Background="Aqua">
                     <StackPanel>
-                        <StackPanel>
+                        <StackPanel Background="LightPink">
                             <GroupBox Header="喷码工件">
-                                <TextBlock x:Name="txtSprayNestName" Background="Coral"></TextBlock>
+                                <StackPanel>
+                                    <TextBlock x:Name="txtSprayNestName" Background="Coral"></TextBlock>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock>零件索引:</TextBlock>
+                                        <TextBlock x:Name="txtSprayCurPartIndex" Margin="5,0,0,0" MinWidth="38"></TextBlock>
+                                    </StackPanel>
+                                </StackPanel>
                             </GroupBox>
                         </StackPanel>
                         <GroupBox Header="切割工件">
@@ -39,7 +45,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <Button Click="OnButtonPrevPart">《</Button>
                                     <TextBlock>零件索引:</TextBlock>
-                                    <TextBlock x:Name="txtCurPartIndex" Margin="5,0,0,0" MinWidth="40"></TextBlock>
+                                    <TextBlock x:Name="txtCurPartIndex" Margin="5,0,0,0" MinWidth="38"></TextBlock>
                                     <Button Click="OnButtonNextPart">》</Button>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal">
@@ -56,26 +62,26 @@
             </StackPanel>
 
             <GroupBox Header="单步执行测试" Background="Aquamarine">
-                <StackPanel Margin="10">
+                <StackPanel Margin="1">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock>State:</TextBlock>
+                        <TextBlock>Nest状态:</TextBlock>
                         <TextBlock x:Name="txtState"  Margin="5,0,0,0" ></TextBlock>
                     </StackPanel>
                     <Button Click="OnButtonDoNext">下一步</Button>
                     <Button Click="OnButtonRun">自动执行</Button>
 
                     <StackPanel Orientation="Vertical" Background="Coral">
-                        <TextBlock>Action:</TextBlock>
+                        <TextBlock>当前执行动作:</TextBlock>
                         <TextBlock x:Name="txtMacroAction"  Margin="0,0,0,0"  ></TextBlock>
                     </StackPanel>
 
 
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock>State:</TextBlock>
+                        <TextBlock>宏状态:</TextBlock>
                         <TextBlock x:Name="txtMacroState"  Margin="5,0,0,0" ></TextBlock>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock>Sub State:</TextBlock>
+                        <TextBlock>单步状态:</TextBlock>
                         <TextBlock x:Name="txtMacroSubState"  Margin="5,0,0,0" ></TextBlock>
                     </StackPanel>
                     <Button Click="Button_Macro_Test_Click" Margin="2">抬起压辊</Button>
