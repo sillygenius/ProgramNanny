@@ -429,26 +429,33 @@ namespace Robim.Execution.Workflow
                 return Result;
             }
             var r = await CurrentActivity.Execute(childActivityContext_);
-
-            if (!OnAfterExecuteChild(CurrentActivity))
+            // 执行失败处理
+            if (r.State != ActivityState.Completed)
             {
-                Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnAfterExecuteChild Failed.");
-                return Result;
-            }
-            this.LogDebug($"End Execute {CurrentActivity.ActionType} ...");
-
-            if (NextActionIndex != -1)
-            {
-                State = ActivityState.Paused;
-                Result.Message = r.Message;
-                this.LogDebug($"Set State={State}, NexAction={NextAction}");
+                this.LogError($"{CurrentActivity.ActionType}执行失败。{r}。执行终止。");
             }
             else
             {
-                State = ActivityState.AllCompleted;
-            }
-            this.LogDebug($"Set State={State}, NexAction={NextAction}");
+                if (!OnAfterExecuteChild(CurrentActivity))
+                {
+                    Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnAfterExecuteChild Failed.");
+                    return Result;
+                }
 
+                this.LogDebug($"End Execute {CurrentActivity.ActionType} ...");
+
+                if (NextActionIndex != -1)
+                {
+                    State = ActivityState.Paused;
+                    Result.Message = r.Message;
+                    this.LogDebug($"Set State={State}, NexAction={NextAction}");
+                }
+                else
+                {
+                    State = ActivityState.AllCompleted;
+                }
+                this.LogDebug($"Set State={State}, NexAction={NextAction}");
+            }
             this.LogDebug($"End NextAsync {CurrentActivity.ActionType}. Used time = {sw}, threadId={Thread.CurrentThread.ManagedThreadId}. {r}");
             return r;
         }

@@ -941,18 +941,34 @@ namespace Robim.Execution.ProfileCutting
             }
             try
             {
+                string nestID = "";
+                // 如果手工按键模拟上料，跳过喷码流程，直接取新工单切割
+                if (simNestID)
+                {
+                    this.LogWarn($"手工按键模拟上料，跳过喷码流程，直接取新工单切割");
+                    this.Nest = await FeedNestRequest.Invoke(null);
+                    this.LogInfo($"获取到切割工位型材ID为：{this.Nest?.Id}");
+                    if(null == this.Nest)
+                    {
+                        this.LogError($"切割工位型材ID为空，无法继续。");
+                    }
+                    return this.Nest;
+                }
+
+
                 var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-                string nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
-                if(nestID == null || nestID == "")
+                nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+
+                if (nestID == null || nestID == "")
                 {
                     this.LogError($"从PLC读取切割工位型材ID失败。");
-                    if (simNestID && NestSprayWorkflow.Nest != null)// && (this.Nest == null || NestSprayWorkflow.Nest.Id != this.Nest?.Id))
-                    {
-                        this.LogWarn($"仿真尝试使用喷码型材ID替换切割工位型材ID。");
-                        nestID = NestSprayWorkflow.Nest.Id;
-                        //this.Nest = await FeedNestRequest.Invoke(NestSprayWorkflow.Nest.Id);
-                        //this.Nest = NestSprayWorkflow.Nest;
-                    }
+                    //if (simNestID && NestSprayWorkflow.Nest != null)// && (this.Nest == null || NestSprayWorkflow.Nest.Id != this.Nest?.Id))
+                    //{
+                    //    this.LogWarn($"仿真尝试使用喷码型材ID替换切割工位型材ID。");
+                    //    nestID = NestSprayWorkflow.Nest.Id;
+                    //    //this.Nest = await FeedNestRequest.Invoke(NestSprayWorkflow.Nest.Id);
+                    //    //this.Nest = NestSprayWorkflow.Nest;
+                    //}
                 }
                 this.LogInfo($"切割工位型材ID为：{nestID}");
                 if (null == nestID)

@@ -354,6 +354,7 @@ namespace Robim.Execution.Test
         {
             Nest nest = Robim.Data.Utility.FromJsonFile<Nest>(txtNestFile.Text);
             NestWorkflow.Nest = nest;
+            NestWorkflow.NestSprayWorkflow.Nest = nest;
             //Robim.Data.Process.Process proc1 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macroL.json");
             //Robim.Data.Process.Process proc2 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macroR.json");
             //nest.Parts[0].LeftMacro.PlannedProcess = proc2;
