@@ -711,11 +711,11 @@ namespace Robim.Execution.ProfileCutting
         /// 停止执行
         /// </summary>
         /// <returns></returns>
-        public override async Task<ActivityResult> Stop()
+        public override async Task<ActivityResult> StopAsync()
         {
-            var r = await base.Stop();
-            await PartWorkflow.Stop();
-            await MacroWorkflow.Stop();
+            var r = await base.StopAsync();
+            await PartWorkflow.StopAsync();
+            await MacroWorkflow.StopAsync();
             return r;
         }
 

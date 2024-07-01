@@ -232,7 +232,12 @@ namespace Robim.Execution.Workflow
         /// <returns></returns>
         public virtual async Task<ActivityResult> RunAsync()
         {
-            CancellationTokenSource = new CancellationTokenSource();
+            //CancellationTokenSource = new CancellationTokenSource();
+            if ((CancellationToken.IsCancellationRequested))
+            {
+                CancellationTokenSource = new CancellationTokenSource();
+            }
+
             if (!OnBeforeExecute(Context))
             {
                 State = ActivityState.Failed;
@@ -301,7 +306,7 @@ namespace Robim.Execution.Workflow
             ActivityResult r = null;
             try
             {
-                r = await CurrentActivity.Execute(childActivityContext_);
+                r = await CurrentActivity.RunAsync(childActivityContext_);
             }
             catch(Exception ex)
             {
@@ -381,7 +386,11 @@ namespace Robim.Execution.Workflow
         public virtual async Task<ActivityResult> NextAsync()
         {
             this.LogDebug($"Start NextAsync.");
-            CancellationTokenSource = new CancellationTokenSource();
+            if ((CancellationToken.IsCancellationRequested))
+            {
+                CancellationTokenSource = new CancellationTokenSource();
+            }
+
             Stopwatch sw = Stopwatch.StartNew();
 
             // 如果正在执行则不能继续执行
@@ -428,7 +437,7 @@ namespace Robim.Execution.Workflow
                 Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnBeforeExecuteChild Failed.");
                 return Result;
             }
-            var r = await CurrentActivity.Execute(childActivityContext_);
+            var r = await CurrentActivity.RunAsync(childActivityContext_);
             // 执行失败处理
             if (r.State != ActivityState.Completed)
             {
@@ -465,25 +474,27 @@ namespace Robim.Execution.Workflow
         /// </summary>
         public override void Reset()
         {
-            Stop().Wait();
+            StopAsync().Wait();
             CurrentActivityIndex = 0;
             Result = new ActivityResult(ActivityState.NotStarted);
             foreach(var activity in activities_)
             {
                 activity.Reset();
             }
-            CancellationTokenSource = new CancellationTokenSource();
+            //CancellationTokenSource = new CancellationTokenSource();
         }
 
         /// <summary>
         /// 停止执行
         /// </summary>
         /// <returns></returns>
-        public override async Task<ActivityResult> Stop()
+        public override async Task<ActivityResult> StopAsync()
         {
             this.LogDebug($"Stop()");
-            CancellationTokenSource.Cancel();
-            CurrentActivity?.Stop();
+            //CancellationTokenSource.Cancel();
+            await base.StopAsync();
+            if(CurrentActivity!=null)
+                await CurrentActivity.StopAsync();
             return ActivityResult.Completed;
         }
 

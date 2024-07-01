@@ -138,7 +138,15 @@ namespace Robim.Execution.Workflow
 
         protected CancellationTokenSource CancellationTokenSource = new CancellationTokenSource();
 
-        protected CancellationToken CancellationToken => CancellationTokenSource.Token;
+        protected CancellationToken CancellationToken
+        {
+            get
+            {
+                if(this.Parent == null)
+                    return CancellationTokenSource.Token;
+                return this.Parent.CancellationToken;
+            }
+        }
 
         ActivityContext activityContext_;
         public virtual ActivityContext Context
@@ -313,19 +321,44 @@ namespace Robim.Execution.Workflow
         }
 #endif
 
-        public virtual async Task<ActivityResult> Execute()
+        public virtual async Task<ActivityResult> RunAsync()
         {
-            return await Execute(Context);
+            return await RunAsync(Context);
         }
 
-        public virtual async Task<ActivityResult> Execute(ActivityContext activityContext)
+        public bool IsRunning
         {
-            this.LogDebug("Start Execute");
-            State = ActivityState.InProgress;
+            get
+            {
+                 lock (this)
+                {
+                    return (this.State == ActivityState.InProgress);
+                }
+            }
+        }
+
+        public virtual async Task<ActivityResult> RunAsync(ActivityContext activityContext)
+        {
+            this.LogDebug("Start RunAsync");
             //ActivityResult activityResult;
             try
             {
-                CancellationTokenSource = new CancellationTokenSource();
+                // 检查是否正在执行，如果执行则返回错误
+                lock (this)
+                {
+                    if (this.State == ActivityState.InProgress)
+                    {
+                        this.LogWarn($"RunAsync Faild. The Activity is in progress.");
+                        return new ActivityResult(ActivityState.Failed, "");
+                    }
+                    State = ActivityState.InProgress;
+                }
+
+                if ((CancellationToken.IsCancellationRequested))
+                {
+                    CancellationTokenSource = new CancellationTokenSource();
+                }
+
                 if (!OnBeforeExecute(activityContext))
                 {
                     State = ActivityState.Failed;
@@ -333,20 +366,35 @@ namespace Robim.Execution.Workflow
                     return Result;
                 }
 
-                //ActivityResult  activityResult = await Task.Run(() => func_(activityContext));
-                ActivityResult activityResult = await Task.Run(() => func_(activityContext), this.CancellationTokenSource.Token);
+                ActivityResult activityResult = null;
+                try
+                {
+                    //ActivityResult  activityResult = await Task.Run(() => func_(activityContext));
+                    activityResult = await Task.Run(() => func_(activityContext), this.CancellationToken);
+                } catch (Exception ex)
+                {
+                    this.LogError($"Execute Error., {ex.Message + ex.InnerException?.Message}");
+                    activityResult = new ActivityResult(ActivityState.Failed, $"{ex.Message + ex.InnerException?.Message}");
+                }
 
-                State = ActivityState.Completed;
+                //State = ActivityState.Completed;
                 if (null == activityResult)
                     activityResult = new ActivityResult(ActivityState.Failed, "Return null.");
-                else
-                    activityResult.State = State;
+
                 Result = activityResult;
-                if (!OnAfterExecute(activityContext))
+
+                // 执行失败,不进行OnAfterExecute
+                if (Result.State != ActivityState.Completed)
                 {
-                    State = ActivityState.Failed;
-                    Result = new ActivityResult(State, "OnAfterExecute Error.");
-                    return Result;
+                    this.LogError($"执行失败。{Result}。");
+                }
+                else
+                {
+                    if (!OnAfterExecute(activityContext))
+                    {
+                        State = ActivityState.Failed;
+                        Result = new ActivityResult(State, "OnAfterExecute Error.");
+                    }
                 }
             }
             catch (Exception ex)
@@ -357,7 +405,7 @@ namespace Robim.Execution.Workflow
             }
 
             //activityResult = new ActivityResult(State);
-            this.LogDebug("End Execute");
+            this.LogDebug("End RunAsync");
             return Result;
         }
 
@@ -365,7 +413,7 @@ namespace Robim.Execution.Workflow
         /// 停止执行
         /// </summary>
         /// <returns></returns>
-        public virtual async Task<ActivityResult> Stop()
+        public virtual async Task<ActivityResult> StopAsync()
         {
             CancellationTokenSource.Cancel();
             return ActivityResult.Completed;
@@ -384,8 +432,8 @@ namespace Robim.Execution.Workflow
 
         public virtual void Reset()
         {
-            Stop().Wait();
-            CancellationTokenSource = new CancellationTokenSource();
+            StopAsync().Wait();
+            //CancellationTokenSource = new CancellationTokenSource();
             Result = null;
         }
 

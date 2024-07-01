@@ -394,6 +394,17 @@ namespace Robim.Execution.Test
 
         private async void OnButtonRun(object sender, RoutedEventArgs e)
         {
+            if (NestWorkflow.State == ActivityState.AllCompleted)
+            {
+                if (MessageBox.Show("当前型材已经切割完成，需要重新切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                {
+                    NestWorkflow.Reset();
+                }
+                else
+                {
+                    return;
+                }
+            }
             await NestWorkflow.RunAsync();
         }
 
@@ -645,17 +656,39 @@ namespace Robim.Execution.Test
 
         private async void OnButtonProcessCurrentMacro(object sender, RoutedEventArgs e)
         {
+            if(NestWorkflow.MacroWorkflow.State == ActivityState.AllCompleted)
+            {
+                if( MessageBox.Show("当前宏已经切割完成，需要重新切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                {
+                    NestWorkflow.MacroWorkflow.Reset();
+                }
+                else
+                {
+                    return;
+                }
+            }
             await NestWorkflow.ProcessMacro(NestWorkflow.CurPartIndex, NestWorkflow.CurMacroIndex);
         }
 
         private async void OnButtonProcessCurrentPart(object sender, RoutedEventArgs e)
         {
+            if (NestWorkflow.PartWorkflow.State == ActivityState.AllCompleted)
+            {
+                if (MessageBox.Show("当前零件已经切割完成，需要重新切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                {
+                    NestWorkflow.PartWorkflow.Reset();
+                }
+                else
+                {
+                    return;
+                }
+            }
             await NestWorkflow.ProcessPart(NestWorkflow.CurPartIndex);
         }
 
         private async void OnButtonStop(object sender, RoutedEventArgs e)
         {
-            await NestWorkflow.Stop();
+            await NestWorkflow.StopAsync();
         }
 
         private void OnButtonGetJointState(object sender, RoutedEventArgs e)
