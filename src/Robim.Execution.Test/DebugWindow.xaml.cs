@@ -635,12 +635,12 @@ namespace Robim.Execution.Test
         }
         private async void OnButtonSimFeedCut(object sender, RoutedEventArgs e)
         {
-            await NestWorkflow.OnProfileFeedAsync();
+            await NestWorkflow.OnProfileFeedAsync(true);
         }
 
-        private void cbAutoRunCheckChanged(object sender, RoutedEventArgs e)
+        private void cbWriteCutInfoChanged(object sender, RoutedEventArgs e)
         {
-            NestWorkflow.AutoRun = cbAutoRun.IsChecked.Value;
+            NestWorkflow.ShouldWriteCutInfo = cbWriteCutInfo.IsChecked.Value;
         }
 
         private async void OnButtonProcessCurrentMacro(object sender, RoutedEventArgs e)

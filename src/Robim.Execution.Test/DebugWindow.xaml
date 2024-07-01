@@ -136,10 +136,10 @@
                     </Button>
                     <Button Click="OnButtonSimFeedCut" Margin="3" Background="LawnGreen">
                         <Button.Content>
-                            <TextBlock TextWrapping="Wrap" TextAlignment="Center">模拟型材到切割位信号</TextBlock>
+                            <TextBlock TextWrapping="Wrap" TextAlignment="Center">切割位从Web直接拉取工单</TextBlock>
                         </Button.Content>
                     </Button>
-                    <CheckBox x:Name="cbAutoRun" Margin="5" ToolTip="选中后，收到型材信号自己开始整个型材的模拟加工。\n否则需要手动执行。" Checked="cbAutoRunCheckChanged" Unchecked="cbAutoRunCheckChanged">自动执行</CheckBox>
+                    <CheckBox x:Name="cbWriteCutInfo" Margin="5" ToolTip="选中后，切割每个零件前，会把型材和零件信息写入PLC的切割信息部分。\n正常这个功能是由plc完成，手工调试的时候不从头走流程时选这个代替PLC写入机械臂执行必要的信息。" Checked="cbWriteCutInfoChanged" Unchecked="cbWriteCutInfoChanged">写切信息</CheckBox>
                 </StackPanel>
             </GroupBox>
         </StackPanel>

@@ -1,4 +1,5 @@
 ﻿using Google.Protobuf.WellKnownTypes;
+using Microsoft.Extensions.Logging;
 using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
@@ -131,6 +132,8 @@ namespace Robim.Execution.ProfileCutting
                     NestSprayWorkflow.Logger = value;
             }
         }
+
+        public ILogger<NestWorkflow> Logger2;
 
         /// <summary>
         /// 当前加工的Nest
@@ -875,6 +878,8 @@ namespace Robim.Execution.ProfileCutting
 
         public bool AutoRun { get; set; } = false;
 
+        public bool ShouldWriteCutInfo { get; set; } = false;
+
         /// <summary>
         /// 加工一个指定的宏
         /// </summary>
@@ -941,6 +946,7 @@ namespace Robim.Execution.ProfileCutting
             }
             try
             {
+                var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
                 string nestID = "";
                 // 如果手工按键模拟上料，跳过喷码流程，直接取新工单切割
                 if (simNestID)
@@ -952,11 +958,14 @@ namespace Robim.Execution.ProfileCutting
                     {
                         this.LogError($"切割工位型材ID为空，无法继续。");
                     }
+                    if(ShouldWriteCutInfo)
+                    {
+                        plc.WriteCutNestInfo(this.Nest, CurPartIndex);
+                    }
                     return this.Nest;
                 }
 
 
-                var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
                 nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
 
                 if (nestID == null || nestID == "")
