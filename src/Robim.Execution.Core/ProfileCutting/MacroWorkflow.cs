@@ -1408,7 +1408,7 @@ namespace Robim.Execution.ProfileCutting
 #if true
             // [ 0, -49.533626556396484, -31.37984275817871, -22.71017837524414, 89.76178741455078, 85.95903015136719, -7.434450149536133 ]
             var cutJoints = cut_robot.RpRobotInterface.GetJointState();
-            var exJointState = cut_robot?.RpRobotInterface.ReadVar("R[63]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT);
+            var exJointState = double.Parse(cut_robot?.RpRobotInterface.ReadVar("R[63]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
 
 #else
             RDP.JointState cutJoints = new RDP.JointState()
@@ -1423,15 +1423,20 @@ namespace Robim.Execution.ProfileCutting
                     -7.434450149536133,
                     }
             };
-            string exJointState = "-1200";
+            string exJointState = -1200;
 #endif
+            exJointState = 0;
+
+
             RDP.JointState curJoints = new JointState();
             curJoints.Position.AddRange(cutJoints.Position.Where((x, i) => i > 0));
-            curJoints.Position.Add(double.Parse(exJointState));
+            curJoints.Position.Add(exJointState);
             this.LogInfo($"切割机器人轴值: {curJoints.Position}");
 
             RDP.ProcArmP2P p2p = new ProcArmP2P();
             p2p.Positions.AddRange(cut_robot.DeviceData.StartJointState.Position);
+            p2p.Positions[6] = exJointState;
+
             //p2p.Positions.AddRange(cutJoints.Position.Where((x, i) => i > 0));
             ////for (int i = cutJoints.Position.Count - 1; i > 0; i--)
             ////{
@@ -1456,11 +1461,30 @@ namespace Robim.Execution.ProfileCutting
                 }
             };
 
+            var workpiece = NestWorkflow.Nest?.Workpiece.Clone();
+            var workpiecePose = workpiece.OriginPose.Clone();
+            //调整工件位置
+            if (workpiecePose.Orientation.W == -1)
+            {
+                workpiecePose.Position.Y = -workpiecePose.Position.Y;
+                workpiecePose.Position.Z = -workpiecePose.Position.Z;
+                workpiecePose.Orientation.W = 1;
+            }
+            //// 把两个位置叠加
+            //var tf1 = Robim.Data.Math.MathExtention.ToMatrix4x4(workpiecePoseGlobal);
+            //var tf2 = Robim.Data.Math.MathExtention.ToMatrix4x4(workpiecePose);
+            //var tf12 = tf1 * tf2;
+            //workpiecePose = Robim.Data.Math.MathExtention.ToPose(tf12);
+            workpiece.OriginPose = workpiecePose;
+
             RDP.Project project = new Project()
             {
-                Workpiece = NestWorkflow.Nest?.Workpiece,
+                Workpiece = workpiece,
                 Process = proc,
             };
+
+
+            
             //var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, cut_robot.DeviceData.StartJointState);
             var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, curJoints);
 

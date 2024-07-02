@@ -1124,8 +1124,8 @@ namespace Robim.Execution.ProfileCutting
             switch (e)
             {
                 case 3:
-                    int partIdx = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, true);
-                    int macroIdx = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
+                    int partIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, true);
+                    int macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
                     this.LogInfo($"收到切割控制字节={e},PLC 发送索引完成,partIdx={partIdx},macroIdx={macroIdx}");
                     //if(partIdx < 0 || partIdx +1 > PartCount)
                     //{
@@ -1140,7 +1140,7 @@ namespace Robim.Execution.ProfileCutting
                     //}
                     CurMacroIndex = macroIdx;
 
-                    ret = await ProcessMacro(partIdx, macroIdx);
+                    ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
 
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)4, true);
                     this.LogInfo($"写入切割控制字节=4,PC执行宏切割完成。");
