@@ -613,7 +613,8 @@ namespace Robim.Execution.Test
             //robot.RunScript("RP_HOME");
             //robot.RunScript("A_HOME", default);
 
-            await NestWorkflow.MacroWorkflow.GoArmHome(null);
+            //await NestWorkflow.MacroWorkflow.GoArmHome(null);
+            await NestWorkflow.MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
 
             return;
 

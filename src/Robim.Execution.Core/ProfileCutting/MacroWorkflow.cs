@@ -170,6 +170,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
+            AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
         }
 
         #region Actions
@@ -1391,7 +1392,7 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
-        public async Task<ActivityResult> GoArmHome(MacroContext activityContext)
+        protected async Task<ActivityResult> GoArmHome(MacroContext activityContext)
         {
             // 取当前机械臂位置
             var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
@@ -1399,31 +1400,59 @@ namespace Robim.Execution.ProfileCutting
             {
                 this.LogError($"切割机器人:robot获取失败。");
                 return ActivityResult.Failed;
+
             }
             else
             {
             }
-
+#if true
+            // [ 0, -49.533626556396484, -31.37984275817871, -22.71017837524414, 89.76178741455078, 85.95903015136719, -7.434450149536133 ]
             var cutJoints = cut_robot.RpRobotInterface.GetJointState();
             var exJointState = cut_robot?.RpRobotInterface.ReadVar("R[63]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT);
-            this.LogInfo($"切割机器人轴值: {cutJoints.Position}, 外部轴{exJointState}");
+
+#else
+            RDP.JointState cutJoints = new RDP.JointState()
+            {
+                Position ={
+                    0,
+                    -49.533626556396484,
+                    -31.37984275817871,
+                    -22.71017837524414,
+                    89.76178741455078,
+                    85.95903015136719,
+                    -7.434450149536133,
+                    }
+            };
+            string exJointState = "-1200";
+#endif
+            RDP.JointState curJoints = new JointState();
+            curJoints.Position.AddRange(cutJoints.Position.Where((x, i) => i > 0));
+            curJoints.Position.Add(double.Parse(exJointState));
+            this.LogInfo($"切割机器人轴值: {curJoints.Position}");
 
             RDP.ProcArmP2P p2p = new ProcArmP2P();
-            p2p.Positions.AddRange(cutJoints.Position.Where((x, i) => i > 0));
-            //for (int i = cutJoints.Position.Count - 1; i > 0; i--)
-            //{
-            //    p2p.Positions.Add(cutJoints.Position[i]);
-            //}
-            p2p.Positions.Add(double.Parse(exJointState));
+            p2p.Positions.AddRange(cut_robot.DeviceData.StartJointState.Position);
+            //p2p.Positions.AddRange(cutJoints.Position.Where((x, i) => i > 0));
+            ////for (int i = cutJoints.Position.Count - 1; i > 0; i--)
+            ////{
+            ////    p2p.Positions.Add(cutJoints.Position[i]);
+            ////}
+            //p2p.Positions.Add(double.Parse(exJointState));
 
-            this.LogInfo($"当前轴值: {p2p.Positions}");
+            this.LogInfo($"目标轴值: {p2p.Positions}");
 
             RDP.Process proc = new RDP.Process
             {
-                ProcessSequence = new ProcessSequence()
-                { 
-                    Name ="RP_GO_HOME",
-                    ProcessList = { new RDP.Process() { ArmP2P = p2p} }
+                ProcessSequence = new ProcessSequence
+                {
+                    Name = "RP_GO_HOME",
+                    ProcessList =
+                    {
+                        new RDP.Process()
+                        {
+                            ArmP2P = p2p,
+                        }
+                    }
                 }
             };
 
@@ -1432,14 +1461,15 @@ namespace Robim.Execution.ProfileCutting
                 Workpiece = NestWorkflow.Nest?.Workpiece,
                 Process = proc,
             };
-            var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, cut_robot.DeviceData.StartJointState);
+            //var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, cut_robot.DeviceData.StartJointState);
+            var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, curJoints);
 
-            //NestWorkflow.Executor.DoProcess(proc_planned.Process);
+            var ar = NestWorkflow.Executor.DoProcess(proc_planned.Process, "", CancellationToken);
 
-            return ActivityResult.Completed;
+            return ToActivityResult(ar);
         }
 
-        #endregion  // Actions
+#endregion  // Actions
 
     }
 }
