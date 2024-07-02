@@ -1405,26 +1405,36 @@ namespace Robim.Execution.ProfileCutting
             }
 
             var cutJoints = cut_robot.RpRobotInterface.GetJointState();
-            this.LogInfo($"切割机器人轴值: {cutJoints.Position}");
+            var exJointState = cut_robot?.RpRobotInterface.ReadVar("R[63]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT);
+            this.LogInfo($"切割机器人轴值: {cutJoints.Position}, 外部轴{exJointState}");
 
-            RDP.ProcArmP2P p2p = new ProcArmP2P()
-            {
-            };
-            p2p.Positions.AddRange(cut_robot.DeviceData.OriginPosition);
+            RDP.ProcArmP2P p2p = new ProcArmP2P();
+            p2p.Positions.AddRange(cutJoints.Position.Where((x, i) => i > 0));
+            //for (int i = cutJoints.Position.Count - 1; i > 0; i--)
+            //{
+            //    p2p.Positions.Add(cutJoints.Position[i]);
+            //}
+            p2p.Positions.Add(double.Parse(exJointState));
+
+            this.LogInfo($"当前轴值: {p2p.Positions}");
 
             RDP.Process proc = new RDP.Process
             {
-                ArmP2P = p2p,
+                ProcessSequence = new ProcessSequence()
+                { 
+                    Name ="RP_GO_HOME",
+                    ProcessList = { new RDP.Process() { ArmP2P = p2p} }
+                }
             };
 
             RDP.Project project = new Project()
             {
-                Workpiece = NestWorkflow.Nest.Workpiece,
+                Workpiece = NestWorkflow.Nest?.Workpiece,
                 Process = proc,
             };
-            var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, cutJoints);
+            var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, cut_robot.DeviceData.StartJointState);
 
-            NestWorkflow.Executor.DoProcess(proc_planned.Process);
+            //NestWorkflow.Executor.DoProcess(proc_planned.Process);
 
             return ActivityResult.Completed;
         }
