@@ -304,13 +304,13 @@ namespace Robim.Execution.Test
                 case "工艺生成":
                     activityResult = await NestWorkflow.ProcessGeneration((NestContext)NestWorkflow.Context);
                     break;
-                case "抬起压辊":
+                case "推料前压辊":
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.UpPressureRoller);
                     break;
                 case "推料":
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.PushToCuttingPosition);
                     break;
-                case "压辊下压":
+                case "推料后压辊":
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.DownPressureRoller);
                     break;
                 case "压辊补偿":
@@ -606,12 +606,15 @@ namespace Robim.Execution.Test
 
         }
 
-        private void OnButtonArmHome(object sender, RoutedEventArgs e)
+        private async void OnButtonArmHome(object sender, RoutedEventArgs e)
         {
             var robot = NestWorkflow.Executor.CutRobot;
 
             //robot.RunScript("RP_HOME");
-            robot.RunScript("A_HOME", default);
+            //robot.RunScript("A_HOME", default);
+
+            await NestWorkflow.MacroWorkflow.GoArmHome(null);
+
             return;
 
 

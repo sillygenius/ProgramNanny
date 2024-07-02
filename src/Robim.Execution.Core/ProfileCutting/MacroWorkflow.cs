@@ -1390,7 +1390,46 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
-#endregion  // Actions
 
-     }
+        public async Task<ActivityResult> GoArmHome(MacroContext activityContext)
+        {
+            // 取当前机械臂位置
+            var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            if (cut_robot == null)
+            {
+                this.LogError($"切割机器人:robot获取失败。");
+                return ActivityResult.Failed;
+            }
+            else
+            {
+            }
+
+            var cutJoints = cut_robot.RpRobotInterface.GetJointState();
+            this.LogInfo($"切割机器人轴值: {cutJoints.Position}");
+
+            RDP.ProcArmP2P p2p = new ProcArmP2P()
+            {
+            };
+            p2p.Positions.AddRange(cut_robot.DeviceData.OriginPosition);
+
+            RDP.Process proc = new RDP.Process
+            {
+                ArmP2P = p2p,
+            };
+
+            RDP.Project project = new Project()
+            {
+                Workpiece = NestWorkflow.Nest.Workpiece,
+                Process = proc,
+            };
+            var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, cutJoints);
+
+            NestWorkflow.Executor.DoProcess(proc_planned.Process);
+
+            return ActivityResult.Completed;
+        }
+
+        #endregion  // Actions
+
+    }
 }

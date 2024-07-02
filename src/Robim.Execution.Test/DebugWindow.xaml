@@ -84,18 +84,18 @@
                         <TextBlock>单步状态:</TextBlock>
                         <TextBlock x:Name="txtMacroSubState"  Margin="5,0,0,0" ></TextBlock>
                     </StackPanel>
-                    <Button Click="Button_Macro_Test_Click" Margin="2">抬起压辊</Button>
+                    <Button Click="Button_Macro_Test_Click" Margin="2">推料前压辊</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">推料</Button>
-                    <Button Click="Button_Macro_Test_Click" Margin="2">压辊下压</Button>
+                    <Button Click="Button_Macro_Test_Click" Margin="2">推料后压辊</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">压辊补偿</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">点激光测量</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2"  Background="CornflowerBlue">靠近</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">切割</Button>
 
-                    <Button Click="Button_Macro_Test_Click" Margin="2">工艺生成</Button>
+                    <Button Click="Button_Macro_Test_Click" Margin="2 5 2 2">工艺生成</Button>
 
                     <Button x:Name="btnMacroNextAction" Click="Button_Macro_Next_Click" Margin="2">Next:</Button>
-                    <Button Click="OnButtonArmHome" Margin="2">回Home点</Button>
+                    <Button Click="OnButtonArmHome" Margin="2" Background="Blue">回Home点</Button>
 
                 </StackPanel>
             </GroupBox>
