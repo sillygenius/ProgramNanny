@@ -1461,21 +1461,25 @@ namespace Robim.Execution.ProfileCutting
                 }
             };
 
-            var workpiece = NestWorkflow.Nest?.Workpiece.Clone();
-            var workpiecePose = workpiece.OriginPose.Clone();
-            //调整工件位置
-            if (workpiecePose.Orientation.W == -1)
+            RDP.Workpiece workpiece = null;
+            if (NestWorkflow.Nest != null)
             {
-                workpiecePose.Position.Y = -workpiecePose.Position.Y;
-                workpiecePose.Position.Z = -workpiecePose.Position.Z;
-                workpiecePose.Orientation.W = 1;
+                workpiece = NestWorkflow.Nest?.Workpiece.Clone();
+                var workpiecePose = workpiece.OriginPose.Clone();
+                //调整工件位置
+                if (workpiecePose.Orientation.W == -1)
+                {
+                    workpiecePose.Position.Y = -workpiecePose.Position.Y;
+                    workpiecePose.Position.Z = -workpiecePose.Position.Z;
+                    workpiecePose.Orientation.W = 1;
+                }
+                //// 把两个位置叠加
+                //var tf1 = Robim.Data.Math.MathExtention.ToMatrix4x4(workpiecePoseGlobal);
+                //var tf2 = Robim.Data.Math.MathExtention.ToMatrix4x4(workpiecePose);
+                //var tf12 = tf1 * tf2;
+                //workpiecePose = Robim.Data.Math.MathExtention.ToPose(tf12);
+                workpiece.OriginPose = workpiecePose;
             }
-            //// 把两个位置叠加
-            //var tf1 = Robim.Data.Math.MathExtention.ToMatrix4x4(workpiecePoseGlobal);
-            //var tf2 = Robim.Data.Math.MathExtention.ToMatrix4x4(workpiecePose);
-            //var tf12 = tf1 * tf2;
-            //workpiecePose = Robim.Data.Math.MathExtention.ToPose(tf12);
-            workpiece.OriginPose = workpiecePose;
 
             RDP.Project project = new Project()
             {
