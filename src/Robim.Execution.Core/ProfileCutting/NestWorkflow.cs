@@ -585,7 +585,10 @@ namespace Robim.Execution.ProfileCutting
         {
             try
             {
+                System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+                this.LogDebug($"开始执行WebCam的NestWorkflowStateChanged处理");
                 NestWorkflowStateChanged?.Invoke(this, e);
+                this.LogDebug($"完成执行WebCam的NestWorkflowStateChanged处理。使用时间{sw}");
             }
             catch (Exception ex)
             {
