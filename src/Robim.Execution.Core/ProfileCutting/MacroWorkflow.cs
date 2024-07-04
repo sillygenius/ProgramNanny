@@ -127,6 +127,10 @@ namespace Robim.Execution.ProfileCutting
                 ((MacroContext)Context).Data = value;
                 ((MacroContext)ChildContext).Data = value;
                 this.LogDebug($"New {Macro.Position} Macro[{PartWorkflow.CurMacroIndex}](id={Macro?.Id},OriginDistanc={Macro?.OriginDistance}) data has been set.");
+                if(value?.PlannedProcess == null)
+                {
+                    this.LogError($"PlannedProcess为空，等下不能加工哦！！");
+                }
                 MacroChanged?.Invoke(this, EventArgs.Empty);
                 Reset();
             }
