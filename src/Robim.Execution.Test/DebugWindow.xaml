@@ -95,7 +95,7 @@
                     <Button Click="Button_Macro_Test_Click" Margin="2 5 2 2">工艺生成</Button>
 
                     <Button x:Name="btnMacroNextAction" Click="Button_Macro_Next_Click" Margin="2">Next:</Button>
-                    <Button Click="OnButtonArmHome" Margin="2" Background="Blue">回Home点</Button>
+                    <Button Click="OnButtonArmHome" Margin="2" Background="Blue" Foreground="Yellow">回Home点</Button>
 
                 </StackPanel>
             </GroupBox>
