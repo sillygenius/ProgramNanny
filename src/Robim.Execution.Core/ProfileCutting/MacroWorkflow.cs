@@ -1501,7 +1501,20 @@ namespace Robim.Execution.ProfileCutting
             return ToActivityResult(ar);
         }
 
-#endregion  // Actions
+
+        public override Task<ActivityResult> RunAsync()
+        {
+            try
+            {
+                return base.RunAsync();
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"宏加工执行失败。{ex}");
+            }
+            return null;// ActivityResult.Failed;
+        }
+        #endregion  // Actions
 
     }
 }
