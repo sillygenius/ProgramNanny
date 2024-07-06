@@ -665,12 +665,14 @@ namespace Robim.Execution.ProfileCutting
             bool hasNext = false;
             if (CurPartIndex + 1 < PartCount)
             {
+                this.LogInfo($"Part[{CurPartIndex}]已经执行完成，准备切下一个Part[{CurPartIndex+1}]");
                 CurPartIndex++;
                 hasNext = true;
             }
             // 如果所有的part和macro都执行完了，则返回AllCompleted
             else
             {
+                this.LogInfo($"所有的part和macro都执行完了");
                 Result = new ActivityResult(ActivityState.AllCompleted);
                 return Result;
             }
@@ -1108,6 +1110,25 @@ namespace Robim.Execution.ProfileCutting
                     //this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
 
                     break;
+
+                case 2:
+                    break;
+                   
+                case 20:    // 起弧失败
+                    this.LogWarn($"收到工位状态字节为={e}, 起弧失败. 停止继续执行.");
+                    await StopAsync();
+                    this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                    break;
+                case 30:    // 断弧
+                    this.LogWarn($"收到工位状态字节为={e}, 断弧失败. 停止继续执行.");
+                    await StopAsync();
+                    this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                    break;
+                default:
+                    this.LogWarn($"收到工位状态字节为={e}.");
+                    break;
             }
 
         }
@@ -1129,7 +1150,9 @@ namespace Robim.Execution.ProfileCutting
                 case 3:
                     int partIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, true);
                     int macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
-                    this.LogInfo($"收到切割控制字节={e},PLC 发送索引完成,partIdx={partIdx},macroIdx={macroIdx}");
+                    Robim.Device.PLC.ProfilePLC.切割参数字节_Value cutParam = (Robim.Device.PLC.ProfilePLC.切割参数字节_Value)plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节, true);
+
+                    this.LogInfo($"收到切割控制字节={e},PLC 发送索引完成,partIdx={partIdx},macroIdx={macroIdx}, 切割参数字节={cutParam}");
                     //if(partIdx < 0 || partIdx +1 > PartCount)
                     //{
                     //    this.LogError($"零件索引{partIdx}超出范围！零件数量{PartCount}。");
@@ -1141,13 +1164,39 @@ namespace Robim.Execution.ProfileCutting
                     //    this.LogError($"宏索引{macroIdx}超出范围！零件[{partIdx}]的宏数量{CurPartMacroCount}。");
                     //    return;
                     //}
-                    CurMacroIndex = macroIdx;
+                    //CurMacroIndex = macroIdx;
 
-                    ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
+                    switch (cutParam)
+                    {
+                        case Device.PLC.ProfilePLC.切割参数字节_Value.正常切割:
+                        case Device.PLC.ProfilePLC.切割参数字节_Value.重复切割当前宏:
+                            ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
+                            break;
+                        case Device.PLC.ProfilePLC.切割参数字节_Value.跳过切割当前宏:
+                            this.LogWarn($"跳过切割当前宏。执行回Home点。");
+                            ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
+                            break;
+                        case Device.PLC.ProfilePLC.切割参数字节_Value.跳点切割指令:
+                            this.LogWarn($"跳点切割指令。");
+                            ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
+                            break;
 
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)4, true);
-                    this.LogInfo($"写入切割控制字节=4,PC执行宏切割完成。");
+                        default:
+                            this.LogError($"未知切割参数{cutParam}");
+                            break;
+                    }
 
+                    if (ret.State == ActivityState.Completed || ret.State == ActivityState.AllCompleted)
+                    {
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)4, true);
+                        this.LogInfo($"写入切割控制字节=4,PC执行宏切割完成。");
+                    }
+                    else
+                    {
+                        this.LogError($"执行{cutParam}，失败：{ret}");
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                        this.LogInfo($"写入切割控制字节=20,PC执行宏切割停止。");
+                    }
                     //this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
 
                     ////await RunAsync();
