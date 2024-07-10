@@ -23,26 +23,53 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             pushScriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             pushScriptProcess.ProcessSequence.Name = "RP_PUSH";
             Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
-            //推理规划数据
-            //TODO 先动外部轴，再动机械臂
+            //
             RDP.Process pushPlanProcess = new Robim.Data.Process.Process()
             {
                 ArmExecutePlan = new ProcArmExecutePlan()
             };
             var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[0];
             Google.Protobuf.Collections.RepeatedField<RDP.ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
-            RDP.ArmExecutionData pushArmExecutionData = armExecutionData[0];
-            if (pushArmExecutionData.Type != RDP.ArmExecutionData.Types.Type.Ptp)
+            RDP.ArmExecutionData firstArmExecutionData = armExecutionData[0];
+            if (firstArmExecutionData.Type != RDP.ArmExecutionData.Types.Type.Ptp)
             {
                 throw new Exception($"未匹配到推料对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
             }
-            RDP.TargetPoint lastPushPoint = pushArmExecutionData.TargetPoint.Last();
-            double extVal = lastPushPoint.ExternalAxis[0];
+            RDP.TargetPoint fistPushPoint = firstArmExecutionData.TargetPoint.First();
+            //取最后一个带你的外部轴值
+            RDP.TargetPoint lastPushPoint = firstArmExecutionData.TargetPoint.Last();
+            double extVal = lastPushPoint.ExternalAxis[1];
             string extValStr = Math.Round(extVal, 3).ToString("F3");
             this.LogDebug($"推料外部轴位置：{extVal:F3}");
-            pushPlanProcess.ArmExecutePlan.ArmExecutionData.Add(pushArmExecutionData);
+            //先动外部轴
+            pushPlanProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
+            {
+                Type = ArmExecutionData.Types.Type.Ptp,
+                TargetPoint = {
+                    new TargetPoint()
+                    {
+                        ExternalAxis = { fistPushPoint.ExternalAxis[0], extVal },
+                        Positions = { fistPushPoint.Positions }
+                    }
+                }
+            });
+            //再动本体
+            foreach (TargetPoint targetPoint in firstArmExecutionData.TargetPoint)
+            {
+                pushPlanProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
+                {
+                    Type = ArmExecutionData.Types.Type.Ptp,
+                    TargetPoint = {
+                        new TargetPoint()
+                        {
+                            ExternalAxis = {targetPoint.ExternalAxis[0], extVal },
+                            Positions = { targetPoint.Positions}
+                        }
+                    }
+                });
+            }
             //TODO 添加偏移字段
-            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS"} });
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " !PR[30]=LPOS - LPOS"} });
             pushScriptProcess.ProcessSequence.ProcessList.Add(pushPlanProcess);
             //
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(pushScriptProcess, "", CancellationToken));
@@ -67,7 +94,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             approachScriptProcess.ProcessSequence = new ProcessSequence() { Name = "RP_ApproachArm" };
             Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
             //TODO 添加偏移字段
-            approachScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS" } });
+            approachScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " !PR[30]=LPOS - LPOS" } });
             for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
                 var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
@@ -104,7 +131,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             scriptProcess.ProcessSequence.Name = "RP_CUT";
             Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
             //TODO 添加偏移字段
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " !PR[30]=LPOS - LPOS" } });
             for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
                 //每一刀
