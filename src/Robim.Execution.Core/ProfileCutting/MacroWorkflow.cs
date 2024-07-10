@@ -933,6 +933,25 @@ namespace Robim.Execution.ProfileCutting
                 adjustProcessParam.MeasurementData.Add(valueH);
                 adjustProcessParam.MeasurementData.Add(valueV);
 
+                var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
+                originPose.Position.X = -originPose.Position.X;
+                originPose.Position.Y = -originPose.Position.Y;
+                originPose.Position.Z = -originPose.Position.Z;
+                originPose.Orientation.W = 1;
+                var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
+                var baseOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
+                    new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
+                    originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
+                                        // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
+                    identityPose.Clone(),
+                    0, // ex就是外部轴值
+                    false // 如果你想最后获得的是机器人坐标系下的，就给TRUE
+                    );
+                baseOriginPoseList[0].Euler = baseOriginPoseList[0].Orientation.ToEuler();
+                //dumpPose("工件原点世界坐标为:", baseOriginPoseList[0]);
+
+                adjustProcessParam.WorkpieceOriginPose = baseOriginPoseList[0];
+
                 var processNew = activityContext.IPointLaserAdjustment.PressureRollerCompensate(adjustProcessParam);
                 DumpMsg(processNew, "PressureRollerCompensation_out.json", true);
 
@@ -1427,7 +1446,7 @@ namespace Robim.Execution.ProfileCutting
                     -7.434450149536133,
                     }
             };
-            string exJointState = -1200;
+            double exJointState = -1200;
 #endif
             exJointState = 0;
 
