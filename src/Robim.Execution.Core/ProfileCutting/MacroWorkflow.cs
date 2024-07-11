@@ -163,8 +163,8 @@ namespace Robim.Execution.ProfileCutting
             ChildContext = macroContext;
 
             //AddChildActivity()
-            //AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
-            //AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
+            AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
+            AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
