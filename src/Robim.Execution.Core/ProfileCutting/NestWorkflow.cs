@@ -453,7 +453,9 @@ namespace Robim.Execution.ProfileCutting
 
 
         #region Constructor
-        static NestWorkflow? instance_ = null;
+        //static NestWorkflow? instance_ = null;
+        private static readonly Lazy<NestWorkflow> instance_ = new Lazy<NestWorkflow>(() => new NestWorkflow());
+
         /// <summary>
         /// 单例
         /// </summary>
@@ -461,14 +463,12 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                if(instance_ == null)
-                    instance_ = new NestWorkflow();
-                return instance_;
+                return instance_.Value;
             }
-            protected set
-            {
-                instance_ = value;
-            }
+            //protected set
+            //{
+            //    instance_.Value = value;
+            //}
         }
 
         static ILogger slogger_ = null;
