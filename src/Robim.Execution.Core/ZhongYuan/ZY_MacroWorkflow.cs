@@ -7,8 +7,109 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 {
     public class MacroWorkflow : Robim.Execution.ProfileCutting.MacroWorkflow
     {
+        //进料压辊距离阈值
+        private static float[] IN_ROLLER_DIS_ARR = [-3940 + 2000, -3940 + 2000 + 20];
+        //出料压辊距离阈值
+        private static float[] OUT_ROLLER_DIS_ARR = [-3940 + 2000 + 1520, -3940 + 2000 + 1520 + 20];
+
         public MacroWorkflow(MacroContext macroContext, PartWorkflow partWorkflow) : base(macroContext, partWorkflow)
         {
+        }
+
+        /// <summary>
+        /// 推料前压辊控制
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected override async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
+        {
+            this.LogInfo($"Start UpPressureRoller.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_UP_ROLLER";
+            //简单处理，全部打开
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[9]=ON" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[10]=OFF" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[23]=ON" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[24]=OFF" } });
+            //
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+            this.LogInfo("End UpPressureRoller.");
+            return ActivityResult.Completed;
+        }
+
+        /// <summary>
+        /// 推料后压辊控制
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected override async Task<ActivityResult> DownPressureRoller(MacroContext activityContext)
+        {
+            this.LogInfo($"Start DownPressureRoller.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_DOWN_ROLLER";
+            bool inClose = false;
+            bool outClose = false;
+            //型材剩余长度
+            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, activityContext.Data);
+            //推料值
+            float pushVal = 0;
+            try
+            {
+                pushVal = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 1);
+            }
+            catch (Exception ex)
+            {
+
+            }
+            //零件左端值
+            float partLeftOriginDis = pushVal + profileRestLen;
+            //零件左端是否超出料压辊
+            if (partLeftOriginDis > OUT_ROLLER_DIS_ARR[0])
+            {
+                //TODO 计算中间宏会不会和水平压辊干涉
+                outClose = true;
+            }
+            else
+            {
+                outClose = false; ;
+            }
+            //零件右端是否超进料压辊
+            inClose = pushVal <= IN_ROLLER_DIS_ARR[1];
+            //
+            if (inClose)
+            {
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[23]=OFF" } });
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[24]=ON" } });
+            }
+            else
+            {
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[23]=ON" } });
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[24]=OFF" } });
+            }
+            if (outClose)
+            {
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[9]=OFF" } });
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[10]=ON" } });
+            }
+            else
+            {
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[9]=ON" } });
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[10]=OFF" } });
+            }
+            //
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+            this.LogInfo("End DownPressureRoller.");
+            return ActivityResult.Completed;
         }
 
         /// <summary>
@@ -42,42 +143,139 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             string extValStr = Math.Round(extVal, 3).ToString("F3");
             this.LogDebug($"推料外部轴位置：{extVal:F3}");
             //先动外部轴
-            pushPlanProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
-            {
-                Type = ArmExecutionData.Types.Type.Ptp,
-                TargetPoint = {
-                    new TargetPoint()
-                    {
-                        ExternalAxis = { fistPushPoint.ExternalAxis[0], extVal },
-                        Positions = { fistPushPoint.Positions }
-                    }
-                }
-            });
+            //pushPlanProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
+            //{
+            //    Type = ArmExecutionData.Types.Type.Ptp,
+            //    TargetPoint = {
+            //        new TargetPoint()
+            //        {
+            //            ExternalAxis = { fistPushPoint.ExternalAxis[0], extVal },
+            //            Positions = { fistPushPoint.Positions }
+            //        }
+            //    }
+            //});
             //再动本体
-            foreach (TargetPoint targetPoint in firstArmExecutionData.TargetPoint)
-            {
-                pushPlanProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
-                {
-                    Type = ArmExecutionData.Types.Type.Ptp,
-                    TargetPoint = {
-                        new TargetPoint()
-                        {
-                            ExternalAxis = {targetPoint.ExternalAxis[0], extVal },
-                            Positions = { targetPoint.Positions}
-                        }
-                    }
-                });
-            }
+            //foreach (TargetPoint targetPoint in firstArmExecutionData.TargetPoint)
+            //{
+            //    pushPlanProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
+            //    {
+            //        Type = ArmExecutionData.Types.Type.Ptp,
+            //        TargetPoint = {
+            //            new TargetPoint()
+            //            {
+            //                ExternalAxis = {targetPoint.ExternalAxis[0], extVal },
+            //                Positions = { targetPoint.Positions}
+            //            }
+            //        }
+            //    });
+            //}
             //TODO 添加偏移字段
-            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " !PR[30]=LPOS - LPOS"} });
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " !PR[30]=LPOS - LPOS" } });
             pushScriptProcess.ProcessSequence.ProcessList.Add(pushPlanProcess);
-            //
+            //推料轴值
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[200]={extValStr}" } });
+            //型材长度
+            string rawLenStr = Math.Round(NestWorkflow.Nest.Profile.RawLength, 3).ToString("F3");
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[202]={rawLenStr}" } });
+            //宏位置 1:左 2：中 3：右
+            RDP.Cutting.Macro macro = activityContext.Data;
+            int macroPosition;
+            if (macro.Position == RDP.Cutting.Macro.Types.Position.Left)
+            {
+                macroPosition = 3;
+            }
+            else if (macro.Position == RDP.Cutting.Macro.Types.Position.Mid)
+            {
+                macroPosition = 2;
+            }
+            else
+            {
+                macroPosition = 1;
+            }
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]={macroPosition}" } });
+            //推料时间
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[204]=16" } });
+            if (macro.Position == RDP.Cutting.Macro.Types.Position.Right)
+            {
+                pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_PUSH" } });
+            }
+            else
+            {
+                pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_PUSH_MID" } });
+            }
+
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(pushScriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
             {
                 return ActivityResult.Failed;
             }
             this.LogInfo($"End PushToCuttingPosition.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            return ActivityResult.Completed;
+        }
+
+
+        protected override async Task<ActivityResult> PressureRollerCompensation(MacroContext activityContext)
+        {
+            this.LogInfo($"Start PressureRollerCompensation.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_PUSH_LEN_ADJ";
+            RDP.Cutting.Macro macro = activityContext.Data;
+            if (macro.Position == RDP.Cutting.Macro.Types.Position.Right)
+            {
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LEN_ADJ_L" } });
+            }
+            else if (macro.Position == RDP.Cutting.Macro.Types.Position.Left)
+            {
+                //TODO 不是脱手宏没法检测到边界
+                //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" !CALL RP_LEN_ADJ_R" } });
+            }
+            //
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+            this.LogInfo("End PressureRollerCompensation.");
+            return ActivityResult.Completed;
+
+
+        }
+
+        protected override async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
+        {
+            this.LogInfo($"Start MeasureLaserPoint.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_LASER_MEASURE";
+            RDP.Cutting.Macro macro = activityContext.Data;
+            int laserHeightRegisterAddr = 60;
+            int laserPoseRegisterAddr = 230;
+            //初始化
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_INIT" } });
+            foreach (var onePointProcess in macro.AdjustedProcess.ProcessSequence.ProcessList)
+            {
+                //移动
+                scriptProcess.ProcessSequence.ProcessList.Add(onePointProcess);
+                if (onePointProcess.ProcessSequence.Name.StartsWith("measurePoint"))
+                {
+                    //采集数据
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" WAIT   1.00(sec)" } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{laserPoseRegisterAddr++}]=R[112] " } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[{laserHeightRegisterAddr++}]=LPOS  " } });
+                }
+                else
+                {
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" --ch:transition" } });
+                }
+            };
+            //
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+            this.LogInfo("End MeasureLaserPoint.");
             return ActivityResult.Completed;
 
         }
@@ -95,20 +293,41 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
             //TODO 添加偏移字段
             approachScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " !PR[30]=LPOS - LPOS" } });
-            for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
+            var firstProcess = macroProcess.ProcessSequence.ProcessList[0];
+            Google.Protobuf.Collections.RepeatedField<RDP.ArmExecutionData> armExecutionData = firstProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+            RDP.ArmExecutionData firstArmExecutionData = armExecutionData[0];
+            if (firstArmExecutionData.Type != RDP.ArmExecutionData.Types.Type.Ptp)
             {
-                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
-                Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
-                if (armExecutionData.Count < 2)
-                {
-                    throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
-                }
-                ArmExecutionData approchArmExecutionData = armExecutionData[1];
-                RDP.Process approachPlanData = new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan()};
-                approachPlanData.ArmExecutePlan.ArmExecutionData.Add(approchArmExecutionData);
-                approachScriptProcess.ProcessSequence.ProcessList.Add(approachPlanData);
-                break;
+                throw new Exception($"未匹配到推料对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
             }
+            RDP.TargetPoint lastPushPoint = firstArmExecutionData.TargetPoint.Last();
+            double extVal = lastPushPoint.ExternalAxis[1];
+            //把第一个ptp中的机械臂运动延迟到靠近
+            RDP.Process approachProcess = new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() };
+            var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[0];
+            armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+            if (armExecutionData.Count < 2)
+            {
+                throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
+            }
+            ArmExecutionData ptpArmExecutionData = armExecutionData[0];
+            foreach(TargetPoint targetPoint in ptpArmExecutionData.TargetPoint)
+            {
+                approachProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
+                {
+                    Type = ArmExecutionData.Types.Type.Ptp,
+                    TargetPoint = {
+                    new TargetPoint()
+                    {
+                        ExternalAxis = { targetPoint.ExternalAxis[0], extVal },
+                        Positions = { targetPoint.Positions}
+                    }
+                }
+                });
+            }
+            ArmExecutionData lineArmExecutionData = armExecutionData[1];
+            approachProcess.ArmExecutePlan.ArmExecutionData.Add(lineArmExecutionData);
+            approachScriptProcess.ProcessSequence.ProcessList.Add(approachProcess);
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(approachScriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
             {

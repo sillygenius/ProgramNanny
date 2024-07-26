@@ -196,7 +196,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> ProfileLenMeasure(MacroContext activityContext)
+        protected virtual async Task<ActivityResult> ProfileLenMeasure(MacroContext activityContext)
         {
             //零件索引
             int partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
@@ -474,7 +474,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns>执行结果</returns>
-        protected async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
+        protected virtual async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
         {
             this.LogInfo($"Start UpPressureRoller.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             // 余料长度
@@ -493,7 +493,7 @@ namespace Robim.Execution.ProfileCutting
             //上一次的推料值
             float prePushVal = 0;
             //当前推料轴值
-            float pushAxisVal = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess);
+            float pushAxisVal = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 0);
             //上一个宏
             Macro preMacro = PartWorkflow.GetMacro(PartWorkflow.CurMacroIndex - 1);
             if(preMacro == null && NestWorkflow.CurPartIndex > 0)
@@ -522,13 +522,13 @@ namespace Robim.Execution.ProfileCutting
             }
             else
             {
-                prePushVal = ExtractMacroMaxPushVal(preMacro.PlannedProcess);
+                prePushVal = ExtractMacroMaxPushVal(preMacro.PlannedProcess, 0);
             }
             this.LogInfo($"Start UpPressureRoller.PrePushVal:{prePushVal}");
             //是否是脱手宏
             rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
             //第几个脱手宏
-            int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, activityContext.Data);
+            int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, activityContext.Data, 0);
 
             var ret = await PressureRollerAutoOp("RP_Up_Roller", activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth, prePushVal, releaseHandNum);
 
@@ -543,12 +543,12 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="curtMacro"></param>
         /// <returns></returns>
         /// <exception cref="NotImplementedException"></exception>
-        private int CalcReleaseHandMacroNo(List<Macro> profileMacros, Macro curtMacro)
+        protected int CalcReleaseHandMacroNo(List<Macro> profileMacros, Macro curtMacro, int idx)
         {
             int no = 0;
             foreach (var macro in profileMacros)
             {
-                float extVal = ExtractMacroMaxPushVal(macro.PlannedProcess);
+                float extVal = ExtractMacroMaxPushVal(macro.PlannedProcess, idx);
                 if (extVal >= RELEASE_HAND_PUSH_VAL)
                 {
                     no++;
@@ -566,20 +566,20 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <param name="maxExtVal"></param>
-        private float ExtractMacroMaxPushVal(Robim.Data.Process.Process process)
+        protected float ExtractMacroMaxPushVal(Robim.Data.Process.Process process, int idx)
         {
             float[] extArr = new float[] { -99999999 };
-            ExtractMacroMaxPushVal(process, extArr);
+            ExtractMacroMaxPushVal(process, extArr, idx);
             return extArr[0];
         }
 
-        private void ExtractMacroMaxPushVal(Robim.Data.Process.Process process, float[] maxExtVal)
+        protected void ExtractMacroMaxPushVal(Robim.Data.Process.Process process, float[] maxExtVal, int idx)
         {
             if (process.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
             {
                 foreach (var subProcss in process.ProcessSequence.ProcessList)
                 {
-                    ExtractMacroMaxPushVal(subProcss, maxExtVal);
+                    ExtractMacroMaxPushVal(subProcss, maxExtVal, idx);
                 }
             }
             else if (process.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan)
@@ -588,9 +588,9 @@ namespace Robim.Execution.ProfileCutting
                 {
                     foreach (var targetPoint in armExecutionData.TargetPoint)
                     {
-                        if (maxExtVal[0] < targetPoint.ExternalAxis[0])
+                        if (maxExtVal[0] < targetPoint.ExternalAxis[idx])
                         {
-                            maxExtVal[0] = ((float)targetPoint.ExternalAxis[0]);
+                            maxExtVal[0] = ((float)targetPoint.ExternalAxis[idx]);
                         }
                     }
                 }
@@ -697,13 +697,13 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="nest"></param>
         /// <param name="macro"></param>
         /// <returns></returns>
-        private float CalcProfileRestLen(Nest nest, Macro macro)
+        protected float CalcProfileRestLen(Nest nest, Macro macro)
         {
             int partIdx = CalcPartIndex(nest, macro);
             return CalcProfileRestLen(nest, partIdx);
         }
 
-        private float CalcProfileRestLen(Nest nest, int curtPartIdx)
+        protected float CalcProfileRestLen(Nest nest, int curtPartIdx)
         {
             float edgeDistance = nest.NestParam.EdgeDistance;
             float partClearance = nest.NestParam.PartClearance;
@@ -825,7 +825,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns>执行结果</returns>
-        protected async Task<ActivityResult> DownPressureRoller(MacroContext activityContext)
+        protected virtual async Task<ActivityResult> DownPressureRoller(MacroContext activityContext)
         {
             this.LogInfo($"Start DownPressureRoller..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
 
@@ -838,7 +838,7 @@ namespace Robim.Execution.ProfileCutting
             //型材剩余长度
             float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, activityContext.Data);
             //推料值
-            float pushVal = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess);
+            float pushVal = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 0);
             //零件左端值
             float partLeftOriginDis = pushVal + profileRestLen;
             //零件左端是否超过出料水平压辊
@@ -873,7 +873,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns>执行结果</returns>
-        protected async Task<ActivityResult> PressureRollerCompensation(MacroContext activityContext)
+        protected virtual async Task<ActivityResult> PressureRollerCompensation(MacroContext activityContext)
         {
             this.LogInfo("Start PressureRollerCompensation.");
             ActivityResult ar = ActivityResult.Completed;
@@ -1026,7 +1026,7 @@ namespace Robim.Execution.ProfileCutting
             //
             float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
             //推料值
-            float pushVal = ExtractMacroMaxPushVal(macroProcess);
+            float pushVal = ExtractMacroMaxPushVal(macroProcess, 0);
             //零件左端值
             float partLeftOriginDis = pushVal + profileRestLen;
             //重置单步指令
@@ -1122,7 +1122,7 @@ namespace Robim.Execution.ProfileCutting
                 if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
                 {
                     float restLen = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
-                    float pushAxisVal = ExtractMacroMaxPushVal(macro.PlannedProcess);
+                    float pushAxisVal = ExtractMacroMaxPushVal(macro.PlannedProcess, 0);
                     bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
                     this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand},零件下料：{partTranslate}");
                     if (!releaseHand)
@@ -1206,7 +1206,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
+        protected virtual async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
             this.LogDebug("Start MeasureLaserPoint.");
 
