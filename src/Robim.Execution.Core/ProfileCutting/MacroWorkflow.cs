@@ -162,6 +162,11 @@ namespace Robim.Execution.ProfileCutting
             Context = macroContext;
             ChildContext = macroContext;
 
+
+        }
+
+        public override void Initialize()
+        {
             //AddChildActivity()
             AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
             AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
@@ -265,7 +270,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="context"></param>
         /// <returns></returns>
-        private async Task<ActivityResult> ProfileLenOffset(MacroContext context)
+        protected async Task<ActivityResult> ProfileLenOffset(MacroContext context)
         {
             //零件索引
             int partIdx = CalcPartIndex(NestWorkflow.Nest, context.Data);
@@ -1294,7 +1299,7 @@ namespace Robim.Execution.ProfileCutting
             // ------------------------------------------------------------- //
 
             // RP[53] RP[54] RP[55]
-#if false
+#if true
             string p1 = robot.RpRobotInterface.ReadVar("PR[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
             string p2 = robot.RpRobotInterface.ReadVar("PR[54]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
             string p3 = robot.RpRobotInterface.ReadVar("PR[55]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);

@@ -233,7 +233,15 @@ namespace Robim.Execution.Workflow
                 Directory.CreateDirectory(DumpErroDir);
             }
         }
-        public Activity()
+
+        public static T Create<T>() where T : Activity, new()
+        {
+            T activity = new T();
+            activity.Initialize();
+            return activity;
+        }
+
+        internal Activity()
         {
             func_ = null;
         }
@@ -243,9 +251,14 @@ namespace Robim.Execution.Workflow
         //    func_ =  action;
         //}
 
-        public Activity(Func<ActivityContext, Task<ActivityResult>> func)
+        internal Activity(Func<ActivityContext, Task<ActivityResult>> func)
         {
             func_ = func;
+        }
+
+        public virtual void Initialize()
+        {
+
         }
 
         /// <summary>

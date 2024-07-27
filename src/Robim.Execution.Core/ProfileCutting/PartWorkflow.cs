@@ -287,6 +287,7 @@ namespace Robim.Execution.ProfileCutting
             }
             object[] args = { ChildContext, this };
             var macroWorkflow = (MacroWorkflow)Activator.CreateInstance(typeMacroWf, args);
+            macroWorkflow.Initialize();
             this.MacroWorkflow = macroWorkflow; //new MacroWorkflow(macroContext, this);
             this.LogInfo($"创建{macroWfTypeName}完成。");
 

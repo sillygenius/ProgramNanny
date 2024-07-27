@@ -16,6 +16,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         {
         }
 
+        public override void Initialize()
+        {
+            //AddChildActivity()
+            AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
+            AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
+            AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
+            AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
+            AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
+            AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation);
+            AddChildActivity(Actions.ApproachArm, ApproachArm);
+            // enable=fasle代表不会在流程中执行，只能手动执行
+            AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
+            AddChildActivity(Actions.Cut, Cut);
+            AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
+            AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
+        }
+
         /// <summary>
         /// 推料前压辊控制
         /// </summary>
@@ -275,9 +292,50 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 return ActivityResult.Failed;
             }
+
+            // 等待后处理执行完成
+            var robot = NestWorkflow.Executor.CutRobot;
+            robot.WaitForScriptFinish(CancellationToken);
+
+            // 调用补偿计算
+            var ar = await PositionCompensaionByLaser(activityContext);
+
             this.LogInfo("End MeasureLaserPoint.");
             return ActivityResult.Completed;
 
+        }
+
+        /// <summary>
+        /// 点激光修正工件位置
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> PositionCompensaionByLaser(MacroContext activityContext)
+        {
+            var robot = activityContext.Executor.CutRobot;
+            //string p1 = robot.RpRobotInterface.ReadVar("PR[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
+
+            // 激光测量点是PR[60]-PR[68],一共9个点
+            // 测量值是R[230]-R[238],一共9个值
+            RDP.Cutting.AdjustProcessParam adjustProcessParam = new RDP.Cutting.AdjustProcessParam()
+            {
+                MacroExtraData = Macro.ExtraData,
+                Process = Macro.PlannedProcess,
+            };
+            for(int i = 0;i <9; i ++)
+            {
+                float mData = robot.RpRobotInterface.ReadVarFloat($"R[23{i:I1}]");
+                adjustProcessParam.MeasurementData.Add(mData);
+                RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[6{i:I1}]");
+                adjustProcessParam.LaserMeasurementPose.Add(mPose);
+            }
+
+            var transPose = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
+
+            // TODO: transPose为计算结果，可以用来补偿了
+
+
+            return ActivityResult.Completed;
         }
 
         /// <summary>
