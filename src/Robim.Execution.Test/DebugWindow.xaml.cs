@@ -194,6 +194,12 @@ namespace Robim.Execution.Test
         Robim.Device.PLC.PLC plc = null;
         private void OnButtonOPC_Test_Click(object sender, RoutedEventArgs e)
         {
+            var dm = NestWorkflow.Instance.DeviceManager;
+            var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
+            //var powerConsumption = plc.ReadNamedValue<double>("能耗");
+            var airPressure = plc.ReadNamedValueAsync<float>("气压");
+            return;
+
             var s = new 工单解析()
             {
                 工单号 = "abc123XXX",
@@ -236,8 +242,8 @@ namespace Robim.Execution.Test
 
             var dm = NestWorkflow.Instance.DeviceManager;
             var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
-            var powerConsumption =  plc.ReadNamedValue<double>("能耗");
-            var airPressure = plc.ReadNamedValue<double>("气压");
+            var powerConsumption =  plc.ReadNamedValueAsync<double>("能耗");
+            var airPressure = plc.ReadNamedValueAsync<double>("气压");
             this.LogInfo($"能耗={powerConsumption:F2}W");
             this.LogInfo($"气压={airPressure:F2}MPA");
         }
