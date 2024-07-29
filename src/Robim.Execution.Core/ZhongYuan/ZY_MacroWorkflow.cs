@@ -324,16 +324,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             };
             for(int i = 0;i <9; i ++)
             {
-                float mData = robot.RpRobotInterface.ReadVarFloat($"R[23{i:I1}]");
+                float mData = robot.RpRobotInterface.ReadVarFloat($"R[23{i:1}]");
                 adjustProcessParam.MeasurementData.Add(mData);
-                RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[6{i:I1}]");
+                RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[6{i:1}]");
                 adjustProcessParam.LaserMeasurementPose.Add(mPose);
             }
 
-            var transPose = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
-
-            // TODO: transPose为计算结果，可以用来补偿了
-
+            Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
 
             return ActivityResult.Completed;
         }
