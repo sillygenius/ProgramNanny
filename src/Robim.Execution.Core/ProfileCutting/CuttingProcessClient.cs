@@ -257,14 +257,14 @@ namespace Robim.Execution.ProfileCutting
             return await DoCmdAsync<IPointLaserAdjustment, AdjustProcessParam, Data.Process.Process>("Test3LaserPointAdjustProcess", adjustProcessParam);
         }
 
-        public Pose GetCompensationTransform(AdjustProcessParam adjustProcessParam)
+        public Data.Process.Process GetCompensationTransform(AdjustProcessParam adjustProcessParam)
         {
-            return DoCmd<IPointLaserAdjustment, AdjustProcessParam, Data.Process.Pose>("GetCompensationTransform", adjustProcessParam);
+            return DoCmd<IPointLaserAdjustment, AdjustProcessParam, Data.Process.Process>("GetCompensationTransform", adjustProcessParam);
         }
 
-        public async Task<Data.Process.Pose> GetCompensationTransformAsync(AdjustProcessParam adjustProcessParam)
+        public async Task<Data.Process.Process> GetCompensationTransformAsync(AdjustProcessParam adjustProcessParam)
         {
-            return await DoCmdAsync<IPointLaserAdjustment, AdjustProcessParam, Data.Process.Pose>("GetCompensationTransform", adjustProcessParam);
+            return await DoCmdAsync<IPointLaserAdjustment, AdjustProcessParam, Data.Process.Process>("GetCompensationTransform", adjustProcessParam);
         }
         #endregion  IPointLaserAdjustment
     }
