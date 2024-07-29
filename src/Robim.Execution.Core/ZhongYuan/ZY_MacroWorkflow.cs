@@ -211,7 +211,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]={macroPosition}" } });
             //推料时间
-            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[204]=16" } });
+            double pushSeconds = (extVal + NestWorkflow.Nest.Profile.RawLength - 7.2368)/62.377;
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[204]={Math.Round(pushSeconds, 3).ToString("F3")}" } });
             if (macro.Position == RDP.Cutting.Macro.Types.Position.Right)
             {
                 pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_PUSH" } });
@@ -276,10 +277,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 scriptProcess.ProcessSequence.ProcessList.Add(onePointProcess);
                 if (onePointProcess.ProcessSequence.Name.StartsWith("measurePoint"))
                 {
+                    //设置坐标系
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME_NUM=0" } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UTOOL_NUM=10" } });
                     //采集数据
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" WAIT   1.00(sec)" } });
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{laserPoseRegisterAddr++}]=R[112] " } });
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[{laserHeightRegisterAddr++}]=LPOS  " } });
+                    //恢复坐标系
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME_NUM=1" } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UTOOL_NUM=1" } });
                 }
                 else
                 {
@@ -324,9 +331,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             };
             for(int i = 0;i <9; i ++)
             {
-                float mData = robot.RpRobotInterface.ReadVarFloat($"R[23{i:1}]");
+                double mData = robot.RpRobotInterface.ReadVarFloat($"R[23{i}]");
                 adjustProcessParam.MeasurementData.Add(mData);
-                RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[6{i:1}]");
+                RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[6{i}]");
                 adjustProcessParam.LaserMeasurementPose.Add(mPose);
             }
 
