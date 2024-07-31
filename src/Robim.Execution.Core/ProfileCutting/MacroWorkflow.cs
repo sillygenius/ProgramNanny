@@ -1204,7 +1204,19 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
-
+        /// <summary>
+        /// 把posex的内容dump出来
+        /// </summary>
+        /// <param name="label"></param>
+        /// <param name="x"></param>
+        public void DumpPose(string label, RDP.Pose x)
+        {
+            // 发那科 W,P,R是绕 x,y,z旋转
+            // 欧拉的A, B, C是绕 ZYX
+            if (x.Euler == null)
+                x.Euler = x.Orientation?.ToEuler();
+            this.LogInfo($"{label}(X:{x.Position?.X:F2},Y:{x.Position?.Y:F2},Z:{x.Position?.Z:F2}),(W={x.Euler?.C:F2},P={x.Euler?.B:F2},R={x.Euler?.A:F2})");
+        }
 
         /// <summary>
         /// 点激光测量
@@ -1244,15 +1256,8 @@ namespace Robim.Execution.ProfileCutting
             var pose = wpList.Items.First().Pose;
             pose.Euler = pose.Orientation.ToEuler();
 
-            var dumpPose = (string label, RDP.Pose x) =>
-            {
-                // 发那科 W,P,R是绕 x,y,z旋转
-                // 欧拉的A, B, C是绕 ZYX
-                if (x.Euler == null)
-                    x.Euler = x.Orientation?.ToEuler();
-                this.LogInfo($"{label}(X:{x.Position?.X:F2},Y:{x.Position?.Y:F2},Z:{x.Position?.Z:F2}),(W={x.Euler?.C:F2},P={x.Euler?.B:F2},R={x.Euler?.A:F2})");
-            };
-            dumpPose("点激光测量点工件坐标为:", pose);
+
+            DumpPose("点激光测量点工件坐标为:", pose);
             this.LogInfo($"推料外部轴的值={exVaule:F3}");
             var poseList = new List<RDP.Pose>()
             {
@@ -1281,7 +1286,7 @@ namespace Robim.Execution.ProfileCutting
 
             var basePose = basePoseList.First();
             basePose.Euler = basePose.Orientation.ToEuler();
-            dumpPose("点激光测量点base坐标为：", basePose);
+            DumpPose("点激光测量点base坐标为：", basePose);
 
             var baseOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
                 new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
@@ -1292,7 +1297,7 @@ namespace Robim.Execution.ProfileCutting
                 true // 如果你想最后获得的是机器人坐标系下的，就给TRUE
                 );
             baseOriginPoseList[0].Euler = baseOriginPoseList[0].Orientation.ToEuler();
-            dumpPose("工件原点base坐标为:", baseOriginPoseList[0]);
+            DumpPose("工件原点base坐标为:", baseOriginPoseList[0]);
 
             // ------------------------------------------------------------- //
             // 这里调用点激光后处理 //
@@ -1362,9 +1367,9 @@ namespace Robim.Execution.ProfileCutting
                 false // 如果你想最后获得的是机器人坐标系下的，就给TRUE
                 );
 
-            dumpPose("点激光测量平面点1坐标:", laserPointPoseList[0]);
-            dumpPose("点激光测量平面点2坐标:", laserPointPoseList[1]);
-            dumpPose("点激光测量平面点3坐标:", laserPointPoseList[2]);
+            DumpPose("点激光测量平面点1坐标:", laserPointPoseList[0]);
+            DumpPose("点激光测量平面点2坐标:", laserPointPoseList[1]);
+            DumpPose("点激光测量平面点3坐标:", laserPointPoseList[2]);
 
 
             //pose1, pose2, pose3

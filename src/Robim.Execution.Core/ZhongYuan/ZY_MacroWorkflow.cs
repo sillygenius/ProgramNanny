@@ -2,6 +2,7 @@
 using Robim.Execution.Workflow;
 using RDP = Robim.Data.Process;
 using Robim.Logging;
+using Robim.Data.Math;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan
 {
@@ -329,6 +330,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 MacroExtraData = Macro.ExtraData,
                 Process = Macro.PlannedProcess,
             };
+#if true
             for(int i = 0;i <9; i ++)
             {
                 float mData = robot.RpRobotInterface.ReadVarFloat($"R[23{i}]");
@@ -336,9 +338,32 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[6{i}]");
                 adjustProcessParam.LaserMeasurementPose.Add(mPose);
             }
+#else
+            adjustProcessParam = Robim.Data.Utility.FromJsonFile<RDP.Cutting.AdjustProcessParam>(
+                @"D:\Download\LaserAdjustProcessParam.json");
+            adjustProcessParam.MacroExtraData = Macro.ExtraData;
+            adjustProcessParam.Process = Macro.PlannedProcess;
+#endif
+            var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
+            var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
+            // 得到推料外部轴的位置
+            (var process, var exVaule) = NestWorkflow.Executor.GetPushToCuttingPositionProcess(activityContext.Data.PlannedProcess);
+
+            var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
+                new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
+                originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
+                                    // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
+                identityPose.Clone(),
+                exVaule, // ex就是外部轴值
+                false // 如果你想最后获得的是机器人坐标系下的，就给TRUE
+                );
+            worldOriginPoseList[0].Euler = worldOriginPoseList[0].Orientation.ToEuler();
+            DumpPose("工件原点世界坐标为:", worldOriginPoseList[0]);
+            adjustProcessParam.WorkpieceOriginPose = worldOriginPoseList[0];
 
             DumpMsg(adjustProcessParam, "LaserAdjustProcessParam.json", true);
             Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
+            //Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.AdjustProcessAsync(adjustProcessParam);
 
             return ActivityResult.Completed;
         }
