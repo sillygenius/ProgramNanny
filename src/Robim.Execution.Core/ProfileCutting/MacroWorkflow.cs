@@ -14,6 +14,7 @@ using Robim.Data.Math;
 using Robim.Device.Robot.ArmScript.Act.Fanuc;
 using Robim.Data.Process;
 using Robim.Logging;
+using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -58,6 +59,7 @@ namespace Robim.Execution.ProfileCutting
         CancelAction = 15,          // 10取消
         RedoAction = 16,            // 11重新执行
         MoveToHomePosition = 17,    // 12回Home点 
+        UnloadProfile = 18,    // 型材下料 
 
     };
 
@@ -168,17 +170,19 @@ namespace Robim.Execution.ProfileCutting
         public override void Initialize()
         {
             //AddChildActivity()
-            AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
-            AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
+            //AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
+            //AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
-            AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation);
+            //AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation);
             AddChildActivity(Actions.ApproachArm, ApproachArm);
             // enable=fasle代表不会在流程中执行，只能手动执行
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
+            AddChildActivity(Actions.UnloadPart, UnloadPart);
+            AddChildActivity(Actions.UnloadProfile, UnloadProfile);
             AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
         }
 
@@ -1100,47 +1104,47 @@ namespace Robim.Execution.ProfileCutting
             //重置脱手宏偏移
             scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS" } });
             //同步执行零件出料
-            if (macroIdx >= partMacros.Count - 1)
-            {
-                float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
-                bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
-                if (partTranslate)
-                {
-                    //设置零件长度
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
-                    //同步运行下料程序
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
-                }
-                //if (partlen < TRANSLATE_PART_LEN)
-                //{
-                //    //TODO 判断是否会掉进料框
-                //    int a = 0;
-                //}
-                //else
-                //{
-                //    //设置零件长度
-                //    macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
-                //    //同步运行下料程序
-                //    macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
-                //}
-                //型材下料
-                if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
-                {
-                    float restLen = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
-                    float pushAxisVal = ExtractMacroMaxPushVal(macro.PlannedProcess, 0);
-                    bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
-                    this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand},零件下料：{partTranslate}");
-                    if (!releaseHand)
-                    {
-                        if (partTranslate)
-                        {
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " WAIT R[130]=1" } });
-                        }
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[142]={Math.Round(restLen, 3).ToString("F3")}" } });
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL A_RollOut" } });
-                    }
-                }
-            }
+            //if (macroIdx >= partMacros.Count - 1)
+            //{
+            //    float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
+            //    bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
+            //    if (partTranslate)
+            //    {
+            //        //设置零件长度
+            //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
+            //        //同步运行下料程序
+            //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
+            //    }
+            //    //if (partlen < TRANSLATE_PART_LEN)
+            //    //{
+            //    //    //TODO 判断是否会掉进料框
+            //    //    int a = 0;
+            //    //}
+            //    //else
+            //    //{
+            //    //    //设置零件长度
+            //    //    macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
+            //    //    //同步运行下料程序
+            //    //    macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
+            //    //}
+            //    //型材下料
+            //    if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
+            //    {
+            //        float restLen = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
+            //        float pushAxisVal = ExtractMacroMaxPushVal(macro.PlannedProcess, 0);
+            //        bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
+            //        this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand},零件下料：{partTranslate}");
+            //        if (!releaseHand)
+            //        {
+            //            if (partTranslate)
+            //            {
+            //                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " WAIT R[130]=1" } });
+            //            }
+            //            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[142]={Math.Round(restLen, 3).ToString("F3")}" } });
+            //            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL A_RollOut" } });
+            //        }
+            //    }
+            //}
             return scriptProcess;
         }
 
@@ -1203,6 +1207,158 @@ namespace Robim.Execution.ProfileCutting
 #endif
             return ActivityResult.Completed;
         }
+
+        /// <summary>
+        /// 零件下料
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected virtual async Task<ActivityResult> UnloadPart(MacroContext activityContext)
+        {
+            this.LogInfo($"start -----------------零件下料..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            Macro macro = activityContext.Data;
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_PART_UNLOAD";
+            Robim.Data.Process.Process macroProcess = macro.PlannedProcess;
+            //零件
+            int partIdx = CalcPartIndex(NestWorkflow.Nest, macro);
+            Part part = NestWorkflow.Nest.Parts[partIdx];
+            //宏的索引
+            int macroIdx = 0;
+            List<Macro> partMacros = CollectPartMacros(part);
+            for (; macroIdx < partMacros.Count; macroIdx++)
+            {
+                if (partMacros[macroIdx].Id == macro.Id)
+                {
+                    break;
+                }
+            }
+            //余料长度
+            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
+            //推料值
+            float pushVal = ExtractMacroMaxPushVal(macroProcess, 0);
+            //零件左端值
+            float partLeftOriginDis = pushVal + profileRestLen;
+            //同步执行零件出料
+            bool unloadPart = false;
+            if (macroIdx >= partMacros.Count - 1)
+            {
+                float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
+                bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
+                if (partTranslate)
+                {
+                    //设置零件长度
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
+                    //同步运行下料程序
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process()
+                    {
+                        ExecuteSrc = new RDP.ProcExecuteSrc()
+                        {
+                            Src = new RDP.SrcFile()
+                            {
+                                Name = scriptProcess.ProcessSequence.Name,
+                                Content = new ProfileCutPartDischargeScript()
+                                {
+                                    ProgName = scriptProcess.ProcessSequence.Name,
+                                    PartLen = partlen,
+                                }.Print().ToString()
+                            }
+                        }
+                    });
+                    unloadPart = true;
+                }
+            }
+            if (unloadPart)
+            {
+                Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+                Sleep();
+                this.LogInfo($"End 零件下料--------------. {ret}");
+                return ToActivityResult(ret);
+            }
+            this.LogInfo($"End 零件下料-不需要下料--------------");
+            return ActivityResult.Completed;
+        }
+
+        /// <summary>
+        /// 型材下料
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected virtual async Task<ActivityResult> UnloadProfile(MacroContext activityContext)
+        {
+            this.LogInfo($"Start -----------------------型材下料..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            Macro macro = activityContext.Data;
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_PROFILE_UNLOAD";
+            Robim.Data.Process.Process macroProcess = macro.PlannedProcess;
+            //零件
+            int partIdx = CalcPartIndex(NestWorkflow.Nest, macro);
+            Part part = NestWorkflow.Nest.Parts[partIdx];
+            //宏的索引
+            int macroIdx = 0;
+            List<Macro> partMacros = CollectPartMacros(part);
+            for (; macroIdx < partMacros.Count; macroIdx++)
+            {
+                if (partMacros[macroIdx].Id == macro.Id)
+                {
+                    break;
+                }
+            }
+            //余料长度
+            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
+            //推料值
+            float pushVal = ExtractMacroMaxPushVal(macroProcess, 0);
+            //零件左端值
+            float partLeftOriginDis = pushVal + profileRestLen;
+            //同步执行零件出料
+            bool unloadProfile = false;
+            if (macroIdx >= partMacros.Count - 1)
+            {
+                float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
+                bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
+                //型材下料
+                if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
+                {
+                    float restLen = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
+                    float pushAxisVal = ExtractMacroMaxPushVal(macro.PlannedProcess, 0);
+                    bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
+                    this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand},零件下料：{partTranslate}");
+                    if (!releaseHand)
+                    {
+                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process()
+                        {
+                            ExecuteSrc = new RDP.ProcExecuteSrc()
+                            {
+                                Src = new RDP.SrcFile()
+                                {
+                                    Name = scriptProcess.ProcessSequence.Name,
+                                    Content = new ProfileCutNestDischargeScript()
+                                    {
+                                        ProgName = scriptProcess.ProcessSequence.Name,
+                                        ProfileRestLen = restLen,
+                                        WaitPartDischarge = partTranslate
+                                    }.Print().ToString()
+                                }
+                            }
+                        });
+                        unloadProfile = true;
+                    }
+                }
+            }
+            Robim.Data.Process.ActionResult ret;
+            if (unloadProfile)
+            {
+                ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+                this.LogInfo($"End 型材下料-----------------------. {ret}");
+                return ToActivityResult(ret);
+            }
+            this.LogInfo($"End 型材下料-不需要下料-----------------------");
+            return ActivityResult.Completed;
+        }
+
 
         /// <summary>
         /// 把posex的内容dump出来
