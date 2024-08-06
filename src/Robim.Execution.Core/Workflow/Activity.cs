@@ -110,9 +110,9 @@ namespace Robim.Execution.Workflow
             return new ActivityResult(State, ErrorCode, Message);
         }
 
-        public static readonly ActivityResult Completed = new ActivityResult { State = ActivityState.Completed, ErrorCode = 0 };
+        public static ActivityResult Completed => new ActivityResult { State = ActivityState.Completed, ErrorCode = 0 };
 
-        public static readonly ActivityResult Failed = new ActivityResult { State = ActivityState.Failed, ErrorCode = -1 };
+        public static ActivityResult Failed => new ActivityResult { State = ActivityState.Failed, ErrorCode = -1 };
 
     }
 
@@ -395,7 +395,7 @@ namespace Robim.Execution.Workflow
                 if (null == activityResult)
                     activityResult = new ActivityResult(ActivityState.Failed, "Return null.");
 
-                Result = activityResult;
+                Result = activityResult.Clone();
 
                 // 执行失败,不进行OnAfterExecute
                 if (Result.State != ActivityState.Completed)
