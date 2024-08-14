@@ -196,8 +196,12 @@ namespace Robim.Execution.Test
         {
             var dm = NestWorkflow.Instance.DeviceManager;
             var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
-            //var powerConsumption = plc.ReadNamedValue<double>("能耗");
+            var powerConsumption = plc.ReadNamedValueAsync<float>("能耗");
             var airPressure = plc.ReadNamedValueAsync<float>("气压");
+            var arcTime = plc.ReadNamedValueAsync<DateTime>("起弧时长");
+            var cuttingTime = plc.ReadNamedValueAsync<DateTime>("切割时长");
+            var robotPowerOnTime = plc.ReadNamedValueAsync<DateTime>("机器人开机时长");
+
             return;
 
             var s = new 工单解析()

@@ -384,7 +384,7 @@ namespace Robim.Execution.Workflow
                 {
                     //ActivityResult  activityResult = await Task.Run(() => func_(activityContext));
                     activityResult = await Task.Run(() => func_(activityContext), this.CancellationToken);
-                    this.LogDebug($"执行完成{func_.Method.Name}。{Result}。");
+                    this.LogDebug($"执行完成{func_.Method.Name}。{activityResult}。");
                 } catch (Exception ex)
                 {
                     this.LogError($"Execute Error., {ex.Message + ex.InnerException?.Message}");
