@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using Robim.Data;
+using Robim.Data.Math;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.ProfileCutting;
@@ -451,6 +452,43 @@ namespace Robim.Execution.Test
 
         private void OnButtonAssymbleNest_Click(object sender, RoutedEventArgs e)
         {
+            RDP.Pose pose = new RDP.Pose
+            {
+                Orientation = new Data.Math.Quaternion
+                {
+                    X = -0.5,
+                    Y = 0.5,
+                    Z = 0.5,
+                    W = 0.5
+                    //X = 0.0381346,
+                    //Y = 0.1893079,
+                    //Z = 0.2392983,
+                    //W = 0.9515485
+                },
+                Position = new Data.Geometry.Point()
+            };
+
+            Robim.Data.Math.Euler euler0 = new Euler
+            {
+                C = 60 * System.Math.PI / 180,   // x
+                B = 20 * System.Math.PI / 180,   // y
+                A = -30 * System.Math.PI / 180,   // z
+            };
+            var quat = euler0.ToQuaternion();
+
+            this.LogDebug($"{quat}");
+
+            var euler2 = quat.ToEuler3();
+
+            this.LogDebug($"(x={euler2.C:F2},y={euler2.B:F2},z={euler2.A:F2})");
+  
+
+            var euler = pose.Orientation.ToEuler3();
+            this.LogDebug($"(x={euler.C:F2},y={euler.B:F2},z={euler.A:F2})");
+
+            return;
+
+            return;
             if (null == NestWorkflow.Nest)
             {
                 MessageBox.Show("先加载Nest");
