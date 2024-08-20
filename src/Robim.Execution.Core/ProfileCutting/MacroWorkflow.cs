@@ -586,6 +586,11 @@ namespace Robim.Execution.ProfileCutting
         {
             if (process.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
             {
+                if (process.ProcessSequence.Name.Contains("HOME"))
+                {
+                    //忽略回home的外部轴
+                    return;
+                }
                 foreach (var subProcss in process.ProcessSequence.ProcessList)
                 {
                     ExtractMacroMaxPushVal(subProcss, maxExtVal, idx);
@@ -1074,17 +1079,17 @@ namespace Robim.Execution.ProfileCutting
                                         targetPoint.ExternalAxis[0] = lastExtAxisVal;
                                     }
                                     //插入一个子程序, 执行G2，G3同步
-                                    scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
-                                    {
-                                        ExecuteSrc = new RDP.ProcExecuteSrc()
-                                        {
-                                            Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
-                                            Src = new RDP.SrcFile()
-                                            {
-                                                Name = $"RP_PUSH_IN_CUT(({Math.Round(lastExtAxisVal - firstExtAxisVal, 3).ToString("F3")}))",
-                                            }
-                                        }
-                                    });
+                                    //scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
+                                    //{
+                                    //    ExecuteSrc = new RDP.ProcExecuteSrc()
+                                    //    {
+                                    //        Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
+                                    //        Src = new RDP.SrcFile()
+                                    //        {
+                                    //            Name = $"RP_PUSH_IN_CUT(({Math.Round(lastExtAxisVal - firstExtAxisVal, 3).ToString("F3")}))",
+                                    //        }
+                                    //    }
+                                    //});
                                 }
                             }
                         }
