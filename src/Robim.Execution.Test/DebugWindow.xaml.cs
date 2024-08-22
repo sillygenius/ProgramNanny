@@ -783,5 +783,13 @@ namespace Robim.Execution.Test
                 this.LogError($"喷码机器人:spray_robot获取失败。");
             }
         }
+
+        private void OnButtonArmNext(object sender, RoutedEventArgs e)
+        {
+            const string RunFlagReg = "R[170]";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 1");
+        }
     }
 }

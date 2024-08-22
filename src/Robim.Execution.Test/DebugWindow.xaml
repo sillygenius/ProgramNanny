@@ -99,6 +99,7 @@
 
                     <Button x:Name="btnMacroNextAction" Click="Button_Macro_Next_Click" Margin="2">Next:</Button>
                     <Button Click="OnButtonArmHome" Margin="2" Background="Blue" Foreground="Yellow">回Home点</Button>
+                    <Button Click="OnButtonArmNext" Margin="2" Background="DarkGreen" Foreground="Yellow">切下一步[中远]</Button>
 
                 </StackPanel>
             </GroupBox>
