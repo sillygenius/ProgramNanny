@@ -312,6 +312,9 @@ namespace Robim.Execution.Test
             ActivityResult activityResult = null;
             switch (caption)
             {
+                case "型材对比":
+                    activityResult = await NestWorkflow.RunAsync(ProfileCutting.Actions.ProfileLenMeasure);
+                    break;
                 case "工艺生成":
                     activityResult = await NestWorkflow.ProcessGeneration((NestContext)NestWorkflow.Context);
                     break;
@@ -339,6 +342,13 @@ namespace Robim.Execution.Test
                 case "整个宏切割":
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.FullMacroCut);
                     break;
+                case "零件出料":
+                    activityResult = await NestWorkflow.RunAsync(ProfileCutting.Actions.UnloadPart);
+                    break;
+                case "套料出料":
+                    activityResult = await NestWorkflow.RunAsync(ProfileCutting.Actions.UnloadProfile);
+                    break;
+
                 default:
                     break;
             }
@@ -452,41 +462,41 @@ namespace Robim.Execution.Test
 
         private void OnButtonAssymbleNest_Click(object sender, RoutedEventArgs e)
         {
-            RDP.Pose pose = new RDP.Pose
-            {
-                Orientation = new Data.Math.Quaternion
-                {
-                    X = -0.5,
-                    Y = 0.5,
-                    Z = 0.5,
-                    W = 0.5
-                    //X = 0.0381346,
-                    //Y = 0.1893079,
-                    //Z = 0.2392983,
-                    //W = 0.9515485
-                },
-                Position = new Data.Geometry.Point()
-            };
+            //RDP.Pose pose = new RDP.Pose
+            //{
+            //    Orientation = new Data.Math.Quaternion
+            //    {
+            //        X = -0.5,
+            //        Y = 0.5,
+            //        Z = 0.5,
+            //        W = 0.5
+            //        //X = 0.0381346,
+            //        //Y = 0.1893079,
+            //        //Z = 0.2392983,
+            //        //W = 0.9515485
+            //    },
+            //    Position = new Data.Geometry.Point()
+            //};
 
-            Robim.Data.Math.Euler euler0 = new Euler
-            {
-                C = 60 * System.Math.PI / 180,   // x
-                B = 20 * System.Math.PI / 180,   // y
-                A = -30 * System.Math.PI / 180,   // z
-            };
-            var quat = euler0.ToQuaternion();
+            //Robim.Data.Math.Euler euler0 = new Euler
+            //{
+            //    C = 60 * System.Math.PI / 180,   // x
+            //    B = 20 * System.Math.PI / 180,   // y
+            //    A = -30 * System.Math.PI / 180,   // z
+            //};
+            //var quat = euler0.ToQuaternion();
 
-            this.LogDebug($"{quat}");
+            //this.LogDebug($"{quat}");
 
-            var euler2 = quat.ToEuler3();
+            //var euler2 = quat.ToEuler3();
 
-            this.LogDebug($"(x={euler2.C:F2},y={euler2.B:F2},z={euler2.A:F2})");
+            //this.LogDebug($"(x={euler2.C:F2},y={euler2.B:F2},z={euler2.A:F2})");
   
 
-            var euler = pose.Orientation.ToEuler3();
-            this.LogDebug($"(x={euler.C:F2},y={euler.B:F2},z={euler.A:F2})");
+            //var euler = pose.Orientation.ToEuler3();
+            //this.LogDebug($"(x={euler.C:F2},y={euler.B:F2},z={euler.A:F2})");
 
-            return;
+            //return;
 
             return;
             if (null == NestWorkflow.Nest)

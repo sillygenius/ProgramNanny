@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Robim.Execution.Test"
         mc:Ignorable="d"
-        Title="型钢调试 Toooools" Height="650" Width="1100" SizeChanged="Window_SizeChanged" LocationChanged="Window_LocationChanged" Loaded="Window_Loaded" Activated="Window_Activated" Unloaded="Window_Unloaded" Closing="Window_Closing" Icon="pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png">
+        Title="型钢调试 Toooools" Height="750" Width="1100" SizeChanged="Window_SizeChanged" LocationChanged="Window_LocationChanged" Loaded="Window_Loaded" Activated="Window_Activated" Unloaded="Window_Unloaded" Closing="Window_Closing" Icon="pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png">
     <Grid x:Name="gridMain">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="150"/>
@@ -84,6 +84,7 @@
                         <TextBlock>单步状态:</TextBlock>
                         <TextBlock x:Name="txtMacroSubState"  Margin="5,0,0,0" ></TextBlock>
                     </StackPanel>
+                    <Button Click="Button_Macro_Test_Click" Margin="2">型材对比</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">推料前压辊</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">推料</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">推料后压辊</Button>
@@ -91,6 +92,8 @@
                     <Button Click="Button_Macro_Test_Click" Margin="2">点激光测量</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2"  Background="CornflowerBlue">靠近</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">切割</Button>
+                    <Button Click="Button_Macro_Test_Click" Margin="2">零件出料</Button>
+                    <Button Click="Button_Macro_Test_Click" Margin="2">套料出料</Button>
 
                     <Button Click="Button_Macro_Test_Click" Margin="2 5 2 2">工艺生成</Button>
 
