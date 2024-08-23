@@ -193,15 +193,20 @@ namespace Robim.Execution.Test
         }
 
         Robim.Device.PLC.PLC plc = null;
-        private void OnButtonOPC_Test_Click(object sender, RoutedEventArgs e)
+        private async void OnButtonOPC_Test_Click(object sender, RoutedEventArgs e)
         {
             var dm = NestWorkflow.Instance.DeviceManager;
             var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
-            var powerConsumption = plc.ReadNamedValueAsync<float>("能耗");
-            var airPressure = plc.ReadNamedValueAsync<float>("气压");
-            var arcTime = plc.ReadNamedValueAsync<DateTime>("起弧时长");
-            var cuttingTime = plc.ReadNamedValueAsync<DateTime>("切割时长");
-            var robotPowerOnTime = plc.ReadNamedValueAsync<DateTime>("机器人开机时长");
+            var powerConsumption = await plc.ReadNamedValueAsync<float>("能耗");
+            this.LogDebug($"能耗={powerConsumption}");
+            var airPressure = await plc.ReadNamedValueAsync<float>("气压");
+            this.LogDebug($"气压={airPressure}");
+            var arcTime = await plc.ReadNamedValueAsync<Int32>("起弧时长");
+            this.LogDebug($"起弧时长={TimeSpan.FromMilliseconds(arcTime)}");
+            var cuttingTime = await plc.ReadNamedValueAsync<Int32>("切割时长");
+            this.LogDebug($"切割时长={TimeSpan.FromMilliseconds(cuttingTime)}");
+            var robotPowerOnTime = await plc.ReadNamedValueAsync<Int32>("机器人开机时长");
+            this.LogDebug($"机器人开机时长={TimeSpan.FromMilliseconds(robotPowerOnTime)}");
 
             return;
 
