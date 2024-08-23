@@ -688,6 +688,7 @@ namespace Robim.Execution.ProfileCutting
                             PushVal = extVal,
                             PlateChainMove = plateChainMove,
                             WaitPartTrslateSignal = waitPartTrslateSignal,
+                            PartLen = part.Length,
                         }.Print().ToString()
                     }
                 }
@@ -1246,17 +1247,17 @@ namespace Robim.Execution.ProfileCutting
             //零件左端值
             float partLeftOriginDis = pushVal + profileRestLen;
             //同步执行零件出料
-            bool unloadPart = false;
+            //bool unloadPart = false;
             if (macroIdx >= partMacros.Count - 1)
             {
                 float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
                 bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
-                if (partTranslate)
-                {
+                //if (partTranslate)
+                //{
                     //设置零件长度
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
+                    //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
                     //同步运行下料程序
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
+                    //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process()
                     {
                         ExecuteSrc = new RDP.ProcExecuteSrc()
@@ -1268,22 +1269,23 @@ namespace Robim.Execution.ProfileCutting
                                 {
                                     ProgName = scriptProcess.ProcessSequence.Name,
                                     PartLen = partlen,
+                                    Translate = partTranslate,
                                 }.Print().ToString()
                             }
                         }
                     });
-                    unloadPart = true;
-                }
+                    //unloadPart = true;
+                //}
             }
-            if (unloadPart)
-            {
+            //if (unloadPart)
+            //{
                 Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
                 Sleep();
                 this.LogInfo($"End 零件下料--------------. {ret}");
                 return ToActivityResult(ret);
-            }
-            this.LogInfo($"End 零件下料-不需要下料--------------");
-            return ActivityResult.Completed;
+            //}
+            //this.LogInfo($"End 零件下料-不需要下料--------------");
+            //return ActivityResult.Completed;
         }
 
         /// <summary>
