@@ -427,7 +427,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="prePushVal">上一次的推料值</param>
         /// <param name="releaseHandNo">脱手宏序号</param>
         /// <returns></returns>
-        protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType, float profileHeight, float profileWidth, float prePushVal, int releaseHandNo)
+        protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType, float profileHeight, float profileWidth, float prePushVal, int releaseHandNo, float prepartlen)
         {
             this.LogDebug("Start PressureRollerAutoOp.");
 
@@ -460,7 +460,10 @@ namespace Robim.Execution.ProfileCutting
                         RDP.ProcessExtention.CreateProcSetVar(117, profileHeight),
                         // 型材界面宽度
                         RDP.ProcessExtention.CreateProcSetVar(118, profileWidth),
+                        //上一次零件长度
+                        RDP.ProcessExtention.CreateProcSetVar(140, prepartlen),
                         // 执行后处理
+
                         new RDP.Process
                         {
                             ExecuteSrc = procSrc,
@@ -486,6 +489,20 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
         {
             this.LogInfo($"Start UpPressureRoller.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            //当前零件索引
+            int curpartIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
+            //上一次零件索引
+            int prepartIdx = curpartIdx - 1;
+            //上一次零件长度
+            float prepartlen = 0;
+            if (prepartIdx < 0)
+            {
+                prepartlen = 0;
+            }
+            else
+            {
+                prepartlen = NestWorkflow.Nest.Parts[prepartIdx].Length;
+            }
             // 余料长度
             float offcuts = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
             // 是否脱手宏
@@ -539,7 +556,7 @@ namespace Robim.Execution.ProfileCutting
             //第几个脱手宏
             int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, activityContext.Data, 0);
 
-            var ret = await PressureRollerAutoOp("RP_Up_Roller", activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth, prePushVal, releaseHandNum);
+            var ret = await PressureRollerAutoOp("RP_Up_Roller", activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth, prePushVal, releaseHandNum, prepartlen);
 
             this.LogInfo("End UpPressureRoller.");
             return ret;
