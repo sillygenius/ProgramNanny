@@ -318,7 +318,7 @@ namespace Robim.Execution.Test
             switch (caption)
             {
                 case "型材对比":
-                    activityResult = await NestWorkflow.RunAsync(ProfileCutting.Actions.ProfileLenMeasure);
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.ProfileLenMeasure);
                     break;
                 case "工艺生成":
                     activityResult = await NestWorkflow.ProcessGeneration((NestContext)NestWorkflow.Context);
@@ -348,10 +348,10 @@ namespace Robim.Execution.Test
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.FullMacroCut);
                     break;
                 case "零件出料":
-                    activityResult = await NestWorkflow.RunAsync(ProfileCutting.Actions.UnloadPart);
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.UnloadPart);
                     break;
                 case "套料出料":
-                    activityResult = await NestWorkflow.RunAsync(ProfileCutting.Actions.UnloadProfile);
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.UnloadProfile);
                     break;
 
                 default:
