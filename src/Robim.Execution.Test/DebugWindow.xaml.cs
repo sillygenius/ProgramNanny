@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using Robim.Data;
+using Robim.Data.Math;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.ProfileCutting;
@@ -192,12 +193,21 @@ namespace Robim.Execution.Test
         }
 
         Robim.Device.PLC.PLC plc = null;
-        private void OnButtonOPC_Test_Click(object sender, RoutedEventArgs e)
+        private async void OnButtonOPC_Test_Click(object sender, RoutedEventArgs e)
         {
             var dm = NestWorkflow.Instance.DeviceManager;
             var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
-            //var powerConsumption = plc.ReadNamedValue<double>("能耗");
-            var airPressure = plc.ReadNamedValueAsync<float>("气压");
+            var powerConsumption = await plc.ReadNamedValueAsync<float>("能耗");
+            this.LogDebug($"能耗={powerConsumption}");
+            var airPressure = await plc.ReadNamedValueAsync<float>("气压");
+            this.LogDebug($"气压={airPressure}");
+            var arcTime = await plc.ReadNamedValueAsync<Int32>("起弧时长");
+            this.LogDebug($"起弧时长={TimeSpan.FromMilliseconds(arcTime)}");
+            var cuttingTime = await plc.ReadNamedValueAsync<Int32>("切割时长");
+            this.LogDebug($"切割时长={TimeSpan.FromMilliseconds(cuttingTime)}");
+            var robotPowerOnTime = await plc.ReadNamedValueAsync<Int32>("机器人开机时长");
+            this.LogDebug($"机器人开机时长={TimeSpan.FromMilliseconds(robotPowerOnTime)}");
+
             return;
 
             var s = new 工单解析()
@@ -307,6 +317,9 @@ namespace Robim.Execution.Test
             ActivityResult activityResult = null;
             switch (caption)
             {
+                case "型材对比":
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.ProfileLenMeasure);
+                    break;
                 case "工艺生成":
                     activityResult = await NestWorkflow.ProcessGeneration((NestContext)NestWorkflow.Context);
                     break;
@@ -334,6 +347,13 @@ namespace Robim.Execution.Test
                 case "整个宏切割":
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.FullMacroCut);
                     break;
+                case "零件出料":
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.UnloadPart);
+                    break;
+                case "套料出料":
+                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.UnloadProfile);
+                    break;
+
                 default:
                     break;
             }
@@ -447,6 +467,43 @@ namespace Robim.Execution.Test
 
         private void OnButtonAssymbleNest_Click(object sender, RoutedEventArgs e)
         {
+            //RDP.Pose pose = new RDP.Pose
+            //{
+            //    Orientation = new Data.Math.Quaternion
+            //    {
+            //        X = -0.5,
+            //        Y = 0.5,
+            //        Z = 0.5,
+            //        W = 0.5
+            //        //X = 0.0381346,
+            //        //Y = 0.1893079,
+            //        //Z = 0.2392983,
+            //        //W = 0.9515485
+            //    },
+            //    Position = new Data.Geometry.Point()
+            //};
+
+            //Robim.Data.Math.Euler euler0 = new Euler
+            //{
+            //    C = 60 * System.Math.PI / 180,   // x
+            //    B = 20 * System.Math.PI / 180,   // y
+            //    A = -30 * System.Math.PI / 180,   // z
+            //};
+            //var quat = euler0.ToQuaternion();
+
+            //this.LogDebug($"{quat}");
+
+            //var euler2 = quat.ToEuler3();
+
+            //this.LogDebug($"(x={euler2.C:F2},y={euler2.B:F2},z={euler2.A:F2})");
+  
+
+            //var euler = pose.Orientation.ToEuler3();
+            //this.LogDebug($"(x={euler.C:F2},y={euler.B:F2},z={euler.A:F2})");
+
+            //return;
+
+            return;
             if (null == NestWorkflow.Nest)
             {
                 MessageBox.Show("先加载Nest");
@@ -730,6 +787,14 @@ namespace Robim.Execution.Test
             {
                 this.LogError($"喷码机器人:spray_robot获取失败。");
             }
+        }
+
+        private void OnButtonArmNext(object sender, RoutedEventArgs e)
+        {
+            const string RunFlagReg = "R[170]";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 1");
         }
     }
 }

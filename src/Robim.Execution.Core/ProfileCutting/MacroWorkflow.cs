@@ -170,7 +170,7 @@ namespace Robim.Execution.ProfileCutting
         public override void Initialize()
         {
             //AddChildActivity()
-            //AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
+            AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure, false);
             //AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
@@ -603,6 +603,11 @@ namespace Robim.Execution.ProfileCutting
         {
             if (process.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
             {
+                if (process.ProcessSequence.Name.Contains("HOME"))
+                {
+                    //忽略回home的外部轴
+                    return;
+                }
                 foreach (var subProcss in process.ProcessSequence.ProcessList)
                 {
                     ExtractMacroMaxPushVal(subProcss, maxExtVal, idx);
@@ -1092,17 +1097,17 @@ namespace Robim.Execution.ProfileCutting
                                         targetPoint.ExternalAxis[0] = lastExtAxisVal;
                                     }
                                     //插入一个子程序, 执行G2，G3同步
-                                    scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
-                                    {
-                                        ExecuteSrc = new RDP.ProcExecuteSrc()
-                                        {
-                                            Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
-                                            Src = new RDP.SrcFile()
-                                            {
-                                                Name = $"RP_PUSH_IN_CUT(({Math.Round(lastExtAxisVal - firstExtAxisVal, 3).ToString("F3")}))",
-                                            }
-                                        }
-                                    });
+                                    //scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
+                                    //{
+                                    //    ExecuteSrc = new RDP.ProcExecuteSrc()
+                                    //    {
+                                    //        Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
+                                    //        Src = new RDP.SrcFile()
+                                    //        {
+                                    //            Name = $"RP_PUSH_IN_CUT(({Math.Round(lastExtAxisVal - firstExtAxisVal, 3).ToString("F3")}))",
+                                    //        }
+                                    //    }
+                                    //});
                                 }
                             }
                         }
@@ -1112,9 +1117,9 @@ namespace Robim.Execution.ProfileCutting
             }
             if (partIdx >= NestWorkflow.Nest.Parts.Count - 1 && macroIdx >= partMacros.Count - 1)
             {
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[50]=LPOS" } });
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[GP1:50,3]=PR[GP1:50,3] + 100" } });
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " L PR[50] 100mm/sec CNT100" } });
+                //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[50]=LPOS" } });
+                //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[GP1:50,3]=PR[GP1:50,3] + 100" } });
+                //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " L PR[50] 100mm/sec CNT100" } });
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL RP_HOME" } });
             }
             //重置检测压辊压空或者压过条件
