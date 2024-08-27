@@ -264,9 +264,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         protected override async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
             this.LogInfo($"Start MeasureLaserPoint.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            if (activityContext.GetParam<bool>("use_test_data") == true)
+            if (activityContext.GetParam<bool>("laser_no_arm_action") == true)
             {
-                this.LogWarn($"使用点激光数据文件，不实际执行点激光测量");
+                this.LogWarn($"不实际执行点激光测量.");
                 var r = await PositionCompensaionByLaser(activityContext);
                 this.LogInfo("End MeasureLaserPoint.");
                 return r;
@@ -356,11 +356,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             else
             {
+                this.LogDebug($"从机械臂R[230-241],RP[60-71]读取激光测量数据");
                 for (int i = 0; i < 11; i++)
                 {
-                    float mData = robot.RpRobotInterface.ReadVarFloat($"R[23{i}]");
+                    float mData = robot.RpRobotInterface.ReadVarFloat($"R[{230+i}]");
                     adjustProcessParam.MeasurementData.Add(mData);
-                    RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[6{i}]");
+                    RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{60+i}]");
                     adjustProcessParam.LaserMeasurementPose.Add(mPose);
                 }
             }
