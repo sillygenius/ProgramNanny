@@ -94,6 +94,7 @@
                         <StackPanel>
                             <CheckBox x:Name="cbLaserUseTestData">文件数据</CheckBox>
                             <CheckBox x:Name="cbLaserUseAdjustProcess">方法2</CheckBox>
+                            <CheckBox x:Name="cbLaserUseScript">使用示教</CheckBox>
                         </StackPanel>
                     </StackPanel>
                     <Button Click="Button_Macro_Test_Click" Margin="2"  Background="CornflowerBlue">靠近</Button>

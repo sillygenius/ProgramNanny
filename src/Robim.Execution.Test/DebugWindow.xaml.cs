@@ -338,6 +338,7 @@ namespace Robim.Execution.Test
                 case "点激光测量":
                     MacroWorkflow.Context.SetParam("use_test_data", cbLaserUseTestData.IsChecked);
                     MacroWorkflow.Context.SetParam("use_AdjustProcess", cbLaserUseAdjustProcess.IsChecked);
+                    MacroWorkflow.Context.SetParam("use_laser_script", cbLaserUseScript.IsChecked);
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.MeasureLaserPoint);
                     break;
                 case "靠近":
