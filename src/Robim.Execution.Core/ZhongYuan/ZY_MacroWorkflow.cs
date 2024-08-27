@@ -264,6 +264,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         protected override async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
             this.LogInfo($"Start MeasureLaserPoint.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            if (activityContext.GetParam<bool>("use_test_data") == true)
+            {
+                this.LogWarn($"使用点激光数据文件，不实际执行点激光测量");
+                var r = await PositionCompensaionByLaser(activityContext);
+                this.LogInfo("End MeasureLaserPoint.");
+                return r;
+            }
+            
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_LASER_MEASURE";
@@ -334,26 +342,33 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 MacroExtraData = Macro.ExtraData,
                 Process = Macro.PlannedProcess,
             };
-#if true
-            for(int i = 0;i <9; i ++)
+            if (activityContext.GetParam<bool>("use_test_data") == true)
             {
-                float mData = robot.RpRobotInterface.ReadVarFloat($"R[23{i}]");
-                adjustProcessParam.MeasurementData.Add(mData);
-                RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[6{i}]");
-                adjustProcessParam.LaserMeasurementPose.Add(mPose);
+                string paramFileName = @"D:\Download\LaserAdjustProcessParam.json";
+                adjustProcessParam = Robim.Data.Utility.FromJsonFile<RDP.Cutting.AdjustProcessParam>(paramFileName);
+                this.LogDebug($"使用{paramFileName}文件进行点激光补偿。");
+                adjustProcessParam.MacroExtraData = Macro.ExtraData;
+                adjustProcessParam.Process = Macro.PlannedProcess;
             }
-#else
-            adjustProcessParam = Robim.Data.Utility.FromJsonFile<RDP.Cutting.AdjustProcessParam>(
-                @"D:\Download\LaserAdjustProcessParam.json");
-            adjustProcessParam.MacroExtraData = Macro.ExtraData;
-            adjustProcessParam.Process = Macro.PlannedProcess;
-#endif
+            else
+            {
+                for (int i = 0; i < 11; i++)
+                {
+                    float mData = robot.RpRobotInterface.ReadVarFloat($"R[23{i}]");
+                    adjustProcessParam.MeasurementData.Add(mData);
+                    RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[6{i}]");
+                    adjustProcessParam.LaserMeasurementPose.Add(mPose);
+                }
+            }
+
             adjustProcessParam.NestParam = NestWorkflow.Nest.NestParam.Clone();
             adjustProcessParam.CutParamList.AddRange(NestWorkflow.Nest.CutParamList);
             var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
             var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
+            DumpPose("工件位置为:", originPose);
             // 得到推料外部轴的位置
             var exVaule = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 1);
+            this.LogDebug($"推料位置为:{exVaule}");
 
             var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
                 new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
@@ -368,8 +383,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             adjustProcessParam.WorkpieceOriginPose = worldOriginPoseList[0];
 
             DumpMsg(adjustProcessParam, "LaserAdjustProcessParam.json", true);
-            Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
-            //Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.AdjustProcessAsync(adjustProcessParam);
+            DumpMsg(Macro.PlannedProcess, "BeforeLaserAdjustProcess.json", true);
+
+            if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
+            {
+                this.LogDebug($"点激光补偿方法：AdjustProcess");
+                Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.AdjustProcessAsync(adjustProcessParam);
+            }
+            else
+            {
+                this.LogDebug($"点激光补偿方法：GetCompensationTransform");
+                Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
+            }
+
+            DumpMsg(Macro.PlannedProcess, "AfterLaserAdjustProcess.json", true);
 
             return ActivityResult.Completed;
         }

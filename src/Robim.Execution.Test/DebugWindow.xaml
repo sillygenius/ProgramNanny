@@ -89,7 +89,13 @@
                     <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">推料</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">推料后压辊</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">压辊补偿</Button>
-                    <Button Click="Button_Macro_Test_Click" Margin="2">点激光测量</Button>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Click="Button_Macro_Test_Click" Margin="2">点激光测量</Button>
+                        <StackPanel>
+                            <CheckBox x:Name="cbLaserUseTestData">文件数据</CheckBox>
+                            <CheckBox x:Name="cbLaserUseAdjustProcess">方法2</CheckBox>
+                        </StackPanel>
+                    </StackPanel>
                     <Button Click="Button_Macro_Test_Click" Margin="2"  Background="CornflowerBlue">靠近</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">切割</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">零件出料</Button>
