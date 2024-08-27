@@ -270,31 +270,35 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             RDP.Cutting.Macro macro = activityContext.Data;
             int laserHeightRegisterAddr = 60;
             int laserPoseRegisterAddr = 230;
+#if false
             //初始化
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_INIT" } });
-            foreach (var onePointProcess in macro.AdjustedProcess.ProcessSequence.ProcessList)
-            {
-                //移动
-                scriptProcess.ProcessSequence.ProcessList.Add(onePointProcess);
-                if (onePointProcess.ProcessSequence.Name.StartsWith("measurePoint"))
-                {
-                    //设置坐标系
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME_NUM=0" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UTOOL_NUM=10" } });
-                    //采集数据
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" WAIT   2.00(sec)" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{laserPoseRegisterAddr++}]=R[112] " } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[{laserHeightRegisterAddr++}]=LPOS  " } });
-                    //恢复坐标系
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME_NUM=1" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UTOOL_NUM=1" } });
-                }
-                else
-                {
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" --ch:transition" } });
-                }
-            };
+            //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_INIT" } });
+            //foreach (var onePointProcess in macro.AdjustedProcess.ProcessSequence.ProcessList)
+            //{
+            //    //移动
+            //    scriptProcess.ProcessSequence.ProcessList.Add(onePointProcess);
+            //    if (onePointProcess.ProcessSequence.Name.StartsWith("measurePoint"))
+            //    {
+            //        //设置坐标系
+            //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME_NUM=0" } });
+            //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UTOOL_NUM=10" } });
+            //        //采集数据
+            //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" WAIT   2.00(sec)" } });
+            //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{laserPoseRegisterAddr++}]=R[112] " } });
+            //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[{laserHeightRegisterAddr++}]=LPOS  " } });
+            //        //恢复坐标系
+            //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME_NUM=1" } });
+            //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UTOOL_NUM=1" } });
+            //    }
+            //    else
+            //    {
+            //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" --ch:transition" } });
+            //    }
+            //};
             //
+#else
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_CAL" } });
+#endif
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
             {
@@ -441,10 +445,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
             //TODO 添加偏移字段
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " !PR[30]=LPOS - LPOS" } });
+            //重置下一刀确认信号
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
             for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
-                //重置下一刀确认信号
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
+                //每一刀完成后等待下一刀确认信号
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
                 //每一刀
                 var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
                 //第一段是推料、靠近，后面是开关弧、切割
@@ -459,8 +465,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
                     scriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
                 }
-                //每一刀完成后等待下一刀确认信号
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT R[170]=1" } });
+                //重置下一刀确认信号
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
             }
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)

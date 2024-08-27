@@ -796,5 +796,13 @@ namespace Robim.Execution.Test
             cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             this.LogInfo($"写入{RunFlagReg} = 1");
         }
+
+        private void OnButtonArmNext2(object sender, RoutedEventArgs e)
+        {
+            const string RunFlagReg = "R[170]";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "2", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 2");
+        }
     }
 }
