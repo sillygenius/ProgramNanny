@@ -808,5 +808,30 @@ namespace Robim.Execution.Test
             cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "2", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             this.LogInfo($"写入{RunFlagReg} = 2");
         }
+
+        private void OnButtonOpenDir(object sender, RoutedEventArgs e)
+        {
+            string currentPath = AppDomain.CurrentDomain.BaseDirectory;
+            var DumpDir = Path.Combine(currentPath, "Dump");
+            var cfgDir = Path.Combine(currentPath, "cfg");
+            var ResourceDir = Path.Combine(currentPath, "Resources");
+
+            Button btn = (Button)sender;
+            string caption = btn.Content as string;
+
+            switch(caption)
+            {
+                case "cfg":
+                    System.Diagnostics.Process.Start("explorer.exe", cfgDir);
+                    break;
+                case "Dump":
+                    System.Diagnostics.Process.Start("explorer.exe", DumpDir);
+                    break;
+                case "Resources":
+                    System.Diagnostics.Process.Start("explorer.exe", ResourceDir);
+                    break;
+
+            }
+        }
     }
 }
