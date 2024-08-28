@@ -364,6 +364,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{60+i}]");
                     adjustProcessParam.LaserMeasurementPose.Add(mPose);
                 }
+                // 边沿数值寄存在228和229
+                adjustProcessParam.MeasurementData[10] = robot.RpRobotInterface.ReadVarFloat($"R[228]");
+                adjustProcessParam.MeasurementData[11] = robot.RpRobotInterface.ReadVarFloat($"R[229]");
             }
 
             adjustProcessParam.NestParam = NestWorkflow.Nest.NestParam.Clone();
