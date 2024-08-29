@@ -212,7 +212,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]={macroPosition}" } });
             //推料时间
-            double pushSeconds = (extVal + NestWorkflow.Nest.Profile.RawLength - 7.2368)/62.377;
+            double pushSeconds = (extVal + NestWorkflow.Nest.Profile.RawLength - 7.2368) / 62.377;
             pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[204]={Math.Round(pushSeconds, 3).ToString("F3")}" } });
             if (macro.Position == RDP.Cutting.Macro.Types.Position.Right)
             {
@@ -271,7 +271,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 this.LogInfo("End MeasureLaserPoint.");
                 return r;
             }
-            
+
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_LASER_MEASURE";
@@ -357,13 +357,57 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             else
             {
                 this.LogDebug($"从机械臂R[230-241],RP[60-71]读取激光测量数据");
-                for (int i = 0; i < 11; i++)
+                if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
                 {
-                    float mData = robot.RpRobotInterface.ReadVarFloat($"R[{230+i}]");
-                    adjustProcessParam.MeasurementData.Add(mData);
-                    RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{60+i}]");
-                    adjustProcessParam.LaserMeasurementPose.Add(mPose);
+                    this.LogDebug($"点激光补偿方法：AdjustProcess");
+                    for (int i = 0; i < 11; i++)
+                    {
+                        float mData = robot.RpRobotInterface.ReadVarFloat($"R[{230 + i}]");
+                        adjustProcessParam.MeasurementData.Add(mData);
+                        RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{60 + i}]");
+                        adjustProcessParam.LaserMeasurementPose.Add(mPose);
+                    }
                 }
+                else
+                {
+                    this.LogDebug($"六楞定位补偿方法：GetCompensationTransform");
+                    //左上楞
+                    var leftUpData = robot.RpRobotInterface.ReadVarFloat($"R[{250}]");
+                    adjustProcessParam.MeasurementDataSix.Add(leftUpData);
+                    var leftUpPose = robot.RpRobotInterface.ReadVarPose($"PR[{60}]");
+                    adjustProcessParam.LaserMeasurementPoseSix.Add(leftUpPose);
+
+                    //左下楞
+                    var leftDownData = robot.RpRobotInterface.ReadVarFloat($"R[{251}]");
+                    adjustProcessParam.MeasurementDataSix.Add(leftDownData);
+                    var leftDownPose = robot.RpRobotInterface.ReadVarPose($"PR[{60}]");
+                    adjustProcessParam.LaserMeasurementPoseSix.Add(leftDownPose);
+
+                    //中左楞
+                    float midLeftData = 0;// robot.RpRobotInterface.ReadVarFloat($"R[{230}]");
+                    adjustProcessParam.MeasurementDataSix.Add(midLeftData);
+                    Pose midLeftPose = new Pose();// robot.RpRobotInterface.ReadVarPose($"PR[{60}]");
+                    adjustProcessParam.LaserMeasurementPoseSix.Add(midLeftPose);
+
+                    //中右楞
+                    var midRightData = robot.RpRobotInterface.ReadVarFloat($"R[{230}]");
+                    adjustProcessParam.MeasurementDataSix.Add(midRightData);
+                    var midRightPose = robot.RpRobotInterface.ReadVarPose($"PR[{60}]");
+                    adjustProcessParam.LaserMeasurementPoseSix.Add(midRightPose);
+
+                    //右上楞
+                    var rightUpData = robot.RpRobotInterface.ReadVarFloat($"R[{252}]");
+                    adjustProcessParam.MeasurementDataSix.Add(rightUpData);
+                    var rightUpPose = robot.RpRobotInterface.ReadVarPose($"PR[{60}]");
+                    adjustProcessParam.LaserMeasurementPoseSix.Add(rightUpPose);
+
+                    //右下楞
+                    var rightDownData = robot.RpRobotInterface.ReadVarFloat($"R[{253}]");
+                    adjustProcessParam.MeasurementDataSix.Add(rightDownData);
+                    var rightDownPose = robot.RpRobotInterface.ReadVarPose($"PR[{60}]");
+                    adjustProcessParam.LaserMeasurementPoseSix.Add(rightDownPose);
+                }
+
             }
 
             adjustProcessParam.NestParam = NestWorkflow.Nest.NestParam.Clone();
@@ -397,7 +441,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             else
             {
-                this.LogDebug($"点激光补偿方法：GetCompensationTransform");
+                this.LogDebug($"六楞定位补偿方法：GetCompensationTransform");
                 Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
             }
 
@@ -437,7 +481,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
             }
             ArmExecutionData ptpArmExecutionData = armExecutionData[0];
-            foreach(TargetPoint targetPoint in ptpArmExecutionData.TargetPoint)
+            foreach (TargetPoint targetPoint in ptpArmExecutionData.TargetPoint)
             {
                 approachProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
                 {
