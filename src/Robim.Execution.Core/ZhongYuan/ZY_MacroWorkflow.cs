@@ -382,13 +382,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     //左上楞
                     var leftUpData = robot.RpRobotInterface.ReadVarFloat($"R[{250}]");
                     adjustProcessParam.MeasurementDataSix.Add(leftUpData);
-                    var leftUpPose = robot.RpRobotInterface.ReadVarPose($"PR[{60}]");
+                    var leftUpPose = robot.RpRobotInterface.ReadVarPose($"PR[{73}]");
                     adjustProcessParam.LaserMeasurementPoseSix.Add(leftUpPose);
 
                     //左下楞
                     var leftDownData = robot.RpRobotInterface.ReadVarFloat($"R[{251}]");
                     adjustProcessParam.MeasurementDataSix.Add(leftDownData);
-                    var leftDownPose = robot.RpRobotInterface.ReadVarPose($"PR[{60}]");
+                    var leftDownPose = robot.RpRobotInterface.ReadVarPose($"PR[{74}]");
                     adjustProcessParam.LaserMeasurementPoseSix.Add(leftDownPose);
 
                     //中左楞
@@ -406,13 +406,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     //右上楞
                     var rightUpData = robot.RpRobotInterface.ReadVarFloat($"R[{252}]");
                     adjustProcessParam.MeasurementDataSix.Add(rightUpData);
-                    var rightUpPose = robot.RpRobotInterface.ReadVarPose($"PR[{60}]");
+                    var rightUpPose = robot.RpRobotInterface.ReadVarPose($"PR[{75}]");
                     adjustProcessParam.LaserMeasurementPoseSix.Add(rightUpPose);
 
                     //右下楞
                     var rightDownData = robot.RpRobotInterface.ReadVarFloat($"R[{253}]");
                     adjustProcessParam.MeasurementDataSix.Add(rightDownData);
-                    var rightDownPose = robot.RpRobotInterface.ReadVarPose($"PR[{60}]");
+                    var rightDownPose = robot.RpRobotInterface.ReadVarPose($"PR[{76}]");
                     adjustProcessParam.LaserMeasurementPoseSix.Add(rightDownPose);
                 }
             }
