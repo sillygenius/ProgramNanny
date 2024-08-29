@@ -359,7 +359,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
                 {
                     this.LogDebug($"从机械臂R[230-241],RP[60-71]读取激光测量数据");
-                    for (int i = 0; i < 11; i++)
+                    for (int i = 0; i < 13; i++)
                     {
                         float mData = robot.RpRobotInterface.ReadVarFloat($"R[{230 + i}]");
                         adjustProcessParam.MeasurementData.Add(mData);
@@ -367,9 +367,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         adjustProcessParam.LaserMeasurementPose.Add(mPose);
                     }
                     // 边沿数值寄存在228和229
+                    // 外翼上沿
+                    adjustProcessParam.MeasurementData[9] = robot.RpRobotInterface.ReadVarFloat($"R[227]");
+                    // 外翼下沿
                     adjustProcessParam.MeasurementData[10] = robot.RpRobotInterface.ReadVarFloat($"R[228]");
+                    // 内翼上沿
                     adjustProcessParam.MeasurementData[11] = robot.RpRobotInterface.ReadVarFloat($"R[229]");
-
+                    // 内翼下沿
+                    adjustProcessParam.MeasurementData[12] = robot.RpRobotInterface.ReadVarFloat($"R[239]");
                 }
                 else
                 {
