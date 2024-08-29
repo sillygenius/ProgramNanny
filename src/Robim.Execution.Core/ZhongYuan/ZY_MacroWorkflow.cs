@@ -356,10 +356,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             else
             {
-                this.LogDebug($"从机械臂R[230-241],RP[60-71]读取激光测量数据");
                 if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
                 {
-                    this.LogDebug($"点激光补偿方法：AdjustProcess");
+                    this.LogDebug($"从机械臂R[230-241],RP[60-71]读取激光测量数据");
                     for (int i = 0; i < 11; i++)
                     {
                         float mData = robot.RpRobotInterface.ReadVarFloat($"R[{230 + i}]");
@@ -367,6 +366,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{60 + i}]");
                         adjustProcessParam.LaserMeasurementPose.Add(mPose);
                     }
+                    // 边沿数值寄存在228和229
+                    adjustProcessParam.MeasurementData[10] = robot.RpRobotInterface.ReadVarFloat($"R[228]");
+                    adjustProcessParam.MeasurementData[11] = robot.RpRobotInterface.ReadVarFloat($"R[229]");
                 }
                 else
                 {
@@ -407,7 +409,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     var rightDownPose = robot.RpRobotInterface.ReadVarPose($"PR[{60}]");
                     adjustProcessParam.LaserMeasurementPoseSix.Add(rightDownPose);
                 }
-
             }
 
             adjustProcessParam.NestParam = NestWorkflow.Nest.NestParam.Clone();
