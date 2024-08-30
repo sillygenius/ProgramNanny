@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Robim.Execution.Test"
         mc:Ignorable="d"
-        Title="型钢调试 Toooools" Height="750" Width="1100" SizeChanged="Window_SizeChanged" LocationChanged="Window_LocationChanged" Loaded="Window_Loaded" Activated="Window_Activated" Unloaded="Window_Unloaded" Closing="Window_Closing" Icon="pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png">
+        Title="型钢调试 Toooools" Height="800" Width="1100" SizeChanged="Window_SizeChanged" LocationChanged="Window_LocationChanged" Loaded="Window_Loaded" Activated="Window_Activated" Unloaded="Window_Unloaded" Closing="Window_Closing" Icon="pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png">
     <Grid x:Name="gridMain">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="150"/>
@@ -89,7 +89,17 @@
                     <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">推料</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">推料后压辊</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">压辊补偿</Button>
-                    <Button Click="Button_Macro_Test_Click" Margin="2">点激光测量</Button>
+                    <StackPanel Orientation="Horizontal" Background="BurlyWood">
+                        <StackPanel>
+                            <Button Click="Button_Macro_Test_Click" Margin="2">点激光测量</Button>
+                            <CheckBox x:Name="cbLaserUseScript">使用示教</CheckBox>
+                        </StackPanel>
+                        <StackPanel>
+                            <CheckBox x:Name="cbLaserNoArmAction">无动作</CheckBox>
+                            <CheckBox x:Name="cbLaserUseTestData">文件数据</CheckBox>
+                            <CheckBox x:Name="cbLaserUseAdjustProcess">方法2</CheckBox>
+                        </StackPanel>
+                    </StackPanel>
                     <Button Click="Button_Macro_Test_Click" Margin="2"  Background="CornflowerBlue">靠近</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">切割</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">零件出料</Button>
@@ -99,7 +109,8 @@
 
                     <Button x:Name="btnMacroNextAction" Click="Button_Macro_Next_Click" Margin="2">Next:</Button>
                     <Button Click="OnButtonArmHome" Margin="2" Background="Blue" Foreground="Yellow">回Home点</Button>
-                    <Button Click="OnButtonArmNext" Margin="2" Background="DarkGreen" Foreground="Yellow">切下一步[中远]</Button>
+                    <Button Click="OnButtonArmNext" Margin="2" Background="DarkGreen" Foreground="Yellow">切下一步[中远起弧]</Button>
+                    <Button Click="OnButtonArmNext2" Margin="2" Background="DarkGreen" Foreground="Yellow">切下一步[中远空走]</Button>
 
                 </StackPanel>
             </GroupBox>
@@ -144,6 +155,13 @@
                         </Button.Content>
                     </Button>
                     <CheckBox x:Name="cbWriteCutInfo" Margin="5" ToolTip="选中后，切割每个零件前，会把型材和零件信息写入PLC的切割信息部分。\n正常这个功能是由plc完成，手工调试的时候不从头走流程时选这个代替PLC写入机械臂执行必要的信息。" Checked="cbWriteCutInfoChanged" Unchecked="cbWriteCutInfoChanged">写切信息</CheckBox>
+                </StackPanel>
+            </GroupBox>
+            <GroupBox Header="打开文件夹">
+                <StackPanel>
+                    <Button Click="OnButtonOpenDir">Dump</Button>
+                    <Button Click="OnButtonOpenDir">cfg</Button>
+                    <Button Click="OnButtonOpenDir">Resources</Button>
                 </StackPanel>
             </GroupBox>
         </StackPanel>

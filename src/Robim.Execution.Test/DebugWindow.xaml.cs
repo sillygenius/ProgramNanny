@@ -336,6 +336,10 @@ namespace Robim.Execution.Test
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.PressureRollerCompensation);
                     break;
                 case "点激光测量":
+                    MacroWorkflow.Context.SetParam("laser_no_arm_action", cbLaserNoArmAction.IsChecked);
+                    MacroWorkflow.Context.SetParam("use_test_data", cbLaserUseTestData.IsChecked);
+                    MacroWorkflow.Context.SetParam("use_AdjustProcess", cbLaserUseAdjustProcess.IsChecked);
+                    MacroWorkflow.Context.SetParam("use_laser_script", cbLaserUseScript.IsChecked);
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.MeasureLaserPoint);
                     break;
                 case "靠近":
@@ -795,6 +799,39 @@ namespace Robim.Execution.Test
             var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
             cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             this.LogInfo($"写入{RunFlagReg} = 1");
+        }
+
+        private void OnButtonArmNext2(object sender, RoutedEventArgs e)
+        {
+            const string RunFlagReg = "R[170]";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "2", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 2");
+        }
+
+        private void OnButtonOpenDir(object sender, RoutedEventArgs e)
+        {
+            string currentPath = AppDomain.CurrentDomain.BaseDirectory;
+            var DumpDir = Path.Combine(currentPath, "Dump");
+            var cfgDir = Path.Combine(currentPath, "cfg");
+            var ResourceDir = Path.Combine(currentPath, "Resources");
+
+            Button btn = (Button)sender;
+            string caption = btn.Content as string;
+
+            switch(caption)
+            {
+                case "cfg":
+                    System.Diagnostics.Process.Start("explorer.exe", cfgDir);
+                    break;
+                case "Dump":
+                    System.Diagnostics.Process.Start("explorer.exe", DumpDir);
+                    break;
+                case "Resources":
+                    System.Diagnostics.Process.Start("explorer.exe", ResourceDir);
+                    break;
+
+            }
         }
     }
 }

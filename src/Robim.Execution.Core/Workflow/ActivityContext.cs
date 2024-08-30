@@ -9,7 +9,20 @@ namespace Robim.Execution.Workflow
 
     public class ActivityContext
     {
+        public Dictionary<string, object> Paramters { get; } = new Dictionary<string, object>();
 
+        public T GetParam<T>(string paramName)
+        {
+            if (Paramters.ContainsKey(paramName))
+                return (T)Paramters[paramName];
+
+            return default(T);
+        }
+
+        public void SetParam<T>(string paramName, T data)
+        {
+            Paramters[paramName] = data;
+        }
     }
 
     public class ActivityContext<TData> : ActivityContext
