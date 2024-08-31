@@ -1,29 +1,22 @@
 ﻿using log4net;
 using Microsoft.Extensions.Logging;
-using Microsoft.Win32;
 using Robim.Data;
 using Robim.Data.Math;
+using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
-using Robim.Device;
 using Robim.Execution.ProfileCutting;
 using Robim.Execution.Workflow;
 using Robim.Logging;
 using System.IO;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Forms;
-using System.Windows.Forms.Integration;
-using System.Windows.Interop;
 using Button = System.Windows.Controls.Button;
 using MessageBox = System.Windows.MessageBox;
 using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using RDP = Robim.Data.Process;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using TextBox = System.Windows.Controls.TextBox;
-
+using File = System.IO.File;
 
 namespace Robim.Execution.Test
 {
@@ -832,6 +825,92 @@ namespace Robim.Execution.Test
                     break;
 
             }
+        }
+
+        private void OnButtonGetRobotTCP(object sender, RoutedEventArgs e)
+        {
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            if (cut_robot == null) return;
+            var tool = cut_robot.Planner.RobotSystem.Arms[0].Tool.TCP;
+            // R[112]是中远点激光值
+            //cut_robot.DeviceData.LaserTcp
+            var curPose = Robim.Data.Utility.FromJsonFile<RDP.Pose>(@"D:\Code\robim_zy\robim_phd_main\bin\Debug\net48\Dump\PointLaserAdjustment\左翼板_上_tcp_pose.json");
+            //var curPose = cut_robot.RpRobotInterface.GetTcpCurPose();
+            var euler = curPose.Orientation.ToEuler();
+            var pos = curPose.Position;
+            this.LogInfo($"机器人TCP:XYZ({pos.X:F2},{pos.Y:F2},{pos.Z:F2})WPR({euler.C:F2},{euler.B:F2},{euler.A:F2})");
+            System.Numerics.Matrix4x4.Invert(tool.ToMatrix4x4(), out var toolTcpInvMatrix);
+            var flangePose = curPose.Multiply(toolTcpInvMatrix);
+            euler = flangePose.Orientation.ToEuler();
+            pos = flangePose.Position;
+            this.LogInfo($"法兰:XYZ({pos.X:F2},{pos.Y:F2},{pos.Z:F2})WPR({euler.C:F2},{euler.B:F2},{euler.A:F2})");
+
+            var laserTCP = flangePose.Multiply(cut_robot.DeviceData.LaserTcp);
+            laserTCP = Robim.Data.Utility.FromJsonFile<RDP.Pose>(@"D:\Code\robim_zy\robim_phd_main\bin\Debug\net48\Dump\PointLaserAdjustment\左翼板_上_tcp_pose.json");
+            euler = laserTCP.Orientation.ToEuler();
+            pos = laserTCP.Position;
+            //var laserData = cut_robot.RpRobotInterface.ReadVarFloat(cut_robot.DeviceData.LaserDataRegister);
+            float laserData = 231.1f;
+            this.LogInfo($"点激光:XYZ({pos.X:F2},{pos.Y:F2},{pos.Z:F2})WPR({euler.C:F2},{euler.B:F2},{euler.A:F2}),测量值={laserData:F2}mm");
+            var laserSpot = laserTCP.MoveZ(laserData);
+            euler = laserSpot.Orientation.ToEuler();
+            pos = laserSpot.Position;
+            this.LogInfo($"点激光射中点:XYZ({pos.X:F2},{pos.Y:F2},{pos.Z:F2})WPR({euler.C:F2},{euler.B:F2},{euler.A:F2})");
+
+            //curPose
+        }
+
+
+        RDP.Pose poseTcpTarget = null;
+        private void btnSetRobotTCP_Click(object sender, RoutedEventArgs e)
+        {
+            popupRobotTCP.IsOpen = true;
+        }
+
+        private void btnConfirmSetRobotTCP_Click(object sender, RoutedEventArgs e)
+        {
+            // 这里可以处理输入框中的数据
+            //MessageBox.Show("你输入的是: " + txtTcpStr.Text);
+            try
+            {
+                poseTcpTarget.Position.X = float.Parse(txtTcpX.Text);
+                poseTcpTarget.Position.Y = float.Parse(txtTcpY.Text);
+                poseTcpTarget.Position.Z = float.Parse(txtTcpZ.Text);
+                poseTcpTarget.Euler.C = float.Parse(txtTcpW.Text);
+                poseTcpTarget.Euler.B = float.Parse(txtTcpP.Text);
+                poseTcpTarget.Euler.A = float.Parse(txtTcpR.Text);
+
+                popupRobotTCP.IsOpen = false;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"输入错误：{ex.ToString()}");
+                return;
+            }
+
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            if (cut_robot == null) return;
+            cut_robot.RpRobotInterface.Mov
+        }
+
+        private void btnParseSetRobotTCP_Click(object sender, RoutedEventArgs e)
+        {
+            string s = txtTcpStr.Text;
+            poseTcpTarget = Robim.Data.Process.ProcessExtention.ParsePose(s);
+
+            if (poseTcpTarget == null)
+            {
+                MessageBox.Show("字符串不合法，请输入下面格式或json：XYZ(-100.00,-608.93,405.53)WPR(-43.39,-88.80,-46.60)");
+                return;
+            }
+            Console.WriteLine(poseTcpTarget.ToStr());
+
+            txtTcpX.Text = poseTcpTarget.Position.X.ToString("F2");
+            txtTcpY.Text = poseTcpTarget.Position.Y.ToString("F2");
+            txtTcpZ.Text = poseTcpTarget.Position.Z.ToString("F2");
+            txtTcpW.Text = poseTcpTarget.Euler.C.ToString("F2");
+            txtTcpP.Text = poseTcpTarget.Euler.B.ToString("F2");
+            txtTcpR.Text = poseTcpTarget.Euler.A.ToString("F2");
         }
     }
 }
