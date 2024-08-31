@@ -834,8 +834,8 @@ namespace Robim.Execution.Test
             var tool = cut_robot.Planner.RobotSystem.Arms[0].Tool.TCP;
             // R[112]是中远点激光值
             //cut_robot.DeviceData.LaserTcp
-            var curPose = Robim.Data.Utility.FromJsonFile<RDP.Pose>(@"D:\Code\robim_zy\robim_phd_main\bin\Debug\net48\Dump\PointLaserAdjustment\左翼板_上_tcp_pose.json");
-            //var curPose = cut_robot.RpRobotInterface.GetTcpCurPose();
+            //var curPose = Robim.Data.Utility.FromJsonFile<RDP.Pose>(@"D:\Code\robim_zy\robim_phd_main\bin\Debug\net48\Dump\PointLaserAdjustment\左翼板_上_tcp_pose.json");
+            var curPose = cut_robot.RpRobotInterface.GetTcpCurPose();
             var euler = curPose.Orientation.ToEuler();
             var pos = curPose.Position;
             this.LogInfo($"机器人TCP:XYZ({pos.X:F2},{pos.Y:F2},{pos.Z:F2})WPR({euler.C:F2},{euler.B:F2},{euler.A:F2})");
@@ -846,11 +846,11 @@ namespace Robim.Execution.Test
             this.LogInfo($"法兰:XYZ({pos.X:F2},{pos.Y:F2},{pos.Z:F2})WPR({euler.C:F2},{euler.B:F2},{euler.A:F2})");
 
             var laserTCP = flangePose.Multiply(cut_robot.DeviceData.LaserTcp);
-            laserTCP = Robim.Data.Utility.FromJsonFile<RDP.Pose>(@"D:\Code\robim_zy\robim_phd_main\bin\Debug\net48\Dump\PointLaserAdjustment\左翼板_上_tcp_pose.json");
+            //laserTCP = Robim.Data.Utility.FromJsonFile<RDP.Pose>(@"D:\Code\robim_zy\robim_phd_main\bin\Debug\net48\Dump\PointLaserAdjustment\左翼板_上_tcp_pose.json");
             euler = laserTCP.Orientation.ToEuler();
             pos = laserTCP.Position;
-            //var laserData = cut_robot.RpRobotInterface.ReadVarFloat(cut_robot.DeviceData.LaserDataRegister);
-            float laserData = 231.1f;
+            float laserData = cut_robot.RpRobotInterface.ReadVarFloat(cut_robot.DeviceData.LaserDataRegister);
+            //float laserData = 231.1f;
             this.LogInfo($"点激光:XYZ({pos.X:F2},{pos.Y:F2},{pos.Z:F2})WPR({euler.C:F2},{euler.B:F2},{euler.A:F2}),测量值={laserData:F2}mm");
             var laserSpot = laserTCP.MoveZ(laserData);
             euler = laserSpot.Orientation.ToEuler();
@@ -890,7 +890,7 @@ namespace Robim.Execution.Test
 
             var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
             if (cut_robot == null) return;
-            cut_robot.RpRobotInterface.Mov
+            //cut_robot.RpRobotInterface.Mov
         }
 
         private void btnParseSetRobotTCP_Click(object sender, RoutedEventArgs e)
