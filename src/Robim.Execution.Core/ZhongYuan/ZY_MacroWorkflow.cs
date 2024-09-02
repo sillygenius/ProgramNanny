@@ -3,6 +3,7 @@ using Robim.Execution.Workflow;
 using RDP = Robim.Data.Process;
 using Robim.Logging;
 using Robim.Data.Math;
+using System.Xml.Linq;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan
 {
@@ -315,10 +316,58 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
                 else
                 {
-                    
+
                     this.LogWarn($"使用示教程序进行点激光测量2。");
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[248]=2995 " } });//左翼板X
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[248]=2995 " } });//右翼板X
+
+                    Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
+
+                    double? xLeft = null, xRight = null; var isOpenCutting = false;
+
+                    for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
+                    {
+                        //每一刀
+                        var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
+                        //第一段是推料、靠近，后面是开关弧、切割
+                        int cutStartIdx = 1;
+                        if (cutIdx > 0)
+                        {
+                            //第二刀不区分推料、靠近
+                            cutStartIdx = 0;
+                        }
+                        for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
+                        {
+                            var process = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
+                            switch (process.ProcessCase)
+                            {
+                                case RDP.Process.ProcessOneofCase.ToolOperation:
+                                    if (process.ToolOperation.Name == "Open_Cutting")
+                                        isOpenCutting = true;
+                                    break;
+                                case RDP.Process.ProcessOneofCase.ArmExecutePlan:
+                                    if (process.ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].Pose != null)
+                                        if (isOpenCutting && process.ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].Pose.Position.Y > NestWorkflow.Nest.Profile.IdealWidth)
+                                        {
+                                            xLeft = process.ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].Pose.Position.X;
+                                            isOpenCutting = false;
+                                        }
+                                        else if (isOpenCutting && process.ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].Pose.Position.Y < 0)
+                                        {
+                                            xRight = process.ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].Pose.Position.X;
+                                            isOpenCutting = false;
+                                        }
+                                    break;
+                                default:
+                                    break;
+                            }
+                            if (xLeft.HasValue && xRight.HasValue)
+                                break;
+                        }
+                    }
+
+
+
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[248]={xLeft} " } });//左翼板X
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[248]={xRight} " } });//右翼板X
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[222]={NestWorkflow.Nest.Profile.IdealWidth} " } });//型材宽度
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[223]={NestWorkflow.Nest.Profile.IdealHeight}" } });//型材高度
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_BORDER" } });
