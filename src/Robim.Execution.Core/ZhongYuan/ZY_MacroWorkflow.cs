@@ -4,6 +4,7 @@ using RDP = Robim.Data.Process;
 using Robim.Logging;
 using Robim.Data.Math;
 using System.Xml.Linq;
+using Robim.Data.Process.Cutting;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan
 {
@@ -364,10 +365,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         }
                     }
 
-
-
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[248]={xLeft} " } });//左翼板X
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[248]={xRight} " } });//右翼板X
+                    var m = activityContext.Data as Macro;
+                    var refSys = m.PlannedProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                    refSys.Euler = refSys.Orientation.ToEuler();
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51]=LPOS" } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51,1]={Math.Round(refSys.Position.X, 3)}" } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51,2]={Math.Round(refSys.Position.Y, 3)}" } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51,3]={Math.Round(refSys.Position.Z, 3)}" } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51,4]={Math.Round(refSys.Euler.C, 3)}" } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51,5]={Math.Round(refSys.Euler.B, 3)}" } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51,6]={Math.Round(refSys.Euler.A, 3)}" } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME[1]=PR[51]" } });//用户坐标系
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[248]={Math.Round((decimal)xLeft,3)} " } });//左翼板X
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[249]={Math.Round((decimal)xRight, 3)} " } });//右翼板X
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[222]={NestWorkflow.Nest.Profile.IdealWidth} " } });//型材宽度
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[223]={NestWorkflow.Nest.Profile.IdealHeight}" } });//型材高度
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_BORDER" } });
