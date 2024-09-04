@@ -34,6 +34,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
             AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
+            AddChildActivity(Actions.PushMeasurement, PushMeasurement, false);
         }
 
         /// <summary>
@@ -261,6 +262,26 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return ActivityResult.Completed;
 
 
+        }
+
+
+        protected async Task<ActivityResult> PushMeasurement(MacroContext activityContext)
+        {
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_LASER_MEASURE";
+            this.LogWarn($"使用小车测量X方向偏移。");
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_PUSH_TOL" } });
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+
+            // 等待后处理执行完成
+            var robot = NestWorkflow.Executor.CutRobot;
+            robot.WaitForScriptFinish(CancellationToken);
+            return ActivityResult.Completed;
         }
 
         protected override async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)

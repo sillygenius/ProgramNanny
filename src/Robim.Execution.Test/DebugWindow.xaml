@@ -87,6 +87,15 @@
                     <Button Click="Button_Macro_Test_Click" Margin="2">型材对比</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">推料前压辊</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">推料</Button>
+                    <Button Click="OnMeasureButtonClick" Margin="2" Background="CornflowerBlue">推料测量[中远]</Button>
+                    <Button Click="OnLeftOpenClick" Margin="2" Background="CornflowerBlue">压辊控制左-开[中远]</Button>
+                    <Button Click="OnLeftCloseClick" Margin="2" Background="CornflowerBlue">压辊控制左-关[中远]</Button>
+                    <Button Click="OnRightOpenClick" Margin="2" Background="CornflowerBlue">压辊控制右-开[中远]</Button>
+                    <Button Click="OnRightCloseClick" Margin="2" Background="CornflowerBlue">压辊控制右-关[中远]</Button>
+                    <Button PreviewMouseLeftButtonDown ="OnLeftOutClick"  PreviewMouseLeftButtonUp="Button_MouseUp" Margin="2" Background="CornflowerBlue">左滚筒-出[中远]</Button>
+                    <Button PreviewMouseLeftButtonDown="OnLeftInClick" PreviewMouseLeftButtonUp="Button_MouseUp" Margin="2" Background="CornflowerBlue">左滚筒-进[中远]</Button>
+                    <Button PreviewMouseLeftButtonDown="OnRightOutClick" PreviewMouseLeftButtonUp="Button_MouseUp" Margin="2" Background="CornflowerBlue">右滚筒-出[中远]</Button>
+                    <Button PreviewMouseLeftButtonDown="OnRightInClick" PreviewMouseLeftButtonUp="Button_MouseUp" Margin="2" Background="CornflowerBlue">右滚筒-进[中远]</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">推料后压辊</Button>
                     <Button Click="Button_Macro_Test_Click" Margin="2">压辊补偿</Button>
                     <StackPanel Orientation="Horizontal" Background="BurlyWood">
