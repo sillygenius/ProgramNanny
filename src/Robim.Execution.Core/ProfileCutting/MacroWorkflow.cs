@@ -111,25 +111,6 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         public static double TRANSLATE_PART_LEN = 500;
 
-        /// <summary>
-        /// 是否是穿孔宏
-        /// </summary>
-        public static Dictionary<string, bool> HOLE_MACRO_DICT = new Dictionary<string, bool>{
-            { "D", true},
-            { "HER", true},
-            { "HO", true},
-            { "HOR", true},
-            { "HR", true},
-            { "HRM", true},
-            { "KD", false},
-            { "KE", false},
-            { "KO", false},
-            { "KR", false},
-            { "KU", false},
-            { "KUF", false},
-            { "R", false}
-        };
-
         public Robim.Data.Process.Cutting.WorkflowConfig Config {  get; protected set; }
 
         public event EventHandler MacroChanged;
@@ -458,11 +439,7 @@ namespace Robim.Execution.ProfileCutting
                     Name = "a_air_cylider_judgment_f"
                 }
             };
-            int hole = 0;
-            if (macroType == 2)
-            {
-                hole = HOLE_MACRO_DICT[activityContext.Data.SerialNumber] ? 1 : 2;
-            }
+
             RDP.Process process = new RDP.Process()
             {
                 ProcessSequence = new RDP.ProcessSequence()
@@ -479,8 +456,6 @@ namespace Robim.Execution.ProfileCutting
                         RDP.ProcessExtention.CreateProcSetVar(114, macroPosition),
                         // 零件序号	1：左端宏；2：中间宏；3：右端宏
                         RDP.ProcessExtention.CreateProcSetVar(115, macroType),
-                        //是否是穿孔
-                        RDP.ProcessExtention.CreateProcSetVar(145, hole),
                         // 型材界面高度
                         RDP.ProcessExtention.CreateProcSetVar(117, profileHeight),
                         // 型材界面宽度
@@ -513,7 +488,6 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected virtual async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
         {
-            Macro macro = activityContext.Data;
             this.LogInfo($"Start UpPressureRoller.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             //当前零件索引
             int curpartIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
@@ -581,7 +555,7 @@ namespace Robim.Execution.ProfileCutting
             rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
             //第几个脱手宏
             int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, activityContext.Data, 0);
-            
+
             var ret = await PressureRollerAutoOp("RP_Up_Roller", activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth, prePushVal, releaseHandNum, prepartlen);
 
             this.LogInfo("End UpPressureRoller.");
