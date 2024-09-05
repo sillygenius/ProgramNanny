@@ -1,29 +1,22 @@
 ﻿using log4net;
 using Microsoft.Extensions.Logging;
-using Microsoft.Win32;
 using Robim.Data;
 using Robim.Data.Math;
+using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
-using Robim.Device;
 using Robim.Execution.ProfileCutting;
 using Robim.Execution.Workflow;
 using Robim.Logging;
 using System.IO;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Forms;
-using System.Windows.Forms.Integration;
-using System.Windows.Interop;
 using Button = System.Windows.Controls.Button;
 using MessageBox = System.Windows.MessageBox;
 using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using RDP = Robim.Data.Process;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using TextBox = System.Windows.Controls.TextBox;
-
+using File = System.IO.File;
 
 namespace Robim.Execution.Test
 {
@@ -83,10 +76,10 @@ namespace Robim.Execution.Test
         }
         //NestWorkflow NestWorkflow = NestWorkflow.Instance;
 
-        public ILogger Logger { get ; set; }
+        public ILogger Logger { get; set; }
 
         public DebugWindow(string title)
-            :this()
+            : this()
         {
             ConsoleTitle = title;
             //Title = title;
@@ -139,7 +132,8 @@ namespace Robim.Execution.Test
                     txtMacroType.Text = $"类型: {NestWorkflow.PartWorkflow.MacroWorkflow.Macro.Position}";
                 });
             };
-            NestWorkflow.StateChanged += (object? sender, EventArgs e) => {
+            NestWorkflow.StateChanged += (object? sender, EventArgs e) =>
+            {
                 Dispatcher.Invoke(() =>
                 {
                     txtState.Text = NestWorkflow.State.ToString();
@@ -252,7 +246,7 @@ namespace Robim.Execution.Test
 
             var dm = NestWorkflow.Instance.DeviceManager;
             var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
-            var powerConsumption =  plc.ReadNamedValueAsync<double>("能耗");
+            var powerConsumption = plc.ReadNamedValueAsync<double>("能耗");
             var airPressure = plc.ReadNamedValueAsync<double>("气压");
             this.LogInfo($"能耗={powerConsumption:F2}W");
             this.LogInfo($"气压={airPressure:F2}MPA");
@@ -336,6 +330,10 @@ namespace Robim.Execution.Test
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.PressureRollerCompensation);
                     break;
                 case "点激光测量":
+                    MacroWorkflow.Context.SetParam("laser_no_arm_action", cbLaserNoArmAction.IsChecked);
+                    MacroWorkflow.Context.SetParam("use_test_data", cbLaserUseTestData.IsChecked);
+                    MacroWorkflow.Context.SetParam("use_AdjustProcess", cbLaserUseAdjustProcess.IsChecked);
+                    MacroWorkflow.Context.SetParam("use_laser_script", cbLaserUseScript.IsChecked);
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.MeasureLaserPoint);
                     break;
                 case "靠近":
@@ -496,7 +494,7 @@ namespace Robim.Execution.Test
             //var euler2 = quat.ToEuler3();
 
             //this.LogDebug($"(x={euler2.C:F2},y={euler2.B:F2},z={euler2.A:F2})");
-  
+
 
             //var euler = pose.Orientation.ToEuler3();
             //this.LogDebug($"(x={euler.C:F2},y={euler.B:F2},z={euler.A:F2})");
@@ -723,9 +721,9 @@ namespace Robim.Execution.Test
 
         private async void OnButtonProcessCurrentMacro(object sender, RoutedEventArgs e)
         {
-            if(NestWorkflow.MacroWorkflow.State == ActivityState.AllCompleted)
+            if (NestWorkflow.MacroWorkflow.State == ActivityState.AllCompleted)
             {
-                if( MessageBox.Show("当前宏已经切割完成，需要重新切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                if (MessageBox.Show("当前宏已经切割完成，需要重新切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
                 {
                     NestWorkflow.MacroWorkflow.Reset();
                 }
@@ -796,5 +794,286 @@ namespace Robim.Execution.Test
             cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             this.LogInfo($"写入{RunFlagReg} = 1");
         }
+
+        /// <summary>
+        /// 中远误差测量
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private void OnMeasureButtonClick(object sender, RoutedEventArgs e)
+        {
+
+            var activityResult = MacroWorkflow.RunAsync(ProfileCutting.Actions.PushMeasurement);
+        }
+
+        private void OnButtonArmNext2(object sender, RoutedEventArgs e)
+        {
+            const string RunFlagReg = "R[170]";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "2", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 2");
+        }
+
+
+        private void OnLeftOpenClick(object sender, RoutedEventArgs e)
+        {
+            string RunFlagReg = "9";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            var i = cut_robot.RpRobotInterface.WriteOutput($"{RunFlagReg}", 1);
+            this.LogInfo($"写入{RunFlagReg} = 1");
+            RunFlagReg ="10";
+            i = cut_robot.RpRobotInterface.WriteOutput($"{RunFlagReg}", 0);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+        }
+
+        private void OnLeftCloseClick(object sender, RoutedEventArgs e)
+        {
+            string RunFlagReg = "9";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            var i = cut_robot.RpRobotInterface.WriteOutput($"{RunFlagReg}", 0);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+            RunFlagReg = "10";
+            i = cut_robot.RpRobotInterface.WriteOutput($"{RunFlagReg}", 1);
+            this.LogInfo($"写入{RunFlagReg} = 1");
+        }
+
+        private void OnRightOpenClick(object sender, RoutedEventArgs e)
+        {
+            string RunFlagReg = "23";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            var i = cut_robot.RpRobotInterface.WriteOutput($"{RunFlagReg}", 1);
+            this.LogInfo($"写入{RunFlagReg} = 1");
+            RunFlagReg ="24";
+            i = cut_robot.RpRobotInterface.WriteOutput($"{RunFlagReg}", 0);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+        }
+
+        private void OnRightCloseClick(object sender, RoutedEventArgs e)
+        {
+            string RunFlagReg = "23";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            var i = cut_robot.RpRobotInterface.WriteOutput($"{RunFlagReg}", 0);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+            RunFlagReg = "24";
+            i = cut_robot.RpRobotInterface.WriteOutput($"{RunFlagReg}", 1);
+            this.LogInfo($"写入{RunFlagReg} = 1");
+        }
+
+        private void OnLeftInClick(object sender, RoutedEventArgs e)
+        {
+            this.OnLeftOpenClick(sender, e);
+            this.OnRightOpenClick(sender, e);
+            Thread.Sleep(1000);
+
+            //左滚筒进
+            string RunFlagReg = "R[23]";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            var i = cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+
+            RunFlagReg = "R[37]";
+            i = cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+
+            RunFlagReg = "R[38]";
+            i = cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 1");
+        }
+
+        private void OnLeftOutClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            this.OnLeftOpenClick(sender, e);
+            this.OnRightOpenClick(sender, e);
+            Thread.Sleep(1000);
+
+            //左滚筒出
+            string RunFlagReg = "R[23]";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            var i = cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+
+            RunFlagReg = "R[37]";
+            i = cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 1");
+
+            RunFlagReg = "R[38]";
+            i = cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+        }
+
+        private void OnRightInClick(object sender, RoutedEventArgs e)
+        {
+            this.OnLeftOpenClick(sender, e);
+            this.OnRightOpenClick(sender, e);
+            Thread.Sleep(1000);
+
+            //右滚筒进
+
+            string RunFlagReg = "R[23]";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            var i = cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+
+            RunFlagReg = "R[39]";
+            i = cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 1");
+
+            RunFlagReg = "R[40]";
+            i = cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+        }
+
+        private void OnRightOutClick(object sender, RoutedEventArgs e)
+        {
+            this.OnLeftOpenClick(sender, e);
+            this.OnRightOpenClick(sender, e);
+            Thread.Sleep(1000);
+
+            //右滚筒出
+            string RunFlagReg = "R[23]";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            var i = cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+
+            RunFlagReg = "R[39]";
+            i = cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 1");
+
+            RunFlagReg = "R[40]";
+            i = cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+        }
+
+        private void Button_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            string RunFlagReg = "R[37]";
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+
+            RunFlagReg = "R[38]";
+            cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+
+            RunFlagReg = "R[39]";
+            cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+
+            RunFlagReg = "R[40]";
+            cut_robot.RpRobotInterface.WriteVar($"{RunFlagReg}", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            this.LogInfo($"写入{RunFlagReg} = 0");
+        }
+
+        private void OnButtonOpenDir(object sender, RoutedEventArgs e)
+        {
+            string currentPath = AppDomain.CurrentDomain.BaseDirectory;
+            var DumpDir = Path.Combine(currentPath, "Dump");
+            var cfgDir = Path.Combine(currentPath, "cfg");
+            var ResourceDir = Path.Combine(currentPath, "Resources");
+
+            Button btn = (Button)sender;
+            string caption = btn.Content as string;
+
+            switch (caption)
+            {
+                case "cfg":
+                    System.Diagnostics.Process.Start("explorer.exe", cfgDir);
+                    break;
+                case "Dump":
+                    System.Diagnostics.Process.Start("explorer.exe", DumpDir);
+                    break;
+                case "Resources":
+                    System.Diagnostics.Process.Start("explorer.exe", ResourceDir);
+                    break;
+
+            }
+        }
+
+        private void OnButtonGetRobotTCP(object sender, RoutedEventArgs e)
+        {
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            if (cut_robot == null) return;
+            var tool = cut_robot.Planner.RobotSystem.Arms[0].Tool.TCP;
+            // R[112]是中远点激光值
+            //cut_robot.DeviceData.LaserTcp
+            //var curPose = Robim.Data.Utility.FromJsonFile<RDP.Pose>(@"D:\Code\robim_zy\robim_phd_main\bin\Debug\net48\Dump\PointLaserAdjustment\左翼板_上_tcp_pose.json");
+            var curPose = cut_robot.RpRobotInterface.GetTcpCurPose();
+            var euler = curPose.Orientation.ToEuler();
+            var pos = curPose.Position;
+            this.LogInfo($"机器人TCP:XYZ({pos.X:F2},{pos.Y:F2},{pos.Z:F2})WPR({euler.C:F2},{euler.B:F2},{euler.A:F2})");
+            System.Numerics.Matrix4x4.Invert(tool.ToMatrix4x4(), out var toolTcpInvMatrix);
+            var flangePose = curPose.Multiply(toolTcpInvMatrix);
+            euler = flangePose.Orientation.ToEuler();
+            pos = flangePose.Position;
+            this.LogInfo($"法兰:XYZ({pos.X:F2},{pos.Y:F2},{pos.Z:F2})WPR({euler.C:F2},{euler.B:F2},{euler.A:F2})");
+
+            var laserTCP = flangePose.Multiply(cut_robot.DeviceData.LaserTcp);
+            //laserTCP = Robim.Data.Utility.FromJsonFile<RDP.Pose>(@"D:\Code\robim_zy\robim_phd_main\bin\Debug\net48\Dump\PointLaserAdjustment\左翼板_上_tcp_pose.json");
+            euler = laserTCP.Orientation.ToEuler();
+            pos = laserTCP.Position;
+            float laserData = cut_robot.RpRobotInterface.ReadVarFloat(cut_robot.DeviceData.LaserDataRegister);
+            //float laserData = 231.1f;
+            this.LogInfo($"点激光:XYZ({pos.X:F2},{pos.Y:F2},{pos.Z:F2})WPR({euler.C:F2},{euler.B:F2},{euler.A:F2}),测量值={laserData:F2}mm");
+            var laserSpot = laserTCP.MoveZ(laserData);
+            euler = laserSpot.Orientation.ToEuler();
+            pos = laserSpot.Position;
+            this.LogInfo($"点激光射中点:XYZ({pos.X:F2},{pos.Y:F2},{pos.Z:F2})WPR({euler.C:F2},{euler.B:F2},{euler.A:F2})");
+
+            //curPose
+        }
+
+
+        RDP.Pose poseTcpTarget = null;
+        private void btnSetRobotTCP_Click(object sender, RoutedEventArgs e)
+        {
+            popupRobotTCP.IsOpen = true;
+        }
+
+        private void btnConfirmSetRobotTCP_Click(object sender, RoutedEventArgs e)
+        {
+            // 这里可以处理输入框中的数据
+            //MessageBox.Show("你输入的是: " + txtTcpStr.Text);
+            try
+            {
+                poseTcpTarget.Position.X = float.Parse(txtTcpX.Text);
+                poseTcpTarget.Position.Y = float.Parse(txtTcpY.Text);
+                poseTcpTarget.Position.Z = float.Parse(txtTcpZ.Text);
+                poseTcpTarget.Euler.C = float.Parse(txtTcpW.Text);
+                poseTcpTarget.Euler.B = float.Parse(txtTcpP.Text);
+                poseTcpTarget.Euler.A = float.Parse(txtTcpR.Text);
+
+                popupRobotTCP.IsOpen = false;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"输入错误：{ex.ToString()}");
+                return;
+            }
+
+            var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            if (cut_robot == null) return;
+            //cut_robot.RpRobotInterface.Mov
+        }
+
+        private void btnParseSetRobotTCP_Click(object sender, RoutedEventArgs e)
+        {
+            string s = txtTcpStr.Text;
+            poseTcpTarget = Robim.Data.Process.ProcessExtention.ParsePose(s);
+
+            if (poseTcpTarget == null)
+            {
+                MessageBox.Show("字符串不合法，请输入下面格式或json：XYZ(-100.00,-608.93,405.53)WPR(-43.39,-88.80,-46.60)");
+                return;
+            }
+            Console.WriteLine(poseTcpTarget.ToStr());
+
+            txtTcpX.Text = poseTcpTarget.Position.X.ToString("F2");
+            txtTcpY.Text = poseTcpTarget.Position.Y.ToString("F2");
+            txtTcpZ.Text = poseTcpTarget.Position.Z.ToString("F2");
+            txtTcpW.Text = poseTcpTarget.Euler.C.ToString("F2");
+            txtTcpP.Text = poseTcpTarget.Euler.B.ToString("F2");
+            txtTcpR.Text = poseTcpTarget.Euler.A.ToString("F2");
+        }
+
     }
 }

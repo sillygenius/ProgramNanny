@@ -59,7 +59,8 @@ namespace Robim.Execution.ProfileCutting
         CancelAction = 15,          // 10取消
         RedoAction = 16,            // 11重新执行
         MoveToHomePosition = 17,    // 12回Home点 
-        UnloadProfile = 18,    // 型材下料 
+        UnloadProfile = 18,         // 型材下料 
+        PushMeasurement = 19,           //推料测量
 
     };
 
@@ -111,7 +112,26 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         public static double TRANSLATE_PART_LEN = 500;
 
-        public Robim.Data.Process.Cutting.WorkflowConfig Config {  get; protected set; }
+        /// <summary>
+        /// 是否是穿孔宏
+        /// </summary>
+        public static Dictionary<string, bool> HOLE_MACRO_DICT = new Dictionary<string, bool>{
+            { "D", true},
+            { "HER", true},
+            { "HO", true},
+            { "HOR", true},
+            { "HR", true},
+            { "HRM", true},
+            { "KD", false},
+            { "KE", false},
+            { "KO", false},
+            { "KR", false},
+            { "KU", false},
+            { "KUF", false},
+            { "R", false}
+        };
+
+        public Robim.Data.Process.Cutting.WorkflowConfig Config { get; protected set; }
 
         public event EventHandler MacroChanged;
 
@@ -129,7 +149,7 @@ namespace Robim.Execution.ProfileCutting
                 ((MacroContext)Context).Data = value;
                 ((MacroContext)ChildContext).Data = value;
                 this.LogDebug($"New {Macro.Position} Macro[{PartWorkflow.CurMacroIndex}](id={Macro?.Id},OriginDistanc={Macro?.OriginDistance}) data has been set.");
-                if(value?.PlannedProcess == null)
+                if (value?.PlannedProcess == null)
                 {
                     this.LogError($"PlannedProcess为空，等下不能加工哦！！");
                 }
@@ -349,9 +369,9 @@ namespace Robim.Execution.ProfileCutting
             }
             else if (plannedProcess.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan)
             {
-                foreach(var armExecutionData in plannedProcess.ArmExecutePlan.ArmExecutionData)
+                foreach (var armExecutionData in plannedProcess.ArmExecutePlan.ArmExecutionData)
                 {
-                    foreach(var targetPoint in armExecutionData.TargetPoint)
+                    foreach (var targetPoint in armExecutionData.TargetPoint)
                     {
                         targetPoint.ExternalAxis[0] = targetPoint.ExternalAxis[0] + offset;
                     }
@@ -439,7 +459,11 @@ namespace Robim.Execution.ProfileCutting
                     Name = "a_air_cylider_judgment_f"
                 }
             };
-
+            int hole = 0;
+            if (macroType == 2)
+            {
+                hole = HOLE_MACRO_DICT[activityContext.Data.SerialNumber] ? 1 : 2;
+            }
             RDP.Process process = new RDP.Process()
             {
                 ProcessSequence = new RDP.ProcessSequence()
@@ -456,6 +480,8 @@ namespace Robim.Execution.ProfileCutting
                         RDP.ProcessExtention.CreateProcSetVar(114, macroPosition),
                         // 零件序号	1：左端宏；2：中间宏；3：右端宏
                         RDP.ProcessExtention.CreateProcSetVar(115, macroType),
+                        //是否是穿孔
+                        RDP.ProcessExtention.CreateProcSetVar(145, hole),
                         // 型材界面高度
                         RDP.ProcessExtention.CreateProcSetVar(117, profileHeight),
                         // 型材界面宽度
@@ -488,6 +514,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>执行结果</returns>
         protected virtual async Task<ActivityResult> UpPressureRoller(MacroContext activityContext)
         {
+            Macro macro = activityContext.Data;
             this.LogInfo($"Start UpPressureRoller.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             //当前零件索引
             int curpartIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
@@ -522,7 +549,7 @@ namespace Robim.Execution.ProfileCutting
             float pushAxisVal = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 0);
             //上一个宏
             Macro preMacro = PartWorkflow.GetMacro(PartWorkflow.CurMacroIndex - 1);
-            if(preMacro == null && NestWorkflow.CurPartIndex > 0)
+            if (preMacro == null && NestWorkflow.CurPartIndex > 0)
             {
                 Part prePart = NestWorkflow.Nest.Parts[NestWorkflow.CurPartIndex - 1];
                 preMacro = prePart.LeftMacro;
@@ -720,7 +747,7 @@ namespace Robim.Execution.ProfileCutting
             Sleep();
             this.LogInfo($"End PushToCuttingPosition. {ret}");
 
-           return ToActivityResult(ret);
+            return ToActivityResult(ret);
         }
 
         /// <summary>
@@ -792,7 +819,7 @@ namespace Robim.Execution.ProfileCutting
                         if (midMacro.Id.Equals(macro.Id))
                         {
                             hit = true;
-                            break ;
+                            break;
                         }
                     }
                     if (hit)
@@ -804,7 +831,7 @@ namespace Robim.Execution.ProfileCutting
             return partIdx;
         }
 
-        
+
 
 
         /// <summary>
@@ -1271,35 +1298,35 @@ namespace Robim.Execution.ProfileCutting
                 bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
                 //if (partTranslate)
                 //{
-                    //设置零件长度
-                    //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
-                    //同步运行下料程序
-                    //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process()
+                //设置零件长度
+                //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
+                //同步运行下料程序
+                //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process()
+                {
+                    ExecuteSrc = new RDP.ProcExecuteSrc()
                     {
-                        ExecuteSrc = new RDP.ProcExecuteSrc()
+                        Src = new RDP.SrcFile()
                         {
-                            Src = new RDP.SrcFile()
+                            Name = scriptProcess.ProcessSequence.Name,
+                            Content = new ProfileCutPartDischargeScript()
                             {
-                                Name = scriptProcess.ProcessSequence.Name,
-                                Content = new ProfileCutPartDischargeScript()
-                                {
-                                    ProgName = scriptProcess.ProcessSequence.Name,
-                                    PartLen = partlen,
-                                    Translate = partTranslate,
-                                }.Print().ToString()
-                            }
+                                ProgName = scriptProcess.ProcessSequence.Name,
+                                PartLen = partlen,
+                                Translate = partTranslate,
+                            }.Print().ToString()
                         }
-                    });
-                    //unloadPart = true;
+                    }
+                });
+                //unloadPart = true;
                 //}
             }
             //if (unloadPart)
             //{
-                Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
-                Sleep();
-                this.LogInfo($"End 零件下料--------------. {ret}");
-                return ToActivityResult(ret);
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            Sleep();
+            this.LogInfo($"End 零件下料--------------. {ret}");
+            return ToActivityResult(ret);
             //}
             //this.LogInfo($"End 零件下料-不需要下料--------------");
             //return ActivityResult.Completed;
@@ -1701,7 +1728,7 @@ namespace Robim.Execution.ProfileCutting
             };
 
 
-            
+
             //var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, cut_robot.DeviceData.StartJointState);
             var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, curJoints);
 
