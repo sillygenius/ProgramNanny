@@ -196,13 +196,14 @@ namespace Robim.Execution.ProfileCutting
                 }
                 else
                 {
-                    this.LogInfo($"FeedNestRequest得到Nest.ID={Nest.Id}");
+                    this.LogInfo($"FeedNestRequest得到newNest.ID={newNest.Id}");
                 }
                 this.Nest = newNest;
             }
             catch (Exception ex)
             {
                 this.LogError($"获取型材信息异常:{ex.Message}");
+                this.Nest = null;
                 return null;
             }
 
