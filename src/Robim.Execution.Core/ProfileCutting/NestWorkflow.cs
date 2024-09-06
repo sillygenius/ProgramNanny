@@ -1,5 +1,6 @@
 ﻿using Google.Protobuf.WellKnownTypes;
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
 using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
@@ -7,6 +8,8 @@ using Robim.Device;
 using Robim.Execution.Workflow;
 using Robim.Logging;
 using System.IO;
+using System.Security.Policy;
+using System.Text;
 using System.Xml.Linq;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
@@ -883,6 +886,48 @@ namespace Robim.Execution.ProfileCutting
             return ToActivityResult(ret);
         }
 
+        public async Task<string> WriteBlankingPartData(Nest nest)
+        {
+            this.LogDebug("Start WriteBlankingPartData.");
+
+            var uri = "http://api/endpoint";
+            string ret = null;
+
+            var requestBody = new
+            {
+                stationCode = "STATION-XINGCAI-DOWN1", 
+                taskCode = "TASK-12345", 
+                length = 100, 
+                width = 50, 
+                weight = 2.5, 
+                oddmentType = 1, 
+                partType = 2 
+            };
+
+            using (var client = new HttpClient())
+            {
+                client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here"); 
+
+                var content = new StringContent(JsonConvert.SerializeObject(requestBody), Encoding.UTF8, "application/json");
+
+                var response = await client.PostAsync(uri, content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = await response.Content.ReadAsStringAsync();
+                    this.LogInfo($"响应: {result}");
+                    ret = "OK";
+                }
+                else
+                {
+                    this.LogError($"请求失败，状态码: {response.StatusCode}");
+                    ret = "NG";
+                }
+            }
+            this.LogDebug("End WriteBlankingPartData.");
+            return ret;
+        }
+
 
         public bool AutoRun { get; set; } = false;
 
@@ -1239,51 +1284,38 @@ namespace Robim.Execution.ProfileCutting
 
         private async void Blanking_StatusChanged(object? sender, int e)
         {
-            ActivityResult ret = ActivityResult.Completed;
+            string ret = null;
             bool bret = false;
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
 
-            // 切割工位状态字节为1：型材归零位，准备切割
-            // 切割工位状态字节为2：PC 切割准备完整
+            // 下料工位状态字节为1：PLC下料零件下料到位，准备下料数据发送给下料视觉 (PLC-上位机)
+            // 下料工位状态字节为2：PC 下料零件数据发送给下料视觉完成(上位机-PLC)
+            // 3: 下料零件数据发送给下料视觉失败 (PLC-上位机)
             switch (e)
             {
                 case 1:
                     this.LogInfo($"下料工位状态字节为={e},型材下料到位，准备下料");
-                    var newNest = await OnProfileFeedAsync();
-                    if (newNest != null)
+                    if (this.Nest != null)
                     {
-                        //ret = await WritePlcNestInfoAsync((NestContext)Context);
-                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
-                        this.LogInfo($"写下料工位状态字节为=2,信息发送完成");
+                        ret = await WriteBlankingPartData(this.Nest);
+                        if (ret != null && ret == "OK")
+                        {
+                            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_下料工位状态, (Byte)2, true);
+                            this.LogInfo($"写下料工位状态字节为=2,下料零件信息发送完成");
+                        }
+                        else
+                        {
+                            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_下料工位状态, (Byte)3, true);
+                            this.LogError($"写下料工位状态字节为=2,下料零件数据发送给下料视觉失败！");
+                        }
                     }
                     else
                     {
-                        this.LogError($"获取切割下料Nest信息失败！不会发送切割工位状态字节为=2。");
+                        this.LogError($"获取下料工位零件Nest信息失败！不会发送下料工位状态字节为=2。");
                     }
-                    //this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
-
-                    ////await RunAsync();
-                    //this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
-
-                    break;
-
-                case 2:
-                    break;
-
-                case 20:    // 起弧失败
-                    this.LogWarn($"收到工位状态字节为={e}, 起弧失败. 停止继续执行.");
-                    await StopAsync();
-                    this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
-                    break;
-                case 30:    // 断弧
-                    this.LogWarn($"收到工位状态字节为={e}, 断弧失败. 停止继续执行.");
-                    await StopAsync();
-                    this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
                     break;
                 default:
-                    this.LogWarn($"收到工位状态字节为={e}.");
+                    this.LogWarn($"收到下料工位状态字节为={e}.");
                     break;
             }
 
