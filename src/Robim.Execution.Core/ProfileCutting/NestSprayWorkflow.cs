@@ -189,11 +189,21 @@ namespace Robim.Execution.ProfileCutting
             }
             try
             {
-                this.Nest = await FeedNestRequest.Invoke(null);
+                var newNest = await FeedNestRequest.Invoke(null);
+                if (null == newNest)
+                {
+                    this.LogWarn($"FeedNestRequest得到Nest为null！");
+                }
+                else
+                {
+                    this.LogInfo($"FeedNestRequest得到newNest.ID={newNest.Id}");
+                }
+                this.Nest = newNest;
             }
             catch (Exception ex)
             {
                 this.LogError($"获取型材信息异常:{ex.Message}");
+                this.Nest = null;
                 return null;
             }
 
@@ -228,7 +238,7 @@ namespace Robim.Execution.ProfileCutting
                     this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
                     //this.Nest = await FeedNestRequest.Invoke();
                     var newNest = await OnProfileFeedAsync();
-                    if(null == this.Nest)
+                    if(null == newNest)
                     {
                         this.LogError($"获取Nest信息失败，无法发送喷码信息。");
                         bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (Byte)99, true);

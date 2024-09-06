@@ -146,7 +146,8 @@ namespace Robim.Execution.ProfileCutting
             }
             set
             {
-                var newNest = value.Clone();
+                Nest newNest = null;
+                if(null != value) newNest = value.Clone();
                 try
                 {
                     if (newNest != null)
@@ -949,6 +950,8 @@ namespace Robim.Execution.ProfileCutting
             if (FeedNestRequest == null)
             {
                 this.LogError("未设置FeedNestRequest！");
+                this.Nest = null;
+                NestSprayWorkflow.Nest = null;
                 return null;
             }
             try
