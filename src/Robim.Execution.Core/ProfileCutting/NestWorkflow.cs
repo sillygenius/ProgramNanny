@@ -557,6 +557,8 @@ namespace Robim.Execution.ProfileCutting
                 //plc.SprayStatusChanged += Plc_SprayStatusChanged;
                 plc.CutStatusChanged += Plc_CutStatusChanged;
                 plc.CutControlByteChanged += Plc_CutControlByteChanged;
+                plc.BlankingStatusChanged += Blanking_StatusChanged;
+
             }
             else
             {
@@ -1232,8 +1234,61 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
+        private async void Blanking_StatusChanged(object? sender, int e)
+        {
+            ActivityResult ret = ActivityResult.Completed;
+            bool bret = false;
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
 
-#endregion  PLC
+            // 切割工位状态字节为1：型材归零位，准备切割
+            // 切割工位状态字节为2：PC 切割准备完整
+            switch (e)
+            {
+                case 1:
+                    this.LogInfo($"下料工位状态字节为={e},型材下料到位，准备下料");
+                    var newNest = await OnProfileFeedAsync();
+                    if (newNest != null)
+                    {
+                        //ret = await WritePlcNestInfoAsync((NestContext)Context);
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
+                        this.LogInfo($"写下料工位状态字节为=2,信息发送完成");
+                    }
+                    else
+                    {
+                        this.LogError($"获取切割下料Nest信息失败！不会发送切割工位状态字节为=2。");
+                    }
+                    //this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
+
+                    ////await RunAsync();
+                    //this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
+
+                    break;
+
+                case 2:
+                    break;
+
+                case 20:    // 起弧失败
+                    this.LogWarn($"收到工位状态字节为={e}, 起弧失败. 停止继续执行.");
+                    await StopAsync();
+                    this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                    break;
+                case 30:    // 断弧
+                    this.LogWarn($"收到工位状态字节为={e}, 断弧失败. 停止继续执行.");
+                    await StopAsync();
+                    this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                    break;
+                default:
+                    this.LogWarn($"收到工位状态字节为={e}.");
+                    break;
+            }
+
+        }
+
+
+
+        #endregion  PLC
 
 
         //Robim.Execution.Test.DebugWindow debugWindow_ = null;
