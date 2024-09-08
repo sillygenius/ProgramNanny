@@ -1,6 +1,10 @@
-﻿using Google.Protobuf.WellKnownTypes;
+﻿using Assimp;
+using Google.Protobuf.WellKnownTypes;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using Opc.Ua;
+using Org.BouncyCastle.Asn1.Pkcs;
 using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
@@ -561,7 +565,7 @@ namespace Robim.Execution.ProfileCutting
                 //plc.SprayStatusChanged += Plc_SprayStatusChanged;
                 plc.CutStatusChanged += Plc_CutStatusChanged;
                 plc.CutControlByteChanged += Plc_CutControlByteChanged;
-                plc.BlankingStatusChanged += Blanking_StatusChanged;
+                //plc.BlankingStatusChanged += Blanking_StatusChanged;
 
             }
             else
@@ -886,27 +890,53 @@ namespace Robim.Execution.ProfileCutting
             return ToActivityResult(ret);
         }
 
-        public async Task<string> WriteBlankingPartData(Nest nest)
+        public async Task<string> WriteBlankingPartData(Dictionary<string, object> values)
         {
             this.LogDebug("Start WriteBlankingPartData.");
 
-            var uri = "http://api/endpoint";
+            //public string 工位编号;
+            //public double 零件重量;
+            //public string 任务编号;
+            //public Int16 零件类型;
+            ////public string PardID;宽
+            ////public string PardSN;
+            //public string 流向码;
+            //public string 零件编号;
+            //public Int16 零件长度;
+            //public Int16 零件宽度;
+            //public Int16 零件高度;
+            //public Int16 是否废料;
+
+            //stationCode String
+            //weight Double
+            //taskCode String
+            //oddmentType Integer
+            //partType Integer
+            //partCode String
+            //length Integer
+            //width Integer
+            //height Integer
+
+            var uri = "http://10.0.10.23:9334/hgload/zk/interface/downPartReceived";
             string ret = null;
 
             var requestBody = new
             {
-                stationCode = "STATION-XINGCAI-DOWN1", 
-                taskCode = "TASK-12345", 
-                length = 100, 
-                width = 50, 
-                weight = 2.5, 
-                oddmentType = 1, 
-                partType = 2 
+                stationCode = values["工位编号"].ToString(),
+                weight = double.Parse(values["零件重量"].ToString()),
+                taskCode = values["任务编号"],
+                oddmentType = Int16.Parse(values["零件类型"].ToString()),
+                partType = values["流向码"].ToString(),
+                partCode = values["零件编号"].ToString(),
+                length = Int16.Parse(values["零件长度"].ToString()),
+                width = Int16.Parse(values["零件宽度"].ToString()),
+                height = Int16.Parse(values["零件高度"].ToString())
+
             };
 
             using (var client = new HttpClient())
             {
-                client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here"); 
+                client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here");
 
                 var content = new StringContent(JsonConvert.SerializeObject(requestBody), Encoding.UTF8, "application/json");
 
@@ -925,7 +955,8 @@ namespace Robim.Execution.ProfileCutting
                 }
             }
             this.LogDebug("End WriteBlankingPartData.");
-            return ret;
+            string str=null;
+            return str;
         }
 
 
@@ -1280,8 +1311,6 @@ namespace Robim.Execution.ProfileCutting
                     break;
             }
         }
-
-
         private async void Blanking_StatusChanged(object? sender, int e)
         {
             string ret = null;
@@ -1295,19 +1324,26 @@ namespace Robim.Execution.ProfileCutting
             {
                 case 1:
                     this.LogInfo($"下料工位状态字节为={e},型材下料到位，准备下料");
-                    if (this.Nest != null)
+                    var BlankingData = plc.ReadPartInfo();
+                    int i = 0;
+                    foreach (var key in BlankingData.Keys)
                     {
-                        ret = await WriteBlankingPartData(this.Nest);
-                        if (ret != null && ret == "OK")
-                        {
-                            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_下料工位状态, (Byte)2, true);
-                            this.LogInfo($"写下料工位状态字节为=2,下料零件信息发送完成");
-                        }
-                        else
-                        {
-                            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_下料工位状态, (Byte)3, true);
-                            this.LogError($"写下料工位状态字节为=2,下料零件数据发送给下料视觉失败！");
-                        }
+                        i++;
+                        BlankingData[key] = i;
+                    }
+                    if (BlankingData != null)
+                    {
+                        ret = await WriteBlankingPartData(BlankingData);
+                        //if (ret != null && ret == "OK")
+                        //{
+                        //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_下料工位状态, (Byte)2, true);
+                        //    this.LogInfo($"写下料工位状态字节为=2,下料零件信息发送完成");
+                        //}
+                        //else
+                        //{
+                        //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_下料工位状态, (Byte)3, true);
+                        //    this.LogError($"写下料工位状态字节为=2,下料零件数据发送给下料视觉失败！");
+                        //}
                     }
                     else
                     {
@@ -1320,6 +1356,7 @@ namespace Robim.Execution.ProfileCutting
             }
 
         }
+
 
 
 
@@ -1340,9 +1377,5 @@ namespace Robim.Execution.ProfileCutting
         {
             Task.Run(() => { });
         }
-
-
-
-
     }
 }
