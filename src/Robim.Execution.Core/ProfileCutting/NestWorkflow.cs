@@ -565,7 +565,7 @@ namespace Robim.Execution.ProfileCutting
                 //plc.SprayStatusChanged += Plc_SprayStatusChanged;
                 plc.CutStatusChanged += Plc_CutStatusChanged;
                 plc.CutControlByteChanged += Plc_CutControlByteChanged;
-                //plc.BlankingStatusChanged += Blanking_StatusChanged;
+                plc.BlankingStatusChanged += Blanking_StatusChanged;
 
             }
             else
@@ -894,44 +894,20 @@ namespace Robim.Execution.ProfileCutting
         {
             this.LogDebug("Start WriteBlankingPartData.");
 
-            //public string 工位编号;
-            //public double 零件重量;
-            //public string 任务编号;
-            //public Int16 零件类型;
-            ////public string PardID;宽
-            ////public string PardSN;
-            //public string 流向码;
-            //public string 零件编号;
-            //public Int16 零件长度;
-            //public Int16 零件宽度;
-            //public Int16 零件高度;
-            //public Int16 是否废料;
-
-            //stationCode String
-            //weight Double
-            //taskCode String
-            //oddmentType Integer
-            //partType Integer
-            //partCode String
-            //length Integer
-            //width Integer
-            //height Integer
-
             var uri = "http://10.0.10.23:9334/hgload/zk/interface/downPartReceived";
             string ret = null;
 
             var requestBody = new
             {
-                stationCode = values["工位编号"].ToString(),
-                weight = double.Parse(values["零件重量"].ToString()),
-                taskCode = values["任务编号"],
-                oddmentType = Int16.Parse(values["零件类型"].ToString()),
-                partType = values["流向码"].ToString(),
-                partCode = values["零件编号"].ToString(),
-                length = Int16.Parse(values["零件长度"].ToString()),
-                width = Int16.Parse(values["零件宽度"].ToString()),
-                height = Int16.Parse(values["零件高度"].ToString())
-
+                stationCode = values.ContainsKey("工位编号") ? values["工位编号"]?.ToString() ?? "":"",
+                weight      = values.ContainsKey("物料重量") ? double.Parse(values["物料重量"]?.ToString() ?? "0"):0,
+                taskCode    = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "":"",
+                oddmentType = values.ContainsKey("物料类型") ? Int16.Parse(values["物料类型"]?.ToString() ?? "0"):0,
+                partType    = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "":"",
+                partCode    = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "":"",
+                length      = values.ContainsKey("零件长度") ? Int16.Parse(values["零件长度"]?.ToString() ?? "0"):0,
+                width       = values.ContainsKey("零件宽度") ? Int16.Parse(values["零件宽度"]?.ToString() ?? "0"):0,
+                height      = values.ContainsKey("零件高度") ? Int16.Parse(values["零件高度"]?.ToString() ?? "0"):0
             };
 
             using (var client = new HttpClient())
@@ -945,18 +921,17 @@ namespace Robim.Execution.ProfileCutting
                 if (response.IsSuccessStatusCode)
                 {
                     var result = await response.Content.ReadAsStringAsync();
-                    this.LogInfo($"响应: {result}");
+                    this.LogInfo($"下料视觉响应: {result}");
                     ret = "OK";
                 }
                 else
                 {
-                    this.LogError($"请求失败，状态码: {response.StatusCode}");
+                    this.LogError($"请求下料视觉失败，状态码: {response.StatusCode}");
                     ret = "NG";
                 }
             }
             this.LogDebug("End WriteBlankingPartData.");
-            string str=null;
-            return str;
+            return ret;
         }
 
 
@@ -1317,40 +1292,71 @@ namespace Robim.Execution.ProfileCutting
             bool bret = false;
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
 
-            // 下料工位状态字节为1：PLC下料零件下料到位，准备下料数据发送给下料视觉 (PLC-上位机)
-            // 下料工位状态字节为2：PC 下料零件数据发送给下料视觉完成(上位机-PLC)
-            // 3: 下料零件数据发送给下料视觉失败 (PLC-上位机)
+            // 桁架取料信号1取短料：桁架在安全位等待抓料，读取PLC下料数据发送给下料视觉 (PLC-上位机)
+            // 桁架取料信号2取长料：桁架在安全位等待抓料，读取PLC下料数据发送给下料视觉 (PLC-上位机)
+            // 3: 下料零件数据发送给下料视觉失败 (上位机-PLC)
             switch (e)
             {
                 case 1:
-                    this.LogInfo($"下料工位状态字节为={e},型材下料到位，准备下料");
-                    var BlankingData = plc.ReadPartInfo();
-                    int i = 0;
-                    foreach (var key in BlankingData.Keys)
-                    {
-                        i++;
-                        BlankingData[key] = i;
-                    }
+                    this.LogInfo($"桁架取料信号为={e},收到桁架取短料信号，准备从PLC读取短料数据下发给下料视觉");
+                    var BlankingData = plc.ReadPartInfo1();
+                    //int i = 0;
+                    //foreach (var key in BlankingData.Keys)
+                    //{
+                    //    i++;
+                    //    BlankingData[key] = i;
+                    //}
                     if (BlankingData != null)
                     {
                         ret = await WriteBlankingPartData(BlankingData);
-                        //if (ret != null && ret == "OK")
-                        //{
-                        //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_下料工位状态, (Byte)2, true);
-                        //    this.LogInfo($"写下料工位状态字节为=2,下料零件信息发送完成");
-                        //}
-                        //else
-                        //{
-                        //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_下料工位状态, (Byte)3, true);
-                        //    this.LogError($"写下料工位状态字节为=2,下料零件数据发送给下料视觉失败！");
-                        //}
+                        if (ret == "OK")
+                        {
+                            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)0, true);
+                            this.LogInfo($"写桁架取料信号=0,下料零件信息发送给下料视觉完成");
+                        }
+                        else
+                        {
+                            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)3, true);
+                            this.LogError($"写桁架取料信号=3,下料零件信息发送给下料视觉失败");
+                        }
                     }
                     else
                     {
-                        this.LogError($"获取下料工位零件Nest信息失败！不会发送下料工位状态字节为=2。");
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)3, true);
+                        this.LogError($"写桁架取料信号=3,下料零件信息发送给下料视觉失败");
+                    }
+                    break;
+                case 2:
+                    this.LogInfo($"桁架取料信号为={e},收到桁架取长料信号，准备从PLC读取长料数据下发给下料视觉");
+                    BlankingData = plc.ReadPartInfo1();
+                    //i = 0;
+                    //foreach (var key in BlankingData.Keys)
+                    //{
+                    //    i++;
+                    //    BlankingData[key] = i;
+                    //}
+                    if (BlankingData != null)
+                    {
+                        ret = await WriteBlankingPartData(BlankingData);
+                        if (ret == "OK")
+                        {
+                            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)0, true);
+                            this.LogInfo($"写桁架取料信号=0,下料零件信息发送给下料视觉完成");
+                        }
+                        else
+                        {
+                            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)3, true);
+                            this.LogError($"写桁架取料信号=3,下料零件信息发送给下料视觉失败");
+                        }
+                    }
+                    else
+                    {
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)3, true);
+                        this.LogError($"写桁架取料信号=3,下料零件信息发送给下料视觉失败");
                     }
                     break;
                 default:
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)3, true);
                     this.LogWarn($"收到下料工位状态字节为={e}.");
                     break;
             }
