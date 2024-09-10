@@ -1325,6 +1325,11 @@ namespace Robim.Execution.ProfileCutting
             //{
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             Sleep();
+            
+            // TODO: 这里给PLC写零件下料信息
+            // ...
+            // ...
+
             this.LogInfo($"End 零件下料--------------. {ret}");
             return ToActivityResult(ret);
             //}
@@ -1404,6 +1409,12 @@ namespace Robim.Execution.ProfileCutting
             {
                 ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
                 this.LogInfo($"End 型材下料-----------------------. {ret}");
+
+                // TODO: 这里给PLC写余料(废料)下料信息
+                // ...
+                // ...
+
+
                 return ToActivityResult(ret);
             }
             this.LogInfo($"End 型材下料-不需要下料-----------------------");
