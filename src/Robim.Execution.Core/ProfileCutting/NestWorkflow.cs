@@ -157,7 +157,7 @@ namespace Robim.Execution.ProfileCutting
                 if(null != value) newNest = value.Clone();
                 try
                 {
-                    if (newNest != null)
+                    if (newNest == null)
                     {
                         newNest = CuttingProcessClient.GetNestGeomery(value);
                         this.LogDebug("New Cut nest GetNestGeomery done.");
