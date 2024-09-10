@@ -1328,7 +1328,7 @@ namespace Robim.Execution.ProfileCutting
                     break;
                 case 2:
                     this.LogInfo($"桁架取料信号为={e},收到桁架取长料信号，准备从PLC读取长料数据下发给下料视觉");
-                    BlankingData = plc.ReadPartInfo1();
+                    BlankingData = plc.ReadPartInfo2();
                     //i = 0;
                     //foreach (var key in BlankingData.Keys)
                     //{

@@ -15,6 +15,7 @@ using Robim.Device.Robot.ArmScript.Act.Fanuc;
 using Robim.Data.Process;
 using Robim.Logging;
 using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
+using Robim.Device.PLC;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -70,6 +71,7 @@ namespace Robim.Execution.ProfileCutting
         public MacroContext(Macro data) : base(data)
         {
         }
+
         public ProfileCuttingExecutor Executor { get; set; }
 
         public Robim.Process.Cutting.ICuttingService ICuttingService { get; set; }
@@ -82,6 +84,10 @@ namespace Robim.Execution.ProfileCutting
 
     public class MacroWorkflow : Robim.Execution.Workflow.Sequence<MacroContext, Actions, MacroContext>
     {
+        /// <summary>
+        /// 设备管理器
+        /// </summary>
+        public DeviceManager DeviceManager { get; protected set; }
         /// <summary>
         /// 脱手宏推料阈值
         /// </summary>
@@ -179,6 +185,8 @@ namespace Robim.Execution.ProfileCutting
             : base()
         {
             this.PartWorkflow = partWorkflow;
+            DeviceManager = NestWorkflow.DeviceManager;
+
             Config = new WorkflowConfig();
 
             Context = macroContext;
@@ -1325,11 +1333,29 @@ namespace Robim.Execution.ProfileCutting
             //{
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             Sleep();
-            
-            // TODO: 这里给PLC写零件下料信息
-            // ...
-            // ...
 
+            // TODO: 这里给PLC写零件下料信息///1406
+            // ...
+            // ...
+            bool retTemp;
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            if (plc != null)
+            {
+                this.LogInfo($"零件切割完成，准备把零件信息写入PLC");
+
+                //retTemp = plc.WritePartDataToPlc(NestWorkflow.Nest, partIdx);
+
+                //if (ret == "OK")
+                //{
+                //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)0, true);
+                //    this.LogInfo($"写桁架取料信号=0,下料零件信息发送给下料视觉完成");
+                //}
+                //else
+                //{
+                //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)3, true);
+                //    this.LogError($"写桁架取料信号=3,下料零件信息发送给下料视觉失败");
+                //}
+            }
             this.LogInfo($"End 零件下料--------------. {ret}");
             return ToActivityResult(ret);
             //}
@@ -1409,7 +1435,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
                 this.LogInfo($"End 型材下料-----------------------. {ret}");
-
+                //--
                 // TODO: 这里给PLC写余料(废料)下料信息
                 // ...
                 // ...
