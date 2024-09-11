@@ -1334,27 +1334,25 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             Sleep();
 
-            // TODO: 这里给PLC写零件下料信息///1406
-            // ...
-            // ...
-            bool retTemp;
+            // TODO: 这里给PLC写零件下料信息
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
             if (plc != null)
             {
+                bool retTemp = false;
                 this.LogInfo($"零件切割完成，准备把零件信息写入PLC");
-
-                //retTemp = plc.WritePartDataToPlc(NestWorkflow.Nest, partIdx);
-
-                //if (ret == "OK")
-                //{
-                //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)0, true);
-                //    this.LogInfo($"写桁架取料信号=0,下料零件信息发送给下料视觉完成");
-                //}
-                //else
-                //{
-                //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)3, true);
-                //    this.LogError($"写桁架取料信号=3,下料零件信息发送给下料视觉失败");
-                //}
+                //retTemp = plc.WriteBlankPartDataToPlc(NestWorkflow.Nest, partIdx);
+                if (retTemp == true)
+                {
+                    this.LogInfo($"零件切割完成，零件信息写入PLC完成");
+                }
+                else
+                {
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件切割完成，零件信息写入PLC失败" };
+                }
+            }
+            else
+            {
+                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件下料，plc设备为null" };
             }
             this.LogInfo($"End 零件下料--------------. {ret}");
             return ToActivityResult(ret);
@@ -1434,19 +1432,34 @@ namespace Robim.Execution.ProfileCutting
             if (unloadProfile)
             {
                 ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
-                this.LogInfo($"End 型材下料-----------------------. {ret}");
-                //--
+
                 // TODO: 这里给PLC写余料(废料)下料信息
-                // ...
-                // ...
+                var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                if (plc != null)
+                {
+                    bool retTemp = false;
+                    this.LogInfo($"型材下料完成，准备把型材下料信息写入PLC");
+                    //retTemp = plc.WriteBlankProfileDataToPlc(NestWorkflow.Nest);
+                    if (retTemp == true)
+                    {
+                        this.LogInfo($"型材下料完成，型材下料信息写入PLC完成");
+                    }
+                    else
+                    {
+                        ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料完成，型材下料信息写入PLC失败" };
+                    }
+                }
+                else
+                {
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料，plc设备为null" };
+                }
 
-
+                this.LogInfo($"End 型材下料-----------------------. {ret}");
                 return ToActivityResult(ret);
             }
             this.LogInfo($"End 型材下料-不需要下料-----------------------");
             return ActivityResult.Completed;
         }
-
 
         /// <summary>
         /// 把posex的内容dump出来
