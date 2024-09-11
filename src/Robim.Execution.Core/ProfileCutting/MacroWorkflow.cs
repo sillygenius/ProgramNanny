@@ -199,7 +199,7 @@ namespace Robim.Execution.ProfileCutting
         {
             //AddChildActivity()
             AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure, false);
-            //AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
+            AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
