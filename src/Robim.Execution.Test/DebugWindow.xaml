@@ -134,7 +134,8 @@
         <StackPanel  Grid.Column="1">
             <GroupBox Header="当前配置" Background="Orchid">
                 <StackPanel>
-                    <TextBlock x:Name="txtConfigName" FontSize="18" FontWeight="ExtraBold" HorizontalAlignment="Center">Unknown</TextBlock>
+                    <TextBlock x:Name="txtConfigName" FontSize="15" FontWeight="ExtraBold" HorizontalAlignment="Center" Foreground="Blue" 
+                               ToolTip="如果需要修改，请使用右下方打开文件夹功能打开cfg下的config.json修改成对应的配置目录。">Unknown</TextBlock>
                 </StackPanel>
             </GroupBox>
             <GroupBox Header="杂项测试">
