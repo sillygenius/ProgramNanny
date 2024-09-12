@@ -689,22 +689,64 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected override async Task<ActivityResult> Cut(MacroContext activityContext)
+        //protected override async Task<ActivityResult> Cut(MacroContext activityContext)
+        //{
+        //    this.LogInfo($"Start Cut----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+        //    Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+        //    scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
+        //    scriptProcess.ProcessSequence.Name = "RP_CUT";
+        //    Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
+        //    //TODO 添加偏移字段
+        //    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " !PR[30]=LPOS - LPOS" } });
+        //    //重置下一刀确认信号
+        //    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
+        //    for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
+        //    {
+        //        //每一刀完成后等待下一刀确认信号
+        //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
+        //        //每一刀
+        //        var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
+        //        //第一段是推料、靠近，后面是开关弧、切割
+        //        int cutStartIdx = 1;
+        //        if (cutIdx > 0)
+        //        {
+        //            //第二刀不区分推料、靠近
+        //            cutStartIdx = 0;
+        //        }
+        //        for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
+        //        {
+        //            Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
+        //            scriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
+        //        }
+        //        //重置下一刀确认信号
+        //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
+        //    }
+        //    Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+        //    if (ret.Ret != RDP.ErrorCode.Ok)
+        //    {
+        //        return ActivityResult.Failed;
+        //    }
+        //    this.LogInfo($"End Cut.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+        //    return ActivityResult.Completed;
+        //}
+        protected async Task<ActivityResult> Cut(MacroContext activityContext)
         {
             this.LogInfo($"Start Cut----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
-            scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
-            scriptProcess.ProcessSequence.Name = "RP_CUT";
             Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
-            //TODO 添加偏移字段
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " !PR[30]=LPOS - LPOS" } });
-            //重置下一刀确认信号
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
+            //生成每一刀的后处理
+            List<Robim.Data.Process.Process> allScriptProces = new List<Robim.Data.Process.Process>();
             for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
-                //每一刀完成后等待下一刀确认信号
+                Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+                scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
+                scriptProcess.ProcessSequence.Name = $"RP_CUT{cutIdx}";
+                if (cutIdx == 0)
+                {
+                    //第一刀，复位信号
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
+                }
+                //等待确认信号
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
-                //每一刀
                 var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
                 //第一段是推料、靠近，后面是开关弧、切割
                 int cutStartIdx = 1;
@@ -720,11 +762,62 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
                 //重置下一刀确认信号
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
+                allScriptProces.Add(scriptProcess);
             }
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
-            if (ret.Ret != RDP.ErrorCode.Ok)
+            //执行每一刀
+            Task<ActionResult> curtExecTask = null;
+            var robot = NestWorkflow.Executor.CutRobot;
+            bool uploadOk = false;
+            for (int cutIdx = 0; cutIdx < allScriptProces.Count; cutIdx++)
             {
-                return ActivityResult.Failed;
+                RDP.Process curtProcess = allScriptProces[cutIdx];
+                RDP.Process nextProcess = null;
+                if (cutIdx + 1 < allScriptProces.Count)
+                {
+                    nextProcess = allScriptProces[cutIdx + 1];
+                }
+                //执行当前刀
+                if (cutIdx == 0)
+                {
+                    curtExecTask = Task.Run(() => activityContext.Executor.DoProcess(curtProcess, "", CancellationToken));
+                }
+                else
+                {
+                    if (uploadOk)
+                    {
+                        //TODO 这里会等几秒，因为会再次上传RP_Run_Agent
+                        Robim.Data.Process.Process cutWrapScriptProcess = new Data.Process.Process();
+                        cutWrapScriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
+                        cutWrapScriptProcess.ProcessSequence.Name = $"RP_CUT_WRAP";
+                        cutWrapScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL {curtProcess.ProcessSequence.Name}" } });
+                        curtExecTask = Task.Run(() => activityContext.Executor.DoProcess(curtProcess, "", CancellationToken));
+                    }
+                    else
+                    {
+                        curtExecTask = Task.Run(() => activityContext.Executor.DoProcess(curtProcess, "", CancellationToken));
+                    }
+                }
+                //上传下一刀
+                if (nextProcess != null)
+                {
+                    this.LogInfo($"上传下一刀开始{nextProcess.ProcessSequence.Name}.");
+                    SrcFile srcFile = robot.GenerateRobotProgram(nextProcess);
+                    uploadOk = robot.UploadScript(srcFile);
+                    this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
+                }
+                //等待当前刀的执行结果
+                ActionResult actionResult = await curtExecTask;
+                if (actionResult.Ret != RDP.ErrorCode.Ok)
+                {
+                    return ActivityResult.Failed;
+                }
+                this.LogInfo($"等待切割执行结果开始{curtProcess.ProcessSequence.Name}");
+                bool waitResp = robot.WaitForScriptFinish(CancellationToken);
+                this.LogInfo($"等待切割执行结果结束{curtProcess.ProcessSequence.Name} {waitResp}");
+                if (!waitResp)
+                {
+                    return ActivityResult.Failed;
+                }
             }
             this.LogInfo($"End Cut.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             return ActivityResult.Completed;
