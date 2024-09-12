@@ -550,11 +550,11 @@ namespace Robim.Execution.ProfileCutting
         {
             string currentPath = AppDomain.CurrentDomain.BaseDirectory;
             ConfigRootDir = Path.Combine(currentPath, ConfigRootDir);
-            if (!Directory.Exists(ConfigDir))
+            if (!Directory.Exists(ConfigRootDir))
             {
-                Directory.CreateDirectory(ConfigDir);
+                Directory.CreateDirectory(ConfigRootDir);
             }
-            string configFile0 = Path.Combine(ConfigDir, cfgFile);
+            string configFile0 = Path.Combine(ConfigRootDir, cfgFile);
             ConfigFile cfgFileObj = null;
             if (System.IO.File.Exists(configFile0))
             {
