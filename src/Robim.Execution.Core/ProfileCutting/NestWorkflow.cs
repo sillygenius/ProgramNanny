@@ -76,6 +76,11 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 配置文件目录
         /// </summary>
+        public string ConfigRootDir { get; protected set; } = "cfg";
+
+        /// <summary>
+        /// 子配置文件目录
+        /// </summary>
         public string ConfigDir { get; protected set; } = "cfg";
 
         /// <summary>
@@ -502,31 +507,12 @@ namespace Robim.Execution.ProfileCutting
             if(slogger_ != null)
                 Logger = slogger_;
 
-            string currentPath = AppDomain.CurrentDomain.BaseDirectory;
-            ConfigDir = Path.Combine(currentPath, ConfigDir);
-            if (!Directory.Exists(ConfigDir))
-            {
-                Directory.CreateDirectory(ConfigDir);
-            }
-
-            // 加载配置文件
-            string configFile = Path.Combine(ConfigDir, "NestWorkflow.json");
-            if (System.IO.File.Exists(configFile))
-            {
-                Config = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Cutting.WorkflowConfig>(configFile);
-            }
-            else
-            {
-                Config = new WorkflowConfig();
-                Config.ProjectNamespace = "JingHang";
-                Config.ToJsonFile(configFile, true);
-            }
-
-
+            LoadConfig();
 
             DeviceManager = new DeviceManager();
             DeviceManager.Logger = Logger;
             DeviceManager.LoadConfigFile(Path.Combine(ConfigDir, "DeviceManager.json"));
+
             Executor = new ProfileCuttingExecutor();
             Executor.Logger = Logger;
             Executor.DeviceManager = DeviceManager;
@@ -554,9 +540,67 @@ namespace Robim.Execution.ProfileCutting
             //ShowDebugWindow();
         }
 
-
-        public bool Init()
+        public class ConfigFile
         {
+            public string config { get; set; }
+        }
+
+        public string ConfigName { get; set; }
+        bool LoadConfig(string cfgFile = "config.json")
+        {
+            string currentPath = AppDomain.CurrentDomain.BaseDirectory;
+            ConfigRootDir = Path.Combine(currentPath, ConfigRootDir);
+            if (!Directory.Exists(ConfigDir))
+            {
+                Directory.CreateDirectory(ConfigDir);
+            }
+            string configFile0 = Path.Combine(ConfigDir, cfgFile);
+            ConfigFile cfgFileObj = null;
+            if (System.IO.File.Exists(configFile0))
+            {
+                string jsonContent = System.IO.File.ReadAllText(configFile0);
+                cfgFileObj = JsonConvert.DeserializeObject<ConfigFile>(jsonContent);
+            }
+
+            if(null == cfgFileObj)
+            { 
+                cfgFileObj = new ConfigFile()
+                {
+                    config = "xn_a"
+                };
+                string jsonContent = JsonConvert.SerializeObject(cfgFileObj, Formatting.Indented);
+                System.IO.File.WriteAllText(configFile0, jsonContent);
+            }
+            ConfigName = cfgFileObj.config;
+
+            ConfigDir = Path.Combine(ConfigRootDir, ConfigName);
+            this.LogInfo($"配置文件目录为：{ConfigDir}");
+            // 加载配置文件
+            string configFile = Path.Combine(ConfigDir, "NestWorkflow.json");
+            if (System.IO.File.Exists(configFile))
+            {
+                Config = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Cutting.WorkflowConfig>(configFile);
+                this.LogInfo($"NestWorkflow读取配置:{configFile}");
+            }
+            else
+            {
+                Config = new WorkflowConfig();
+                Config.ProjectNamespace = "JingHang";
+                Config.ToJsonFile(configFile, true);
+                this.LogInfo($"NestWorkflow无配置文件，生成默认配置文件:{configFile}");
+            }
+
+            return true;
+        }
+
+
+        public bool Init(Robim.Data.Device.ProductionLineInfo productionLineInfo = null)
+        {
+            if(null != productionLineInfo)
+            {
+                DeviceManager.Configuration.ProductionLineInfo.MergeFrom(productionLineInfo);
+            }
+
             var plc0 = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
             Robim.Device.PLC.ProfilePLC plc = plc0 as Robim.Device.PLC.ProfilePLC;
             if (null != plc)
@@ -894,13 +938,15 @@ namespace Robim.Execution.ProfileCutting
         {
             this.LogDebug("Start WriteBlankingPartData.");
 
-            var uri = "http://10.0.10.23:9334/hgload/zk/interface/downPartReceived";
+            //var uri = "http://10.0.10.23:9334/hgload/zk/interface/downPartReceived";
+            var uri = $"{DeviceManager.Configuration.ProductionLineInfo.VisionSortingUrl}/hgload/zk/interface/downPartReceived";
             string ret = null;
 
             var requestBody = new
             {
-                stationCode = values.ContainsKey("工位编号") ? values["工位编号"]?.ToString() ?? "":"",
-                weight      = values.ContainsKey("物料重量") ? double.Parse(values["物料重量"]?.ToString() ?? "0"):0,
+                //stationCode = values.ContainsKey("工位编号") ? values["工位编号"]?.ToString() ?? "" : "",
+                stationCode = DeviceManager.Configuration.ProductionLineInfo.VisionSortingStationId,
+                weight = values.ContainsKey("物料重量") ? double.Parse(values["物料重量"]?.ToString() ?? "0"):0,
                 taskCode    = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "":"",
                 oddmentType = values.ContainsKey("物料类型") ? Int16.Parse(values["物料类型"]?.ToString() ?? "0"):0,
                 partType    = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "":"",

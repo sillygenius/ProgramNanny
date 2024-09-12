@@ -132,6 +132,11 @@
             </StackPanel>
         </ScrollViewer>
         <StackPanel  Grid.Column="1">
+            <GroupBox Header="当前配置" Background="Orchid">
+                <StackPanel>
+                    <TextBlock x:Name="txtConfigName" FontSize="18" FontWeight="ExtraBold" HorizontalAlignment="Center">Unknown</TextBlock>
+                </StackPanel>
+            </GroupBox>
             <GroupBox Header="杂项测试">
                 <StackPanel>
                     <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>

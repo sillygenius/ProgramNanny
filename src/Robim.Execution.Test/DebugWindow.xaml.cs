@@ -110,6 +110,9 @@ namespace Robim.Execution.Test
                 //NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
                 NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
             }
+
+            txtConfigName.Text = NestWorkflow.ConfigName;
+
             NestWorkflow.NestChanged += (object? sender, EventArgs e) =>
             {
                 Dispatcher.Invoke(() =>
@@ -189,7 +192,11 @@ namespace Robim.Execution.Test
         Robim.Device.PLC.PLC plc = null;
         private async void OnButtonOPC_Test_Click(object sender, RoutedEventArgs e)
         {
+ 
             var dm = NestWorkflow.Instance.DeviceManager;
+            this.LogInfo($"{dm.Configuration.ProductionLineInfo.ToJson(true)}");
+            return;
+
             var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
             var powerConsumption = await plc.ReadNamedValueAsync<float>("能耗");
             this.LogDebug($"能耗={powerConsumption}");
