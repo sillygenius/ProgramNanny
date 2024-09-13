@@ -934,7 +934,7 @@ namespace Robim.Execution.ProfileCutting
             return ToActivityResult(ret);
         }
 
-        public async Task<string> WriteBlankingPartData(Dictionary<string, object> values)
+        public async Task<string> WriteBlankingPartData(Dictionary<string, object> valuesOnlyDict)
         {
             this.LogDebug("Start WriteBlankingPartData.");
 
@@ -942,39 +942,95 @@ namespace Robim.Execution.ProfileCutting
             var uri = $"{DeviceManager.Configuration.ProductionLineInfo.VisionSortingUrl}/hgload/zk/interface/downPartReceived";
             string ret = null;
 
+            Dictionary<string, object> values = new Dictionary<string, object>();
+
+            foreach (KeyValuePair<string, object> pair in valuesOnlyDict)
+            {
+                var value = pair.Value as List<object>;
+                if (value != null)
+                {
+                    if (value[0]!=null&& !string.IsNullOrEmpty(value[0]?.ToString()?.Trim()))
+                    {
+                        values.Add(pair.Key, value[0]);
+                    }
+                    else
+                    {
+                        values.Add(pair.Key, "0");
+                    }
+                    
+                }
+                else
+                {
+                    values.Add(pair.Key, "0");
+                }
+            }
+
+            //var stationCode = DeviceManager.Configuration.ProductionLineInfo.VisionSortingStationId;
+            //var weight = values.ContainsKey("物料重量") ? double.Parse(values["物料重量"]?.ToString() ?? "0") : 0;
+            //var taskCode = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0" : "0";
+            //var oddmentType = values.ContainsKey("物料类型") ? Int16.Parse(values["物料类型"]?.ToString() ?? "0") : 0;
+            //var partType = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0" : "0";
+            //var partCode = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "0" : "0";
+            //var length = values.ContainsKey("零件长度") ? Int16.Parse(values["零件长度"]?.ToString() ?? "0") : 0;
+            //var width = values.ContainsKey("零件宽度") ? Int16.Parse(values["零件宽度"]?.ToString() ?? "0") : 0;
+            //var height = values.ContainsKey("零件高度") ? Int16.Parse(values["零件高度"]?.ToString() ?? "0") : 0;
+
             var requestBody = new
             {
                 //stationCode = values.ContainsKey("工位编号") ? values["工位编号"]?.ToString() ?? "" : "",
                 stationCode = DeviceManager.Configuration.ProductionLineInfo.VisionSortingStationId,
-                weight = values.ContainsKey("物料重量") ? double.Parse(values["物料重量"]?.ToString() ?? "0"):0,
-                taskCode    = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "":"",
+                weight      = values.ContainsKey("物料重量") ? double.Parse(values["物料重量"]?.ToString() ?? "0"):0,
+                taskCode    = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0":"0",
                 oddmentType = values.ContainsKey("物料类型") ? Int16.Parse(values["物料类型"]?.ToString() ?? "0"):0,
-                partType    = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "":"",
-                partCode    = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "":"",
+                partType    = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0":"0",
+                partCode    = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "0":"0",
                 length      = values.ContainsKey("零件长度") ? Int16.Parse(values["零件长度"]?.ToString() ?? "0"):0,
                 width       = values.ContainsKey("零件宽度") ? Int16.Parse(values["零件宽度"]?.ToString() ?? "0"):0,
                 height      = values.ContainsKey("零件高度") ? Int16.Parse(values["零件高度"]?.ToString() ?? "0"):0
             };
 
-            using (var client = new HttpClient())
+            try
             {
-                client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here");
-
-                var content = new StringContent(JsonConvert.SerializeObject(requestBody), Encoding.UTF8, "application/json");
-
-                var response = await client.PostAsync(uri, content);
-
-                if (response.IsSuccessStatusCode)
+                using (var client = new HttpClient())
                 {
-                    var result = await response.Content.ReadAsStringAsync();
-                    this.LogInfo($"下料视觉响应: {result}");
-                    ret = "OK";
+                    client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here");
+
+                    var content = new StringContent(JsonConvert.SerializeObject(requestBody), Encoding.UTF8, "application/json");
+
+                    var response = await client.PostAsync(uri, content);
+
+                    if (response.IsSuccessStatusCode)
+                    {
+                        var result = await response.Content.ReadAsStringAsync();
+                        this.LogInfo($"下料视觉响应: {result}");
+                        ret = "OK";
+                    }
+                    else
+                    {
+                        this.LogError($"请求下料视觉失败，状态码: {response.StatusCode}");
+                        ret = "NG";
+                    }
                 }
-                else
-                {
-                    this.LogError($"请求下料视觉失败，状态码: {response.StatusCode}");
-                    ret = "NG";
-                }
+            }
+            catch (HttpRequestException e)
+            {
+                this.LogError($"网络请求失败: {e.Message}");
+                ret = "NG";
+            }
+            catch (TaskCanceledException e)
+            {
+                this.LogError($"请求被取消: {e.Message}");
+                ret = "NG";
+            }
+            catch (JsonSerializationException e)
+            {
+                this.LogError($"JSON 序列化错误: {e.Message}");
+                ret = "NG";
+            }
+            catch (Exception e)
+            {
+                this.LogError($"未知错误: {e.Message}");
+                ret = "NG";
             }
             this.LogDebug("End WriteBlankingPartData.");
             return ret;
@@ -1402,7 +1458,6 @@ namespace Robim.Execution.ProfileCutting
                     }
                     break;
                 default:
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)3, true);
                     this.LogWarn($"收到下料工位状态字节为={e}.");
                     break;
             }
