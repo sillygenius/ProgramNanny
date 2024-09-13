@@ -1330,7 +1330,6 @@ namespace Robim.Execution.ProfileCutting
             Sleep();
 
             // TODO: 这里给PLC写零件下料信息
-            //var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
             var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
             if (plc != null)
             {
