@@ -85,10 +85,6 @@ namespace Robim.Execution.ProfileCutting
     public class MacroWorkflow : Robim.Execution.Workflow.Sequence<MacroContext, Actions, MacroContext>
     {
         /// <summary>
-        /// 设备管理器
-        /// </summary>
-        public DeviceManager DeviceManager { get; protected set; }
-        /// <summary>
         /// 脱手宏推料阈值
         /// </summary>
         public static readonly double RELEASE_HAND_PUSH_VAL = 200;
@@ -185,7 +181,6 @@ namespace Robim.Execution.ProfileCutting
             : base()
         {
             this.PartWorkflow = partWorkflow;
-            DeviceManager = NestWorkflow.DeviceManager;
 
             Config = new WorkflowConfig();
 
@@ -1335,12 +1330,13 @@ namespace Robim.Execution.ProfileCutting
             Sleep();
 
             // TODO: 这里给PLC写零件下料信息
-            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            //var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
             if (plc != null)
             {
                 bool retTemp = false;
                 this.LogInfo($"零件切割完成，准备把零件信息写入PLC");
-                //retTemp = plc.WriteBlankPartDataToPlc(NestWorkflow.Nest, partIdx);
+                retTemp = plc.WriteBlankPartDataToPlc(NestWorkflow.Nest, partIdx);
                 if (retTemp == true)
                 {
                     this.LogInfo($"零件切割完成，零件信息写入PLC完成");
@@ -1434,12 +1430,12 @@ namespace Robim.Execution.ProfileCutting
                 ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
 
                 // TODO: 这里给PLC写余料(废料)下料信息
-                var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
                 if (plc != null)
                 {
                     bool retTemp = false;
                     this.LogInfo($"型材下料完成，准备把型材下料信息写入PLC");
-                    //retTemp = plc.WriteBlankProfileDataToPlc(NestWorkflow.Nest);
+                    retTemp = plc.WriteBlankProfileDataToPlc(NestWorkflow.Nest);
                     if (retTemp == true)
                     {
                         this.LogInfo($"型材下料完成，型材下料信息写入PLC完成");
