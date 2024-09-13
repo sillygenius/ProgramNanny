@@ -776,7 +776,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 {
                     nextProcess = allScriptProces[cutIdx + 1];
                 }
-                //执行当前刀
+                //下发当前刀
                 if (cutIdx == 0)
                 {
                     curtExecTask = Task.Run(() => activityContext.Executor.DoProcess(curtProcess, "", CancellationToken));
@@ -790,12 +790,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         cutWrapScriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
                         cutWrapScriptProcess.ProcessSequence.Name = $"RP_CUT_WRAP";
                         cutWrapScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL {curtProcess.ProcessSequence.Name}" } });
-                        curtExecTask = Task.Run(() => activityContext.Executor.DoProcess(curtProcess, "", CancellationToken));
+                        curtExecTask = Task.Run(() => activityContext.Executor.DoProcess(cutWrapScriptProcess, "", CancellationToken));
                     }
                     else
                     {
+                        //上一次没成功，重新下发
                         curtExecTask = Task.Run(() => activityContext.Executor.DoProcess(curtProcess, "", CancellationToken));
                     }
+                }
+                //等待当前刀下发完成
+                ActionResult actionResult = await curtExecTask;
+                if (actionResult.Ret != RDP.ErrorCode.Ok)
+                {
+                    return ActivityResult.Failed;
                 }
                 //上传下一刀
                 if (nextProcess != null)
@@ -805,15 +812,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     uploadOk = robot.UploadScript(srcFile);
                     this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
                 }
-                //等待当前刀的执行结果
-                ActionResult actionResult = await curtExecTask;
-                if (actionResult.Ret != RDP.ErrorCode.Ok)
-                {
-                    return ActivityResult.Failed;
-                }
-                this.LogInfo($"等待切割执行结果开始{curtProcess.ProcessSequence.Name}");
+                //等待切割完成
                 bool waitResp = robot.WaitForScriptFinish(CancellationToken);
-                this.LogInfo($"等待切割执行结果结束{curtProcess.ProcessSequence.Name} {waitResp}");
                 if (!waitResp)
                 {
                     return ActivityResult.Failed;
