@@ -949,7 +949,7 @@ namespace Robim.Execution.ProfileCutting
                 var value = pair.Value as List<object>;
                 if (value != null)
                 {
-                    if (value[0]!=null&& !string.IsNullOrEmpty(value[0]?.ToString()?.Trim()))
+                    if (!string.IsNullOrEmpty(value[0]?.ToString()?.Trim()))
                     {
                         values.Add(pair.Key, value[0]);
                     }
@@ -1402,12 +1402,6 @@ namespace Robim.Execution.ProfileCutting
                 case 1:
                     this.LogInfo($"桁架取料信号为={e},收到桁架取短料信号，准备从PLC读取短料数据下发给下料视觉");
                     var BlankingData = plc.ReadPartInfo1();
-                    //int i = 0;
-                    //foreach (var key in BlankingData.Keys)
-                    //{
-                    //    i++;
-                    //    BlankingData[key] = i;
-                    //}
                     if (BlankingData != null)
                     {
                         ret = await WriteBlankingPartData(BlankingData);
@@ -1431,12 +1425,6 @@ namespace Robim.Execution.ProfileCutting
                 case 2:
                     this.LogInfo($"桁架取料信号为={e},收到桁架取长料信号，准备从PLC读取长料数据下发给下料视觉");
                     BlankingData = plc.ReadPartInfo2();
-                    //i = 0;
-                    //foreach (var key in BlankingData.Keys)
-                    //{
-                    //    i++;
-                    //    BlankingData[key] = i;
-                    //}
                     if (BlankingData != null)
                     {
                         ret = await WriteBlankingPartData(BlankingData);
