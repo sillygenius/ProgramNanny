@@ -488,31 +488,31 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             adjustProcessParam.NestParam = NestWorkflow.Nest.NestParam.Clone();
             adjustProcessParam.CutParamList.AddRange(NestWorkflow.Nest.CutParamList);
-            var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
-            //var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
-            //DumpPose("工件位置为:", originPose);
-            //// 得到推料外部轴的位置
-            //var exVaule = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 1);
-            //this.LogDebug($"推料位置为:{exVaule}");
-
-            //var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
-            //    new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
-            //    originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
-            //                        // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
-            //    identityPose.Clone(),
-            //    exVaule, // ex就是外部轴值
-            //    true // 如果你想最后获得的是机器人坐标系下的，就给TRUE
-            //    );
-            //worldOriginPoseList[0].Euler = worldOriginPoseList[0].Orientation.ToEuler();
-            //DumpPose("工件原点世界坐标为:", worldOriginPoseList[0]);
-            //adjustProcessParam.WorkpieceOriginPose = worldOriginPoseList[0];
-
-            //DumpMsg(adjustProcessParam, "LaserAdjustProcessParam.json", true);
-            //DumpMsg(Macro.PlannedProcess, "BeforeLaserAdjustProcess.json", true);
 
             if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
             {
                 this.LogDebug($"点激光补偿方法：AdjustProcess");
+                var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
+                var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
+                DumpPose("工件位置为:", originPose);
+                // 得到推料外部轴的位置
+                var exVaule = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 1);
+                this.LogDebug($"推料位置为:{exVaule}");
+
+                var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
+                    new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
+                    originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
+                                        // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
+                    identityPose.Clone(),
+                    exVaule, // ex就是外部轴值
+                    true // 如果你想最后获得的是机器人坐标系下的，就给TRUE
+                    );
+                worldOriginPoseList[0].Euler = worldOriginPoseList[0].Orientation.ToEuler();
+                DumpPose("工件原点世界坐标为:", worldOriginPoseList[0]);
+                adjustProcessParam.WorkpieceOriginPose = worldOriginPoseList[0];
+
+                DumpMsg(adjustProcessParam, "LaserAdjustProcessParam.json", true);
+                DumpMsg(Macro.PlannedProcess, "BeforeLaserAdjustProcess.json", true);
                 Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.AdjustProcessAsync(adjustProcessParam);
             }
             else
