@@ -275,21 +275,30 @@ namespace Robim.Execution.ProfileCutting
             ChildContext = macroContext;
         }
 
+
+
+
         public void Init()
         {
-            string nsRoot = "Robim.Execution.ProfileCutting.";
-            nsRoot += NestWorkflow.Config.ProjectNamespace + ".";
-            string macroWfTypeName = nsRoot + "MacroWorkflow";
-            System.Type typeMacroWf = System.Type.GetType(macroWfTypeName);
-            if (null == typeMacroWf)
+            //string nsRoot = "Robim.Execution.ProfileCutting.";
+            //nsRoot += NestWorkflow.Config.ProjectNamespace + ".";
+            //string macroWfTypeName = nsRoot + "MacroWorkflow";
+            //System.Type typeMacroWf = System.Type.GetType(macroWfTypeName);
+            //if (null == typeMacroWf)
+            //{
+            //    this.LogError($"G了找不到{macroWfTypeName}， 无法继续。");
+            //}
+            //object[] args = { ChildContext, this };
+            //var macroWorkflow = (MacroWorkflow)Activator.CreateInstance(typeMacroWf, args);
+            var macroWorkflow = NestWorkflow.CreateObjByProjectNamespace<MacroWorkflow>(ChildContext, this);
+            if(null == macroWorkflow)
             {
-                this.LogError($"G了找不到{macroWfTypeName}， 无法继续。");
+                this.LogError($"创建{NestWorkflow.Config.ProjectNamespace}.{typeof(MacroWorkflow)}失败， 无法继续。");
+                return;
             }
-            object[] args = { ChildContext, this };
-            var macroWorkflow = (MacroWorkflow)Activator.CreateInstance(typeMacroWf, args);
             macroWorkflow.Initialize();
             this.MacroWorkflow = macroWorkflow; //new MacroWorkflow(macroContext, this);
-            this.LogInfo($"创建{macroWfTypeName}完成。");
+            //this.LogInfo($"创建{macroWfTypeName}完成。");
 
             MacroWorkflow.Logger = Logger;
             MacroWorkflow.StateChanged += MacroWorkflow_StateChanged;
@@ -313,63 +322,88 @@ namespace Robim.Execution.ProfileCutting
         {
             ActivityResult ar = null;
 
-            // 先执行当前的宏加工
-            // 如果这个宏都完成了则切到下一个
-            if (MacroWorkflow.Macro == null)
+            try
             {
-                MacroWorkflow.Macro = CurMacro;
-            }
-            State = ActivityState.InProgress;
 
 
-            // 如果当前宏还没有加工完成，则继续加工当前宏
-            if (MacroWorkflow.State != ActivityState.AllCompleted)// || MacroWorkflow.State == ActivityState.NotStarted)
-            {
-                ar = await MacroWorkflow.NextAsync();
-                SubResult = ar;
-                if (MacroWorkflow.State == ActivityState.AllCompleted && IsLastMacro)
+                //if (!OnBeforeExecute(Context))
+                //{
+                //    Result = new ActivityResult(ActivityState.Failed, $"OnBeforeExecute Failed.");
+                //    return Result;
+                //}
+
+                // 先执行当前的宏加工
+                // 如果这个宏都完成了则切到下一个
+                if (MacroWorkflow.Macro == null)
                 {
-                    State = ActivityState.AllCompleted;
-                    return ar;
+                    MacroWorkflow.Macro = CurMacro;
                 }
+                State = ActivityState.InProgress;
+
+
+                // 如果当前宏还没有加工完成，则继续加工当前宏
+                if (MacroWorkflow.State != ActivityState.AllCompleted)// || MacroWorkflow.State == ActivityState.NotStarted)
+                {
+                    ar = await MacroWorkflow.NextAsync();
+                    SubResult = ar;
+                    if (MacroWorkflow.State == ActivityState.AllCompleted && IsLastMacro)
+                    {
+                        State = ActivityState.AllCompleted;
+                        return ar;
+                    }
+                    else
+                    {
+                        State = ActivityState.Paused;
+                        return ar;
+                    }
+                }
+
+
+                // 切下一个
+                bool hasNext = false;
+                if (CurMacroIndex + 1 < MacroCount)
+                {
+                    CurMacroIndex++;
+                    hasNext = true;
+                }
+                // 如果所有的part和macro都执行完了，则返回AllCompleted
                 else
                 {
-                    State = ActivityState.Paused;
+                    Result = new ActivityResult(ActivityState.AllCompleted);
+                    return Result;
+                }
+
+                if (hasNext)
+                {
+                    //MacroWorkflow.Macro = CurMacro;
+                    ar = await MacroWorkflow.NextAsync();
+                    SubResult = ar;
+                    if (MacroWorkflow.State == ActivityState.AllCompleted && IsLastMacro)
+                    {
+                        State = ActivityState.AllCompleted;
+                    }
+                    else
+                    {
+                        State = ActivityState.Paused;
+                    }
                     return ar;
                 }
-            }
 
-
-            // 切下一个
-            bool hasNext = false;
-            if (CurMacroIndex + 1 < MacroCount)
-            {
-                CurMacroIndex++;
-                hasNext = true;
             }
-            // 如果所有的part和macro都执行完了，则返回AllCompleted
-            else
+            catch (Exception ex)
             {
-                Result = new ActivityResult(ActivityState.AllCompleted);
-                return Result;
+                this.LogError($"Exception:{ex.Message}");
             }
-
-            if (hasNext)
+            finally
             {
-                //MacroWorkflow.Macro = CurMacro;
-                ar = await MacroWorkflow.NextAsync();
-                SubResult = ar;
-                if (MacroWorkflow.State == ActivityState.AllCompleted && IsLastMacro)
+                if(State == ActivityState.AllCompleted)
                 {
-                    State = ActivityState.AllCompleted;
+                    if (!OnAfterExecute(Context))
+                    {
+                        Result = new ActivityResult(ActivityState.Failed, $"OnBeforeExecute Failed.");
+                    }
                 }
-                else
-                {
-                    State = ActivityState.Paused;
-                }
-                return ar;
             }
-
             return new ActivityResult(ActivityState.Failed);
             //return await base.NextAsync();
         }

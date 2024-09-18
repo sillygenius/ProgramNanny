@@ -529,7 +529,8 @@ namespace Robim.Execution.ProfileCutting
                 IPointLaserAdjustment = CuttingProcessClient,
                 //Nest = Nest
             };
-            this.PartWorkflow = new PartWorkflow(partContext, this);
+            //this.PartWorkflow = new PartWorkflow(partContext, this);
+            this.PartWorkflow = CreateObjByProjectNamespace< PartWorkflow>(partContext, this);
             PartWorkflow.Logger = Logger;
             PartWorkflow.StateChanged += PartWorkflow_StateChanged;
             PartWorkflow.CurMacroChanged += PartWorkflow_CurMacroChanged;
@@ -620,6 +621,24 @@ namespace Robim.Execution.ProfileCutting
             return NestSprayWorkflow.Init();
             //return true;
         }
+
+        public T CreateObjByProjectNamespace<T>(params object?[]? args) where T : class 
+        {
+            string nsRoot = "Robim.Execution.ProfileCutting.";
+            nsRoot += Config.ProjectNamespace + ".";
+            string macroWfTypeName = nsRoot + typeof(T).Name;
+            System.Type typeMacroWf = System.Type.GetType(macroWfTypeName);
+            if (null == typeMacroWf)
+            {
+                this.LogError($"G了找不到{macroWfTypeName}， 创建失败。");
+                return null;
+            }
+            var obj = (T)Activator.CreateInstance(typeMacroWf, args);
+            this.LogInfo($"创建{macroWfTypeName}完成。");
+
+            return obj;
+        }
+
 
         private void PartWorkflow_CurMacroChanged(object? sender, EventArgs e)
         {

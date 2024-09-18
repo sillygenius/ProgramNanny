@@ -12,8 +12,11 @@
 
 	<ItemGroup>
 	  <Compile Remove="Debugger\**" />
+	  <Compile Remove="ZhongYuan\cfg\**" />
 	  <EmbeddedResource Remove="Debugger\**" />
+	  <EmbeddedResource Remove="ZhongYuan\cfg\**" />
 	  <None Remove="Debugger\**" />
+	  <None Remove="ZhongYuan\cfg\**" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\robim_data\src\Robim.Data\Robim.Data.csproj" />
@@ -24,10 +27,6 @@
 
 	<ItemGroup>
 		<PackageReference Include="log4net" Version="2.0.15" />
-	</ItemGroup>
-
-	<ItemGroup>
-	  <Folder Include="ZhongYuan\cfg\" />
 	</ItemGroup>
 
 	<ItemGroup>
