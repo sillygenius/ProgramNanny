@@ -564,13 +564,15 @@ namespace Robim.Execution.ProfileCutting
             }
 
             if(null == cfgFileObj)
-            { 
+            {
+                const string defaultConfig = "xn_a";
                 cfgFileObj = new ConfigFile()
                 {
-                    config = "xn_a"
+                    config = defaultConfig
                 };
                 string jsonContent = JsonConvert.SerializeObject(cfgFileObj, Formatting.Indented);
                 System.IO.File.WriteAllText(configFile0, jsonContent);
+                this.LogWarn($"无配置，保存默认配置文件：{configFile0},内容是：{jsonContent}");
             }
             ConfigName = cfgFileObj.config;
 
