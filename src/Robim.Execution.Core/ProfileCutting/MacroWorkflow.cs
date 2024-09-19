@@ -1329,27 +1329,30 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             Sleep();
 
-            // TODO: 这里给PLC写零件下料信息
-            var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            if (plc != null)
+            if (PartWorkflow.IsLastMacro)
             {
-                bool retTemp = false;
-                this.LogInfo($"零件切割完成，准备把零件信息写入PLC");
-                retTemp = plc.WriteBlankPartDataToPlc(NestWorkflow.Nest, partIdx);
-                if (retTemp == true)
+                // TODO: 这里给PLC写零件下料信息
+                var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                if (plc != null)
                 {
-                    this.LogInfo($"零件切割完成，零件信息写入PLC完成");
+                    bool retTemp = false;
+                    this.LogInfo($"零件切割完成，准备把零件信息写入PLC");
+                    retTemp = plc.WriteBlankPartDataToPlc(NestWorkflow.Nest, partIdx);
+                    if (retTemp == true)
+                    {
+                        this.LogInfo($"零件切割完成，零件信息写入PLC完成");
+                    }
+                    else
+                    {
+                        ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件切割完成，零件信息写入PLC失败" };
+                    }
                 }
                 else
                 {
-                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件切割完成，零件信息写入PLC失败" };
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件下料，plc设备为null" };
                 }
+                this.LogInfo($"End 零件下料--------------. {ret}");
             }
-            else
-            {
-                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件下料，plc设备为null" };
-            }
-            this.LogInfo($"End 零件下料--------------. {ret}");
             return ToActivityResult(ret);
             //}
             //this.LogInfo($"End 零件下料-不需要下料--------------");

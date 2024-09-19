@@ -450,7 +450,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             };
             if (activityContext.GetParam<bool>("use_test_data") == true)
             {
-                string paramFileName = @"D:\Download\LaserAdjustProcessParam.json";
+                string paramFileName = @"D:\Downloads\LaserAdjustProcessParam.json";
                 adjustProcessParam = Robim.Data.Utility.FromJsonFile<RDP.Cutting.AdjustProcessParam>(paramFileName);
                 this.LogDebug($"使用{paramFileName}文件进行点激光补偿。");
                 adjustProcessParam.MacroExtraData = Macro.ExtraData;
@@ -488,7 +488,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             adjustProcessParam.NestParam = NestWorkflow.Nest.NestParam.Clone();
             adjustProcessParam.CutParamList.AddRange(NestWorkflow.Nest.CutParamList);
-
             if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
             {
                 this.LogDebug($"点激光补偿方法：AdjustProcess");
