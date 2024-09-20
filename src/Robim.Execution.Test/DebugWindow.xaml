@@ -211,13 +211,17 @@
                     <CheckBox x:Name="cbWriteCutInfo" Margin="5" ToolTip="选中后，切割每个零件前，会把型材和零件信息写入PLC的切割信息部分。\n正常这个功能是由plc完成，手工调试的时候不从头走流程时选这个代替PLC写入机械臂执行必要的信息。" Checked="cbWriteCutInfoChanged" Unchecked="cbWriteCutInfoChanged">写切信息</CheckBox>
                 </StackPanel>
             </GroupBox>
-            <GroupBox Header="打开文件夹">
-                <StackPanel>
-                    <Button Click="OnButtonOpenDir">Dump</Button>
-                    <Button Click="OnButtonOpenDir">cfg</Button>
-                    <Button Click="OnButtonOpenDir">Resources</Button>
-                </StackPanel>
-            </GroupBox>
+            <StackPanel>
+                <Expander IsEnabled="True" ExpandDirection="Down" Background="CornflowerBlue" BorderThickness="2" BorderBrush="Green">
+                    <Expander.Header>打开文件夹</Expander.Header>
+                    <StackPanel>
+                        <Button Click="OnButtonOpenDir">Dump</Button>
+                        <Button Click="OnButtonOpenDir">cfg</Button>
+                        <Button Click="OnButtonOpenDir">Resources</Button>
+                        <Button Click="OnButtonOpenDir">Logs</Button>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
         </StackPanel>
         <!--<TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>-->
         <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right"  Orientation="Horizontal">
