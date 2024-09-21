@@ -27,7 +27,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
-            AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation);
+            //AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation);
             AddChildActivity(Actions.ApproachArm, ApproachArm);
             // enable=fasle代表不会在流程中执行，只能手动执行
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
@@ -219,11 +219,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[204]={Math.Round(pushSeconds, 3).ToString("F3")}" } });
             if (macro.Position == RDP.Cutting.Macro.Types.Position.Right)
             {
-                pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_PUSH" } });
+                pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_PUSH_V2" } });
             }
             else
             {
-                pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_PUSH_MID" } });
+                pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_PUSH_V2" } });
             }
 
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(pushScriptProcess, "", CancellationToken));
@@ -232,38 +232,41 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 return ActivityResult.Failed;
             }
             this.LogInfo($"End PushToCuttingPosition.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            return ActivityResult.Completed;
-        }
 
 
-        protected override async Task<ActivityResult> PressureRollerCompensation(MacroContext activityContext)
-        {
-            this.LogInfo($"Start PressureRollerCompensation.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            var scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
-            scriptProcess.ProcessSequence.Name = "RP_PUSH_LEN_ADJ";
-            RDP.Cutting.Macro macro = activityContext.Data;
-            if (macro.Position == RDP.Cutting.Macro.Types.Position.Right)
-            {
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LEN_ADJ_L" } });
-            }
-            else if (macro.Position == RDP.Cutting.Macro.Types.Position.Left)
-            {
-                //TODO 不是脱手宏没法检测到边界
-                //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" !CALL RP_LEN_ADJ_R" } });
-            }
-            //
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            scriptProcess.ProcessSequence.Name = "RP_PUSH_MACRO";
+            this.LogWarn($"宏粗定位");
+
+            var m = activityContext.Data as Macro;
+            var pos200 = m.PlannedProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis[1];
+
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[200]={pos200} " } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]= {(m.Position== Macro.Types.Position.Right ? "1" : "2")}" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[202]= {NestWorkflow.Nest.Profile.RawLength}" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_PUSH_V2_MACRO" } });
+            ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
             {
                 return ActivityResult.Failed;
             }
-            this.LogInfo("End PressureRollerCompensation.");
+
+
+            scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_PUSH_ADJUST";
+            this.LogWarn($"宏精定位");
+
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_PUSH_V2_ADJUST" } });
+            ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+
             return ActivityResult.Completed;
-
-
         }
-
 
         protected async Task<ActivityResult> PushMeasurement(MacroContext activityContext)
         {
@@ -818,10 +821,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 //上传下一刀
                 if (nextProcess != null)
                 {
-                    this.LogInfo($"上传下一刀开始{nextProcess.ProcessSequence.Name}.");
-                    SrcFile srcFile = robot.GenerateRobotProgram(nextProcess);
-                    uploadOk = robot.UploadScript(srcFile);
-                    this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
+                    //this.LogInfo($"上传下一刀开始{nextProcess.ProcessSequence.Name}.");
+                    //SrcFile srcFile = robot.GenerateRobotProgram(nextProcess);
+                    //uploadOk = robot.UploadScript(srcFile);
+                    //this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
                 }
                 //等待切割完成
                 bool waitResp = robot.WaitForScriptFinish(CancellationToken);
