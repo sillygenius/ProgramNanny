@@ -265,6 +265,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 return ActivityResult.Failed;
             }
 
+            // 等待后处理执行完成
+            var robot = NestWorkflow.Executor.CutRobot;
+            robot.WaitForScriptFinish(CancellationToken);
+            this.LogInfo($"End PushToCuttingPosition.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+
             return ActivityResult.Completed;
         }
 
@@ -425,8 +430,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var robot = NestWorkflow.Executor.CutRobot;
             robot.WaitForScriptFinish(CancellationToken);
 
-            // 调用补偿计算
-            var ar = await PositionCompensaionByLaser(activityContext);
+            try
+            {
+                // 调用补偿计算
+                var ar = await PositionCompensaionByLaser(activityContext);
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
 
             this.LogInfo("End MeasureLaserPoint.");
             return ActivityResult.Completed;
