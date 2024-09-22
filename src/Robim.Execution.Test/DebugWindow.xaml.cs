@@ -977,6 +977,7 @@ namespace Robim.Execution.Test
             var DumpDir = Path.Combine(currentPath, "Dump");
             var cfgDir = Path.Combine(currentPath, "cfg");
             var ResourceDir = Path.Combine(currentPath, "Resources");
+            var logsDir = Path.Combine(currentPath, "Logs");
 
             Button btn = (Button)sender;
             string caption = btn.Content as string;
@@ -991,6 +992,9 @@ namespace Robim.Execution.Test
                     break;
                 case "Resources":
                     System.Diagnostics.Process.Start("explorer.exe", ResourceDir);
+                    break;
+                case "Logs":
+                    System.Diagnostics.Process.Start("explorer.exe", logsDir);
                     break;
 
             }

@@ -559,8 +559,19 @@ namespace Robim.Execution.ProfileCutting
             ConfigFile cfgFileObj = null;
             if (System.IO.File.Exists(configFile0))
             {
-                string jsonContent = System.IO.File.ReadAllText(configFile0);
-                cfgFileObj = JsonConvert.DeserializeObject<ConfigFile>(jsonContent);
+                try
+                {
+                    string jsonContent = System.IO.File.ReadAllText(configFile0);
+                    cfgFileObj = JsonConvert.DeserializeObject<ConfigFile>(jsonContent);
+                }
+                catch (Exception ex)
+                {
+                    this.LogWarn($"配置文件{configFile0}读取失败。{ex.Message}");
+                }
+            }
+            else
+            {
+                this.LogWarn($"配置文件{configFile0}不存在！");
             }
 
             if(null == cfgFileObj)
