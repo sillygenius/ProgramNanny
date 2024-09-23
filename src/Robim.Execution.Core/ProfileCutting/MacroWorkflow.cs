@@ -542,15 +542,10 @@ namespace Robim.Execution.ProfileCutting
             // 零件序号	1：左端宏；2：中间宏；3：右端宏
             // 机械臂理解的左端宏和套料是反的！！！！！！！！！！！
             int macroType = Macro.Position == Macro.Types.Position.Left ? 3 : Macro.Position ==  Macro.Types.Position.Mid ? 2 : 1;
-            //// 型材界面高度
-            //float profileHeight = (float)NestWorkflow.Nest.Profile.IdealHeight;
-            //// 型材界面宽度
-            //float profileWidth = (float)NestWorkflow.Nest.Profile.IdealWidth;
-
             // 型材界面高度
-            float profileHeight = 26;
+            float profileHeight = (float)NestWorkflow.Nest.Profile.IdealHeight;
             // 型材界面宽度
-            float profileWidth = 120;
+            float profileWidth = (float)NestWorkflow.Nest.Profile.IdealWidth;
             //上一次的推料值
             float prePushVal = 0;
             //当前推料轴值
