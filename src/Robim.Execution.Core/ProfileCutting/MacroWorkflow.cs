@@ -310,26 +310,26 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> ProfileLenOffset(MacroContext context)
         {
+            this.LogInfo("Start ProfileLenOffset.------------------------------------------");
             //零件索引
             int partIdx = CalcPartIndex(NestWorkflow.Nest, context.Data);
             //型材剩余长度
             float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
             //宏的索引
-            int macroIdx = 0;
-            Part part = NestWorkflow.Nest.Parts[partIdx];
-            List<Macro> partMacros = CollectPartMacros(part);
-            for (; macroIdx < partMacros.Count; macroIdx++)
-            {
-                if (partMacros[macroIdx].Id == context.Data.Id)
-                {
-                    break;
-                }
-            }
-            if (partIdx != 0 || macroIdx != 0)
-            {
-                return ActivityResult.Completed;
-            }
-            this.LogInfo("Start ProfileLenOffset.------------------------------------------");
+            //int macroIdx = 0;
+            //Part part = NestWorkflow.Nest.Parts[partIdx];
+            //List<Macro> partMacros = CollectPartMacros(part);
+            //for (; macroIdx < partMacros.Count; macroIdx++)
+            //{
+            //    if (partMacros[macroIdx].Id == context.Data.Id)
+            //    {
+            //        break;
+            //    }
+            //}
+            //if (partIdx != 0 || macroIdx != 0)
+            //{
+            //    return ActivityResult.Completed;
+            //}
             //读取测量结果
             string? compareVal = NestWorkflow.Executor.CutRobot.ReadVar("R[45]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             if (compareVal.IsNullOrEmpty())
@@ -1309,9 +1309,8 @@ namespace Robim.Execution.ProfileCutting
             if (macroIdx >= partMacros.Count - 1)
             {
                 float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
-                bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
-                //if (partTranslate)
-                //{
+                //bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
+                bool partTranslate = true;
                 //设置零件长度
                 //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
                 //同步运行下料程序
@@ -1332,16 +1331,15 @@ namespace Robim.Execution.ProfileCutting
                         }
                     }
                 });
-                //unloadPart = true;
-                //}
             }
-            //if (unloadPart)
-            //{
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             Sleep();
-
             if (PartWorkflow.IsLastMacro)
             {
+                Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+                if (ret != Executor.ResultOk)
+                {
+                    return ToActivityResult(ret);
+                }
                 // TODO: 这里给PLC写零件下料信息
                 var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
                 if (plc != null)
@@ -1363,11 +1361,10 @@ namespace Robim.Execution.ProfileCutting
                     ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件下料，plc设备为null" };
                 }
                 this.LogInfo($"End 零件下料--------------. {ret}");
+                return ToActivityResult(ret);
             }
-            return ToActivityResult(ret);
-            //}
-            //this.LogInfo($"End 零件下料-不需要下料--------------");
-            //return ActivityResult.Completed;
+            this.LogInfo($"End 零件下料-不需要下料--------------");
+            return ActivityResult.Completed;
         }
 
         /// <summary>
@@ -1407,14 +1404,15 @@ namespace Robim.Execution.ProfileCutting
             if (macroIdx >= partMacros.Count - 1)
             {
                 float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
-                bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
+                //bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
+                bool partTranslate = true;
                 //型材下料
                 if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
                 {
                     float restLen = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
                     float pushAxisVal = ExtractMacroMaxPushVal(macro.PlannedProcess, 0);
                     bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
-                    this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand},零件下料：{partTranslate}");
+                    this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand}");
                     if (!releaseHand)
                     {
                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process()
@@ -1441,7 +1439,10 @@ namespace Robim.Execution.ProfileCutting
             if (unloadProfile)
             {
                 ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
-
+                if (ret != Executor.ResultOk)
+                {
+                    return ToActivityResult(ret);
+                }
                 // TODO: 这里给PLC写余料(废料)下料信息
                 var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
                 if (plc != null)
