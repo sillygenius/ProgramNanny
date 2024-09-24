@@ -87,6 +87,7 @@
                             <TextBlock x:Name="txtMacroSubState"  Margin="5,0,0,0" ></TextBlock>
                         </StackPanel>
                         <Button Click="Button_Macro_Test_Click" Margin="2">型材对比</Button>
+                        <Button Click="Button_Macro_Test_Click" Margin="2">型材长度补偿</Button>
                         <Button Click="Button_Macro_Test_Click" Margin="2">推料前压辊</Button>
                         <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">推料</Button>
                         <Expander IsEnabled="True" ExpandDirection="Down" Background="CornflowerBlue" BorderThickness="2" BorderBrush="Green">

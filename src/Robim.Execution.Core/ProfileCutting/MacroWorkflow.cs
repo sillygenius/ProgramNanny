@@ -194,7 +194,7 @@ namespace Robim.Execution.ProfileCutting
         public override void Initialize()
         {
             //AddChildActivity()
-            AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure, true);
+            AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
             AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
@@ -256,8 +256,10 @@ namespace Robim.Execution.ProfileCutting
             }
             if (partIdx != 0 || macroIdx != 0)
             {
+                this.LogDebug($"只有型材第一个宏才进行型材测量动作，这是第[{partIdx + 1}]个零件第[{macroIdx + 1}]个宏，不执行。");
                 return ActivityResult.Completed;
             }
+
             this.LogInfo("Start ProfileLenMeasure.------------------------------------------");
             Robim.Data.Process.Process compareScriptProcess = new Data.Process.Process();
             compareScriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
@@ -1830,6 +1832,17 @@ namespace Robim.Execution.ProfileCutting
                 this.LogError($"宏加工执行失败。{ex}");
             }
             return null;// ActivityResult.Failed;
+        }
+
+        public override Task<ActivityResult> RunAsync(Actions actionType)
+        {
+            string runTag = actionType.ToString();
+            if(Macro.Tags.HasTag(runTag))
+            {
+                this.LogWarn($"[{runTag}] 已经执行过了，怎么又执行了一次？");
+            }
+            Macro.Tags.AddTag(runTag);
+            return base.RunAsync(actionType);
         }
         #endregion  // Actions
 

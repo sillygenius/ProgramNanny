@@ -319,56 +319,74 @@ namespace Robim.Execution.Test
             //MacroWorkflow.
 
             ActivityResult activityResult = null;
+            ProfileCutting.Actions action = Actions.Unknown;
+
             switch (caption)
             {
                 case "型材对比":
-                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.ProfileLenMeasure);
+                    action = ProfileCutting.Actions.ProfileLenMeasure;
+                    break;
+                case "型材长度补偿":
+                    action = ProfileCutting.Actions.ProfileLenOffset;
                     break;
                 case "工艺生成":
                     activityResult = await NestWorkflow.ProcessGeneration((NestContext)NestWorkflow.Context);
                     break;
                 case "推料前压辊":
-                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.UpPressureRoller);
+                    action = ProfileCutting.Actions.UpPressureRoller;
                     break;
                 case "推料":
-                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.PushToCuttingPosition);
+                    action = ProfileCutting.Actions.PushToCuttingPosition;
                     break;
                 case "推料后压辊":
-                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.DownPressureRoller);
+                    action = ProfileCutting.Actions.DownPressureRoller;
                     break;
                 case "压辊补偿":
-                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.PressureRollerCompensation);
+                    action = ProfileCutting.Actions.PressureRollerCompensation;
                     break;
                 case "自定义补偿":
-
+                    //action = ProfileCutting.Actions.CustomCompensation;
                     MacroWorkflow.Context.SetParam("custom_compensation", customCompensationPose.PoseData);
                     popupCustomCompensation.IsOpen = true;
                     break;
                 case "点激光测量":
+                    action = ProfileCutting.Actions.MeasureLaserPoint;
                     MacroWorkflow.Context.SetParam("laser_no_arm_action", cbLaserNoArmAction.IsChecked);
                     MacroWorkflow.Context.SetParam("use_test_data", cbLaserUseTestData.IsChecked);
                     MacroWorkflow.Context.SetParam("use_AdjustProcess", cbLaserUseAdjustProcess.IsChecked);
                     MacroWorkflow.Context.SetParam("use_laser_script", cbLaserUseScript.IsChecked);
-                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.MeasureLaserPoint);
                     break;
                 case "靠近":
-                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.ApproachArm);
+                    action = ProfileCutting.Actions.ApproachArm;
                     break;
                 case "切割":
-                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.Cut);
+                    action = ProfileCutting.Actions.Cut;
                     break;
                 case "整个宏切割":
-                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.FullMacroCut);
+                    action = ProfileCutting.Actions.FullMacroCut;
                     break;
                 case "零件出料":
-                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.UnloadPart);
+                    action = ProfileCutting.Actions.UnloadPart;
                     break;
                 case "套料出料":
-                    activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.UnloadProfile);
+                    action = ProfileCutting.Actions.UnloadProfile;
                     break;
 
                 default:
                     break;
+            }
+
+            if(Actions.Unknown != action)
+            {
+                if(MacroWorkflow.Macro.Tags.HasTag(action.ToString()))
+                {
+                    if (MessageBox.Show($"当前宏已经执行过动作【{caption}】[{action}]，需要重执行吗？", "提示", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                    {
+                        return;
+                    }
+                }
+                this.LogInfo($"执行单步按钮动作【{caption}】[{action}]");
+                activityResult = await MacroWorkflow.RunAsync(action);
             }
         }
 
