@@ -110,11 +110,14 @@ namespace Robim.Execution.Workflow
 
         }
 
-        int currentActivityIndex_ = 0;
+        int currentActivityIndex_ = -1;
         public int CurrentActivityIndex
         {
             get
             {
+                if (-1 == currentActivityIndex_)
+                    currentActivityIndex_ = NextActionIndex;
+
                 return currentActivityIndex_;
             }
             protected set
@@ -122,6 +125,8 @@ namespace Robim.Execution.Workflow
                 if (value != currentActivityIndex_ && value >= 0 && value < activities_.Count)
                 {
                     currentActivityIndex_ = value;
+                    if (-1 == currentActivityIndex_)
+                        currentActivityIndex_ = NextActionIndex;
                     SubStateChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
@@ -347,12 +352,12 @@ namespace Robim.Execution.Workflow
         {
             get
             {
-                if(State == ActivityState.NotStarted && CurrentActivityIndex == 0)
+                if (State == ActivityState.NotStarted && currentActivityIndex_ > -1 && currentActivityIndex_ < activities_.Count)
                 {
-                    return CurrentActivityIndex;
+                    return currentActivityIndex_;
                 }
 
-                int nextIndex = CurrentActivityIndex + 1;
+                int nextIndex = currentActivityIndex_ + 1;
                 while (nextIndex < activities_.Count)
                 {
                     if (activities_[nextIndex].Enable)
@@ -477,7 +482,7 @@ namespace Robim.Execution.Workflow
         public override void Reset()
         {
             StopAsync().Wait();
-            CurrentActivityIndex = 0;
+            CurrentActivityIndex = -1;
             Result = new ActivityResult(ActivityState.NotStarted);
             foreach(var activity in activities_)
             {

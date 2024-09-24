@@ -194,7 +194,7 @@ namespace Robim.Execution.ProfileCutting
         public override void Initialize()
         {
             //AddChildActivity()
-            AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure, false);
+            AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure, true);
             AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
