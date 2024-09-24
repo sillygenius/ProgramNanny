@@ -1011,14 +1011,14 @@ namespace Robim.Execution.ProfileCutting
             {
                 //stationCode = values.ContainsKey("工位编号") ? values["工位编号"]?.ToString() ?? "" : "",
                 stationCode = DeviceManager.Configuration.ProductionLineInfo.VisionSortingStationId,
-                weight      = values.ContainsKey("物料重量") ? double.Parse(values["物料重量"]?.ToString() ?? "0"):0,
+                weight      = values.ContainsKey("物料重量") ? float.Parse(values["物料重量"]?.ToString() ?? "0"):0,
                 taskCode    = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0":"0",
-                oddmentType = values.ContainsKey("物料类型") ? Int16.Parse(values["物料类型"]?.ToString() ?? "0"):0,
+                oddmentType = values.ContainsKey("物料类型") ? values["物料类型"]?.ToString() ?? "0": "0",
                 partType    = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0":"0",
                 partCode    = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "0":"0",
-                length      = values.ContainsKey("零件长度") ? Int16.Parse(values["零件长度"]?.ToString() ?? "0"):0,
-                width       = values.ContainsKey("零件宽度") ? Int16.Parse(values["零件宽度"]?.ToString() ?? "0"):0,
-                height      = values.ContainsKey("零件高度") ? Int16.Parse(values["零件高度"]?.ToString() ?? "0"):0
+                length      = values.ContainsKey("零件长度") ? float.Parse(values["零件长度"]?.ToString() ?? "0"):0,
+                width       = values.ContainsKey("零件宽度") ? float.Parse(values["零件宽度"]?.ToString() ?? "0"):0,
+                height      = values.ContainsKey("零件高度") ? float.Parse(values["零件高度"]?.ToString() ?? "0"):0
             };
 
             try
