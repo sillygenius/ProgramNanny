@@ -6,10 +6,10 @@
         xmlns:local="clr-namespace:Robim.Execution.Test"
         xmlns:robimData="clr-namespace:Robim.Data.Wpf.Control;assembly=Robim.Data.Wpf"
         mc:Ignorable="d"
-        Title="型钢调试 Toooools" Height="850" Width="1100" SizeChanged="Window_SizeChanged" LocationChanged="Window_LocationChanged" Loaded="Window_Loaded" Activated="Window_Activated" Unloaded="Window_Unloaded" Closing="Window_Closing" Icon="pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png">
+        Title="型钢调试 Toooools" Height="880" Width="1100" SizeChanged="Window_SizeChanged" LocationChanged="Window_LocationChanged" Loaded="Window_Loaded" Activated="Window_Activated" Unloaded="Window_Unloaded" Closing="Window_Closing" Icon="pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png">
     <Grid x:Name="gridMain">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="150"/>
+            <ColumnDefinition Width="170"/>
             <ColumnDefinition Width="100"/>
             <ColumnDefinition Width="29*"/>
         </Grid.ColumnDefinitions>
@@ -28,7 +28,7 @@
                             <StackPanel Background="LightPink">
                                 <GroupBox Header="喷码工件">
                                     <StackPanel>
-                                        <TextBlock x:Name="txtSprayNestName" Background="Coral"></TextBlock>
+                                        <TextBox IsReadOnly="True" x:Name="txtSprayNestName" Background="Coral"></TextBox>
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock>零件索引:</TextBlock>
                                             <TextBlock x:Name="txtSprayCurPartIndex" Margin="5,0,0,0" MinWidth="38"></TextBlock>
@@ -39,7 +39,7 @@
                             <GroupBox Header="切割工件">
                                 <StackPanel>
                                     <StackPanel>
-                                        <TextBlock x:Name="txtNestName" Background="LawnGreen"></TextBlock>
+                                        <TextBox IsReadOnly="True" x:Name="txtNestName" Background="LawnGreen" ToolTip=""></TextBox>
                                     </StackPanel>
                                     <StackPanel>
                                         <TextBlock x:Name="txtMacroType"></TextBlock>

@@ -117,6 +117,7 @@ namespace Robim.Execution.Test
                 Dispatcher.Invoke(() =>
                 {
                     txtNestName.Text = $"{NestWorkflow.Nest?.SerialNumber}";
+                    txtNestName.ToolTip = txtNestName.Text;
                 });
             };
             NestWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
@@ -171,6 +172,7 @@ namespace Robim.Execution.Test
                 Dispatcher.Invoke(() =>
                 {
                     txtSprayNestName.Text = $"{NestWorkflow.NestSprayWorkflow.Nest?.SerialNumber}";
+                    txtSprayNestName.ToolTip = txtSprayNestName.Text;
                 });
             };
 
@@ -346,7 +348,12 @@ namespace Robim.Execution.Test
                     break;
                 case "自定义补偿":
                     //action = ProfileCutting.Actions.CustomCompensation;
-                    MacroWorkflow.Context.SetParam("custom_compensation", customCompensationPose.PoseData);
+                    if(NestWorkflow.Config.CustomCompensationPose == null)
+                    {
+                        NestWorkflow.Config.CustomCompensationPose = Robim.Data.Process.ProcessExtention.CreatePoseWithEuler(0, 0, 0, 0, 0, 0);
+                    }
+                    customCompensationPose.PoseData = NestWorkflow.Config.CustomCompensationPose;
+                    //MacroWorkflow.Context.SetParam("custom_compensation", customCompensationPose.PoseData);
                     popupCustomCompensation.IsOpen = true;
                     break;
                 case "点激光测量":

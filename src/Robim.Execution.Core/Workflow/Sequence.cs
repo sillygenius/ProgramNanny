@@ -122,7 +122,7 @@ namespace Robim.Execution.Workflow
             }
             protected set
             {
-                if (value != currentActivityIndex_ && value >= 0 && value < activities_.Count)
+                if (value != currentActivityIndex_ && value >= -1 && value < activities_.Count)
                 {
                     currentActivityIndex_ = value;
                     if (-1 == currentActivityIndex_)
@@ -438,7 +438,7 @@ namespace Robim.Execution.Workflow
             }
 
             State = ActivityState.InProgress;
-            this.LogDebug($"Start Execute {CurrentActivity.ActionType}.");
+            this.LogDebug($"---------- Start Execute {CurrentActivity.ActionType}. -----------");
             if(!OnBeforeExecuteChild(CurrentActivity))
             {
                 Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnBeforeExecuteChild Failed.");
