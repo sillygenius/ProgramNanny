@@ -323,16 +323,18 @@ namespace Robim.Execution.Workflow
         /// </summary>
         /// <param name="childActivity"></param>
         /// <returns></returns>
-        protected virtual bool OnBeforeExecuteChild(Activity childActivity)
+        protected virtual bool OnBeforeExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
         {
             return true;
         }
+
+
         /// <summary>
         /// 执行子Activity后执行，如果返回fales则不继续执行
         /// </summary>
         /// <param name="childActivity"></param>
         /// <returns></returns>
-        protected virtual bool OnAfterExecuteChild(Activity childActivity)
+        protected virtual bool OnAfterExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
         {
             return true;
         }

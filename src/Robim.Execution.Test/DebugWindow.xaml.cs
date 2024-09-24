@@ -17,7 +17,6 @@ using RDP = Robim.Data.Process;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using TextBox = System.Windows.Controls.TextBox;
 using File = System.IO.File;
-
 namespace Robim.Execution.Test
 {
 
@@ -310,9 +309,13 @@ namespace Robim.Execution.Test
             Button btn = (Button)sender;
             string caption = btn.Content as string;
 
-            if (NestWorkflow == null)
-                return;
+            this.LogInfo($"点击了单步执行按钮[{caption}]");
 
+            if (NestWorkflow == null)
+            {
+                this.LogError("NestWorkflow == null");
+                return;
+            }
             //MacroWorkflow.
 
             ActivityResult activityResult = null;
@@ -335,6 +338,11 @@ namespace Robim.Execution.Test
                     break;
                 case "压辊补偿":
                     activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.PressureRollerCompensation);
+                    break;
+                case "自定义补偿":
+
+                    MacroWorkflow.Context.SetParam("custom_compensation", customCompensationPose.PoseData);
+                    popupCustomCompensation.IsOpen = true;
                     break;
                 case "点激光测量":
                     MacroWorkflow.Context.SetParam("laser_no_arm_action", cbLaserNoArmAction.IsChecked);
@@ -383,6 +391,8 @@ namespace Robim.Execution.Test
         }
         private void OnButtonLoadNest(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击了加载Nest按钮[{txtNestFile.Text}]");
+
             Nest nest = Robim.Data.Utility.FromJsonFile<Nest>(txtNestFile.Text);
             NestWorkflow.Nest = nest;
             NestWorkflow.NestSprayWorkflow.Nest = nest;
@@ -411,20 +421,25 @@ namespace Robim.Execution.Test
             }
 
             NestWorkflow.Nest.ToJsonFile(sfd.FileName, true);
+            this.LogInfo($"保存Nest为[{sfd.FileName}]");
         }
 
         private async void OnButtonDoNext(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击[下一步]按钮。");
             await NestWorkflow.NextAsync();
         }
 
         private async void Button_Macro_Next_Click(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击宏[Next:]按钮。");
             await MacroWorkflow.NextAsync();
         }
 
         private async void OnButtonRun(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击[自动执行]按钮。");
+
             if (NestWorkflow.State == ActivityState.AllCompleted)
             {
                 if (MessageBox.Show("当前型材已经切割完成，需要重新切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
@@ -452,22 +467,30 @@ namespace Robim.Execution.Test
 
         private void OnButtonNextMacro(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击宏[->]按钮。NestWorkflow.CurMacroIndex={NestWorkflow.CurMacroIndex}");
             NestWorkflow.CurMacroIndex += 1;
+            this.LogInfo($"NestWorkflow.CurMacroIndex={NestWorkflow.CurMacroIndex}");
         }
 
         private void OnButtonPrevMacro(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击宏[<-]按钮。NestWorkflow.CurMacroIndex={NestWorkflow.CurMacroIndex}");
             NestWorkflow.CurMacroIndex -= 1;
+            this.LogInfo($"NestWorkflow.CurMacroIndex={NestWorkflow.CurMacroIndex}");
         }
 
         private void OnButtonPrevPart(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击零件[<-]按钮。NestWorkflow.CurPartIndex={NestWorkflow.CurPartIndex}");
             NestWorkflow.CurPartIndex -= 1;
+            this.LogInfo($"NestWorkflow.CurPartIndex={NestWorkflow.CurPartIndex}");
         }
 
         private void OnButtonNextPart(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击零件[->]按钮。NestWorkflow.CurPartIndex={NestWorkflow.CurPartIndex}");
             NestWorkflow.CurPartIndex += 1;
+            this.LogInfo($"NestWorkflow.CurPartIndex={NestWorkflow.CurPartIndex}");
         }
 
         private void OnButtonAssymbleNest_Click(object sender, RoutedEventArgs e)
@@ -676,6 +699,8 @@ namespace Robim.Execution.Test
 
         private async void OnButtonArmHome(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击[回Home点]按钮。");
+
             var robot = NestWorkflow.Executor.CutRobot;
 
             //robot.RunScript("RP_HOME");
@@ -697,6 +722,7 @@ namespace Robim.Execution.Test
 
         private async void OnButtonWritePlcNestInfo(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击[下发工件信息]按钮。");
             await NestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync(null);
         }
 
@@ -714,10 +740,14 @@ namespace Robim.Execution.Test
 
         private async void OnButtonSimFeedSpray(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击[模拟型材到喷码位信号]按钮。");
+
             await NestWorkflow.NestSprayWorkflow.OnProfileFeedAsync();
         }
         private async void OnButtonSimFeedCut(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击[切割位从Web直接拉取工单]按钮。");
+            
             await NestWorkflow.OnProfileFeedAsync(true);
         }
 
@@ -728,6 +758,8 @@ namespace Robim.Execution.Test
 
         private async void OnButtonProcessCurrentMacro(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击[切割当前宏]按钮。");
+
             if (NestWorkflow.MacroWorkflow.State == ActivityState.AllCompleted)
             {
                 if (MessageBox.Show("当前宏已经切割完成，需要重新切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
@@ -744,6 +776,8 @@ namespace Robim.Execution.Test
 
         private async void OnButtonProcessCurrentPart(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击[切割当前零件]按钮。");
+
             if (NestWorkflow.PartWorkflow.State == ActivityState.AllCompleted)
             {
                 if (MessageBox.Show("当前零件已经切割完成，需要重新切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
@@ -760,6 +794,7 @@ namespace Robim.Execution.Test
 
         private async void OnButtonStop(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击[停止]按钮。");
             await NestWorkflow.StopAsync();
         }
 
@@ -1086,5 +1121,12 @@ namespace Robim.Execution.Test
             txtTcpR.Text = poseTcpTarget.Euler.A.ToString("F2");
         }
 
+        private async void btnConfirmCustomCompensation_Click(object sender, RoutedEventArgs e)
+        {
+            this.LogInfo($"点击自定义补偿【确认】按钮");
+            popupCustomCompensation.IsOpen = false;
+            var activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.CustomCompensation);
+
+        }
     }
 }

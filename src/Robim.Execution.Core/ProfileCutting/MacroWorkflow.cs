@@ -50,18 +50,19 @@ namespace Robim.Execution.ProfileCutting
         PushToCuttingPosition = 5,  // 3推料
         DownPressureRoller = 6,     // 4压辊下压并测量
         PressureRollerCompensation = 7, // 压辊补偿
-        MeasureLaserPoint = 8,      // 5点激光测量
-        LaserPointCompensation = 9,    // 点激光补偿
-        ApproachArm = 10,            // 6机械臂靠近
-        Cut = 11,                    // 7起弧切割
-        FullMacroCut = 12,               // 整个宏切割
-        UnloadPart = 13,             // 8出料
-        ShiftCutting = 14,           // 9移位切割
-        CancelAction = 15,          // 10取消
-        RedoAction = 16,            // 11重新执行
-        MoveToHomePosition = 17,    // 12回Home点 
-        UnloadProfile = 18,         // 型材下料 
-        PushMeasurement = 19,           //推料测量
+        CustomCompensation = 8,     // 自定义补偿
+        MeasureLaserPoint = 9,      // 5点激光测量
+        LaserPointCompensation = 10,    // 点激光补偿
+        ApproachArm = 11,            // 6机械臂靠近
+        Cut = 12,                    // 7起弧切割
+        FullMacroCut = 13,               // 整个宏切割
+        UnloadPart = 14,             // 8出料
+        ShiftCutting = 15,           // 9移位切割
+        CancelAction = 16,          // 10取消
+        RedoAction = 17,            // 11重新执行
+        MoveToHomePosition = 18,    // 12回Home点 
+        UnloadProfile = 19,         // 型材下料 
+        PushMeasurement = 20,           //推料测量
 
     };
 
@@ -198,7 +199,8 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
-            //AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation);
+            AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation, false);
+            AddChildActivity(Actions.CustomCompensation, CustomCompensation, false);
             AddChildActivity(Actions.ApproachArm, ApproachArm);
             // enable=fasle代表不会在流程中执行，只能手动执行
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
@@ -210,11 +212,18 @@ namespace Robim.Execution.ProfileCutting
         }
 
         #region Actions
-
-        protected override bool OnAfterExecuteChild(Workflow.Activity childActivity)
+        protected override bool OnBeforeExecuteChild(ChildActivity<Actions, MacroContext> childActivity)
         {
+            this.LogDebug($"OnBeforeExecuteChild({childActivity.ActionType})");
+            return base.OnBeforeExecuteChild(childActivity);
+        }
+
+        protected override bool OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
+        {
+            this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
             var robot = NestWorkflow.Executor.CutRobot;
-            robot.WaitForScriptFinish(CancellationToken);
+            var bret = robot.WaitForScriptFinish(CancellationToken);
+            this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
             return base.OnAfterExecuteChild(childActivity);
         }
 
@@ -1784,6 +1793,30 @@ namespace Robim.Execution.ProfileCutting
 
             return ToActivityResult(ar);
         }
+
+        /// <summary>
+        /// 自定义补偿
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected virtual async Task<ActivityResult> CustomCompensation(MacroContext activityContext)
+        {
+            // 这里是需要调整的pose
+            var adjustPose = RDP.ProcessExtention.CreatePoseWithEuler(
+                0, 0, 0,        // x, y, z
+                0, 0, 0       // (弧度）绕x轴旋转， 绕y轴旋转， 绕z轴旋转
+                );
+
+            this.LogInfo("Start CustomCompensation. ");
+            this.LogInfo($"adjustPose={adjustPose.ToStr()}");
+            DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_before.json", true);
+            activityContext.Data.PlannedProcess.Transform(adjustPose, true);
+            DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_after.json", true);
+
+            return ActivityResult.Completed;
+        }
+
+
 
 
         public override Task<ActivityResult> RunAsync()
