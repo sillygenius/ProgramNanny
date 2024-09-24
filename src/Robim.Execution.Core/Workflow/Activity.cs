@@ -387,7 +387,7 @@ namespace Robim.Execution.Workflow
                     this.LogDebug($"执行完成{func_.Method.Name}。{activityResult}。");
                 } catch (Exception ex)
                 {
-                    this.LogError($"Execute Error., {ex.Message + ex.InnerException?.Message}");
+                    this.LogError($"Execute Error., {ex.Message + ex.InnerException?.Message}.{ex.StackTrace}");
                     activityResult = new ActivityResult(ActivityState.Failed, $"{ex.Message + ex.InnerException?.Message}");
                 }
 
