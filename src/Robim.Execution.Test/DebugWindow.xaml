@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Robim.Execution.Test"
+        xmlns:robimData="clr-namespace:Robim.Data.Wpf.Control;assembly=Robim.Data.Wpf"
         mc:Ignorable="d"
         Title="型钢调试 Toooools" Height="850" Width="1100" SizeChanged="Window_SizeChanged" LocationChanged="Window_LocationChanged" Loaded="Window_Loaded" Activated="Window_Activated" Unloaded="Window_Unloaded" Closing="Window_Closing" Icon="pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png">
     <Grid x:Name="gridMain">
@@ -103,6 +104,16 @@
                             </StackPanel>
                         </Expander>
                         <Button Click="Button_Macro_Test_Click" Margin="2">推料后压辊</Button>
+                        <Button x:Name="btnCustomCompensation" Background="DarkCyan" Click="Button_Macro_Test_Click" Margin="2">自定义补偿</Button>
+                        <Popup x:Name="popupCustomCompensation" IsOpen="False" StaysOpen="False" PlacementTarget="{Binding ElementName=btnCustomCompensation}" >
+                            <Border Background="White" BorderBrush="DarkBlue" BorderThickness="1" Padding="20">
+                                <StackPanel>
+                                    <robimData:Pose x:Name="customCompensationPose" ShowEuler="False" />
+                                    <Button Content="确认" Click="btnConfirmCustomCompensation_Click"/>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+
                         <Button Click="Button_Macro_Test_Click" Margin="2">压辊补偿</Button>
                         <StackPanel Orientation="Horizontal" Background="BurlyWood">
                             <StackPanel>
