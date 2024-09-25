@@ -1150,6 +1150,17 @@ namespace Robim.Execution.Test
         {
             this.LogInfo($"点击自定义补偿【确认】按钮");
             popupCustomCompensation.IsOpen = false;
+            var action = ProfileCutting.Actions.CustomCompensation;
+            var caption = "自定义补偿";
+            if (MacroWorkflow.Macro.Tags.HasTag(action.ToString()))
+            {
+                if (MessageBox.Show($"当前宏已经执行过动作【{caption}】[{action}]，需要重执行吗？", "提示", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                {
+                    return;
+                }
+            }
+
+            MacroWorkflow.Context.SetParam("custom_compensation", customCompensationPose.PoseData);
             var activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.CustomCompensation);
 
         }
