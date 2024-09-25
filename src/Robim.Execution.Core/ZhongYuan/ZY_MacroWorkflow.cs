@@ -33,7 +33,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
-            AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
+            AddChildActivity(Actions.MoveToHomePosition, CartHome, false);
             AddChildActivity(Actions.PushMeasurement, PushMeasurement, false);
             AddChildActivity(Actions.UnloadProfile, Blanking, false);
         }
