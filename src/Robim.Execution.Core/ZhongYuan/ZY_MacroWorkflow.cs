@@ -326,6 +326,32 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return ActivityResult.Completed;
         }
 
+        /// <summary>
+        /// 小车回Home点
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> CartHome(MacroContext activityContext)
+        {
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_CartHome";
+            this.LogWarn($"下料。");
+
+            var m = activityContext.Data as Macro;
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_PUSH_V2_CART_HOME" } });
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+
+            // 等待后处理执行完成
+            var robot = NestWorkflow.Executor.CutRobot;
+            robot.WaitForScriptFinish(CancellationToken);
+            return ActivityResult.Completed;
+        }
+
         protected override async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
             this.LogInfo($"Start MeasureLaserPoint.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
@@ -464,7 +490,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             catch (Exception ex)
             {
-                throw ex;
+                return ActivityResult.Failed;
             }
 
             this.LogInfo("End MeasureLaserPoint.");
