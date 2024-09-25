@@ -1126,6 +1126,22 @@ namespace Robim.Execution.ProfileCutting
             return await PartWorkflow.RunAsync();
         }
 
+        public override async Task<ActivityResult> RunAsync()
+        {
+            var r = await base.RunAsync();
+
+            this.LogInfo($"等待机械臂执行结束 ...");
+            var robot = Executor.CutRobot;
+            var bret = robot.WaitForScriptFinish(CancellationToken);
+            this.LogInfo($"等待机械臂执行结束完成。返回值({bret})");
+            this.LogInfo($"自动执行完成({this.Nest.SerialNumber}).");
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)9, true);
+            this.LogInfo($"写入切割控制字节=9,PC执行整个Nest切割完成。");
+
+            return r;
+        }
+
         /// <summary>
         /// 新型材切割到位执行的逻辑
         /// </summary>
@@ -1408,6 +1424,12 @@ namespace Robim.Execution.ProfileCutting
                     }
                     this.LogInfo($"开始自动执行整个Nest切割({this.Nest.SerialNumber})-{this.Nest.Id}.");
                     ret = await RunAsync();
+
+                    this.LogInfo($"等待机械臂执行结束 ...");
+                    var robot = Executor.CutRobot;
+                    bret = robot.WaitForScriptFinish(CancellationToken);
+                    this.LogInfo($"等待机械臂执行结束完成。返回值({bret})");
+
                     this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)9, true);
                     this.LogInfo($"写入切割控制字节=9,PC自动执行整个Nest切割完成。");

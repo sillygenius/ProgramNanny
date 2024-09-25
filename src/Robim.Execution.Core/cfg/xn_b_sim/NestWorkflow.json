@@ -1,3 +1,15 @@
 {
- "project_namespace": "JingHang"
+  "project_namespace": "JingHang",
+  "custom_compensation_pose": {
+    "position": {
+      "x": 0,
+      "y": 0,
+      "z": 10
+    },
+    "euler": {
+      "a": 0,
+      "b": 0,
+      "c": 0
+    }
+  }
 }
