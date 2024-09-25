@@ -310,33 +310,19 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> ProfileLenOffset(MacroContext context)
         {
-            this.LogInfo("Start ProfileLenOffset.------------------------------------------");
+            this.LogInfo("Start ProfileLenOffset.");
             //零件索引
             int partIdx = CalcPartIndex(NestWorkflow.Nest, context.Data);
             //型材剩余长度
             float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
-            //宏的索引
-            //int macroIdx = 0;
-            //Part part = NestWorkflow.Nest.Parts[partIdx];
-            //List<Macro> partMacros = CollectPartMacros(part);
-            //for (; macroIdx < partMacros.Count; macroIdx++)
-            //{
-            //    if (partMacros[macroIdx].Id == context.Data.Id)
-            //    {
-            //        break;
-            //    }
-            //}
-            //if (partIdx != 0 || macroIdx != 0)
-            //{
-            //    return ActivityResult.Completed;
-            //}
             //读取测量结果
             string? compareVal = NestWorkflow.Executor.CutRobot.ReadVar("R[45]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             if (compareVal.IsNullOrEmpty())
             {
-                this.LogInfo($"ProfileLenCompare：读取型材长度校验结果失败");
+                this.LogInfo($"ProfileLenOffset：读取型材长度校验结果失败");
+                return ActivityResult.Failed;
             }
-            this.LogInfo($"ProfileLenCompare 型材长度校验结果:{compareVal}");
+            this.LogInfo($"ProfileLenOffset 型材长度校验结果:{compareVal}");
             if (compareVal.Equals("2"))
             {
                 return ActivityResult.Failed;
@@ -344,26 +330,24 @@ namespace Robim.Execution.ProfileCutting
             string? realProfileLenStr = NestWorkflow.Executor.CutRobot.ReadVar("R[94]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             if (realProfileLenStr.IsNullOrEmpty())
             {
-                this.LogInfo($"ProfileLenCompare：读取型材实测长度失败");
-            }
-            this.LogInfo($"ProfileLenCompare： 型材长度校验失败，理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr}");
-            if (compareVal.IsNullOrEmpty())
-            {
+                this.LogInfo($"ProfileLenOffset：读取型材实测长度失败");
                 return ActivityResult.Failed;
             }
+            this.LogInfo($"ProfileLenOffset,理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr}");
             float realProfileLen = float.Parse(realProfileLenStr);
             //校验
             float offsetLen = NestWorkflow.Nest.Profile.RawLength - realProfileLen;
             //实际长度短 && 余料长度不够用
             if (offsetLen > 0 && offsetLen >= profileRestLen)
             {
-                this.LogInfo($"ProfileLenCompare，余料长度不足，偏移值：{offsetLen}，型材剩余长度：{profileRestLen}");
+                this.LogInfo($"ProfileLenOffset，余料长度不足，偏移值：{offsetLen}，型材剩余长度：{profileRestLen}");
                 return ActivityResult.Failed;
             }
             //偏移
-            this.LogInfo($"根据型材长度偏移推料轴值:{offsetLen:F2}");
+            float pushAxisVal = ExtractMacroMaxPushVal(context.Data.PlannedProcess, 0);
             OffsetPushAxis(context.Data.PlannedProcess, offsetLen);
-            this.LogInfo("End ProfileLenOffset.------------------------------------------");
+            float pushAxisVal2 = ExtractMacroMaxPushVal(context.Data.PlannedProcess, 0);
+            this.LogInfo($"End ProfileLenOffset.旧推料值:{pushAxisVal},新推料值:{pushAxisVal2}");
             return ActivityResult.Completed;
         }
 
