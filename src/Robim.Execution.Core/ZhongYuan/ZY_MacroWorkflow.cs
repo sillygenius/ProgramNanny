@@ -35,6 +35,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
             AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
             AddChildActivity(Actions.PushMeasurement, PushMeasurement, false);
+            AddChildActivity(Actions.UnloadProfile, Blanking, false);
         }
 
         /// <summary>
@@ -287,6 +288,32 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]= {(m.Position== Macro.Types.Position.Right ? "1" : "2")}" } });
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[202]= {NestWorkflow.Nest.Profile.RawLength}" } });
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_PUSH_TOL" } });
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+
+            // 等待后处理执行完成
+            var robot = NestWorkflow.Executor.CutRobot;
+            robot.WaitForScriptFinish(CancellationToken);
+            return ActivityResult.Completed;
+        }
+
+        /// <summary>
+        /// 下料
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> Blanking(MacroContext activityContext)
+        {
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_BLANKING";
+            this.LogWarn($"下料。");
+
+            var m = activityContext.Data as Macro;
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_PUSH_V2_BLANKING" } });
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
             {
