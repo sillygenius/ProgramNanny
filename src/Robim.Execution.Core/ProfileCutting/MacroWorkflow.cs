@@ -1426,6 +1426,7 @@ namespace Robim.Execution.ProfileCutting
                                     {
                                         ProgName = scriptProcess.ProcessSequence.Name,
                                         ProfileRestLen = restLen,
+                                        //等零件下料完成
                                         WaitPartDischarge = partTranslate
                                     }.Print().ToString()
                                 }
@@ -1443,6 +1444,8 @@ namespace Robim.Execution.ProfileCutting
                 {
                     return ToActivityResult(ret);
                 }
+                //等待型材下料后处理执行完成
+                NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
                 // TODO: 这里给PLC写余料(废料)下料信息
                 var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
                 if (plc != null)
