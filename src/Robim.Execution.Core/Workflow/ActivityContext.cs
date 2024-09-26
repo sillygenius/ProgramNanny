@@ -23,6 +23,16 @@ namespace Robim.Execution.Workflow
         {
             Paramters[paramName] = data;
         }
+
+        public bool RemoveParam(string paramName)
+        {
+            return Paramters.Remove(paramName);
+        }
+
+        public bool HasParam(string paramName)
+        {
+            return Paramters.ContainsKey(paramName);
+        }
     }
 
     public class ActivityContext<TData> : ActivityContext
