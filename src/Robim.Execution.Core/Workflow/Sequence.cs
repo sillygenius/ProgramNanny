@@ -435,6 +435,12 @@ namespace Robim.Execution.Workflow
             {
                 this.LogDebug($"CurrentActivityIndex={CurrentActivityIndex}，Change to NextActionIndex={NextActionIndex}");
                 CurrentActivityIndex = NextActionIndex;
+                while(CurrentActivityIndex != -1 && CurrentActivity?.IsRepeatable == false && IsDone(CurrentActivity.ActionType))
+                {
+                    this.LogWarn($"[{CurrentActivity.ActionType}]已经执行过了，本次不执行！");
+                    this.LogDebug($"CurrentActivityIndex={CurrentActivityIndex}，Change to NextActionIndex={NextActionIndex}");
+                    CurrentActivityIndex = NextActionIndex;
+                }
             }
             else
             {
@@ -519,6 +525,19 @@ namespace Robim.Execution.Workflow
             return ActivityResult.Completed;
         }
 
+        /// <summary>
+        /// 是否子activity已经完成
+        /// </summary>
+        /// <param name="childAction"></param>
+        /// <returns></returns>
+        public virtual bool IsDone(TChildAction childAction)
+        {
+            var activity = GetActivity(childAction);
+            if (activity?.Result.State == ActivityState.Completed)
+                return true;
+            return false;
+        }
+
         public async Task Pause()
         {
 
@@ -528,6 +547,7 @@ namespace Robim.Execution.Workflow
         {
 
         }
+
 
 
 
