@@ -195,7 +195,7 @@ namespace Robim.Execution.ProfileCutting
         {
             //AddChildActivity()
             AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
-            AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
+            AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset, true, false);
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
@@ -1843,9 +1843,26 @@ namespace Robim.Execution.ProfileCutting
             }
 
             string runTag = actionType.ToString();
-            if(Macro.Tags.HasTag(runTag))
+            var activity = GetActivity(actionType);
+            if (null == activity)
             {
-                this.LogWarn($"[{runTag}] 已经执行过了，怎么又执行了一次？");
+                this.LogError($"找不到Activity{runTag}],无法执行!");
+                return ActivityResult.Failed;
+            }
+
+            if (Macro.Tags.HasTag(runTag))
+            {
+
+                if (activity.IsRepeatable)
+                {
+
+                    this.LogWarn($"[{runTag}] 已经执行过了，怎么又执行了一次？");
+                }
+                else
+                {
+                    this.LogWarn($"[{runTag}] 已经执行过了，不允许重复执行！");
+                    return ActivityResult.Failed;
+                }
             }
             Macro.Tags.AddTag(runTag);
             return await base.RunAsync(actionType);
