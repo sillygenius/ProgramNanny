@@ -970,7 +970,7 @@ namespace Robim.Execution.ProfileCutting
         {
             this.LogDebug("Start WriteBlankingPartData.");
 
-            //var uri = "http://10.0.10.28:9334/hgload/zk/interface/downPartReceived";
+            //var uri = "http://10.0.10.28:9201/hgload/zk/interface/downPartReceived";
             var uri = $"{DeviceManager.Configuration.ProductionLineInfo.VisionSortingUrl}/hgload/zk/interface/downPartReceived";
             string ret = null;
 
