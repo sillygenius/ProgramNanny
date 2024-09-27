@@ -63,7 +63,7 @@ namespace Robim.Execution.ProfileCutting
         MoveToHomePosition = 18,    // 12回Home点 
         UnloadProfile = 19,         // 型材下料 
         PushMeasurement = 20,           //推料测量
-
+        ShiftArcStart = 21,         // 跳点起弧修正
     };
 
 
@@ -209,6 +209,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.UnloadPart, UnloadPart);
             AddChildActivity(Actions.UnloadProfile, UnloadProfile);
             AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
+            AddChildActivity(Actions.ShiftArcStart, ShiftArcStart, false);
         }
 
         #region Actions
@@ -1895,6 +1896,8 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual async Task<ActivityResult> CustomCompensation(MacroContext activityContext)
         {
+            return await ShiftArcStart(activityContext);
+
             // 从配置获取调整Pose
             var adjustPose = NestWorkflow.Config.CustomCompensationPose;
 
@@ -1921,7 +1924,75 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
+        /// <summary>
+        /// 后移开弧点
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> ShiftArcStart(MacroContext activityContext)
+        {
+            this.LogInfo("Start ShiftArcStart. ");
 
+            DumpMsg(activityContext.Data.PlannedProcess, "ShiftArcStart_before.json", false);
+            var cuttingProcess = GetCuttingProcess(Macro);
+            DumpMsg(cuttingProcess, "CuttingProcess_brefore.json", false);
+
+
+            // 找到开弧点
+            //process.ToJsonFile(@"D:\Download\process.json", true);
+            (var toolOp, var processSequence, var toolIndex) = Macro.PlannedProcess.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Name == "Open_Cutting" && x.Value == 1); });
+            if (null == toolOp)
+            {
+                this.LogError($"开弧点失败！无法跳点切割，停止切割！");
+                return ActivityResult.Failed;   
+            }
+
+            var approach = processSequence.ProcessList[toolIndex - 1];
+            var cutList = processSequence.ProcessList[toolIndex + 1];
+            var cutMoveLine = cutList.ArmExecutePlan.ArmExecutionData[0];
+
+            // 把起弧点前面的点删除然后把起弧点后移
+            // 把靠近点删除
+
+            //把第一个点重新成成一个Line的proc
+            var newApproach = cutMoveLine.Clone();
+            var newAppoachPoint = newApproach.TargetPoint.First();
+            newApproach.TargetPoint.Clear();
+            newApproach.TargetPoint.Add(newAppoachPoint);
+            var newApproachProc = new RDP.Process()
+            {
+                ArmExecutePlan = new ProcArmExecutePlan
+                {
+                    ArmExecutionData =
+                    {
+                        newApproach
+                    }
+                },
+                Tags = { "ShiftArcStart" }
+            };
+
+            // 如果已经移位过一次了，则替换上次的移位Process
+            if (approach.Tags.HasTag("ShiftArcStart"))
+            {
+                processSequence.ProcessList[toolIndex - 1] = newApproachProc;
+            }
+            else
+            {
+                processSequence.ProcessList.Insert(toolIndex, newApproachProc);
+            }
+
+            // 把切割第一个点给删除了
+            cutMoveLine.TargetPoint.RemoveAt(0);
+
+            cuttingProcess = GetCuttingProcess(Macro);
+            DumpMsg(cuttingProcess, "CuttingProcess_after.json", false);
+
+
+            DumpMsg(activityContext.Data.PlannedProcess, "ShiftArcStart_after.json", false);
+
+            this.LogInfo("End ShiftArcStart. ");
+            return ActivityResult.Completed;
+        }
 
 
         public override Task<ActivityResult> RunAsync()

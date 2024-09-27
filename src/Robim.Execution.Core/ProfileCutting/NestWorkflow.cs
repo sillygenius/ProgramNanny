@@ -1105,16 +1105,6 @@ namespace Robim.Execution.ProfileCutting
             // 如果是跳点切割需要修改Macro的路径
             if (skipFirstPoint)
             {
-                // 找到开弧点
-                //process.ToJsonFile(@"D:\Download\process.json", true);
-                (var toolOp, var processSequence, var toolIndex) = MacroWorkflow.Macro.PlannedProcess.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Name == "Open_Cutting" && x.Value == 1); });
-                if(null == toolOp)
-                {
-                    this.LogError($"开弧点失败！无法跳点切割，停止切割！");
-                    return ActivityResult.Failed;
-                }
-                // 把起弧点前面的点删除然后把起弧点后移
-                //processSequence.ProcessList.Insert()
             }
 
             return await MacroWorkflow.RunAsync();
@@ -1407,8 +1397,9 @@ namespace Robim.Execution.ProfileCutting
                             WaitForRobotFinish();
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.跳点切割指令:
-                            this.LogWarn($"跳点切割指令。这个还没想实现。");
-                            //ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
+                            this.LogWarn($"跳点切割指令。");
+                            ret = await MacroWorkflow.RunAsync(Actions.ShiftArcStart);
+                            ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
                             ret.State = ActivityState.Failed;
                             break;
 
