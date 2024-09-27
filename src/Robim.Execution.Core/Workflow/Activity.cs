@@ -183,8 +183,15 @@ namespace Robim.Execution.Workflow
             }
         }
 
-
+        /// <summary>
+        /// 是否有效，如果为true，表示可以在序列里自动执行
+        /// </summary>
         public bool Enable { get; set; } = true;
+
+        /// <summary>
+        /// 是否可以重复执行
+        /// </summary>
+        public bool IsRepeatable { get; set; } = true;
 
         public ActivityState State
         {

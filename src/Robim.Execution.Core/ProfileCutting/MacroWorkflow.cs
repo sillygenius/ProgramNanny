@@ -195,7 +195,7 @@ namespace Robim.Execution.ProfileCutting
         {
             //AddChildActivity()
             AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
-            AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset);
+            AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset, true, false);
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
@@ -219,7 +219,10 @@ namespace Robim.Execution.ProfileCutting
         }
 
         protected override bool OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
-        {
+        {   if(null != Macro)
+            {
+                Macro.Tags.Add(childActivity.ActionType.ToString());
+            }
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
             var robot = NestWorkflow.Executor.CutRobot;
             var bret = robot.WaitForScriptFinish(CancellationToken);
@@ -1785,6 +1788,106 @@ namespace Robim.Execution.ProfileCutting
             return ToActivityResult(ar);
         }
 
+
+        protected async Task<ActivityResult> GoCustomPose(MacroContext activityContext, RDP.Pose pose, string procName)
+        {
+            // 取当前机械臂位置
+            var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            if (cut_robot == null)
+            {
+                this.LogError($"切割机器人:robot获取失败。");
+                return ActivityResult.Failed;
+
+            }
+            else
+            {
+            }
+#if true
+            // [ 0, -49.533626556396484, -31.37984275817871, -22.71017837524414, 89.76178741455078, 85.95903015136719, -7.434450149536133 ]
+            var cutJoints = cut_robot.RpRobotInterface.GetJointState();
+            var exJointState = double.Parse(cut_robot?.RpRobotInterface.ReadVar("R[63]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
+
+#else
+            RDP.JointState cutJoints = new RDP.JointState()
+            {
+                Position ={
+                    0,
+                    -49.533626556396484,
+                    -31.37984275817871,
+                    -22.71017837524414,
+                    89.76178741455078,
+                    85.95903015136719,
+                    -7.434450149536133,
+                    }
+            };
+            double exJointState = -1200;
+#endif
+            exJointState = 0;
+
+
+            RDP.JointState curJoints = new JointState();
+            curJoints.Position.AddRange(cutJoints.Position.Where((x, i) => i > 0));
+            curJoints.Position.Add(exJointState);
+            this.LogInfo($"切割机器人轴值: {curJoints.Position}");
+
+            RDP.ProcArmP2P p2p = new ProcArmP2P();
+            p2p.Target = new Waypoint
+            {
+                Pose = pose,
+                ExternalAxis = { exJointState }
+            };
+
+            this.LogInfo($"目标Waypoint: {p2p.Target}");
+
+            RDP.Process proc = new RDP.Process
+            {
+                ProcessSequence = new ProcessSequence
+                {
+                    Name = procName,
+                    ProcessList =
+                    {
+                        new RDP.Process()
+                        {
+                            ArmP2P = p2p,
+                        }
+                    }
+                }
+            };
+
+            RDP.Workpiece workpiece = null;
+            if (NestWorkflow.Nest != null)
+            {
+                workpiece = NestWorkflow.Nest?.Workpiece.Clone();
+                var workpiecePose = workpiece.OriginPose.Clone();
+                //调整工件位置
+                if (workpiecePose.Orientation.W == -1)
+                {
+                    workpiecePose.Position.Y = -workpiecePose.Position.Y;
+                    workpiecePose.Position.Z = -workpiecePose.Position.Z;
+                    workpiecePose.Orientation.W = 1;
+                }
+                //// 把两个位置叠加
+                //var tf1 = Robim.Data.Math.MathExtention.ToMatrix4x4(workpiecePoseGlobal);
+                //var tf2 = Robim.Data.Math.MathExtention.ToMatrix4x4(workpiecePose);
+                //var tf12 = tf1 * tf2;
+                //workpiecePose = Robim.Data.Math.MathExtention.ToPose(tf12);
+                workpiece.OriginPose = workpiecePose;
+            }
+
+            RDP.Project project = new Project()
+            {
+                Workpiece = workpiece,
+                Process = proc,
+            };
+
+
+            var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, curJoints);
+
+            var ar = NestWorkflow.Executor.DoProcess(proc_planned.Process, "", CancellationToken);
+
+            return ToActivityResult(ar);
+        }
+
         /// <summary>
         /// 自定义补偿
         /// </summary>
@@ -1843,14 +1946,45 @@ namespace Robim.Execution.ProfileCutting
             }
 
             string runTag = actionType.ToString();
-            if(Macro.Tags.HasTag(runTag))
+            var activity = GetActivity(actionType);
+            if (null == activity)
             {
-                this.LogWarn($"[{runTag}] 已经执行过了，怎么又执行了一次？");
+                this.LogError($"找不到Activity{runTag}],无法执行!");
+                return ActivityResult.Failed;
+            }
+
+            if (Macro.Tags.HasTag(runTag))
+            {
+
+                if (activity.IsRepeatable)
+                {
+
+                    this.LogWarn($"[{runTag}] 已经执行过了，怎么又执行了一次？");
+                }
+                else
+                {
+                    this.LogWarn($"[{runTag}] 已经执行过了，不允许重复执行！");
+                    return ActivityResult.Failed;
+                }
             }
             Macro.Tags.AddTag(runTag);
             return await base.RunAsync(actionType);
         }
-#endregion  // Actions
+
+        /// <summary>
+        /// 是否子activity已经完成
+        /// </summary>
+        /// <param name="childAction"></param>
+        /// <returns></returns>
+        public override bool IsDone(Actions childAction)
+        {
+            if (null == Macro)
+                return false;
+            string runTag = childAction.ToString();
+            return Macro.Tags.HasTag(runTag);
+        }
+
+        #endregion  // Actions
 
     }
 }

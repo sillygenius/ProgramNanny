@@ -189,6 +189,19 @@ namespace Robim.Execution.Workflow
         }
 
         /// <summary>
+        /// 根据TChildAction类型获取ChildActivity
+        /// </summary>
+        /// <param name="actionType"></param>
+        /// <returns></returns>
+        public ChildActivity<TChildAction, TChildContext> GetActivity(TChildAction actionType)
+        {
+            int idx = GetActivityIndex(actionType);
+            if (idx < 0 || idx >= activities_.Count)
+                return null;
+            return activities_[idx];
+        }
+
+        /// <summary>
         /// 把一个ChildActivity加入到Sequence中
         /// </summary>
         /// <param name="childActivity"></param>
@@ -217,7 +230,7 @@ namespace Robim.Execution.Workflow
         /// <param name="childFun">执行函数</param>
         /// <param name="enable">是否可以在Run自动执行</param>
         /// <returns></returns>
-        public bool AddChildActivity(TChildAction childAction, Func<TChildContext, Task<ActivityResult>> childFun, bool enable = true)
+        public bool AddChildActivity(TChildAction childAction, Func<TChildContext, Task<ActivityResult>> childFun, bool enable = true, bool isRepeatable = true)
         {
             Func<ActivityContext, Task<ActivityResult>> fun = delegate (ActivityContext context)
             {
@@ -226,6 +239,7 @@ namespace Robim.Execution.Workflow
             
             ChildActivity<TChildAction, TChildContext> childActivity = new ChildActivity<TChildAction, TChildContext>(childAction, fun);
             childActivity.Enable = enable;
+            childActivity.IsRepeatable = isRepeatable;
 
             return AddChildActivity(childActivity);
         }
@@ -421,6 +435,12 @@ namespace Robim.Execution.Workflow
             {
                 this.LogDebug($"CurrentActivityIndex={CurrentActivityIndex}，Change to NextActionIndex={NextActionIndex}");
                 CurrentActivityIndex = NextActionIndex;
+                while(CurrentActivityIndex != -1 && CurrentActivity?.IsRepeatable == false && IsDone(CurrentActivity.ActionType))
+                {
+                    this.LogWarn($"[{CurrentActivity.ActionType}]已经执行过了，本次不执行！");
+                    this.LogDebug($"CurrentActivityIndex={CurrentActivityIndex}，Change to NextActionIndex={NextActionIndex}");
+                    CurrentActivityIndex = NextActionIndex;
+                }
             }
             else
             {
@@ -505,6 +525,19 @@ namespace Robim.Execution.Workflow
             return ActivityResult.Completed;
         }
 
+        /// <summary>
+        /// 是否子activity已经完成
+        /// </summary>
+        /// <param name="childAction"></param>
+        /// <returns></returns>
+        public virtual bool IsDone(TChildAction childAction)
+        {
+            var activity = GetActivity(childAction);
+            if (activity?.Result.State == ActivityState.Completed)
+                return true;
+            return false;
+        }
+
         public async Task Pause()
         {
 
@@ -514,6 +547,7 @@ namespace Robim.Execution.Workflow
         {
 
         }
+
 
 
 

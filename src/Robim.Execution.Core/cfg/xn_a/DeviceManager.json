@@ -3,7 +3,7 @@
     "name": "智能型材切割A线",
     "line_id": "ZNXCQGAX",
     "feeding_station_id": "XCCK01",
-    "vision_sorting_url": "http://10.0.10.28:9334",
+    "vision_sorting_url": "http://10.0.10.28:9201",
     "vision_sorting_station_id": "STATION-XINGCAI-DOWN1"
   },
   "device_list": [
