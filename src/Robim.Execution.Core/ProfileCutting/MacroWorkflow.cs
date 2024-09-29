@@ -284,7 +284,7 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             });
-            Robim.Data.Process.ActionResult actionResult = await Task.FromResult(activityContext.Executor.DoProcess(compareScriptProcess));
+            Robim.Data.Process.ActionResult actionResult = await Task.FromResult(activityContext.Executor.DoProcess(compareScriptProcess, "", CancellationToken));
             if (actionResult.Ret != RDP.ErrorCode.Ok)
             {
                 this.LogInfo($"ProfileLenCompare,执行后处理失败");

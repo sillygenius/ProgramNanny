@@ -393,7 +393,9 @@ namespace Robim.Execution.Test
                     }
                 }
                 this.LogInfo($"执行单步按钮动作【{caption}】[{action}]");
-                activityResult = await MacroWorkflow.RunAsync(action);
+                // 此处不等待，不然停止按钮按不了了
+                //activityResult = await MacroWorkflow.RunAsync(action);
+                MacroWorkflow.RunAsync(action);
             }
         }
 
@@ -476,7 +478,8 @@ namespace Robim.Execution.Test
                     return;
                 }
             }
-            await NestWorkflow.RunAsync();
+            // 此处不await等待，不然停止按钮按不了了
+            NestWorkflow.RunAsync();
         }
 
         private void OnButtonLoadUrdf(object sender, RoutedEventArgs e)
@@ -732,7 +735,8 @@ namespace Robim.Execution.Test
             //robot.RunScript("A_HOME", default);
 
             //await NestWorkflow.MacroWorkflow.GoArmHome(null);
-            await NestWorkflow.MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
+            // 此处不等待，不然停止按钮按不了了
+            NestWorkflow.MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
 
             return;
 

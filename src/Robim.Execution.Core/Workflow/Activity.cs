@@ -95,6 +95,8 @@ namespace Robim.Execution.Workflow
             State = state; ErrorCode = errorCode; Message = message;
         }
 
+        public bool IsCompleted => (this.State == ActivityState.AllCompleted || this.State == ActivityState.Completed);
+
         public override string ToString()
         {
             return $"{State}, ErrorCode={ErrorCode}, Message={Message}";
