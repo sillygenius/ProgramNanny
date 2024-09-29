@@ -711,7 +711,10 @@ namespace Robim.Execution.ProfileCutting
 
             //板链同步
             double profileLeft = profileRestLen + extVal;
-            bool plateChainMove = profileLeft >= PLANT_CHAIN_HORIZONTAL_DIS;
+            //bool plateChainMove = profileLeft >= PLANT_CHAIN_HORIZONTAL_DIS;
+            this.LogDebug($"型材左端位置：{profileLeft}，板链同步阈值：{PLANT_CHAIN_HORIZONTAL_DIS}");
+            //左端宏：不同步，中、右端宏：同步
+            bool plateChainMove = Macro.Position != Macro.Types.Position.Right;
             //等待下料完成
             bool waitPartTrslateSignal = false;
             if (partIdx > 0)
