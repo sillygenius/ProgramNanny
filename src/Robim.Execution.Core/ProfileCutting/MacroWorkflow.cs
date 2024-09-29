@@ -1499,9 +1499,17 @@ namespace Robim.Execution.ProfileCutting
 
             //activityContext.Data.
 
+            var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
+            var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
+            originPose.Position.X = -originPose.Position.X;
+            originPose.Position.Y = -originPose.Position.Y;
+            originPose.Position.Z = -originPose.Position.Z;
+            originPose.Orientation.W = 1;
+
             // 得到推料外部轴的位置
             (var process, var exVaule) = NestWorkflow.Executor.GetPushToCuttingPositionProcess(activityContext.Data.PlannedProcess);
 
+#if false
             // 获取点激光测量点
             var wpList = await NestWorkflow.CuttingProcessClient.GetOneFaceMeasurementWayPointListAsync(
                     new BinaryParam()
@@ -1523,17 +1531,11 @@ namespace Robim.Execution.ProfileCutting
                 pose,
             };
 
-            var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
-            originPose.Position.X = -originPose.Position.X;
-            originPose.Position.Y = -originPose.Position.Y;
-            originPose.Position.Z = -originPose.Position.Z;
-            originPose.Orientation.W = 1;
-
 
             DumpMsg(pose, "capPose.json", true);
             DumpMsg(originPose, "originPose.json", true);
 
-            var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
+
             var basePoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
                 poseList,   // cap pose就是张艺工件坐标系下的pose,
                 originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
@@ -1563,7 +1565,9 @@ namespace Robim.Execution.ProfileCutting
             // ------------------------------------------------------------- //
 
             // RP[53] RP[54] RP[55]
-#if true
+
+#endif
+#if false
             string p1 = robot.RpRobotInterface.ReadVar("PR[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
             string p2 = robot.RpRobotInterface.ReadVar("PR[54]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
             string p3 = robot.RpRobotInterface.ReadVar("PR[55]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
@@ -1645,7 +1649,9 @@ namespace Robim.Execution.ProfileCutting
             try
             {
                 //return await client.DoCmdAsync<AdjustProcessParam, RDP.Process >("adjust_process", param);
-                var compensationedProc = NestWorkflow.CuttingProcessClient.Test3LaserPointAdjustProcess(adjustProcessParam);
+                //var compensationedProc = NestWorkflow.CuttingProcessClient.Test3LaserPointAdjustProcess(adjustProcessParam);
+
+                var compensationedProc = NestWorkflow.CuttingProcessClient.AdjustProcess(adjustProcessParam);
                 Macro.PlannedProcess = compensationedProc;
             }
             catch (Exception ex)
@@ -1896,7 +1902,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual async Task<ActivityResult> CustomCompensation(MacroContext activityContext)
         {
-            return await ShiftArcStart(activityContext);
+            //return await ShiftArcStart(activityContext);
 
             // 从配置获取调整Pose
             var adjustPose = NestWorkflow.Config.CustomCompensationPose;
@@ -1907,7 +1913,7 @@ namespace Robim.Execution.ProfileCutting
                 0, 0, 0,        // x, y, z
                 0, 0, 0       // (弧度）绕x轴旋转， 绕y轴旋转， 绕z轴旋转
                 );
-# endif
+#endif
             // 从调试工具参数中获取调整的pose
             var adjustPoseParam = activityContext.GetParam<RDP.Pose>("custom_compensation");
             if (null != adjustPoseParam) adjustPose = adjustPoseParam;
@@ -1917,8 +1923,17 @@ namespace Robim.Execution.ProfileCutting
 
             this.LogInfo("Start CustomCompensation. ");
             this.LogInfo($"adjustPose={adjustPose.ToStr()}");
+
+            // 手工把工件坐标到用户坐标转换一下
+            var poseByWorkpiece = RDP.ProcessExtention.CreatePoseWithEuler(
+                adjustPose.Position.Z,
+                adjustPose.Position.Y,
+                -adjustPose.Position.X,
+                0,0,0
+                );
+
             DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_before.json", false);
-            activityContext.Data.PlannedProcess.Transform(adjustPose, true);
+            activityContext.Data.PlannedProcess.Transform(poseByWorkpiece, true);
             DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_after.json", false);
 
             return ActivityResult.Completed;
@@ -2055,7 +2070,7 @@ namespace Robim.Execution.ProfileCutting
             return Macro.Tags.HasTag(runTag);
         }
 
-        #endregion  // Actions
+#endregion  // Actions
 
     }
 }

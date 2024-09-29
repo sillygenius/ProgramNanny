@@ -133,6 +133,9 @@ namespace Robim.Execution.Test
                 {
                     txtCurMacroIndex.Text = $"{(NestWorkflow.CurMacroIndex + 1).ToString()}/{NestWorkflow.CurPartMacroCount}";
                     txtMacroType.Text = $"类型: {NestWorkflow.PartWorkflow.MacroWorkflow.Macro.Position}";
+
+                    //cbLaserNoArmAction.IsChecked = NestWorkflow.IsFirstMacro | NestWorkflow.IsLastMacro;
+
                 });
             };
             NestWorkflow.StateChanged += (object? sender, EventArgs e) =>
