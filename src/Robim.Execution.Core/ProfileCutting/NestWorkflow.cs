@@ -1133,11 +1133,16 @@ namespace Robim.Execution.ProfileCutting
 
         public override async Task<ActivityResult> RunAsync()
         {
-            var r = await base.RunAsync();
+            var task =  new Task<ActivityResult>( () =>
+            {
+                var r = base.RunAsync();
 
-            WaitForRobotFinish(r, true);
+                WaitForRobotFinish(r.Result, true);
 
-            return r;
+                return r.Result;
+            });
+            task.Start();
+            return await task;
         }
 
         /// <summary>
@@ -1457,7 +1462,7 @@ namespace Robim.Execution.ProfileCutting
         /// 等待机械臂结束
         /// </summary>
         /// <returns></returns>
-        public bool WaitForRobotFinish(ActivityResult ret, bool writePLC = false)
+        public async Task<bool> WaitForRobotFinish(ActivityResult ret, bool writePLC = false)
         {
             bool bret = false;
             try
@@ -1475,7 +1480,7 @@ namespace Robim.Execution.ProfileCutting
                 }
                 this.LogInfo($"等待机械臂执行结束 ...");
                 var robot = Executor.CutRobot;
-                bret = robot.WaitForScriptFinish(CancellationToken);
+                bret = await robot.WaitForScriptFinish(CancellationToken);
                 this.LogInfo($"等待机械臂执行结束完成。返回值({bret})");
 
                 if (writePLC)

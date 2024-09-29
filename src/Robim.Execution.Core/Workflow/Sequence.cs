@@ -353,7 +353,7 @@ namespace Robim.Execution.Workflow
         /// </summary>
         /// <param name="childActivity"></param>
         /// <returns></returns>
-        protected virtual bool OnAfterExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
+        protected virtual async Task<bool> OnAfterExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
         {
             return true;
         }
@@ -472,7 +472,7 @@ namespace Robim.Execution.Workflow
             }
             else
             {
-                if (!OnAfterExecuteChild(CurrentActivity))
+                if (! await OnAfterExecuteChild(CurrentActivity))
                 {
                     Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnAfterExecuteChild Failed.");
                     return Result;

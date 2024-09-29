@@ -939,7 +939,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     //this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
                 }
                 //等待切割完成
-                bool waitResp = robot.WaitForScriptFinish(CancellationToken);
+                bool waitResp = await robot.WaitForScriptFinish(CancellationToken);
                 if (!waitResp)
                 {
                     return ActivityResult.Failed;
