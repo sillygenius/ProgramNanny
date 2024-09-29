@@ -1360,7 +1360,7 @@ namespace Robim.Execution.ProfileCutting
                 case 3:
                     int partIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, true);
                     int macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
-                    Robim.Device.PLC.ProfilePLC.切割参数字节_Value cutParam = (Robim.Device.PLC.ProfilePLC.切割参数字节_Value)plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节, true);
+                    Robim.Device.PLC.ProfilePLC.切割参数字节_Value cutParam = (Robim.Device.PLC.ProfilePLC.切割参数字节_Value)plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, true);
 
                     this.LogInfo($"收到切割控制字节={e},PLC 发送索引完成,partIdx={partIdx},macroIdx={macroIdx}, 切割参数字节={cutParam}");
                     //if(partIdx < 0 || partIdx +1 > PartCount)
@@ -1446,6 +1446,14 @@ namespace Robim.Execution.ProfileCutting
 
                     break;
 
+                case 7:
+                    byte curParam2 = (IsFirstMacro || IsLastMacro) ? (byte)1 : (byte)0;
+                    this.LogInfo($"收到切割控制字节={e}, 准备写入默认[切割参数字节2]={curParam2}。");
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2, (Byte)curParam2, true);
+
+                    this.LogInfo($"写入[切割控制字节]=7,表示写入默认[切割参数字节2]完成。");
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)7, true);
+                    break;
 
                 default:
                     this.LogInfo($"收到切割控制字节={e}。");
