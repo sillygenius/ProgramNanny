@@ -219,16 +219,16 @@ namespace Robim.Execution.ProfileCutting
             return base.OnBeforeExecuteChild(childActivity);
         }
 
-        protected override bool OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
+        protected override async Task<bool> OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
         {   if(null != Macro)
             {
                 Macro.Tags.Add(childActivity.ActionType.ToString());
             }
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
             var robot = NestWorkflow.Executor.CutRobot;
-            var bret = robot.WaitForScriptFinish(CancellationToken);
+            var bret = await robot.WaitForScriptFinish(CancellationToken);
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
-            return base.OnAfterExecuteChild(childActivity);
+            return await base.OnAfterExecuteChild(childActivity);
         }
 
         void Sleep()
