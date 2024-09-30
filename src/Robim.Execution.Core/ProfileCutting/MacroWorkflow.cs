@@ -227,7 +227,11 @@ namespace Robim.Execution.ProfileCutting
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
             var robot = NestWorkflow.Executor.CutRobot;
             var bret = await robot.WaitForScriptFinish(CancellationToken);
-            this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
+            this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束返回:{bret}");
+            if(!bret)
+            {
+                return bret;
+            }
             return await base.OnAfterExecuteChild(childActivity);
         }
 
