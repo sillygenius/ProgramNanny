@@ -481,6 +481,17 @@ namespace Robim.Execution.Test
                     return;
                 }
             }
+
+            if (NestWorkflow.MacroWorkflow.CurrentActivityIndex != NestWorkflow.MacroWorkflow.FirstActivityIndex)
+            {
+                if (MessageBox.Show($"当前宏已经执行到步骤{NestWorkflow.MacroWorkflow.CurrentActivity.ActionType}，需要重新从头开始切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                {
+                    this.LogInfo($"MacroWorkflow.Reset()");
+                    NestWorkflow.MacroWorkflow.Reset();
+                }
+            }
+
+
             // 此处不await等待，不然停止按钮按不了了
             await NestWorkflow.RunAsync();
         }
@@ -803,6 +814,16 @@ namespace Robim.Execution.Test
                     return;
                 }
             }
+
+            if (NestWorkflow.MacroWorkflow.CurrentActivityIndex != NestWorkflow.MacroWorkflow.FirstActivityIndex)
+            {
+                if (MessageBox.Show($"当前宏已经执行到步骤{NestWorkflow.MacroWorkflow.CurrentActivity.ActionType}，需要重新从头开始切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                {
+                    this.LogInfo($"MacroWorkflow.Reset()");
+                    NestWorkflow.MacroWorkflow.Reset();
+                }
+            }
+
             await NestWorkflow.ProcessMacro(NestWorkflow.CurPartIndex, NestWorkflow.CurMacroIndex);
         }
 
@@ -821,6 +842,17 @@ namespace Robim.Execution.Test
                     return;
                 }
             }
+
+            if (NestWorkflow.MacroWorkflow.CurrentActivityIndex != NestWorkflow.MacroWorkflow.FirstActivityIndex)
+            {
+                if (MessageBox.Show($"当前宏已经执行到步骤{NestWorkflow.MacroWorkflow.CurrentActivity.ActionType}，需要重新从头开始切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                {
+
+                    this.LogInfo($"MacroWorkflow.Reset()");
+                    NestWorkflow.MacroWorkflow.Reset();
+                }
+            }
+
             await NestWorkflow.ProcessPart(NestWorkflow.CurPartIndex);
         }
 
