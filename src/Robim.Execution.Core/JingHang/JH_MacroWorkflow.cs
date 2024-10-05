@@ -17,6 +17,7 @@ using Org.BouncyCastle.Asn1.Ocsp;
 using System.Diagnostics;
 using Robim.Execution.ProfileCutting;
 using Robim.Logging;
+using Robim.Data.Process;
 
 namespace Robim.Execution.ProfileCutting.JingHang
 {
@@ -45,42 +46,10 @@ namespace Robim.Execution.ProfileCutting.JingHang
             RDP.Cutting.Macro macro = activityContext.Data;
             int laserHeightRegisterAddr = 60;
             int laserPoseRegisterAddr = 230;
-            if (!activityContext.GetParam<bool>("use_laser_script") == true)
-            {
-                this.LogDebug($"使用规划路径进行点激光测量。");
-                //初始化
-                //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_INIT" } });
-                //foreach (var onePointProcess in macro.AdjustedProcess.ProcessSequence.ProcessList)
-                //{
-                //    //移动
-                //    scriptProcess.ProcessSequence.ProcessList.Add(onePointProcess);
-                //    if (onePointProcess.ProcessSequence.Name.StartsWith("measurePoint"))
-                //    {
-                //        //设置坐标系
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME_NUM=0" } });
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UTOOL_NUM=10" } });
-                //        //采集数据
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" WAIT   2.00(sec)" } });
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{laserPoseRegisterAddr++}]=R[112] " } });
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[{laserHeightRegisterAddr++}]=LPOS  " } });
-                //        //恢复坐标系
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME_NUM=1" } });
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UTOOL_NUM=1" } });
-                //    }
-                //    else
-                //    {
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" --ch:transition" } });
-                //    }
-                //};
-            }
-            else
+            //if (!activityContext.GetParam<bool>("use_laser_script") == true)
             {
                 this.LogWarn($"使用示教程序进行点激光测量。");
-                //if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
-                //{
-                //    this.LogWarn($"使用示教程序进行点激光测量。");
-                //    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_CAL" } });
-                //}
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL F_POINT_LASER_MEASUREMENT" } });
             }
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
@@ -137,39 +106,29 @@ namespace Robim.Execution.ProfileCutting.JingHang
             else
             {
                 //if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
-#if false
-            string p1 = robot.RpRobotInterface.ReadVar("PR[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-            string p2 = robot.RpRobotInterface.ReadVar("PR[54]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-            string p3 = robot.RpRobotInterface.ReadVar("PR[55]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-#else
-                string p1 = "1424.564, 212.009, 1254.950, 134.232, -39.509, -147.708, 0.000, 0.000, 0.000, 0, 0, 0";
-                string p2 = "1424.564, 212.009, 1254.950, 134.232, -39.509, -147.708, 0.000, 0.000, 0.000, 0, 0, 0";
-                string p3 = "1424.564, 212.009, 1254.950, 134.232, -39.509, -147.708, 0.000, 0.000, 0.000, 0, 0, 0";
-#endif
-                this.LogInfo($"点激光测量点p1={p1}");
-                this.LogInfo($"点激光测量点p2={p2}");
-                this.LogInfo($"点激光测量点p3={p3}");
+#if true
+                var D2R = (double x) => x * Math.PI / 180.0;
 
+                adjustProcessParam.LaserMeasurementPose.AddRange(new Pose[] {
+                    RDP.ProcessExtention.CreatePoseWithEuler(787.917,-103.328,790.443,D2R(179.979),D2R(-45.014),D2R(0.009)),
+                    RDP.ProcessExtention.CreatePoseWithEuler(778.388,-145.760,790.040,D2R(179.979),D2R(-45.014),D2R(0.009)),
+                    RDP.ProcessExtention.CreatePoseWithEuler(786.998,-123.322,1006.042,D2R(179.979),D2R(-45.014),D2R(0.009)),
+                });
+                //this.LogInfo($"点激光测量点p1={p1}");
+                //this.LogInfo($"点激光测量点p2={p2}");
+                //this.LogInfo($"点激光测量点p3={p3}");
+#else
+
+                this.LogDebug($"从机械臂PR[242-247],R[242-247]读取激光测量数据");
+                for (int i = 0; i < 7; i++)
                 {
-                    this.LogDebug($"从机械臂R[230-241],RP[60-71]读取激光测量数据");
-                    for (int i = 0; i < 13; i++)
-                    {
-                        float mData = robot.RpRobotInterface.ReadVarFloat($"R[{230 + i}]");
-                        adjustProcessParam.MeasurementData.Add(mData);
-                        RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{60 + i}]");
-                        adjustProcessParam.LaserMeasurementPose.Add(mPose);
-                    }
-                    // 边沿数值寄存在228和229
-                    // 外翼上沿
-                    adjustProcessParam.MeasurementData[9] = robot.RpRobotInterface.ReadVarFloat($"R[227]");
-                    // 外翼下沿
-                    adjustProcessParam.MeasurementData[10] = robot.RpRobotInterface.ReadVarFloat($"R[228]");
-                    // 内翼上沿
-                    adjustProcessParam.MeasurementData[11] = robot.RpRobotInterface.ReadVarFloat($"R[229]");
-                    // 内翼下沿
-                    adjustProcessParam.MeasurementData[12] = robot.RpRobotInterface.ReadVarFloat($"R[239]");
+                    float mData = robot.RpRobotInterface.ReadVarFloat($"R[{242 + i}]");
+                    adjustProcessParam.MeasurementData.Add(mData);
+                    RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{242 + i}]");
+                    adjustProcessParam.LaserMeasurementPose.Add(mPose);
                 }
-      
+#endif
+
             }
 
             adjustProcessParam.NestParam = NestWorkflow.Nest.NestParam.Clone();
