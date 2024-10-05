@@ -576,7 +576,7 @@ namespace Robim.Execution.ProfileCutting
 
             if(null == cfgFileObj)
             {
-                const string defaultConfig = "xn_a";
+                const string defaultConfig = "xn_b_sim";
                 cfgFileObj = new ConfigFile()
                 {
                     config = defaultConfig

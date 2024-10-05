@@ -109,14 +109,25 @@ namespace Robim.Execution.ProfileCutting.JingHang
 #if true
                 var D2R = (double x) => x * Math.PI / 180.0;
 
+                //adjustProcessParam.LaserMeasurementPose.AddRange(new Pose[] {
+                //    RDP.ProcessExtention.CreatePoseWithEuler(787.917,-103.328,790.443,D2R(179.979),D2R(-45.014),D2R(0.009)),
+                //    RDP.ProcessExtention.CreatePoseWithEuler(778.388,-145.760,790.040,D2R(179.979),D2R(-45.014),D2R(0.009)),
+                //    RDP.ProcessExtention.CreatePoseWithEuler(786.998,-123.322,1006.042,D2R(179.979),D2R(-45.014),D2R(0.009)),
+                //});
+
                 adjustProcessParam.LaserMeasurementPose.AddRange(new Pose[] {
-                    RDP.ProcessExtention.CreatePoseWithEuler(787.917,-103.328,790.443,D2R(179.979),D2R(-45.014),D2R(0.009)),
-                    RDP.ProcessExtention.CreatePoseWithEuler(778.388,-145.760,790.040,D2R(179.979),D2R(-45.014),D2R(0.009)),
-                    RDP.ProcessExtention.CreatePoseWithEuler(786.998,-123.322,1006.042,D2R(179.979),D2R(-45.014),D2R(0.009)),
+                    RDP.ProcessExtention.CreatePoseWithEuler(787.917,-103.328,790.443,0.009,-45.014,179.979, true),
+                    RDP.ProcessExtention.CreatePoseWithEuler(778.388,-145.760,790.443,0.009,-45.014,179.979, true),
+                    RDP.ProcessExtention.CreatePoseWithEuler(786.998,-123.322,790.443,0.009,-45.014,179.979, true),
                 });
-                //this.LogInfo($"点激光测量点p1={p1}");
-                //this.LogInfo($"点激光测量点p2={p2}");
-                //this.LogInfo($"点激光测量点p3={p3}");
+
+
+                adjustProcessParam.MeasurementData.AddRange(new float[] { 0, 0, 0 });
+
+                for (int i = 0; i < adjustProcessParam.LaserMeasurementPose.Count; i++)
+                {
+                    this.LogInfo($"点激光测量点p[{i + 1}]={adjustProcessParam.LaserMeasurementPose[i].ToStr()}, value={adjustProcessParam.MeasurementData[i]:F2}");
+                }
 #else
 
                 this.LogDebug($"从机械臂PR[242-247],R[242-247]读取激光测量数据");
@@ -140,7 +151,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
                 DumpPose("工件位置为:", originPose);
                 // 得到推料外部轴的位置
-                var exVaule = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 1);
+                var exVaule = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 0);
                 this.LogDebug($"推料位置为:{exVaule}");
 
                 var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
@@ -169,7 +180,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
         RDP.Pose GetWorkpieceOriginPose()
         {
             // 得到推料外部轴的位置
-            var exVaule = ExtractMacroMaxPushVal(this.Macro.PlannedProcess, 1);
+            var exVaule = ExtractMacroMaxPushVal(this.Macro.PlannedProcess, 0);
             this.LogDebug($"推料位置为:{exVaule}");
 
             var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };

@@ -98,7 +98,8 @@ namespace Robim.Execution.Test
             string logCfgFile = "log4net.config";
             if (NestWorkflow.GetLogger() == null && File.Exists(logCfgFile))
             {
-                log4net.Config.XmlConfigurator.Configure(File.OpenRead(logCfgFile));
+                var fsCfgFile = File.OpenRead(logCfgFile);
+                log4net.Config.XmlConfigurator.Configure(fsCfgFile);
                 var logger = log4net.LogManager.GetLogger("Test");
                 //Logger = log4net.LogManager.GetLogger("");
 
