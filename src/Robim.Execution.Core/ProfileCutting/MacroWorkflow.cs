@@ -1739,7 +1739,8 @@ namespace Robim.Execution.ProfileCutting
             this.LogInfo($"切割机器人轴值: {curJoints.Position}");
 
             RDP.ProcArmP2P p2p = new ProcArmP2P();
-            p2p.Positions.AddRange(cut_robot.DeviceData.StartJointState.Position);
+            //p2p.Positions.AddRange(cut_robot.DeviceData.StartJointState.Position);
+            p2p.Positions.AddRange(Robim.Device.Core.Robot.RobotPlannerCfg.StartJointState.Position);
             p2p.Positions[6] = exJointState;
 
             //p2p.Positions.AddRange(cutJoints.Position.Where((x, i) => i > 0));
