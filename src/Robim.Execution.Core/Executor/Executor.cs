@@ -60,6 +60,7 @@ namespace Robim.Execution
         /// <param name="armName"></param>
         /// <returns></returns>
         public virtual ActionResult DoProcess(Robim.Data.Process.Process process, string armName = "", CancellationToken token=default)
+        //public virtual ActionResult DoProcess(Robim.Data.Process.Process process, string armName, CancellationToken token)
         {
             if (armName == "")
                 armName = DefaultRobotName;

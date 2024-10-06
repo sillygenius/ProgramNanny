@@ -63,7 +63,7 @@ namespace Robim.Execution.ProfileCutting
         MoveToHomePosition = 18,    // 12回Home点 
         UnloadProfile = 19,         // 型材下料 
         PushMeasurement = 20,           //推料测量
-
+        ShiftArcStart = 21,         // 跳点起弧修正
     };
 
 
@@ -209,6 +209,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.UnloadPart, UnloadPart);
             AddChildActivity(Actions.UnloadProfile, UnloadProfile);
             AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
+            AddChildActivity(Actions.ShiftArcStart, ShiftArcStart, false);
         }
 
         #region Actions
@@ -218,16 +219,20 @@ namespace Robim.Execution.ProfileCutting
             return base.OnBeforeExecuteChild(childActivity);
         }
 
-        protected override bool OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
+        protected override async Task<bool> OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
         {   if(null != Macro)
             {
                 Macro.Tags.Add(childActivity.ActionType.ToString());
             }
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
             var robot = NestWorkflow.Executor.CutRobot;
-            var bret = robot.WaitForScriptFinish(CancellationToken);
-            this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
-            return base.OnAfterExecuteChild(childActivity);
+            var bret = await robot.WaitForScriptFinish(CancellationToken);
+            this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束返回:{bret}");
+            if(!bret)
+            {
+                return bret;
+            }
+            return await base.OnAfterExecuteChild(childActivity);
         }
 
         void Sleep()
@@ -283,7 +288,7 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             });
-            Robim.Data.Process.ActionResult actionResult = await Task.FromResult(activityContext.Executor.DoProcess(compareScriptProcess));
+            Robim.Data.Process.ActionResult actionResult = await Task.FromResult(activityContext.Executor.DoProcess(compareScriptProcess, "", CancellationToken));
             if (actionResult.Ret != RDP.ErrorCode.Ok)
             {
                 this.LogInfo($"ProfileLenCompare,执行后处理失败");
@@ -710,7 +715,10 @@ namespace Robim.Execution.ProfileCutting
 
             //板链同步
             double profileLeft = profileRestLen + extVal;
-            bool plateChainMove = profileLeft >= PLANT_CHAIN_HORIZONTAL_DIS;
+            //bool plateChainMove = profileLeft >= PLANT_CHAIN_HORIZONTAL_DIS;
+            this.LogDebug($"型材左端位置：{profileLeft}，板链同步阈值：{PLANT_CHAIN_HORIZONTAL_DIS}");
+            //左端宏：不同步，中、右端宏：同步
+            bool plateChainMove = Macro.Position != Macro.Types.Position.Right;
             //等待下料完成
             bool waitPartTrslateSignal = false;
             if (partIdx > 0)
@@ -1498,9 +1506,17 @@ namespace Robim.Execution.ProfileCutting
 
             //activityContext.Data.
 
+            var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
+            var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
+            originPose.Position.X = -originPose.Position.X;
+            originPose.Position.Y = -originPose.Position.Y;
+            originPose.Position.Z = -originPose.Position.Z;
+            originPose.Orientation.W = 1;
+
             // 得到推料外部轴的位置
             (var process, var exVaule) = NestWorkflow.Executor.GetPushToCuttingPositionProcess(activityContext.Data.PlannedProcess);
 
+#if false
             // 获取点激光测量点
             var wpList = await NestWorkflow.CuttingProcessClient.GetOneFaceMeasurementWayPointListAsync(
                     new BinaryParam()
@@ -1522,17 +1538,11 @@ namespace Robim.Execution.ProfileCutting
                 pose,
             };
 
-            var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
-            originPose.Position.X = -originPose.Position.X;
-            originPose.Position.Y = -originPose.Position.Y;
-            originPose.Position.Z = -originPose.Position.Z;
-            originPose.Orientation.W = 1;
-
 
             DumpMsg(pose, "capPose.json", true);
             DumpMsg(originPose, "originPose.json", true);
 
-            var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
+
             var basePoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
                 poseList,   // cap pose就是张艺工件坐标系下的pose,
                 originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
@@ -1562,7 +1572,9 @@ namespace Robim.Execution.ProfileCutting
             // ------------------------------------------------------------- //
 
             // RP[53] RP[54] RP[55]
-#if true
+
+#endif
+#if false
             string p1 = robot.RpRobotInterface.ReadVar("PR[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
             string p2 = robot.RpRobotInterface.ReadVar("PR[54]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
             string p3 = robot.RpRobotInterface.ReadVar("PR[55]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
@@ -1644,7 +1656,9 @@ namespace Robim.Execution.ProfileCutting
             try
             {
                 //return await client.DoCmdAsync<AdjustProcessParam, RDP.Process >("adjust_process", param);
-                var compensationedProc = NestWorkflow.CuttingProcessClient.Test3LaserPointAdjustProcess(adjustProcessParam);
+                //var compensationedProc = NestWorkflow.CuttingProcessClient.Test3LaserPointAdjustProcess(adjustProcessParam);
+
+                var compensationedProc = NestWorkflow.CuttingProcessClient.AdjustProcess(adjustProcessParam);
                 Macro.PlannedProcess = compensationedProc;
             }
             catch (Exception ex)
@@ -1895,6 +1909,8 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual async Task<ActivityResult> CustomCompensation(MacroContext activityContext)
         {
+            //return await ShiftArcStart(activityContext);
+
             // 从配置获取调整Pose
             var adjustPose = NestWorkflow.Config.CustomCompensationPose;
 
@@ -1904,7 +1920,7 @@ namespace Robim.Execution.ProfileCutting
                 0, 0, 0,        // x, y, z
                 0, 0, 0       // (弧度）绕x轴旋转， 绕y轴旋转， 绕z轴旋转
                 );
-# endif
+#endif
             // 从调试工具参数中获取调整的pose
             var adjustPoseParam = activityContext.GetParam<RDP.Pose>("custom_compensation");
             if (null != adjustPoseParam) adjustPose = adjustPoseParam;
@@ -1914,14 +1930,91 @@ namespace Robim.Execution.ProfileCutting
 
             this.LogInfo("Start CustomCompensation. ");
             this.LogInfo($"adjustPose={adjustPose.ToStr()}");
+
+            // 手工把工件坐标到用户坐标转换一下
+            var poseByWorkpiece = RDP.ProcessExtention.CreatePoseWithEuler(
+                adjustPose.Position.Z,
+                adjustPose.Position.Y,
+                -adjustPose.Position.X,
+                0,0,0
+                );
+
             DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_before.json", false);
-            activityContext.Data.PlannedProcess.Transform(adjustPose, true);
+            activityContext.Data.PlannedProcess.Transform(poseByWorkpiece, true);
             DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_after.json", false);
 
             return ActivityResult.Completed;
         }
 
+        /// <summary>
+        /// 后移开弧点
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> ShiftArcStart(MacroContext activityContext)
+        {
+            this.LogInfo("Start ShiftArcStart. ");
 
+            DumpMsg(activityContext.Data.PlannedProcess, "ShiftArcStart_before.json", false);
+            var cuttingProcess = GetCuttingProcess(Macro);
+            DumpMsg(cuttingProcess, "CuttingProcess_brefore.json", false);
+
+
+            // 找到开弧点
+            //process.ToJsonFile(@"D:\Download\process.json", true);
+            (var toolOp, var processSequence, var toolIndex) = Macro.PlannedProcess.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Name == "Open_Cutting" && x.Value == 1); });
+            if (null == toolOp)
+            {
+                this.LogError($"开弧点失败！无法跳点切割，停止切割！");
+                return ActivityResult.Failed;   
+            }
+
+            var approach = processSequence.ProcessList[toolIndex - 1];
+            var cutList = processSequence.ProcessList[toolIndex + 1];
+            var cutMoveLine = cutList.ArmExecutePlan.ArmExecutionData[0];
+
+            // 把起弧点前面的点删除然后把起弧点后移
+            // 把靠近点删除
+
+            //把第一个点重新成成一个Line的proc
+            var newApproach = cutMoveLine.Clone();
+            var newAppoachPoint = newApproach.TargetPoint.First();
+            newApproach.TargetPoint.Clear();
+            newApproach.TargetPoint.Add(newAppoachPoint);
+            var newApproachProc = new RDP.Process()
+            {
+                ArmExecutePlan = new ProcArmExecutePlan
+                {
+                    ArmExecutionData =
+                    {
+                        newApproach
+                    }
+                },
+                Tags = { "ShiftArcStart" }
+            };
+
+            // 如果已经移位过一次了，则替换上次的移位Process
+            if (approach.Tags.HasTag("ShiftArcStart"))
+            {
+                processSequence.ProcessList[toolIndex - 1] = newApproachProc;
+            }
+            else
+            {
+                processSequence.ProcessList.Insert(toolIndex, newApproachProc);
+            }
+
+            // 把切割第一个点给删除了
+            cutMoveLine.TargetPoint.RemoveAt(0);
+
+            cuttingProcess = GetCuttingProcess(Macro);
+            DumpMsg(cuttingProcess, "CuttingProcess_after.json", false);
+
+
+            DumpMsg(activityContext.Data.PlannedProcess, "ShiftArcStart_after.json", false);
+
+            this.LogInfo("End ShiftArcStart. ");
+            return ActivityResult.Completed;
+        }
 
 
         public override Task<ActivityResult> RunAsync()
@@ -1984,7 +2077,7 @@ namespace Robim.Execution.ProfileCutting
             return Macro.Tags.HasTag(runTag);
         }
 
-        #endregion  // Actions
+#endregion  // Actions
 
     }
 }
