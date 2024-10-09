@@ -40,6 +40,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 return r;
             }
 
+            var robot = NestWorkflow.Executor.CutRobot;
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_LASER_MEASURE";
@@ -49,6 +50,51 @@ namespace Robim.Execution.ProfileCutting.JingHang
             //if (!activityContext.GetParam<bool>("use_laser_script") == true)
             {
                 this.LogWarn($"使用示教程序进行点激光测量。");
+                this.LogInfo($"写机器人寄存器");
+                // R[230]	型材类型（上位机-机器人）	1：角钢；2：球扁钢
+                robot.RpRobotInterface.WriteVar("R[230]", $"{(NestWorkflow.Nest.Profile.Type==Profile.Types.ShapeType.Hp?2:1)}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                // R[231] 宏位置（上位机-机器人）	1：型材的第一个左端宏；2：型材的最后一个脱手宏
+                int macroPos = 0;
+                if (NestWorkflow.IsFirstMacro) macroPos = 1;
+                else if (NestWorkflow.IsLastMacro) macroPos = 2;
+                robot.RpRobotInterface.WriteVar("R[231]", $"{macroPos}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                // R[232]	型材的面板宽度投影（上位机-机器人）
+                robot.RpRobotInterface.WriteVar("R[232]", $"{(int)NestWorkflow.Nest.Profile.FlangeProjectionWidth}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                // R[233]	型材的腹板宽度投影（上位机-机器人）
+                robot.RpRobotInterface.WriteVar("R[233]", $"{(int)NestWorkflow.Nest.Profile.WebProjectionWidth}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                // R[234]	型材的面板高度投影（上位机-机器人）
+                robot.RpRobotInterface.WriteVar("R[234]", $"{(int)NestWorkflow.Nest.Profile.IdealHeight}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+
+                RDP.Pose firstPose = null;
+                RDP.Pose refSysPose = null;
+                WorkProcess.ForEach<RDP.ProcArmExecutePlan>((x)=>
+                {
+                    foreach(var exeData in x.ArmExecutionData)
+                    {
+                        if(exeData.Type == ArmExecutionData.Types.Type.Line)
+                        {
+                            refSysPose = exeData.RefSys;
+                            firstPose = exeData.TargetPoint.First().Pose;
+                            return false;
+                        }
+                    }
+                    return true;
+                });
+                if(null == firstPose)
+                {
+                    this.LogError($"找不到可以用的movL数据，无法计算第一个点的世界坐标");
+                    return ActivityResult.Failed;
+                }
+                firstPose = refSysPose.Multiply(firstPose);
+                this.LogDebug($"宏切割第一个点的坐标为:{firstPose.ToStr()}");
+                // R[235]   腹板打点位置X（上位机-机器人）
+                robot.RpRobotInterface.WriteVar("R[235]", $"{(int)firstPose.Position.X}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                // R[236]	腹板打点位置Y（上位机-机器人）
+                robot.RpRobotInterface.WriteVar("R[236]", $"{(int)firstPose.Position.Y}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                // R[237]	腹板打点位置Z（上位机-机器人）
+                robot.RpRobotInterface.WriteVar("R[237]", $"{(int)firstPose.Position.Z}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+
+
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL F_POINT_LASER_MEASUREMENT" } });
             }
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
@@ -58,7 +104,6 @@ namespace Robim.Execution.ProfileCutting.JingHang
             }
 
             // 等待后处理执行完成
-            var robot = NestWorkflow.Executor.CutRobot;
             robot.WaitForScriptFinish(CancellationToken);
 
             try
@@ -106,7 +151,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
             else
             {
                 //if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
-#if true
+#if false
                 var D2R = (double x) => x * Math.PI / 180.0;
 
                 //adjustProcessParam.LaserMeasurementPose.AddRange(new Pose[] {
@@ -120,8 +165,6 @@ namespace Robim.Execution.ProfileCutting.JingHang
                     RDP.ProcessExtention.CreatePoseWithEuler(778.388,-145.760,790.443,0.009,-45.014,179.979, true),
                     RDP.ProcessExtention.CreatePoseWithEuler(786.998,-123.322,790.443,0.009,-45.014,179.979, true),
                 });
-
-
                 adjustProcessParam.MeasurementData.AddRange(new float[] { 0, 0, 0 });
 
                 for (int i = 0; i < adjustProcessParam.LaserMeasurementPose.Count; i++)

@@ -161,6 +161,29 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        /// <summary>
+        /// 用于执行的Process
+        /// </summary>
+        public RDP.Process WorkProcess
+        {
+            get
+            {
+                if(null == Macro)
+                {
+                    return null;
+                }
+                if(null != Macro.AdjustedProcess)
+                    return Macro.AdjustedProcess;
+
+                return Macro.PlannedProcess;
+            }
+            set
+            {
+                Macro.AdjustedProcess = value;
+            }
+        }
+
+
         public PartWorkflow PartWorkflow { get; protected set; }
 
         public NestWorkflow NestWorkflow
