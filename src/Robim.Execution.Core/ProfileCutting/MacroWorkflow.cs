@@ -1932,11 +1932,14 @@ namespace Robim.Execution.ProfileCutting
             this.LogInfo("Start CustomCompensation. ");
             this.LogInfo($"adjustPose={adjustPose.ToStr()}");
 
-            // 手工把工件坐标到用户坐标转换一下
+            // 机器人的world吗？向下是世界的正向X，往进料口是Z， 向上X-,向左Z-,向外Y+
+            // X跟机械臂世界坐标系的Z是反着的，                向上X+,向左Z+,向外Y+
+            // 补偿坐标系，                                 向上Z+，向左X+,向外Y+
+            // 手工把工件坐标到用户坐标转换一下(根据实际测试来的，以上用户坐标可能描述有误）
             var poseByWorkpiece = RDP.ProcessExtention.CreatePoseWithEuler(
-                adjustPose.Position.Z,
-                adjustPose.Position.Y,
                 -adjustPose.Position.X,
+                adjustPose.Position.Y,
+                adjustPose.Position.Z,
                 0,0,0
                 );
 
