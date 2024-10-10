@@ -146,37 +146,34 @@ namespace Robim.Execution.ProfileCutting.JingHang
             };
             if (activityContext.GetParam<bool>("use_test_data") == true)
             {
-                string paramFileName = @"D:\Downloads\LaserAdjustProcessParam.json";
-                adjustProcessParam = Robim.Data.Utility.FromJsonFile<RDP.Cutting.AdjustProcessParam>(paramFileName);
-                this.LogDebug($"使用{paramFileName}文件进行点激光补偿。");
-                adjustProcessParam.MacroExtraData = Macro.ExtraData;
-                adjustProcessParam.Process = Macro.PlannedProcess;
-            }
-            else
-            {
-                //if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
-#if true
-                var D2R = (double x) => x * Math.PI / 180.0;
-
-                //adjustProcessParam.LaserMeasurementPose.AddRange(new Pose[] {
-                //    RDP.ProcessExtention.CreatePoseWithEuler(787.917,-103.328,790.443,D2R(179.979),D2R(-45.014),D2R(0.009)),
-                //    RDP.ProcessExtention.CreatePoseWithEuler(778.388,-145.760,790.040,D2R(179.979),D2R(-45.014),D2R(0.009)),
-                //    RDP.ProcessExtention.CreatePoseWithEuler(786.998,-123.322,1006.042,D2R(179.979),D2R(-45.014),D2R(0.009)),
-                //});
-
-                adjustProcessParam.LaserMeasurementPose.AddRange(new Pose[] {
+                // 方法2直接自己造数据
+                if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
+                {
+                    var D2R = (double x) => x * Math.PI / 180.0;
+                    adjustProcessParam.LaserMeasurementPose.AddRange(new Pose[] {
                     RDP.ProcessExtention.CreatePoseWithEuler(787.917,-103.328,790.443,0.009,-45.014,179.979, true),
                     RDP.ProcessExtention.CreatePoseWithEuler(778.388,-145.760,790.040,0.009,-45.014,179.979, true),
                     RDP.ProcessExtention.CreatePoseWithEuler(786.998,-123.322,1006.042,0.009,-45.014,179.979, true),
                 });
-                adjustProcessParam.MeasurementData.AddRange(new float[] { 0, 0, 0 });
+                    adjustProcessParam.MeasurementData.AddRange(new float[] { 0, 0, 0 });
 
-                for (int i = 0; i < adjustProcessParam.LaserMeasurementPose.Count; i++)
-                {
-                    this.LogInfo($"点激光测量点p[{i + 1}]={adjustProcessParam.LaserMeasurementPose[i].ToStr()}, value={adjustProcessParam.MeasurementData[i]:F2}");
+                    for (int i = 0; i < adjustProcessParam.LaserMeasurementPose.Count; i++)
+                    {
+                        this.LogInfo($"点激光测量点p[{i + 1}]={adjustProcessParam.LaserMeasurementPose[i].ToStr()}, value={adjustProcessParam.MeasurementData[i]:F2}");
+                    }
                 }
-#else
-
+                else
+                {
+                    string paramFileName = @"D:\Downloads\LaserAdjustProcessParam.json";
+                    adjustProcessParam = Robim.Data.Utility.FromJsonFile<RDP.Cutting.AdjustProcessParam>(paramFileName);
+                    this.LogDebug($"使用{paramFileName}文件进行点激光补偿。");
+                    adjustProcessParam.MacroExtraData = Macro.ExtraData;
+                    adjustProcessParam.Process = Macro.PlannedProcess;
+                }
+            }
+            else
+            {
+                //if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
                 this.LogDebug($"从机械臂PR[242-247],R[242-247]读取激光测量数据");
                 for (int i = 0; i < 7; i++)
                 {
@@ -185,8 +182,6 @@ namespace Robim.Execution.ProfileCutting.JingHang
                     RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{242 + i}]");
                     adjustProcessParam.LaserMeasurementPose.Add(mPose);
                 }
-#endif
-
             }
 
             adjustProcessParam.NestParam = NestWorkflow.Nest.NestParam.Clone();
