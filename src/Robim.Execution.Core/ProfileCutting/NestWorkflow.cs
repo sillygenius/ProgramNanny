@@ -1328,14 +1328,14 @@ namespace Robim.Execution.ProfileCutting
                     case 20:    // 起弧失败
                         this.LogWarn($"收到工位状态字节为={e}, 起弧失败. 停止继续执行.");
                         await StopAsync();
-                        this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
-                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                        //this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
+                        //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
                         break;
                     case 30:    // 断弧
                         this.LogWarn($"收到工位状态字节为={e}, 断弧失败. 停止继续执行.");
                         await StopAsync();
-                        this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
-                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                        //this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
+                        //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
                         break;
                     default:
                         this.LogWarn($"收到工位状态字节为={e}.");
@@ -1408,7 +1408,11 @@ namespace Robim.Execution.ProfileCutting
                             ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
                             ret.State = ActivityState.Failed;
                             break;
-
+                        case Device.PLC.ProfilePLC.切割参数字节_Value.异常回Home:
+                            this.LogInfo($"执行回home点。");
+                            ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
+                            WaitForRobotFinish(ret, false);
+                            break;
                         default:
                             this.LogError($"未知切割参数{cutParam}");
                             break;
