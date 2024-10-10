@@ -236,10 +236,12 @@ namespace Robim.Execution.ProfileCutting
         }
 
         #region Actions
-        protected override bool OnBeforeExecuteChild(ChildActivity<Actions, MacroContext> childActivity)
+        protected override async Task<bool> OnBeforeExecuteChild(ChildActivity<Actions, MacroContext> childActivity)
         {
             this.LogDebug($"OnBeforeExecuteChild({childActivity.ActionType})");
-            return base.OnBeforeExecuteChild(childActivity);
+            var robot = NestWorkflow.Executor.CutRobot;
+            var bret = await robot.ResetScriptFlag(CancellationToken);
+            return await base.OnBeforeExecuteChild(childActivity);
         }
 
         protected override async Task<bool> OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)

@@ -358,7 +358,7 @@ namespace Robim.Execution.Workflow
         /// </summary>
         /// <param name="childActivity"></param>
         /// <returns></returns>
-        protected virtual bool OnBeforeExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
+        protected virtual async Task<bool> OnBeforeExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
         {
             return true;
         }
@@ -482,7 +482,7 @@ namespace Robim.Execution.Workflow
 
             State = ActivityState.InProgress;
             this.LogDebug($"---------- Start Execute {CurrentActivity.ActionType}. -----------");
-            if(!OnBeforeExecuteChild(CurrentActivity))
+            if(!await OnBeforeExecuteChild(CurrentActivity))
             {
                 Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnBeforeExecuteChild Failed.");
                 return Result;

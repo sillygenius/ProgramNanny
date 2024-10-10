@@ -167,6 +167,18 @@ namespace Robim.Execution.ProfileCutting
                         //newNest = CuttingProcessClient.GetNestGeomery(value);
                         //this.LogDebug("New Cut nest GetNestGeomery done.");
                         DumpHelper.DumpMsg(newNest, $"Nest_{newNest.SerialNumber}.json", true);
+                        if (null == newNest.Profile)
+                        {
+                            this.LogWarn($"Nest:{newNest.SerialNumber}.Profile 为空！");
+                        }
+                        if(null == newNest.Workpiece)
+                        {
+                            this.LogWarn($"Nest:{newNest.SerialNumber}.Workpiece 为空！");
+                        }
+                        if (newNest.CutParamList.Count < 1)
+                        {
+                            this.LogWarn($"Nest:{newNest.SerialNumber}.CutParamList.Count=0!");
+                        }
                     }
 
                 }
