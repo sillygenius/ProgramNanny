@@ -85,7 +85,11 @@ namespace Robim.Execution.ProfileCutting.JingHang
                     this.LogError($"找不到可以用的movL数据，无法计算第一个点的世界坐标");
                     return ActivityResult.Failed;
                 }
-                firstPose = refSysPose.Multiply(firstPose);
+                //firstPose = refSysPose.Multiply(firstPose);
+                firstPose = firstPose.Multiply(refSysPose);
+                refSysPose.Euler = refSysPose.Orientation.ToEuler();
+                this.LogDebug($"refSysPose:{refSysPose.ToStr()}");
+                DumpMsg(refSysPose, "refSysPose.json", false);
                 this.LogDebug($"宏切割第一个点的坐标为:{firstPose.ToStr()}");
                 // R[235]   腹板打点位置X（上位机-机器人）
                 robot.RpRobotInterface.WriteVar("R[235]", $"{(int)firstPose.Position.X}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
@@ -151,7 +155,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
             else
             {
                 //if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
-#if false
+#if true
                 var D2R = (double x) => x * Math.PI / 180.0;
 
                 //adjustProcessParam.LaserMeasurementPose.AddRange(new Pose[] {
@@ -162,8 +166,8 @@ namespace Robim.Execution.ProfileCutting.JingHang
 
                 adjustProcessParam.LaserMeasurementPose.AddRange(new Pose[] {
                     RDP.ProcessExtention.CreatePoseWithEuler(787.917,-103.328,790.443,0.009,-45.014,179.979, true),
-                    RDP.ProcessExtention.CreatePoseWithEuler(778.388,-145.760,790.443,0.009,-45.014,179.979, true),
-                    RDP.ProcessExtention.CreatePoseWithEuler(786.998,-123.322,790.443,0.009,-45.014,179.979, true),
+                    RDP.ProcessExtention.CreatePoseWithEuler(778.388,-145.760,790.040,0.009,-45.014,179.979, true),
+                    RDP.ProcessExtention.CreatePoseWithEuler(786.998,-123.322,1006.042,0.009,-45.014,179.979, true),
                 });
                 adjustProcessParam.MeasurementData.AddRange(new float[] { 0, 0, 0 });
 
@@ -192,6 +196,10 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 this.LogDebug($"点激光补偿方法：AdjustProcess");
                 var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
                 var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
+                // 球扁钢工艺的工件原点和规划的工件原点不一致，并且要取反
+                originPose.Position.X = -originPose.Position.X;
+                originPose.Position.Y = -originPose.Position.Y;
+                originPose.Position.Z = -originPose.Position.Z;
                 DumpPose("工件位置为:", originPose);
                 // 得到推料外部轴的位置
                 var exVaule = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 0);
