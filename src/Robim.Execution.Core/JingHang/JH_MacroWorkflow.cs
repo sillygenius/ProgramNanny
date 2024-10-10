@@ -17,6 +17,7 @@ using Org.BouncyCastle.Asn1.Ocsp;
 using System.Diagnostics;
 using Robim.Execution.ProfileCutting;
 using Robim.Logging;
+using Robim.Data.Process;
 
 namespace Robim.Execution.ProfileCutting.JingHang
 {
@@ -39,48 +40,62 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 return r;
             }
 
+            var robot = NestWorkflow.Executor.CutRobot;
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_LASER_MEASURE";
             RDP.Cutting.Macro macro = activityContext.Data;
             int laserHeightRegisterAddr = 60;
             int laserPoseRegisterAddr = 230;
-            if (!activityContext.GetParam<bool>("use_laser_script") == true)
-            {
-                this.LogDebug($"使用规划路径进行点激光测量。");
-                //初始化
-                //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_INIT" } });
-                //foreach (var onePointProcess in macro.AdjustedProcess.ProcessSequence.ProcessList)
-                //{
-                //    //移动
-                //    scriptProcess.ProcessSequence.ProcessList.Add(onePointProcess);
-                //    if (onePointProcess.ProcessSequence.Name.StartsWith("measurePoint"))
-                //    {
-                //        //设置坐标系
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME_NUM=0" } });
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UTOOL_NUM=10" } });
-                //        //采集数据
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" WAIT   2.00(sec)" } });
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{laserPoseRegisterAddr++}]=R[112] " } });
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[{laserHeightRegisterAddr++}]=LPOS  " } });
-                //        //恢复坐标系
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME_NUM=1" } });
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UTOOL_NUM=1" } });
-                //    }
-                //    else
-                //    {
-                //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" --ch:transition" } });
-                //    }
-                //};
-            }
-            else
+            //if (!activityContext.GetParam<bool>("use_laser_script") == true)
             {
                 this.LogWarn($"使用示教程序进行点激光测量。");
-                //if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
-                //{
-                //    this.LogWarn($"使用示教程序进行点激光测量。");
-                //    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_CAL" } });
-                //}
+                this.LogInfo($"写机器人寄存器");
+                // R[230]	型材类型（上位机-机器人）	1：角钢；2：球扁钢
+                robot.RpRobotInterface.WriteVar("R[230]", $"{(NestWorkflow.Nest.Profile.Type==Profile.Types.ShapeType.Hp?2:1)}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                // R[231] 宏位置（上位机-机器人）	1：型材的第一个左端宏；2：型材的最后一个脱手宏
+                int macroPos = 0;
+                if (NestWorkflow.IsFirstMacro) macroPos = 1;
+                else if (NestWorkflow.IsLastMacro) macroPos = 2;
+                robot.RpRobotInterface.WriteVar("R[231]", $"{macroPos}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                // R[232]	型材的面板宽度投影（上位机-机器人）
+                robot.RpRobotInterface.WriteVar("R[232]", $"{(int)NestWorkflow.Nest.Profile.FlangeProjectionWidth}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                // R[233]	型材的腹板宽度投影（上位机-机器人）
+                robot.RpRobotInterface.WriteVar("R[233]", $"{(int)NestWorkflow.Nest.Profile.WebProjectionWidth}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                // R[234]	型材的面板高度投影（上位机-机器人）
+                robot.RpRobotInterface.WriteVar("R[234]", $"{(int)NestWorkflow.Nest.Profile.IdealHeight}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+
+                RDP.Pose firstPose = null;
+                RDP.Pose refSysPose = null;
+                WorkProcess.ForEach<RDP.ProcArmExecutePlan>((x)=>
+                {
+                    foreach(var exeData in x.ArmExecutionData)
+                    {
+                        if(exeData.Type == ArmExecutionData.Types.Type.Line)
+                        {
+                            refSysPose = exeData.RefSys;
+                            firstPose = exeData.TargetPoint.First().Pose;
+                            return false;
+                        }
+                    }
+                    return true;
+                });
+                if(null == firstPose)
+                {
+                    this.LogError($"找不到可以用的movL数据，无法计算第一个点的世界坐标");
+                    return ActivityResult.Failed;
+                }
+                firstPose = refSysPose.Multiply(firstPose);
+                this.LogDebug($"宏切割第一个点的坐标为:{firstPose.ToStr()}");
+                // R[235]   腹板打点位置X（上位机-机器人）
+                robot.RpRobotInterface.WriteVar("R[235]", $"{(int)firstPose.Position.X}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                // R[236]	腹板打点位置Y（上位机-机器人）
+                robot.RpRobotInterface.WriteVar("R[236]", $"{(int)firstPose.Position.Y}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                // R[237]	腹板打点位置Z（上位机-机器人）
+                robot.RpRobotInterface.WriteVar("R[237]", $"{(int)firstPose.Position.Z}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+
+
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL F_POINT_LASER_MEASUREMENT" } });
             }
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
@@ -89,7 +104,6 @@ namespace Robim.Execution.ProfileCutting.JingHang
             }
 
             // 等待后处理执行完成
-            var robot = NestWorkflow.Executor.CutRobot;
             robot.WaitForScriptFinish(CancellationToken);
 
             try
@@ -138,38 +152,37 @@ namespace Robim.Execution.ProfileCutting.JingHang
             {
                 //if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
 #if false
-            string p1 = robot.RpRobotInterface.ReadVar("PR[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-            string p2 = robot.RpRobotInterface.ReadVar("PR[54]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-            string p3 = robot.RpRobotInterface.ReadVar("PR[55]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-#else
-                string p1 = "1424.564, 212.009, 1254.950, 134.232, -39.509, -147.708, 0.000, 0.000, 0.000, 0, 0, 0";
-                string p2 = "1424.564, 212.009, 1254.950, 134.232, -39.509, -147.708, 0.000, 0.000, 0.000, 0, 0, 0";
-                string p3 = "1424.564, 212.009, 1254.950, 134.232, -39.509, -147.708, 0.000, 0.000, 0.000, 0, 0, 0";
-#endif
-                this.LogInfo($"点激光测量点p1={p1}");
-                this.LogInfo($"点激光测量点p2={p2}");
-                this.LogInfo($"点激光测量点p3={p3}");
+                var D2R = (double x) => x * Math.PI / 180.0;
 
+                //adjustProcessParam.LaserMeasurementPose.AddRange(new Pose[] {
+                //    RDP.ProcessExtention.CreatePoseWithEuler(787.917,-103.328,790.443,D2R(179.979),D2R(-45.014),D2R(0.009)),
+                //    RDP.ProcessExtention.CreatePoseWithEuler(778.388,-145.760,790.040,D2R(179.979),D2R(-45.014),D2R(0.009)),
+                //    RDP.ProcessExtention.CreatePoseWithEuler(786.998,-123.322,1006.042,D2R(179.979),D2R(-45.014),D2R(0.009)),
+                //});
+
+                adjustProcessParam.LaserMeasurementPose.AddRange(new Pose[] {
+                    RDP.ProcessExtention.CreatePoseWithEuler(787.917,-103.328,790.443,0.009,-45.014,179.979, true),
+                    RDP.ProcessExtention.CreatePoseWithEuler(778.388,-145.760,790.443,0.009,-45.014,179.979, true),
+                    RDP.ProcessExtention.CreatePoseWithEuler(786.998,-123.322,790.443,0.009,-45.014,179.979, true),
+                });
+                adjustProcessParam.MeasurementData.AddRange(new float[] { 0, 0, 0 });
+
+                for (int i = 0; i < adjustProcessParam.LaserMeasurementPose.Count; i++)
                 {
-                    this.LogDebug($"从机械臂R[230-241],RP[60-71]读取激光测量数据");
-                    for (int i = 0; i < 13; i++)
-                    {
-                        float mData = robot.RpRobotInterface.ReadVarFloat($"R[{230 + i}]");
-                        adjustProcessParam.MeasurementData.Add(mData);
-                        RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{60 + i}]");
-                        adjustProcessParam.LaserMeasurementPose.Add(mPose);
-                    }
-                    // 边沿数值寄存在228和229
-                    // 外翼上沿
-                    adjustProcessParam.MeasurementData[9] = robot.RpRobotInterface.ReadVarFloat($"R[227]");
-                    // 外翼下沿
-                    adjustProcessParam.MeasurementData[10] = robot.RpRobotInterface.ReadVarFloat($"R[228]");
-                    // 内翼上沿
-                    adjustProcessParam.MeasurementData[11] = robot.RpRobotInterface.ReadVarFloat($"R[229]");
-                    // 内翼下沿
-                    adjustProcessParam.MeasurementData[12] = robot.RpRobotInterface.ReadVarFloat($"R[239]");
+                    this.LogInfo($"点激光测量点p[{i + 1}]={adjustProcessParam.LaserMeasurementPose[i].ToStr()}, value={adjustProcessParam.MeasurementData[i]:F2}");
                 }
-      
+#else
+
+                this.LogDebug($"从机械臂PR[242-247],R[242-247]读取激光测量数据");
+                for (int i = 0; i < 7; i++)
+                {
+                    float mData = robot.RpRobotInterface.ReadVarFloat($"R[{242 + i}]");
+                    adjustProcessParam.MeasurementData.Add(mData);
+                    RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{242 + i}]");
+                    adjustProcessParam.LaserMeasurementPose.Add(mPose);
+                }
+#endif
+
             }
 
             adjustProcessParam.NestParam = NestWorkflow.Nest.NestParam.Clone();
@@ -181,7 +194,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
                 DumpPose("工件位置为:", originPose);
                 // 得到推料外部轴的位置
-                var exVaule = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 1);
+                var exVaule = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 0);
                 this.LogDebug($"推料位置为:{exVaule}");
 
                 var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
@@ -210,7 +223,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
         RDP.Pose GetWorkpieceOriginPose()
         {
             // 得到推料外部轴的位置
-            var exVaule = ExtractMacroMaxPushVal(this.Macro.PlannedProcess, 1);
+            var exVaule = ExtractMacroMaxPushVal(this.Macro.PlannedProcess, 0);
             this.LogDebug($"推料位置为:{exVaule}");
 
             var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };

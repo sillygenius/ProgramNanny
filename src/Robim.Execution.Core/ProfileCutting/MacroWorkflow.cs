@@ -161,6 +161,29 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        /// <summary>
+        /// 用于执行的Process
+        /// </summary>
+        public RDP.Process WorkProcess
+        {
+            get
+            {
+                if(null == Macro)
+                {
+                    return null;
+                }
+                if(null != Macro.AdjustedProcess)
+                    return Macro.AdjustedProcess;
+
+                return Macro.PlannedProcess;
+            }
+            set
+            {
+                Macro.AdjustedProcess = value;
+            }
+        }
+
+
         public PartWorkflow PartWorkflow { get; protected set; }
 
         public NestWorkflow NestWorkflow
@@ -227,7 +250,11 @@ namespace Robim.Execution.ProfileCutting
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
             var robot = NestWorkflow.Executor.CutRobot;
             var bret = await robot.WaitForScriptFinish(CancellationToken);
-            this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
+            this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束返回:{bret}");
+            if(!bret)
+            {
+                return bret;
+            }
             return await base.OnAfterExecuteChild(childActivity);
         }
 
@@ -711,7 +738,10 @@ namespace Robim.Execution.ProfileCutting
 
             //板链同步
             double profileLeft = profileRestLen + extVal;
-            bool plateChainMove = profileLeft >= PLANT_CHAIN_HORIZONTAL_DIS;
+            //bool plateChainMove = profileLeft >= PLANT_CHAIN_HORIZONTAL_DIS;
+            this.LogDebug($"型材左端位置：{profileLeft}，板链同步阈值：{PLANT_CHAIN_HORIZONTAL_DIS}");
+            //左端宏：不同步，中、右端宏：同步
+            bool plateChainMove = Macro.Position != Macro.Types.Position.Right;
             //等待下料完成
             bool waitPartTrslateSignal = false;
             if (partIdx > 0)
@@ -1732,7 +1762,8 @@ namespace Robim.Execution.ProfileCutting
             this.LogInfo($"切割机器人轴值: {curJoints.Position}");
 
             RDP.ProcArmP2P p2p = new ProcArmP2P();
-            p2p.Positions.AddRange(cut_robot.DeviceData.StartJointState.Position);
+            //p2p.Positions.AddRange(cut_robot.DeviceData.StartJointState.Position);
+            p2p.Positions.AddRange(Robim.Device.Core.Robot.RobotPlannerCfg.StartJointState.Position);
             p2p.Positions[6] = exJointState;
 
             //p2p.Positions.AddRange(cutJoints.Position.Where((x, i) => i > 0));
@@ -1924,11 +1955,14 @@ namespace Robim.Execution.ProfileCutting
             this.LogInfo("Start CustomCompensation. ");
             this.LogInfo($"adjustPose={adjustPose.ToStr()}");
 
-            // 手工把工件坐标到用户坐标转换一下
+            // 机器人的world吗？向下是世界的正向X，往进料口是Z， 向上X-,向左Z-,向外Y+
+            // X跟机械臂世界坐标系的Z是反着的，                向上X+,向左Z+,向外Y+
+            // 补偿坐标系，                                 向上Z+，向左X+,向外Y+
+            // 手工把工件坐标到用户坐标转换一下(根据实际测试来的，以上用户坐标可能描述有误）
             var poseByWorkpiece = RDP.ProcessExtention.CreatePoseWithEuler(
-                adjustPose.Position.Z,
-                adjustPose.Position.Y,
                 -adjustPose.Position.X,
+                adjustPose.Position.Y,
+                adjustPose.Position.Z,
                 0,0,0
                 );
 

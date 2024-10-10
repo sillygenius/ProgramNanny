@@ -109,6 +109,7 @@
                         <Popup x:Name="popupCustomCompensation" IsOpen="False" StaysOpen="False" PlacementTarget="{Binding ElementName=btnCustomCompensation}" >
                             <Border Background="White" BorderBrush="DarkBlue" BorderThickness="1" Padding="20">
                                 <StackPanel>
+                                    <Image Source="pack://application:,,,/Robim.Execution.Test;component/Image/WorldCoordinates.jpg" Height="250"></Image>
                                     <robimData:Pose x:Name="customCompensationPose" ShowEuler="False" />
                                     <Button Content="确认" Click="btnConfirmCustomCompensation_Click"/>
                                 </StackPanel>
