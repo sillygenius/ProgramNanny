@@ -1518,7 +1518,7 @@ namespace Robim.Execution.ProfileCutting
             // 3: 下料零件数据发送给下料视觉失败 (上位机-PLC)
             switch (e)
             {
-                case 1:
+                case 2:
                     this.LogInfo($"桁架取料信号为={e},收到桁架取短料信号，准备从PLC读取短料数据下发给下料视觉");
                     var BlankingData = plc.ReadPartInfo1();
                     if (BlankingData != null)
@@ -1541,7 +1541,7 @@ namespace Robim.Execution.ProfileCutting
                         this.LogError($"写桁架取料信号=3,下料零件信息发送给下料视觉失败");
                     }
                     break;
-                case 2:
+                case 1:
                     this.LogInfo($"桁架取料信号为={e},收到桁架取长料信号，准备从PLC读取长料数据下发给下料视觉");
                     BlankingData = plc.ReadPartInfo2();
                     if (BlankingData != null)
