@@ -576,7 +576,7 @@ namespace Robim.Execution.ProfileCutting
 
             if(null == cfgFileObj)
             {
-                const string defaultConfig = "xn_a";
+                const string defaultConfig = "xn_b_sim";
                 cfgFileObj = new ConfigFile()
                 {
                     config = defaultConfig
@@ -1456,8 +1456,8 @@ namespace Robim.Execution.ProfileCutting
                     this.LogInfo($"收到切割控制字节={e}, 准备写入默认[切割参数字节2]={curParam2}。");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2, (Byte)curParam2, true);
 
-                    this.LogInfo($"写入[切割控制字节]=7,表示写入默认[切割参数字节2]完成。");
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)7, true);
+                    this.LogInfo($"写入[切割控制字节]=8,表示写入默认[切割参数字节2]完成。");
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)8, true);
                     break;
 
                 default:
