@@ -255,7 +255,8 @@ namespace Robim.Execution.ProfileCutting
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束返回:{bret}");
             if(!bret)
             {
-                return bret;
+                this.LogWarn($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行失败，停止整个流程。");
+                await NestWorkflow.StopAsync();
             }
             return await base.OnAfterExecuteChild(childActivity);
         }
