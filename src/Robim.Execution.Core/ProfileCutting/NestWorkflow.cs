@@ -1392,6 +1392,7 @@ namespace Robim.Execution.ProfileCutting
                     //    return;
                     //}
                     //CurMacroIndex = macroIdx;
+                    MacroWorkflow.Reset();
 
                     switch (cutParam)
                     {

@@ -317,7 +317,7 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.ActionResult actionResult = await Task.FromResult(activityContext.Executor.DoProcess(compareScriptProcess, "", CancellationToken));
             if (actionResult.Ret != RDP.ErrorCode.Ok)
             {
-                this.LogInfo($"ProfileLenCompare,执行后处理失败");
+                this.LogInfo($"ProfileLenCompare,执行后处理失败:{actionResult}.");
 
                 return ActivityResult.Failed;
             }
@@ -353,7 +353,7 @@ namespace Robim.Execution.ProfileCutting
             string? compareVal = NestWorkflow.Executor.CutRobot.ReadVar("R[45]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             if (compareVal.IsNullOrEmpty())
             {
-                this.LogInfo($"ProfileLenOffset：读取型材长度校验结果失败");
+                this.LogInfo($"ProfileLenOffset：读取型材长度校验结果失败.零件[{partIdx}]型材剩余长度 ={profileRestLen:F2},读取测量结果R[45]={compareVal}");
                 return ActivityResult.Failed;
             }
             this.LogInfo($"ProfileLenOffset 型材长度校验结果:{compareVal}");
