@@ -52,18 +52,24 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 this.LogWarn($"使用示教程序进行点激光测量。");
                 this.LogInfo($"写机器人寄存器");
                 // R[230]	型材类型（上位机-机器人）	1：角钢；2：球扁钢
-                robot.RpRobotInterface.WriteVar("R[230]", $"{(NestWorkflow.Nest.Profile.Type==Profile.Types.ShapeType.Hp?2:1)}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                //robot.RpRobotInterface.WriteVar("R[230]", $"{(NestWorkflow.Nest.Profile.Type==Profile.Types.ShapeType.Hp?2:1)}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(230, (NestWorkflow.Nest.Profile.Type == Profile.Types.ShapeType.Hp ? 2 : 1)));
                 // R[231] 宏位置（上位机-机器人）	1：型材的第一个左端宏；2：型材的最后一个脱手宏
                 int macroPos = 0;
                 if (NestWorkflow.IsFirstMacro) macroPos = 1;
                 else if (NestWorkflow.IsLastMacro) macroPos = 2;
-                robot.RpRobotInterface.WriteVar("R[231]", $"{macroPos}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                //robot.RpRobotInterface.WriteVar("R[231]", $"{macroPos}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(231, macroPos));
+
                 // R[232]	型材的面板宽度投影（上位机-机器人）
-                robot.RpRobotInterface.WriteVar("R[232]", $"{(int)NestWorkflow.Nest.Profile.FlangeProjectionWidth}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                //robot.RpRobotInterface.WriteVar("R[232]", $"{(int)NestWorkflow.Nest.Profile.FlangeProjectionWidth}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(232, (int)NestWorkflow.Nest.Profile.FlangeProjectionWidth));
                 // R[233]	型材的腹板宽度投影（上位机-机器人）
-                robot.RpRobotInterface.WriteVar("R[233]", $"{(int)NestWorkflow.Nest.Profile.WebProjectionWidth}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                //robot.RpRobotInterface.WriteVar("R[233]", $"{(int)NestWorkflow.Nest.Profile.WebProjectionWidth}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(233, (int)NestWorkflow.Nest.Profile.WebProjectionWidth));
                 // R[234]	型材的面板高度投影（上位机-机器人）
-                robot.RpRobotInterface.WriteVar("R[234]", $"{(int)NestWorkflow.Nest.Profile.IdealHeight}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                //robot.RpRobotInterface.WriteVar("R[234]", $"{(int)NestWorkflow.Nest.Profile.IdealHeight}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(234, (int)NestWorkflow.Nest.Profile.IdealHeight));
 
                 RDP.Pose firstPose = null;
                 RDP.Pose refSysPose = null;
@@ -92,12 +98,14 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 DumpMsg(refSysPose, "refSysPose.json", false);
                 this.LogDebug($"宏切割第一个点的坐标为:{firstPose.ToStr()}");
                 // R[235]   腹板打点位置X（上位机-机器人）
-                robot.RpRobotInterface.WriteVar("R[235]", $"{(int)firstPose.Position.X}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                //robot.RpRobotInterface.WriteVar("R[235]", $"{(int)firstPose.Position.X}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(235, (int)firstPose.Position.X));
                 // R[236]	腹板打点位置Y（上位机-机器人）
-                robot.RpRobotInterface.WriteVar("R[236]", $"{(int)firstPose.Position.Y}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                //robot.RpRobotInterface.WriteVar("R[236]", $"{(int)firstPose.Position.Y}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(236, (int)firstPose.Position.Y));
                 // R[237]	腹板打点位置Z（上位机-机器人）
-                robot.RpRobotInterface.WriteVar("R[237]", $"{(int)firstPose.Position.Z}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
-
+                //robot.RpRobotInterface.WriteVar("R[237]", $"{(int)firstPose.Position.Z}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(237, (int)firstPose.Position.Z));
 
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL F_POINT_LASER_MEASUREMENT" } });
             }
