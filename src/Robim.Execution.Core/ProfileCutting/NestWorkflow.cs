@@ -1426,6 +1426,11 @@ namespace Robim.Execution.ProfileCutting
                             ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
                             WaitForRobotFinish(ret, false);
                             break;
+                        case Device.PLC.ProfilePLC.切割参数字节_Value.零件出料:
+                            this.LogInfo($"执行零件出料。");
+                            ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+                            WaitForRobotFinish(ret, false);
+                            break;
                         default:
                             this.LogError($"未知切割参数{cutParam}");
                             break;
