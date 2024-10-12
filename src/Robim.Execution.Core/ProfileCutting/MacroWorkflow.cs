@@ -220,7 +220,8 @@ namespace Robim.Execution.ProfileCutting
         }
 
         protected override async Task<bool> OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
-        {   if(null != Macro)
+        {
+            if (null != Macro)
             {
                 Macro.Tags.Add(childActivity.ActionType.ToString());
             }
@@ -228,7 +229,7 @@ namespace Robim.Execution.ProfileCutting
             var robot = NestWorkflow.Executor.CutRobot;
             var bret = await robot.WaitForScriptFinish(CancellationToken);
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束返回:{bret}");
-            if(!bret)
+            if (!bret)
             {
                 return bret;
             }
@@ -545,7 +546,7 @@ namespace Robim.Execution.ProfileCutting
             int macroPosition = NestWorkflow.IsFirstMacro ? 1 : NestWorkflow.IsLastMacro ? 3 : 2;
             // 零件序号	1：左端宏；2：中间宏；3：右端宏
             // 机械臂理解的左端宏和套料是反的！！！！！！！！！！！
-            int macroType = Macro.Position == Macro.Types.Position.Left ? 3 : Macro.Position ==  Macro.Types.Position.Mid ? 2 : 1;
+            int macroType = Macro.Position == Macro.Types.Position.Left ? 3 : Macro.Position == Macro.Types.Position.Mid ? 2 : 1;
             // 型材界面高度
             float profileHeight = (float)NestWorkflow.Nest.Profile.IdealHeight;
             // 型材界面宽度
@@ -1331,6 +1332,9 @@ namespace Robim.Execution.ProfileCutting
             Sleep();
             if (PartWorkflow.IsLastMacro)
             {
+                //当前Nest是否是工单最后一个Nest
+                var isLastNest = this.NestWorkflow.Nest.IsLastNest;
+
                 Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
                 if (ret != Executor.ResultOk)
                 {
@@ -1937,7 +1941,7 @@ namespace Robim.Execution.ProfileCutting
                 adjustPose.Position.Z,
                 adjustPose.Position.Y,
                 -adjustPose.Position.X,
-                0,0,0
+                0, 0, 0
                 );
 
             DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_before.json", false);
@@ -1967,7 +1971,7 @@ namespace Robim.Execution.ProfileCutting
             if (null == toolOp)
             {
                 this.LogError($"开弧点失败！无法跳点切割，停止切割！");
-                return ActivityResult.Failed;   
+                return ActivityResult.Failed;
             }
 
             var approach = processSequence.ProcessList[toolIndex - 1];
@@ -2033,7 +2037,7 @@ namespace Robim.Execution.ProfileCutting
 
         public override async Task<ActivityResult> RunAsync(Actions actionType)
         {
-            if(null == Macro)
+            if (null == Macro)
             {
                 this.LogError($"Macro为空，无法执行{actionType}.");
                 return ActivityResult.Failed;
@@ -2078,7 +2082,7 @@ namespace Robim.Execution.ProfileCutting
             return Macro.Tags.HasTag(runTag);
         }
 
-#endregion  // Actions
+        #endregion  // Actions
 
     }
 }
