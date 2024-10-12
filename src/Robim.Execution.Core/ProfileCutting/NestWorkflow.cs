@@ -1030,7 +1030,8 @@ namespace Robim.Execution.ProfileCutting
                 partCode    = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "0":"0",
                 length      = values.ContainsKey("零件长度") ? float.Parse(values["零件长度"]?.ToString() ?? "0"):0,
                 width       = values.ContainsKey("零件宽度") ? float.Parse(values["零件宽度"]?.ToString() ?? "0"):0,
-                height      = values.ContainsKey("零件高度") ? float.Parse(values["零件高度"]?.ToString() ?? "0"):0
+                height      = values.ContainsKey("零件高度") ? float.Parse(values["零件高度"]?.ToString() ?? "0"):0,
+                needSort    = values.ContainsKey("最后零件") ? values["最后零件"]?.ToString() ?? "0" : "0"
             };
 
             try
@@ -1038,8 +1039,10 @@ namespace Robim.Execution.ProfileCutting
                 using (var client = new HttpClient())
                 {
                     client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here");
+                    var objectTojson = JsonConvert.SerializeObject(requestBody);
+                    var content = new StringContent(objectTojson, Encoding.UTF8, "application/json");
 
-                    var content = new StringContent(JsonConvert.SerializeObject(requestBody), Encoding.UTF8, "application/json");
+                    this.LogInfo($"写下料零件信息给下料视觉: {objectTojson}");
 
                     var response = await client.PostAsync(uri, content);
 

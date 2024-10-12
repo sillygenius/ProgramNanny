@@ -168,11 +168,11 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                if(null == Macro)
+                if (null == Macro)
                 {
                     return null;
                 }
-                if(null != Macro.AdjustedProcess)
+                if (null != Macro.AdjustedProcess)
                     return Macro.AdjustedProcess;
 
                 return Macro.PlannedProcess;
@@ -1359,7 +1359,7 @@ namespace Robim.Execution.ProfileCutting
             if (PartWorkflow.IsLastMacro)
             {
                 //当前Nest是否是工单最后一个Nest
-                var isLastNest = this.NestWorkflow.Nest.IsLastNest;
+                var isLastNestAndPart = this.NestWorkflow.Nest.IsLastNest && NestWorkflow.IsLastPart;
 
                 Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
                 if (ret != Executor.ResultOk)
@@ -1372,7 +1372,7 @@ namespace Robim.Execution.ProfileCutting
                 {
                     bool retTemp = false;
                     this.LogInfo($"零件切割完成，准备把零件信息写入PLC");
-                    retTemp = plc.WriteBlankPartDataToPlc(NestWorkflow.Nest, partIdx);
+                    retTemp = plc.WriteBlankPartDataToPlc(NestWorkflow.Nest, partIdx, isLastNestAndPart);
                     if (retTemp == true)
                     {
                         this.LogInfo($"零件切割完成，零件信息写入PLC完成");
@@ -1970,7 +1970,7 @@ namespace Robim.Execution.ProfileCutting
                 -adjustPose.Position.X,
                 adjustPose.Position.Y,
                 adjustPose.Position.Z,
-                0,0,0
+                0, 0, 0
                 );
 
             DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_before.json", false);
