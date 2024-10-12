@@ -161,6 +161,29 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        /// <summary>
+        /// 用于执行的Process
+        /// </summary>
+        public RDP.Process WorkProcess
+        {
+            get
+            {
+                if(null == Macro)
+                {
+                    return null;
+                }
+                if(null != Macro.AdjustedProcess)
+                    return Macro.AdjustedProcess;
+
+                return Macro.PlannedProcess;
+            }
+            set
+            {
+                Macro.AdjustedProcess = value;
+            }
+        }
+
+
         public PartWorkflow PartWorkflow { get; protected set; }
 
         public NestWorkflow NestWorkflow
@@ -213,22 +236,30 @@ namespace Robim.Execution.ProfileCutting
         }
 
         #region Actions
-        protected override bool OnBeforeExecuteChild(ChildActivity<Actions, MacroContext> childActivity)
+        protected override async Task<bool> OnBeforeExecuteChild(ChildActivity<Actions, MacroContext> childActivity)
         {
             this.LogDebug($"OnBeforeExecuteChild({childActivity.ActionType})");
-            return base.OnBeforeExecuteChild(childActivity);
+            var robot = NestWorkflow.Executor.CutRobot;
+            var bret = await robot.ResetScriptFlag(CancellationToken);
+            return await base.OnBeforeExecuteChild(childActivity);
         }
 
-        protected override bool OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
-        {   if(null != Macro)
+        protected override async Task<bool> OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
+        {
+            if (null != Macro)
             {
                 Macro.Tags.Add(childActivity.ActionType.ToString());
             }
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
             var robot = NestWorkflow.Executor.CutRobot;
-            var bret = robot.WaitForScriptFinish(CancellationToken);
-            this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
-            return base.OnAfterExecuteChild(childActivity);
+            var bret = await robot.WaitForScriptFinish(CancellationToken);
+            this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束返回:{bret}");
+            if (!bret)
+            {
+                this.LogWarn($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行失败，停止整个流程。");
+                await NestWorkflow.StopAsync();
+            }
+            return await base.OnAfterExecuteChild(childActivity);
         }
 
         void Sleep()
@@ -287,7 +318,7 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.ActionResult actionResult = await Task.FromResult(activityContext.Executor.DoProcess(compareScriptProcess, "", CancellationToken));
             if (actionResult.Ret != RDP.ErrorCode.Ok)
             {
-                this.LogInfo($"ProfileLenCompare,执行后处理失败");
+                this.LogInfo($"ProfileLenCompare,执行后处理失败:{actionResult}.");
 
                 return ActivityResult.Failed;
             }
@@ -323,7 +354,7 @@ namespace Robim.Execution.ProfileCutting
             string? compareVal = NestWorkflow.Executor.CutRobot.ReadVar("R[45]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             if (compareVal.IsNullOrEmpty())
             {
-                this.LogInfo($"ProfileLenOffset：读取型材长度校验结果失败");
+                this.LogInfo($"ProfileLenOffset：读取型材长度校验结果失败.零件[{partIdx}]型材剩余长度 ={profileRestLen:F2},读取测量结果R[45]={compareVal}");
                 return ActivityResult.Failed;
             }
             this.LogInfo($"ProfileLenOffset 型材长度校验结果:{compareVal}");
@@ -541,7 +572,7 @@ namespace Robim.Execution.ProfileCutting
             int macroPosition = NestWorkflow.IsFirstMacro ? 1 : NestWorkflow.IsLastMacro ? 3 : 2;
             // 零件序号	1：左端宏；2：中间宏；3：右端宏
             // 机械臂理解的左端宏和套料是反的！！！！！！！！！！！
-            int macroType = Macro.Position == Macro.Types.Position.Left ? 3 : Macro.Position ==  Macro.Types.Position.Mid ? 2 : 1;
+            int macroType = Macro.Position == Macro.Types.Position.Left ? 3 : Macro.Position == Macro.Types.Position.Mid ? 2 : 1;
             // 型材界面高度
             float profileHeight = (float)NestWorkflow.Nest.Profile.IdealHeight;
             // 型材界面宽度
@@ -711,7 +742,10 @@ namespace Robim.Execution.ProfileCutting
 
             //板链同步
             double profileLeft = profileRestLen + extVal;
-            bool plateChainMove = profileLeft >= PLANT_CHAIN_HORIZONTAL_DIS;
+            //bool plateChainMove = profileLeft >= PLANT_CHAIN_HORIZONTAL_DIS;
+            this.LogDebug($"型材左端位置：{profileLeft}，板链同步阈值：{PLANT_CHAIN_HORIZONTAL_DIS}");
+            //左端宏：不同步，中、右端宏：同步
+            bool plateChainMove = Macro.Position != Macro.Types.Position.Right;
             //等待下料完成
             bool waitPartTrslateSignal = false;
             if (partIdx > 0)
@@ -735,7 +769,7 @@ namespace Robim.Execution.ProfileCutting
                             PushVal = extVal,
                             PlateChainMove = plateChainMove,
                             WaitPartTrslateSignal = waitPartTrslateSignal,
-                            PartLen = part.Length,
+                            //PartLen = part.Length,
                         }.Print().ToString()
                     }
                 }
@@ -1324,6 +1358,9 @@ namespace Robim.Execution.ProfileCutting
             Sleep();
             if (PartWorkflow.IsLastMacro)
             {
+                //当前Nest是否是工单最后一个Nest
+                var isLastNest = this.NestWorkflow.Nest.IsLastNest;
+
                 Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
                 if (ret != Executor.ResultOk)
                 {
@@ -1499,9 +1536,17 @@ namespace Robim.Execution.ProfileCutting
 
             //activityContext.Data.
 
+            var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
+            var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
+            originPose.Position.X = -originPose.Position.X;
+            originPose.Position.Y = -originPose.Position.Y;
+            originPose.Position.Z = -originPose.Position.Z;
+            originPose.Orientation.W = 1;
+
             // 得到推料外部轴的位置
             (var process, var exVaule) = NestWorkflow.Executor.GetPushToCuttingPositionProcess(activityContext.Data.PlannedProcess);
 
+#if false
             // 获取点激光测量点
             var wpList = await NestWorkflow.CuttingProcessClient.GetOneFaceMeasurementWayPointListAsync(
                     new BinaryParam()
@@ -1523,17 +1568,11 @@ namespace Robim.Execution.ProfileCutting
                 pose,
             };
 
-            var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
-            originPose.Position.X = -originPose.Position.X;
-            originPose.Position.Y = -originPose.Position.Y;
-            originPose.Position.Z = -originPose.Position.Z;
-            originPose.Orientation.W = 1;
-
 
             DumpMsg(pose, "capPose.json", true);
             DumpMsg(originPose, "originPose.json", true);
 
-            var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
+
             var basePoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
                 poseList,   // cap pose就是张艺工件坐标系下的pose,
                 originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
@@ -1563,7 +1602,9 @@ namespace Robim.Execution.ProfileCutting
             // ------------------------------------------------------------- //
 
             // RP[53] RP[54] RP[55]
-#if true
+
+#endif
+#if false
             string p1 = robot.RpRobotInterface.ReadVar("PR[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
             string p2 = robot.RpRobotInterface.ReadVar("PR[54]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
             string p3 = robot.RpRobotInterface.ReadVar("PR[55]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
@@ -1645,7 +1686,9 @@ namespace Robim.Execution.ProfileCutting
             try
             {
                 //return await client.DoCmdAsync<AdjustProcessParam, RDP.Process >("adjust_process", param);
-                var compensationedProc = NestWorkflow.CuttingProcessClient.Test3LaserPointAdjustProcess(adjustProcessParam);
+                //var compensationedProc = NestWorkflow.CuttingProcessClient.Test3LaserPointAdjustProcess(adjustProcessParam);
+
+                var compensationedProc = NestWorkflow.CuttingProcessClient.AdjustProcess(adjustProcessParam);
                 Macro.PlannedProcess = compensationedProc;
             }
             catch (Exception ex)
@@ -1726,7 +1769,8 @@ namespace Robim.Execution.ProfileCutting
             this.LogInfo($"切割机器人轴值: {curJoints.Position}");
 
             RDP.ProcArmP2P p2p = new ProcArmP2P();
-            p2p.Positions.AddRange(cut_robot.DeviceData.StartJointState.Position);
+            //p2p.Positions.AddRange(cut_robot.DeviceData.StartJointState.Position);
+            p2p.Positions.AddRange(Robim.Device.Core.Robot.RobotPlannerCfg.StartJointState.Position);
             p2p.Positions[6] = exJointState;
 
             //p2p.Positions.AddRange(cutJoints.Position.Where((x, i) => i > 0));
@@ -1896,7 +1940,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual async Task<ActivityResult> CustomCompensation(MacroContext activityContext)
         {
-            return await ShiftArcStart(activityContext);
+            //return await ShiftArcStart(activityContext);
 
             // 从配置获取调整Pose
             var adjustPose = NestWorkflow.Config.CustomCompensationPose;
@@ -1907,7 +1951,7 @@ namespace Robim.Execution.ProfileCutting
                 0, 0, 0,        // x, y, z
                 0, 0, 0       // (弧度）绕x轴旋转， 绕y轴旋转， 绕z轴旋转
                 );
-# endif
+#endif
             // 从调试工具参数中获取调整的pose
             var adjustPoseParam = activityContext.GetParam<RDP.Pose>("custom_compensation");
             if (null != adjustPoseParam) adjustPose = adjustPoseParam;
@@ -1917,8 +1961,20 @@ namespace Robim.Execution.ProfileCutting
 
             this.LogInfo("Start CustomCompensation. ");
             this.LogInfo($"adjustPose={adjustPose.ToStr()}");
+
+            // 机器人的world吗？向下是世界的正向X，往进料口是Z， 向上X-,向左Z-,向外Y+
+            // X跟机械臂世界坐标系的Z是反着的，                向上X+,向左Z+,向外Y+
+            // 补偿坐标系，                                 向上Z+，向左X+,向外Y+
+            // 手工把工件坐标到用户坐标转换一下(根据实际测试来的，以上用户坐标可能描述有误）
+            var poseByWorkpiece = RDP.ProcessExtention.CreatePoseWithEuler(
+                -adjustPose.Position.X,
+                adjustPose.Position.Y,
+                adjustPose.Position.Z,
+                0,0,0
+                );
+
             DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_before.json", false);
-            activityContext.Data.PlannedProcess.Transform(adjustPose, true);
+            activityContext.Data.PlannedProcess.Transform(poseByWorkpiece, true);
             DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_after.json", false);
 
             return ActivityResult.Completed;
@@ -1944,7 +2000,7 @@ namespace Robim.Execution.ProfileCutting
             if (null == toolOp)
             {
                 this.LogError($"开弧点失败！无法跳点切割，停止切割！");
-                return ActivityResult.Failed;   
+                return ActivityResult.Failed;
             }
 
             var approach = processSequence.ProcessList[toolIndex - 1];
@@ -2010,7 +2066,7 @@ namespace Robim.Execution.ProfileCutting
 
         public override async Task<ActivityResult> RunAsync(Actions actionType)
         {
-            if(null == Macro)
+            if (null == Macro)
             {
                 this.LogError($"Macro为空，无法执行{actionType}.");
                 return ActivityResult.Failed;

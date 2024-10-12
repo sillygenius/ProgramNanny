@@ -98,7 +98,8 @@ namespace Robim.Execution.Test
             string logCfgFile = "log4net.config";
             if (NestWorkflow.GetLogger() == null && File.Exists(logCfgFile))
             {
-                log4net.Config.XmlConfigurator.Configure(File.OpenRead(logCfgFile));
+                var fsCfgFile = File.OpenRead(logCfgFile);
+                log4net.Config.XmlConfigurator.Configure(fsCfgFile);
                 var logger = log4net.LogManager.GetLogger("Test");
                 //Logger = log4net.LogManager.GetLogger("");
 
@@ -133,6 +134,9 @@ namespace Robim.Execution.Test
                 {
                     txtCurMacroIndex.Text = $"{(NestWorkflow.CurMacroIndex + 1).ToString()}/{NestWorkflow.CurPartMacroCount}";
                     txtMacroType.Text = $"类型: {NestWorkflow.PartWorkflow.MacroWorkflow.Macro.Position}";
+
+                    //cbLaserNoArmAction.IsChecked = NestWorkflow.IsFirstMacro | NestWorkflow.IsLastMacro;
+
                 });
             };
             NestWorkflow.StateChanged += (object? sender, EventArgs e) =>
@@ -395,7 +399,7 @@ namespace Robim.Execution.Test
                 this.LogInfo($"执行单步按钮动作【{caption}】[{action}]");
                 // 此处不等待，不然停止按钮按不了了
                 //activityResult = await MacroWorkflow.RunAsync(action);
-                MacroWorkflow.RunAsync(action);
+                await MacroWorkflow.RunAsync(action);
             }
         }
 
@@ -478,8 +482,19 @@ namespace Robim.Execution.Test
                     return;
                 }
             }
+
+            if (NestWorkflow.MacroWorkflow.CurrentActivityIndex != NestWorkflow.MacroWorkflow.FirstActivityIndex)
+            {
+                if (MessageBox.Show($"当前宏已经执行到步骤{NestWorkflow.MacroWorkflow.CurrentActivity.ActionType}，需要重新从头开始切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                {
+                    this.LogInfo($"MacroWorkflow.Reset()");
+                    NestWorkflow.MacroWorkflow.Reset();
+                }
+            }
+
+
             // 此处不await等待，不然停止按钮按不了了
-            NestWorkflow.RunAsync();
+            await NestWorkflow.RunAsync();
         }
 
         private void OnButtonLoadUrdf(object sender, RoutedEventArgs e)
@@ -736,7 +751,7 @@ namespace Robim.Execution.Test
 
             //await NestWorkflow.MacroWorkflow.GoArmHome(null);
             // 此处不等待，不然停止按钮按不了了
-            NestWorkflow.MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
+            await NestWorkflow.MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
 
             return;
 
@@ -800,6 +815,16 @@ namespace Robim.Execution.Test
                     return;
                 }
             }
+
+            if (NestWorkflow.MacroWorkflow.CurrentActivityIndex != NestWorkflow.MacroWorkflow.FirstActivityIndex)
+            {
+                if (MessageBox.Show($"当前宏已经执行到步骤{NestWorkflow.MacroWorkflow.CurrentActivity.ActionType}，需要重新从头开始切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                {
+                    this.LogInfo($"MacroWorkflow.Reset()");
+                    NestWorkflow.MacroWorkflow.Reset();
+                }
+            }
+
             await NestWorkflow.ProcessMacro(NestWorkflow.CurPartIndex, NestWorkflow.CurMacroIndex);
         }
 
@@ -818,6 +843,17 @@ namespace Robim.Execution.Test
                     return;
                 }
             }
+
+            if (NestWorkflow.MacroWorkflow.CurrentActivityIndex != NestWorkflow.MacroWorkflow.FirstActivityIndex)
+            {
+                if (MessageBox.Show($"当前宏已经执行到步骤{NestWorkflow.MacroWorkflow.CurrentActivity.ActionType}，需要重新从头开始切割吗？", "提示", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                {
+
+                    this.LogInfo($"MacroWorkflow.Reset()");
+                    NestWorkflow.MacroWorkflow.Reset();
+                }
+            }
+
             await NestWorkflow.ProcessPart(NestWorkflow.CurPartIndex);
         }
 

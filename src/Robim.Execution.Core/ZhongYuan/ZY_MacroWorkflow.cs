@@ -677,12 +677,29 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var leftMidPose = robot.RpRobotInterface.ReadVarPose($"PR[{57}]");
             adjustProcessParam.LaserMeasurementPoseSix.Add(leftMidPose);
 
-
             //右翼板中间点
             var rightMidData = robot.RpRobotInterface.ReadVarFloat($"R[{268}]");
             adjustProcessParam.MeasurementDataSix.Add(rightMidData);
             var rightMidPose = robot.RpRobotInterface.ReadVarPose($"PR[{58}]");
             adjustProcessParam.LaserMeasurementPoseSix.Add(rightMidPose);
+
+            //左翼板中间点2
+            var leftMidData2 = robot.RpRobotInterface.ReadVarFloat($"R[{269}]");
+            adjustProcessParam.MeasurementDataSix.Add(leftMidData2);
+            var leftMidPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{56}]");
+            adjustProcessParam.LaserMeasurementPoseSix.Add(leftMidPose2);
+
+            //右翼板中间点2
+            var rightMidData2 = robot.RpRobotInterface.ReadVarFloat($"R[{270}]");
+            adjustProcessParam.MeasurementDataSix.Add(rightMidData2);
+            var rightMidPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{55}]");
+            adjustProcessParam.LaserMeasurementPoseSix.Add(rightMidPose2);
+
+            //腹板板中间点2
+            var midData2 = robot.RpRobotInterface.ReadVarFloat($"R[{271}]");
+            adjustProcessParam.MeasurementDataSix.Add(midData2);
+            var midPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{54}]");
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose2);
         }
         private static void MeasurePointList2(Device.Robot.Robot robot, AdjustProcessParam adjustProcessParam)
         {
@@ -746,12 +763,29 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var leftMidPose = robot.RpRobotInterface.ReadVarPose($"PR[{57}]");
             adjustProcessParam.LaserMeasurementPoseSix.Add(leftMidPose);
 
-
             //右翼板中间点
             var rightMidData = robot.RpRobotInterface.ReadVarFloat($"R[{268}]");
             adjustProcessParam.MeasurementDataSix.Add(rightMidData);
             var rightMidPose = robot.RpRobotInterface.ReadVarPose($"PR[{58}]");
             adjustProcessParam.LaserMeasurementPoseSix.Add(rightMidPose);
+
+            //左翼板中间点2
+            var leftMidData2 = robot.RpRobotInterface.ReadVarFloat($"R[{269}]");
+            adjustProcessParam.MeasurementDataSix.Add(leftMidData2);
+            var leftMidPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{56}]");
+            adjustProcessParam.LaserMeasurementPoseSix.Add(leftMidPose2);
+
+            //右翼板中间点2
+            var rightMidData2 = robot.RpRobotInterface.ReadVarFloat($"R[{270}]");
+            adjustProcessParam.MeasurementDataSix.Add(rightMidData2);
+            var rightMidPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{55}]");
+            adjustProcessParam.LaserMeasurementPoseSix.Add(rightMidPose2);
+
+            //腹板板中间点2
+            var midData2 = robot.RpRobotInterface.ReadVarFloat($"R[{271}]");
+            adjustProcessParam.MeasurementDataSix.Add(midData2);
+            var midPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{54}]");
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose2);
         }
 
         /// <summary>
@@ -940,7 +974,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     //this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
                 }
                 //等待切割完成
-                bool waitResp = robot.WaitForScriptFinish(CancellationToken);
+                bool waitResp = await robot.WaitForScriptFinish(CancellationToken);
                 if (!waitResp)
                 {
                     return ActivityResult.Failed;

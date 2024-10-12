@@ -132,6 +132,22 @@ namespace Robim.Execution.Workflow
             }
         }
 
+        public int FirstActivityIndex
+        {
+            get
+            {
+                return GetNextActionIndex(-1);
+            }
+        }
+
+        public int LastActivityIndex
+        {
+            get
+            {
+                return GetNextActionIndex(activities_.Count, true);
+            }
+        }
+
         //TState 
         //Action Action { get; set; }
 
@@ -296,7 +312,10 @@ namespace Robim.Execution.Workflow
         public virtual async Task<ActivityResult> RunAsync(TChildAction actionType)
         {
             this.LogDebug($"Start RunAsync({actionType}).");
-            CancellationTokenSource = new CancellationTokenSource();
+            if ((CancellationToken.IsCancellationRequested))
+            {
+                CancellationTokenSource = new CancellationTokenSource();
+            }
 
             var actIndex = GetActivityIndex(actionType);
             if (actIndex == -1)
@@ -342,7 +361,7 @@ namespace Robim.Execution.Workflow
         /// </summary>
         /// <param name="childActivity"></param>
         /// <returns></returns>
-        protected virtual bool OnBeforeExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
+        protected virtual async Task<bool> OnBeforeExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
         {
             return true;
         }
@@ -353,11 +372,27 @@ namespace Robim.Execution.Workflow
         /// </summary>
         /// <param name="childActivity"></param>
         /// <returns></returns>
-        protected virtual bool OnAfterExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
+        protected virtual async Task<bool> OnAfterExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
         {
             return true;
         }
 
+
+        int GetNextActionIndex(int startIndex, bool backward = false)
+        {
+            int step = backward ? -1 : 1;
+            int nextIndex = startIndex + step;
+            while (nextIndex < activities_.Count)
+            {
+                if (activities_[nextIndex].Enable)
+                    return nextIndex;
+
+                nextIndex += step;
+            }
+
+            return -1;
+
+        }
 
         /// <summary>
         /// 下一个有效Action的索引
@@ -371,16 +406,7 @@ namespace Robim.Execution.Workflow
                     return currentActivityIndex_;
                 }
 
-                int nextIndex = currentActivityIndex_ + 1;
-                while (nextIndex < activities_.Count)
-                {
-                    if (activities_[nextIndex].Enable)
-                        return nextIndex;
-
-                    nextIndex++;
-                }
-
-                return -1;
+                return GetNextActionIndex(currentActivityIndex_);
             }
         }
 
@@ -459,7 +485,7 @@ namespace Robim.Execution.Workflow
 
             State = ActivityState.InProgress;
             this.LogDebug($"---------- Start Execute {CurrentActivity.ActionType}. -----------");
-            if(!OnBeforeExecuteChild(CurrentActivity))
+            if(!await OnBeforeExecuteChild(CurrentActivity))
             {
                 Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnBeforeExecuteChild Failed.");
                 return Result;
@@ -472,7 +498,7 @@ namespace Robim.Execution.Workflow
             }
             else
             {
-                if (!OnAfterExecuteChild(CurrentActivity))
+                if (! await OnAfterExecuteChild(CurrentActivity))
                 {
                     Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnAfterExecuteChild Failed.");
                     return Result;
@@ -501,6 +527,7 @@ namespace Robim.Execution.Workflow
         /// </summary>
         public override void Reset()
         {
+            this.LogDebug($"Reset()");
             StopAsync().Wait();
             CurrentActivityIndex = -1;
             Result = new ActivityResult(ActivityState.NotStarted);
