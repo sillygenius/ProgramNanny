@@ -191,14 +191,26 @@ namespace Robim.Execution.ProfileCutting.JingHang
             }
             else
             {
-                //if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
-                this.LogDebug($"从机械臂PR[242-247],R[242-247]读取激光测量数据");
-                for (int i = 0; i < 7; i++)
+                try
                 {
-                    float mData = robot.RpRobotInterface.ReadVarFloat($"R[{242 + i}]");
-                    adjustProcessParam.MeasurementData.Add(mData);
-                    RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{242 + i}]");
-                    adjustProcessParam.LaserMeasurementPose.Add(mPose);
+                    //if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
+                    this.LogDebug($"从机械臂PR[242-247],R[242-247]读取激光测量数据");
+                    for (int i = 0; i < 7; i++)
+                    {
+                        this.LogDebug($"开始读取R[{242 + i}]");
+                        float mData = robot.RpRobotInterface.ReadVarFloat($"R[{242 + i}]");
+                        this.LogDebug($"读取R[{242 + i}]={mData:F2}");
+                        adjustProcessParam.MeasurementData.Add(mData);
+                        this.LogDebug($"开始读取PR[{242 + i}]");
+                        RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{242 + i}]");
+                        this.LogDebug($"读取PR[{242 + i}]={mPose.ToStr()}");
+                        adjustProcessParam.LaserMeasurementPose.Add(mPose);
+                    }
+                }
+                catch (Exception e)
+                {
+                    this.LogError($"读取机械臂寄存器失败：{e.Message},{e.StackTrace}");
+                    return ActivityResult.Failed;
                 }
             }
 

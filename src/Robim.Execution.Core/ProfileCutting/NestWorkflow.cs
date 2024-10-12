@@ -643,6 +643,12 @@ namespace Robim.Execution.ProfileCutting
                 this.LogError("未正确配置PLC设备");
             }
 
+            // 复位机械臂
+            var robot = Executor.CutRobot;
+            //var bret = robot.ResetScriptFlag(CancellationToken);
+            const string RunFlagReg2 = "R[159]";
+            var ret2 = robot.RpRobotInterface.WriteVar($"{RunFlagReg2}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+
             return NestSprayWorkflow.Init();
             //return true;
         }
