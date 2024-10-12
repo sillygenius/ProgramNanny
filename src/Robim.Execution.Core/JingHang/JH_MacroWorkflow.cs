@@ -97,13 +97,23 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 this.LogDebug($"refSysPose:{refSysPose.ToStr()}");
                 DumpMsg(refSysPose, "refSysPose.json", false);
                 this.LogDebug($"宏切割第一个点的坐标为:{firstPose.ToStr()}");
-                // R[235]   腹板打点位置X（上位机-机器人）
+                var wpOrgPose = GetWorkpieceOriginPose();
+                double top = wpOrgPose.Position.X;
+                double mid = wpOrgPose.Position.Y + NestWorkflow.Nest.Profile.WebProjectionWidth / 2;
+
+                DumpMsg(wpOrgPose, "wpOrgPose.json");
+                wpOrgPose.Position.X = top;
+                wpOrgPose.Position.Y = mid;
+                wpOrgPose.Position.Z = firstPose.Position.Z;
+                DumpMsg(wpOrgPose, "LaserMidPose.json");
+
+                // R[235]   腹板打点位置X（上位机-机器人）- 上下
                 //robot.RpRobotInterface.WriteVar("R[235]", $"{(int)firstPose.Position.X}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
-                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(235, (int)firstPose.Position.X));
-                // R[236]	腹板打点位置Y（上位机-机器人）
+                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(235, (int)top));
+                // R[236]	腹板打点位置Y（上位机-机器人）- 前后
                 //robot.RpRobotInterface.WriteVar("R[236]", $"{(int)firstPose.Position.Y}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
-                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(236, (int)firstPose.Position.Y));
-                // R[237]	腹板打点位置Z（上位机-机器人）
+                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(236, (int)mid));
+                // R[237]	腹板打点位置Z（上位机-机器人）- 左右
                 //robot.RpRobotInterface.WriteVar("R[237]", $"{(int)firstPose.Position.Z}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
                 scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(237, (int)firstPose.Position.Z));
 
@@ -197,28 +207,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
             //if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
             {
                 this.LogDebug($"点激光补偿方法：AdjustProcess");
-                var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
-                var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
-                // 球扁钢工艺的工件原点和规划的工件原点不一致，并且要取反
-                originPose.Position.X = -originPose.Position.X;
-                originPose.Position.Y = -originPose.Position.Y;
-                originPose.Position.Z = -originPose.Position.Z;
-                DumpPose("工件位置为:", originPose);
-                // 得到推料外部轴的位置
-                var exVaule = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 0);
-                this.LogDebug($"推料位置为:{exVaule}");
-
-                var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
-                    new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
-                    originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
-                                        // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
-                    identityPose.Clone(),
-                    exVaule, // ex就是外部轴值
-                    true // 如果你想最后获得的是机器人坐标系下的，就给TRUE
-                    );
-                worldOriginPoseList[0].Euler = worldOriginPoseList[0].Orientation.ToEuler();
-                DumpPose("工件原点世界坐标为:", worldOriginPoseList[0]);
-                adjustProcessParam.WorkpieceOriginPose = worldOriginPoseList[0];
+                adjustProcessParam.WorkpieceOriginPose = GetWorkpieceOriginPose();
 
                 DumpMsg(adjustProcessParam, "LaserAdjustProcessParam.json", true);
                 DumpMsg(Macro.PlannedProcess, "BeforeLaserAdjustProcess.json", true);
@@ -233,19 +222,25 @@ namespace Robim.Execution.ProfileCutting.JingHang
 
         RDP.Pose GetWorkpieceOriginPose()
         {
-            // 得到推料外部轴的位置
-            var exVaule = ExtractMacroMaxPushVal(this.Macro.PlannedProcess, 0);
-            this.LogDebug($"推料位置为:{exVaule}");
-
             var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
             var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
+            // 球扁钢工艺的工件原点和规划的工件原点不一致，并且要取反
+            originPose.Position.X = -originPose.Position.X;
+            originPose.Position.Y = -originPose.Position.Y;
+            originPose.Position.Z = -originPose.Position.Z;
+            DumpPose("工件位置为:", originPose);
+            // 得到推料外部轴的位置
+            var exVaule = ExtractMacroMaxPushVal(Macro.PlannedProcess, 0);
+            this.LogDebug($"推料位置为:{exVaule}");
+
             var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
-                    new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
-                    originPose.Clone(),     // workpose就是之前说的 那个oriGin pose,                                 
-                    identityPose.Clone(),   // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
-                    exVaule,                // ex就是外部轴值
-                    true           // 如果你想最后获得的是机器人坐标系下的，就给TRUE
-                    );
+                new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
+                originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
+                                    // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
+                identityPose.Clone(),
+                exVaule, // ex就是外部轴值
+                true // 如果你想最后获得的是机器人坐标系下的，就给TRUE
+                );
             worldOriginPoseList[0].Euler = worldOriginPoseList[0].Orientation.ToEuler();
             DumpPose("工件原点世界坐标为:", worldOriginPoseList[0]);
             return worldOriginPoseList[0];
