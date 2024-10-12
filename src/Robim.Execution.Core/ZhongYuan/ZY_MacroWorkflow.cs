@@ -215,8 +215,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 macroPosition = 1;
             }
             pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]={macroPosition}" } });
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[17]=800" } });
             //推料时间
-            double pushSeconds = (extVal + NestWorkflow.Nest.Profile.RawLength - 7.2368) / 62.377;
+            double pushSeconds = (extVal + NestWorkflow.Nest.Profile.RawLength) / 120;
             pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[204]={Math.Round(pushSeconds, 3).ToString("F3")}" } });
             if (macro.Position == RDP.Cutting.Macro.Types.Position.Right)
             {
@@ -244,7 +245,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var pos200 = m.PlannedProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis[1];
 
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[200]={pos200} " } });
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]= {(m.Position== Macro.Types.Position.Right ? "1" : "2")}" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]= {(m.Position == Macro.Types.Position.Right ? "1" : "2")}" } });
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[202]= {NestWorkflow.Nest.Profile.RawLength}" } });
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_PUSH_V2_MACRO" } });
             ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
@@ -285,7 +286,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var pos200 = m.PlannedProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis[1];
 
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[200]={pos200} " } });
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]= {(m.Position== Macro.Types.Position.Right ? "1" : "2")}" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]= {(m.Position == Macro.Types.Position.Right ? "1" : "2")}" } });
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[202]= {NestWorkflow.Nest.Profile.RawLength}" } });
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_PUSH_TOL" } });
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
@@ -472,14 +473,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     switch (macro.Position)
                     {
                         case Macro.Types.Position.Left:
-                            xLeft+=v;
-                            xRight+=v;
+                            xLeft += v;
+                            xRight += v;
                             break;
                         case Macro.Types.Position.Mid:
                             break;
                         case Macro.Types.Position.Right:
-                            xLeft-=v;
-                            xRight-=v;
+                            xLeft -= v;
+                            xRight -= v;
                             break;
                         default:
                             break;
