@@ -195,7 +195,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 {
                     //if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
                     this.LogDebug($"从机械臂PR[242-247],R[242-247]读取激光测量数据");
-                    for (int i = 0; i < 7; i++)
+                    for (int i = 0; i < 3; i++)
                     {
                         this.LogDebug($"开始读取R[{242 + i}]");
                         float mData = robot.RpRobotInterface.ReadVarFloat($"R[{242 + i}]");
