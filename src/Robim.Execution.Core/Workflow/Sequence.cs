@@ -312,7 +312,10 @@ namespace Robim.Execution.Workflow
         public virtual async Task<ActivityResult> RunAsync(TChildAction actionType)
         {
             this.LogDebug($"Start RunAsync({actionType}).");
-            CancellationTokenSource = new CancellationTokenSource();
+            if ((CancellationToken.IsCancellationRequested))
+            {
+                CancellationTokenSource = new CancellationTokenSource();
+            }
 
             var actIndex = GetActivityIndex(actionType);
             if (actIndex == -1)
@@ -358,7 +361,7 @@ namespace Robim.Execution.Workflow
         /// </summary>
         /// <param name="childActivity"></param>
         /// <returns></returns>
-        protected virtual bool OnBeforeExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
+        protected virtual async Task<bool> OnBeforeExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
         {
             return true;
         }
@@ -482,7 +485,7 @@ namespace Robim.Execution.Workflow
 
             State = ActivityState.InProgress;
             this.LogDebug($"---------- Start Execute {CurrentActivity.ActionType}. -----------");
-            if(!OnBeforeExecuteChild(CurrentActivity))
+            if(!await OnBeforeExecuteChild(CurrentActivity))
             {
                 Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnBeforeExecuteChild Failed.");
                 return Result;
@@ -524,6 +527,7 @@ namespace Robim.Execution.Workflow
         /// </summary>
         public override void Reset()
         {
+            this.LogDebug($"Reset()");
             StopAsync().Wait();
             CurrentActivityIndex = -1;
             Result = new ActivityResult(ActivityState.NotStarted);

@@ -162,11 +162,23 @@ namespace Robim.Execution.ProfileCutting
                 if(null != value) newNest = value.Clone();
                 try
                 {
-                    if (newNest == null)
+                    if (newNest != null)
                     {
-                        newNest = CuttingProcessClient.GetNestGeomery(value);
-                        this.LogDebug("New Cut nest GetNestGeomery done.");
+                        //newNest = CuttingProcessClient.GetNestGeomery(value);
+                        //this.LogDebug("New Cut nest GetNestGeomery done.");
                         DumpHelper.DumpMsg(newNest, $"Nest_{newNest.SerialNumber}.json", true);
+                        if (null == newNest.Profile)
+                        {
+                            this.LogWarn($"Nest:{newNest.SerialNumber}.Profile 为空！");
+                        }
+                        if(null == newNest.Workpiece)
+                        {
+                            this.LogWarn($"Nest:{newNest.SerialNumber}.Workpiece 为空！");
+                        }
+                        if (newNest.CutParamList.Count < 1)
+                        {
+                            this.LogWarn($"Nest:{newNest.SerialNumber}.CutParamList.Count=0!");
+                        }
                     }
 
                 }
@@ -1328,14 +1340,14 @@ namespace Robim.Execution.ProfileCutting
                     case 20:    // 起弧失败
                         this.LogWarn($"收到工位状态字节为={e}, 起弧失败. 停止继续执行.");
                         await StopAsync();
-                        this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
-                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                        //this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
+                        //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
                         break;
                     case 30:    // 断弧
                         this.LogWarn($"收到工位状态字节为={e}, 断弧失败. 停止继续执行.");
                         await StopAsync();
-                        this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
-                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                        //this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
+                        //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
                         break;
                     default:
                         this.LogWarn($"收到工位状态字节为={e}.");
@@ -1380,6 +1392,7 @@ namespace Robim.Execution.ProfileCutting
                     //    return;
                     //}
                     //CurMacroIndex = macroIdx;
+                    MacroWorkflow.Reset();
 
                     switch (cutParam)
                     {
@@ -1408,7 +1421,16 @@ namespace Robim.Execution.ProfileCutting
                             ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
                             ret.State = ActivityState.Failed;
                             break;
-
+                        case Device.PLC.ProfilePLC.切割参数字节_Value.异常回Home:
+                            this.LogInfo($"执行回home点。");
+                            ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
+                            WaitForRobotFinish(ret, false);
+                            break;
+                        case Device.PLC.ProfilePLC.切割参数字节_Value.零件出料:
+                            this.LogInfo($"执行零件出料。");
+                            ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+                            WaitForRobotFinish(ret, false);
+                            break;
                         default:
                             this.LogError($"未知切割参数{cutParam}");
                             break;
@@ -1518,7 +1540,7 @@ namespace Robim.Execution.ProfileCutting
             // 3: 下料零件数据发送给下料视觉失败 (上位机-PLC)
             switch (e)
             {
-                case 1:
+                case 2:
                     this.LogInfo($"桁架取料信号为={e},收到桁架取短料信号，准备从PLC读取短料数据下发给下料视觉");
                     var BlankingData = plc.ReadPartInfo1();
                     if (BlankingData != null)
@@ -1541,7 +1563,7 @@ namespace Robim.Execution.ProfileCutting
                         this.LogError($"写桁架取料信号=3,下料零件信息发送给下料视觉失败");
                     }
                     break;
-                case 2:
+                case 1:
                     this.LogInfo($"桁架取料信号为={e},收到桁架取长料信号，准备从PLC读取长料数据下发给下料视觉");
                     BlankingData = plc.ReadPartInfo2();
                     if (BlankingData != null)
