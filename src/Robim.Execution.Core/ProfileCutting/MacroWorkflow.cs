@@ -63,7 +63,9 @@ namespace Robim.Execution.ProfileCutting
         MoveToHomePosition = 18,    // 12回Home点 
         UnloadProfile = 19,         // 型材下料 
         PushMeasurement = 20,           //推料测量
-        ShiftArcStart = 21,         // 跳点起弧修正
+        ShiftArcStart = 21,         // 跳点起弧修正,
+        PushCoarsePositioning = 22, //推料粗定位
+        PushFinePositioning = 23, //推料精定位
     };
 
 
@@ -168,11 +170,11 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                if(null == Macro)
+                if (null == Macro)
                 {
                     return null;
                 }
-                if(null != Macro.AdjustedProcess)
+                if (null != Macro.AdjustedProcess)
                     return Macro.AdjustedProcess;
 
                 return Macro.PlannedProcess;
@@ -1970,7 +1972,7 @@ namespace Robim.Execution.ProfileCutting
                 -adjustPose.Position.X,
                 adjustPose.Position.Y,
                 adjustPose.Position.Z,
-                0,0,0
+                0, 0, 0
                 );
 
             DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_before.json", false);
