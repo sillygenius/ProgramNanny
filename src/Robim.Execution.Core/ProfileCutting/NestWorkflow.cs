@@ -708,23 +708,23 @@ namespace Robim.Execution.ProfileCutting
             TriggerNestWorkflowStateChanged(nwe);
         }
 
-        protected override bool OnAfterExecute(ActivityContext activityContext)
+        protected override async Task<bool> OnAfterExecute(ActivityContext activityContext)
         {
             // 触发NestWorkflowStateChanged事件
             var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
             this.LogInfo($"OnAfterExecute(ActivityContext)触发NestWorkflowStateChanged事件. {nwe}");
             TriggerNestWorkflowStateChanged(nwe);
             //NestWorkflowStateChanged?.Invoke(this, nwe);
-            return base.OnAfterExecute(activityContext);
+            return await base.OnAfterExecute(activityContext);
         }
 
-        protected override bool OnBeforeExecute(ActivityContext activityContext)
+        protected override async Task<bool> OnBeforeExecute(ActivityContext activityContext)
         {
             var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Started);
             this.LogInfo($"OnBeforeExecute(ActivityContext)触发NestWorkflowStateChanged事件.{nwe}");
             TriggerNestWorkflowStateChanged(nwe);
             //NestWorkflowStateChanged?.Invoke(this, nwe);
-            return base.OnBeforeExecute(activityContext);
+            return await base.OnBeforeExecute(activityContext);
         }
 
         #endregion EventHandler

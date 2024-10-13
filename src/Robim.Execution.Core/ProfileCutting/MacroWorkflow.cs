@@ -229,7 +229,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
-            AddChildActivity(Actions.UnloadPart, UnloadPart);
+            AddChildActivity(Actions.UnloadPart, UnloadPart, false);    // 零件下料放在零件里执行
             AddChildActivity(Actions.UnloadProfile, UnloadProfile);
             AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
             AddChildActivity(Actions.ShiftArcStart, ShiftArcStart, false);

@@ -6,6 +6,7 @@ using Robim.Execution.Workflow;
 using System.IO;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 using Robim.Logging;
+using Org.BouncyCastle.Ocsp;
 
 namespace Robim.Execution.ProfileCutting.JingHang
 {
@@ -28,15 +29,24 @@ namespace Robim.Execution.ProfileCutting.JingHang
         #endregion  Constructor
 
         #region EventHandler
-        protected override bool OnAfterExecute(ActivityContext activityContext)
-        {
 
-            this.LogInfo($"加工完了一个零件: {Part.Id}。");
+        protected override async Task<bool> OnBeforeExecute(ActivityContext activityContext)
+        {
+            this.LogInfo($"开始加工零件: {Part.Id}。");
+
+            return await base.OnBeforeExecute(activityContext);
+        }
+
+        protected override async Task<bool> OnAfterExecute(ActivityContext activityContext)
+        {
+            this.LogInfo($"加工完了一个零件: {Part.Id}，执行下料。");
+            var ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+
             if (NestWorkflow.IsLastPart)
             {
                 this.LogInfo($"这是型材最后一个零件啦。");
             }
-            return base.OnAfterExecute(activityContext);
+            return await base.OnAfterExecute(activityContext);
         }
 
 
