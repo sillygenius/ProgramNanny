@@ -822,6 +822,10 @@ namespace Robim.Execution.ProfileCutting
             //((MacroContext)MacroWorkflow.Context).Nest = newNest;
             //PartWorkflow.Part = FirstPart;
             //((PartContext)PartWorkflow.Context).Nest = newNest;
+            if ((CancellationToken.IsCancellationRequested))
+            {
+                CancellationTokenSource = new CancellationTokenSource();
+            }
         }
 
         /// <summary>
@@ -1338,6 +1342,7 @@ namespace Robim.Execution.ProfileCutting
                         {
                             //ret = await WritePlcNestInfoAsync((NestContext)Context);
                             this.LogInfo($"执行型材对比。");
+                            Reset();
                             ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
                             WaitForRobotFinish(ret, false);
 
