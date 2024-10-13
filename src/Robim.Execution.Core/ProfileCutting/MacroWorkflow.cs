@@ -769,7 +769,7 @@ namespace Robim.Execution.ProfileCutting
                             PushVal = extVal,
                             PlateChainMove = plateChainMove,
                             WaitPartTrslateSignal = waitPartTrslateSignal,
-                            //PartLen = part.Length,
+                            partIdx = partIdx,
                         }.Print().ToString()
                     }
                 }
