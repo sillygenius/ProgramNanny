@@ -1078,6 +1078,14 @@ namespace Robim.Execution.Test
             var cfgDir = Path.Combine(currentPath, "cfg");
             var ResourceDir = Path.Combine(currentPath, "Resources");
             var logsDir = Path.Combine(currentPath, "Logs");
+            string techDumpDir = "";
+            var techServiceProcArray = System.Diagnostics.Process.GetProcessesByName("Robim.Phd.Main.Console");
+            var techServiceProc = techServiceProcArray[0];
+            if (!string.IsNullOrEmpty(techServiceProc.MainModule?.FileName))
+            {
+                techDumpDir = System.IO.Path.GetDirectoryName(techServiceProc.MainModule.FileName);
+                techDumpDir = Path.Combine(techDumpDir, "Dump");
+            }
 
             Button btn = (Button)sender;
             string caption = btn.Content as string;
@@ -1096,7 +1104,9 @@ namespace Robim.Execution.Test
                 case "Logs":
                     System.Diagnostics.Process.Start("explorer.exe", logsDir);
                     break;
-
+                case "工艺Dump":
+                    System.Diagnostics.Process.Start("explorer.exe", techDumpDir);
+                    break;
             }
         }
 
