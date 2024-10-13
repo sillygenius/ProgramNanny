@@ -217,7 +217,7 @@ namespace Robim.Execution.ProfileCutting
         public override void Initialize()
         {
             //AddChildActivity()
-            AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
+            AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure, false);  // 切割工位状态字节为=0,型材归零位，的时候触发，不放到宏切割流程
             AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset, true, false);
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);

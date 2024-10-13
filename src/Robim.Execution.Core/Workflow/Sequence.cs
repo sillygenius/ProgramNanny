@@ -275,8 +275,6 @@ namespace Robim.Execution.Workflow
 
             try
             {
-                await OnStart(Context);
-
                 if (!await OnBeforeExecute(Context))
                 {
                     State = ActivityState.Failed;

@@ -382,8 +382,6 @@ namespace Robim.Execution.Workflow
                 }
 
                 // 开始执行
-                await OnStart(activityContext);
-
                 if (!await OnBeforeExecute(activityContext))
                 {
                     State = ActivityState.Failed;
@@ -457,11 +455,6 @@ namespace Robim.Execution.Workflow
         }
 
         protected virtual async Task<bool> OnAfterExecute(ActivityContext activityContext)
-        {
-            return true;
-        }
-
-        protected virtual async Task<bool> OnStart(ActivityContext activityContext)
         {
             return true;
         }

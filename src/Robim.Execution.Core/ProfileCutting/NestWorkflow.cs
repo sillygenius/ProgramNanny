@@ -1337,6 +1337,10 @@ namespace Robim.Execution.ProfileCutting
                         if (newNest != null)
                         {
                             //ret = await WritePlcNestInfoAsync((NestContext)Context);
+                            this.LogInfo($"执行型材对比。");
+                            ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
+                            WaitForRobotFinish(ret, false);
+
                             bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
                             this.LogInfo($"写切割工位状态字节为=2,信息发送完成");
                         }
