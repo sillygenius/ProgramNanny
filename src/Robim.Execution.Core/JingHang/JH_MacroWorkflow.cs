@@ -27,7 +27,11 @@ namespace Robim.Execution.ProfileCutting.JingHang
         {
         }
 
-
+        protected override async Task<bool> OnStop(Workflow.ActivityContext activityContext)
+        {
+            this.LogDebug($"宏执行结束。");
+            return await base.OnStart(activityContext);
+        }
 
         protected override async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {

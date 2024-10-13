@@ -273,34 +273,49 @@ namespace Robim.Execution.Workflow
                 CancellationTokenSource = new CancellationTokenSource();
             }
 
-            if (!await OnBeforeExecute(Context))
+            try
             {
-                State = ActivityState.Failed;
-                Result = new ActivityResult(State, "OnBeforeExecute Error.");
-                return Result;
-            }
-            while (State != ActivityState.AllCompleted)
-            {
-                if(CancellationToken.IsCancellationRequested)
-                {
-                    this.LogDebug($"CancellationToken.IsCancellationRequested 取消执行。");
-                    return new ActivityResult(ActivityState.Stoped, "CancellationToken.IsCancellationRequested 取消执行。");
-                }
-                var ar =  await NextAsync();
-                if(ar.State != ActivityState.Completed)
+                await OnStart(Context);
+
+                if (!await OnBeforeExecute(Context))
                 {
                     State = ActivityState.Failed;
-                    Result = new ActivityResult(State, $"Execute child activity CurrentActivityIndex={CurrentActivityIndex} Faile. {ar}");
-                    this.LogError($"NextAsync 失败。 {ar}");
+                    Result = new ActivityResult(State, "OnBeforeExecute Error.");
+                    return Result;
+                }
+                while (State != ActivityState.AllCompleted)
+                {
+                    if (CancellationToken.IsCancellationRequested)
+                    {
+                        this.LogDebug($"CancellationToken.IsCancellationRequested 取消执行。");
+                        return new ActivityResult(ActivityState.Stoped, "CancellationToken.IsCancellationRequested 取消执行。");
+                    }
+                    var ar = await NextAsync();
+                    if (ar.State != ActivityState.Completed)
+                    {
+                        State = ActivityState.Failed;
+                        Result = new ActivityResult(State, $"Execute child activity CurrentActivityIndex={CurrentActivityIndex} Faile. {ar}");
+                        this.LogError($"NextAsync 失败。 {ar}");
+                        return Result;
+                    }
+                }
+                if (!await OnAfterExecute(Context))
+                {
+                    State = ActivityState.Failed;
+                    Result = new ActivityResult(State, "OnAfterExecute Error.");
                     return Result;
                 }
             }
-            if (!await OnAfterExecute(Context))
+            catch(Exception ex)
             {
-                State = ActivityState.Failed;
-                Result = new ActivityResult(State, "OnAfterExecute Error.");
+                this.LogError($"{ex.Message}, {ex.StackTrace}");
                 return Result;
             }
+            finally
+            {
+                await OnStop(Context);
+            }
+
             return Result;
         }
 

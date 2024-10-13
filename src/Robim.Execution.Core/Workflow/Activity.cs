@@ -381,6 +381,9 @@ namespace Robim.Execution.Workflow
                     CancellationTokenSource = new CancellationTokenSource();
                 }
 
+                // 开始执行
+                await OnStart(activityContext);
+
                 if (!await OnBeforeExecute(activityContext))
                 {
                     State = ActivityState.Failed;
@@ -426,6 +429,11 @@ namespace Robim.Execution.Workflow
                 Result = new ActivityResult(State, ex.Message);
                 return Result;
             }
+            finally
+            {
+                // 结束执行
+                await OnStop(activityContext);
+            }
 
             //activityResult = new ActivityResult(State);
             this.LogDebug("End RunAsync");
@@ -449,6 +457,16 @@ namespace Robim.Execution.Workflow
         }
 
         protected virtual async Task<bool> OnAfterExecute(ActivityContext activityContext)
+        {
+            return true;
+        }
+
+        protected virtual async Task<bool> OnStart(ActivityContext activityContext)
+        {
+            return true;
+        }
+
+        protected virtual async Task<bool> OnStop(ActivityContext activityContext)
         {
             return true;
         }
