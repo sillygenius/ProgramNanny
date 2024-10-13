@@ -230,7 +230,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
             AddChildActivity(Actions.UnloadPart, UnloadPart, false);    // 零件下料放在零件里执行
-            AddChildActivity(Actions.UnloadProfile, UnloadProfile);
+            AddChildActivity(Actions.UnloadProfile, UnloadProfile, false);  // 型材下料放到型材Nest执行流程里
             AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
             AddChildActivity(Actions.ShiftArcStart, ShiftArcStart, false);
         }

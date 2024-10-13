@@ -720,6 +720,14 @@ namespace Robim.Execution.ProfileCutting
 
         protected override async Task<bool> OnBeforeExecute(ActivityContext activityContext)
         {
+            // 新能要加一个型材出料
+            if (Config.ProjectNamespace.Contains("xn_"))
+            {
+                this.LogInfo($"执行型材出料。");
+                var ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
+                WaitForRobotFinish(ret, false);
+            }
+
             var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Started);
             this.LogInfo($"OnBeforeExecute(ActivityContext)触发NestWorkflowStateChanged事件.{nwe}");
             TriggerNestWorkflowStateChanged(nwe);
@@ -1438,6 +1446,11 @@ namespace Robim.Execution.ProfileCutting
                         case Device.PLC.ProfilePLC.切割参数字节_Value.零件出料:
                             this.LogInfo($"执行零件出料。");
                             ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+                            WaitForRobotFinish(ret, false);
+                            break;
+                        case Device.PLC.ProfilePLC.切割参数字节_Value.型材出料:
+                            this.LogInfo($"执行型材出料。");
+                            ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
                             WaitForRobotFinish(ret, false);
                             break;
                         default:
