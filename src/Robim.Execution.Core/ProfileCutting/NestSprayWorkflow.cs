@@ -134,19 +134,19 @@ namespace Robim.Execution.ProfileCutting
 
  
 
-        protected override bool OnAfterExecute(ActivityContext activityContext)
+        protected override async Task<bool> OnAfterExecute(ActivityContext activityContext)
         {
             // 触发NestWorkflowStateChanged事件
             this.LogInfo($"OnAfterExecute(ActivityContext)触发NestWorkflowStateChanged事件.");
             //NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
-            return base.OnAfterExecute(activityContext);
+            return await base.OnAfterExecute(activityContext);
         }
 
-        protected override bool OnBeforeExecute(ActivityContext activityContext)
+        protected override async Task<bool> OnBeforeExecute(ActivityContext activityContext)
         {
             this.LogInfo($"OnBeforeExecute(ActivityContext)触发NestWorkflowStateChanged事件.");
             //NestWorkflowStateChanged?.Invoke(this, new NestWorkflowEventArgs(this));
-            return base.OnBeforeExecute(activityContext);
+            return await base.OnBeforeExecute(activityContext);
         }
 
         //protected override bool OnBeforeExecute(NestContext activityContext)

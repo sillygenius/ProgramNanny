@@ -36,7 +36,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         #endregion  Constructor
 
         #region EventHandler
-        protected override bool OnAfterExecute(ActivityContext activityContext)
+        protected override async Task<bool> OnAfterExecute(ActivityContext activityContext)
         {
 
             this.LogInfo($"加工完了一个零件: {Part.Id}。");
@@ -44,7 +44,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 this.LogInfo($"这是型材最后一个零件啦。");
             }
-            return base.OnAfterExecute(activityContext);
+            return await base.OnAfterExecute(activityContext);
         }
 
         #endregion EventHandler

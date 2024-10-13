@@ -381,7 +381,7 @@ namespace Robim.Execution.Workflow
                     CancellationTokenSource = new CancellationTokenSource();
                 }
 
-                if (!OnBeforeExecute(activityContext))
+                if (!await OnBeforeExecute(activityContext))
                 {
                     State = ActivityState.Failed;
                     Result =  new ActivityResult(State, "OnBeforeExecute Error.");
@@ -413,7 +413,7 @@ namespace Robim.Execution.Workflow
                 }
                 else
                 {
-                    if (!OnAfterExecute(activityContext))
+                    if (!await OnAfterExecute(activityContext))
                     {
                         State = ActivityState.Failed;
                         Result = new ActivityResult(State, "OnAfterExecute Error.");
@@ -443,12 +443,12 @@ namespace Robim.Execution.Workflow
         }
 
 
-        protected virtual bool OnBeforeExecute(ActivityContext activityContext)
+        protected virtual async Task<bool> OnBeforeExecute(ActivityContext activityContext)
         {
             return true;
         }
 
-        protected virtual bool OnAfterExecute(ActivityContext activityContext)
+        protected virtual async Task<bool> OnAfterExecute(ActivityContext activityContext)
         {
             return true;
         }
