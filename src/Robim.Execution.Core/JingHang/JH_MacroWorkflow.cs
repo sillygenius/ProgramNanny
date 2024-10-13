@@ -200,7 +200,8 @@ namespace Robim.Execution.ProfileCutting.JingHang
                         this.LogDebug($"开始读取R[{242 + i}]");
                         float mData = robot.RpRobotInterface.ReadVarFloat($"R[{242 + i}]");
                         this.LogDebug($"读取R[{242 + i}]={mData:F2}");
-                        adjustProcessParam.MeasurementData.Add(mData);
+                        //adjustProcessParam.MeasurementData.Add(mData);
+                        adjustProcessParam.MeasurementData.Add(0);
                         this.LogDebug($"开始读取PR[{242 + i}]");
                         RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{242 + i}]");
                         this.LogDebug($"读取PR[{242 + i}]={mPose.ToStr()}");
