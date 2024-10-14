@@ -17,6 +17,7 @@ using Robim.Logging;
 using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
 using Robim.Device.PLC;
 using static Robim.Device.Robot.Robot;
+using static Microsoft.AspNetCore.Hosting.Internal.HostingApplication;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -262,7 +263,7 @@ namespace Robim.Execution.ProfileCutting
                     string warnStr = $"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行失败{wret}，停止整个流程将停止，但是不会发送报错信息给plc。";
                     this.LogWarn(warnStr);
                     ActivityResult ar = new(ActivityState.Failed, warnStr);
-                    ar.Tags.Add("robot_error");
+                    ar.Tags.AddTag("robot_error");
                     return ar;
                 }
                 else
@@ -334,6 +335,40 @@ namespace Robim.Execution.ProfileCutting
 
                 return ActivityResult.Failed;
             }
+
+            #region 对比结果
+            //读取测量结果
+            string? compareVal = NestWorkflow.Executor.CutRobot.ReadVar("R[45]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            if (compareVal.IsNullOrEmpty())
+            {
+                this.LogInfo($"ProfileLenOffset：读取型材长度校验结果失败.零件[{partIdx}]型材剩余长度 ={profileRestLen:F2},读取测量结果R[45]={compareVal}");
+                return ActivityResult.Failed;
+            }
+            this.LogInfo($"ProfileLenOffset 型材长度校验结果:{compareVal}");
+            if (compareVal.Equals("2"))
+            {
+                return ActivityResult.Failed;
+            }
+            string? realProfileLenStr = NestWorkflow.Executor.CutRobot.ReadVar("R[94]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            if (realProfileLenStr.IsNullOrEmpty())
+            {
+                this.LogInfo($"ProfileLenOffset：读取型材实测长度失败");
+                return ActivityResult.Failed;
+            }
+            this.LogInfo($"ProfileLenOffset,理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr}");
+            float realProfileLen = float.Parse(realProfileLenStr);
+            //校验
+            float offsetLen = NestWorkflow.Nest.Profile.RawLength - realProfileLen;
+            //实际长度短 && 余料长度不够用
+            if (offsetLen > 0 && offsetLen >= profileRestLen)
+            {
+                this.LogInfo($"ProfileLenOffset，余料长度不足，偏移值：{offsetLen}，型材剩余长度：{profileRestLen}");
+                return ActivityResult.Failed;
+            }
+
+            #endregion 对比结果
+
+
             this.LogInfo("End ProfileLenMeasure.------------------------------------------");
             return ActivityResult.Completed;
         }
@@ -1085,14 +1120,14 @@ namespace Robim.Execution.ProfileCutting
             if (NestWorkflow.IsLastPart)
             {
                 // 最后两个宏执行点激光
-                if (PartWorkflow.CurMacroIndex+2 >= PartWorkflow.MacroCount)
-                {
-                    this.LogInfo($"最后零件，宏[{PartWorkflow.CurMacroIndex+1}], 自动执行点激光补偿。。。");
-                    var retR = await NestWorkflow.ProcessGeneration((NestContext)NestWorkflow.Context);
-                    retR = await RunAsync(Actions.MeasureLaserPoint);
-                    //等待型材下料后处理执行完成
-                    NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
-                }
+                //if (PartWorkflow.CurMacroIndex+2 >= PartWorkflow.MacroCount)
+                //{
+                //    this.LogInfo($"最后零件，宏[{PartWorkflow.CurMacroIndex+1}], 自动执行点激光补偿。。。");
+                //    //var retR = await NestWorkflow.ProcessGeneration((NestContext)NestWorkflow.Context);
+                //    var retR = await RunAsync(Actions.MeasureLaserPoint);
+                //    //等待型材下料后处理执行完成
+                //    NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
+                //}
             }
 
             Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess, CancellationToken);

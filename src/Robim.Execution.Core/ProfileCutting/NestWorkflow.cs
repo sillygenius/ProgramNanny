@@ -1488,7 +1488,7 @@ namespace Robim.Execution.ProfileCutting
                         if (!ret.Tags.Contains("robot_error"))
                         {
                             bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
-                            this.LogInfo($"写入切割控制字节=20,PC执行宏切割停止。");
+                            this.LogInfo($"写入切割控制字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
                         }
                         else
                         {
