@@ -11,6 +11,7 @@ using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
 using Robim.Logging;
+using System;
 using System.IO;
 using System.Security.Policy;
 using System.Text;
@@ -1037,6 +1038,28 @@ namespace Robim.Execution.ProfileCutting
             //var width = values.ContainsKey("零件宽度") ? Int16.Parse(values["零件宽度"]?.ToString() ?? "0") : 0;
             //var height = values.ContainsKey("零件高度") ? Int16.Parse(values["零件高度"]?.ToString() ?? "0") : 0;
 
+            var taskCodeTemp = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0" : "0";
+            var needSortTemp = values.ContainsKey("最后零件") ? values["最后零件"]?.ToString() ?? "0" : "0";
+            string prefix="";
+            if (taskCodeTemp != null && taskCodeTemp.Length>=2) 
+            {
+                prefix = taskCodeTemp.Substring(0, 2);
+                bool isPP = prefix == "PP";
+                if (!isPP && needSortTemp == "1")
+                {
+                    needSortTemp = "1";
+                }
+                else
+                {
+                    needSortTemp = "0";
+                }
+            }
+            else
+            {
+                needSortTemp = "0";
+            }
+            
+
             var requestBody = new
             {
                 //stationCode = values.ContainsKey("工位编号") ? values["工位编号"]?.ToString() ?? "" : "",
@@ -1049,7 +1072,7 @@ namespace Robim.Execution.ProfileCutting
                 length      = values.ContainsKey("零件长度") ? float.Parse(values["零件长度"]?.ToString() ?? "0"):0,
                 width       = values.ContainsKey("零件宽度") ? float.Parse(values["零件宽度"]?.ToString() ?? "0"):0,
                 height      = values.ContainsKey("零件高度") ? float.Parse(values["零件高度"]?.ToString() ?? "0"):0,
-                needSort    = values.ContainsKey("最后零件") ? values["最后零件"]?.ToString() ?? "0" : "0"
+                needSort    = needSortTemp
             };
 
             try
