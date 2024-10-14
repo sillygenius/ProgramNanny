@@ -1184,6 +1184,9 @@ namespace Robim.Execution.ProfileCutting
         public async Task<Nest> OnProfileFeedAsync(bool simNestID = false)
         {
             this.LogInfo("切割位型材到位信号触发.");
+            //this.LogInfo("不拉工单了，临时用的！！！！！！！！！！！！！！！.");
+            //return this.Nest;
+
             if (FeedNestRequest == null)
             {
                 this.LogError("未设置FeedNestRequest！");
@@ -1205,7 +1208,13 @@ namespace Robim.Execution.ProfileCutting
                     {
                         this.LogError($"切割工位型材ID为空，无法继续。");
                     }
-                    if(ShouldWriteCutInfo)
+                    nestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                    this.LogInfo($"当前PLC的切割工位型材ID={nestID}");
+                    this.LogInfo($"写入PLC的切割工位型材ID={Nest.Id}");
+                    await plc.WriteValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, Nest.Id, true);
+                    var writeNestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                    this.LogInfo($"读取写入后PLC的切割工位型材ID={writeNestID}");
+                    if (ShouldWriteCutInfo)
                     {
                         plc.WriteCutNestInfo(this.Nest, CurPartIndex);
                     }
