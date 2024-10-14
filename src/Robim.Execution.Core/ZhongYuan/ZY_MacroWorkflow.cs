@@ -974,8 +974,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     //this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
                 }
                 //等待切割完成
-                bool waitResp = await robot.WaitForScriptFinish(CancellationToken);
-                if (!waitResp)
+                var waitResp = await robot.WaitForScriptFinish(CancellationToken);
+                if (waitResp != Device.Robot.Robot.WaitResult.Ok)
                 {
                     return ActivityResult.Failed;
                 }
