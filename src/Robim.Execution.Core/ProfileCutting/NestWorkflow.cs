@@ -1139,7 +1139,7 @@ namespace Robim.Execution.ProfileCutting
             if (skipFirstPoint)
             {
             }
-
+            MacroWorkflow.Reset();
             return await MacroWorkflow.RunAsync();
         }
 
