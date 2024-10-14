@@ -248,7 +248,7 @@ namespace Robim.Execution.ProfileCutting
         {
             if (null != Macro)
             {
-                Macro.Tags.Add(childActivity.ActionType.ToString());
+                Macro.Tags.AddTag(childActivity.ActionType.ToString());
             }
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
             var robot = NestWorkflow.Executor.CutRobot;

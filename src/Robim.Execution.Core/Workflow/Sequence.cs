@@ -464,22 +464,33 @@ namespace Robim.Execution.Workflow
                 }
             }
 
-            if (State == ActivityState.NotStarted)
+            var findNextActivity = () =>
             {
-                // 先执行当前Activity
-                this.LogDebug($"目前State=={State}， 开始执行。");
-
-            }
-            else if (NextActionIndex != -1)
-            {
+                State = ActivityState.InProgress;
                 this.LogDebug($"CurrentActivityIndex={CurrentActivityIndex}，Change to NextActionIndex={NextActionIndex}");
                 CurrentActivityIndex = NextActionIndex;
-                while(CurrentActivityIndex != -1 && CurrentActivity?.IsRepeatable == false && IsDone(CurrentActivity.ActionType))
+                while (CurrentActivityIndex != -1 && CurrentActivity?.IsRepeatable == false && IsDone(CurrentActivity.ActionType))
                 {
                     this.LogWarn($"[{CurrentActivity.ActionType}]已经执行过了，本次不执行！");
                     this.LogDebug($"CurrentActivityIndex={CurrentActivityIndex}，Change to NextActionIndex={NextActionIndex}");
                     CurrentActivityIndex = NextActionIndex;
                 }
+            };
+
+            if (State == ActivityState.NotStarted)
+            {
+                // 先执行当前Activity
+                this.LogDebug($"目前State=={State}， 开始执行。");
+                State = ActivityState.InProgress;
+                if (CurrentActivity?.IsRepeatable == false && IsDone(CurrentActivity.ActionType))
+                {
+                    this.LogWarn($"[{CurrentActivity.ActionType}]已经执行过了，本次不执行！");
+                    findNextActivity();
+                }
+            }
+            else if (NextActionIndex != -1)
+            {
+                findNextActivity();
             }
             else
             {
