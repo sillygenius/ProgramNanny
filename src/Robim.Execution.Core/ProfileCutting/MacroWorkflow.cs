@@ -1098,6 +1098,24 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess, CancellationToken);
             //activityContext.Data
             Sleep();
+            if (ret.Ret == ErrorCode.Ok)
+            {
+                // 一边靠近一边上传切割后处理
+                RDP.Process cutProcess = GetCuttingProcess(activityContext.Data);
+                var cutSrc = NestWorkflow.Executor.CutRobot.GenerateRobotProgram(cutProcess);
+                this.LogInfo($"生成切割后处理{cutSrc.Name},开始上传...");
+                var bret = NestWorkflow.Executor.CutRobot.UploadScript(cutSrc);
+                if (!bret)
+                {
+                    this.LogError($"切割后处理{cutSrc.Name}上传失败！停止切割。");
+                    ret.Ret = ErrorCode.Error;
+                }
+                else
+                {
+                    this.LogInfo($"切割后处理{cutSrc.Name},上传成功。");
+                }
+            }
+
             this.LogInfo($"End ApproachArm. {ret}");
             return ToActivityResult(ret);
             //return ActivityResult.Completed;
@@ -1112,15 +1130,15 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> Cut(MacroContext activityContext)
         {
             this.LogInfo($"Start Cut..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            //Robim.Data.Process.ActionResult ret = activityContext.Executor.Cut(activityContext.Data.PlannedProcess);
-            RDP.Process scriptProcess = GetCuttingProcess(activityContext.Data);
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
-
+            ////Robim.Data.Process.ActionResult ret = activityContext.Executor.Cut(activityContext.Data.PlannedProcess);
+            //RDP.Process scriptProcess = GetCuttingProcess(activityContext.Data);
+            //Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            var ret = NestWorkflow.Executor.CutRobot.RunScript("RP_CUT", CancellationToken);
             //activityContext.Data
             Sleep();
             this.LogInfo($"End Cut. {ret}");
-            return ToActivityResult(ret);
-            //return ActivityResult.Completed;
+            //return ToActivityResult(ret);
+            return ret ? ActivityResult.Completed : ActivityResult.Failed;
         }
 
         public Robim.Data.Process.Process GetCuttingProcess(Macro macro)
