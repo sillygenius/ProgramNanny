@@ -697,8 +697,6 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
             this.LogInfo($"Start PushToCuttingPosition.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-
-
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
 
             Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
@@ -1072,6 +1070,19 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
             this.LogInfo($"Start ApproachArm..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            if (NestWorkflow.IsLastPart)
+            {
+                // 最后两个宏执行点激光
+                if (PartWorkflow.CurMacroIndex+2 >= PartWorkflow.MacroCount)
+                {
+                    this.LogInfo($"最后零件，宏[{PartWorkflow.CurMacroIndex+1}], 自动执行点激光补偿。。。");
+                    var retR = await NestWorkflow.ProcessGeneration((NestContext)NestWorkflow.Context);
+                    retR = await RunAsync(Actions.MeasureLaserPoint);
+                    //等待型材下料后处理执行完成
+                    NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
+                }
+            }
+
             Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess, CancellationToken);
             //activityContext.Data
             Sleep();
@@ -1968,7 +1979,7 @@ namespace Robim.Execution.ProfileCutting
             // 手工把工件坐标到用户坐标转换一下(根据实际测试来的，以上用户坐标可能描述有误）
             var poseByWorkpiece = RDP.ProcessExtention.CreatePoseWithEuler(
                 -adjustPose.Position.X,
-                adjustPose.Position.Y,
+                -adjustPose.Position.Y,
                 adjustPose.Position.Z,
                 0, 0, 0
                 );
