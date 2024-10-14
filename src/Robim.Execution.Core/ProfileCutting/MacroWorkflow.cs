@@ -16,6 +16,7 @@ using Robim.Data.Process;
 using Robim.Logging;
 using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
 using Robim.Device.PLC;
+using static Robim.Device.Robot.Robot;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -236,7 +237,7 @@ namespace Robim.Execution.ProfileCutting
         }
 
         #region Actions
-        protected override async Task<bool> OnBeforeExecuteChild(ChildActivity<Actions, MacroContext> childActivity)
+        protected override async Task<ActivityResult> OnBeforeExecuteChild(ChildActivity<Actions, MacroContext> childActivity)
         {
             this.LogDebug($"OnBeforeExecuteChild({childActivity.ActionType})");
             var robot = NestWorkflow.Executor.CutRobot;
@@ -244,7 +245,7 @@ namespace Robim.Execution.ProfileCutting
             return await base.OnBeforeExecuteChild(childActivity);
         }
 
-        protected override async Task<bool> OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
+        protected override async Task<ActivityResult> OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
         {
             if (null != Macro)
             {
@@ -252,12 +253,23 @@ namespace Robim.Execution.ProfileCutting
             }
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
             var robot = NestWorkflow.Executor.CutRobot;
-            var bret = await robot.WaitForScriptFinish(CancellationToken);
-            this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束返回:{bret}");
-            if (!bret)
+            var wret = await robot.WaitForScriptFinish(CancellationToken);
+            this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束返回:{wret}");
+            if (WaitResult.Ok != wret)
             {
-                this.LogWarn($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行失败，停止整个流程。");
-                await NestWorkflow.StopAsync();
+                if (WaitResult.Error == wret)
+                {
+                    string warnStr = $"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行失败{wret}，停止整个流程将停止，但是不会发送报错信息给plc。";
+                    this.LogWarn(warnStr);
+                    ActivityResult ar = new(ActivityState.Failed, warnStr);
+                    ar.Tags.Add("robot_error");
+                    return ar;
+                }
+                else
+                {
+                    return ActivityResult.Failed;
+                }
+                //await NestWorkflow.StopAsync();
             }
             return await base.OnAfterExecuteChild(childActivity);
         }

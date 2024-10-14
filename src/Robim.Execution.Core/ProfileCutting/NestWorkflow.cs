@@ -1484,8 +1484,16 @@ namespace Robim.Execution.ProfileCutting
                     else
                     {
                         this.LogError($"执行{cutParam}，失败：{ret}");
-                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
-                        this.LogInfo($"写入切割控制字节=20,PC执行宏切割停止。");
+                        // 如果是机械臂错误不给plc写20
+                        if (!ret.Tags.Contains("robot_error"))
+                        {
+                            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                            this.LogInfo($"写入切割控制字节=20,PC执行宏切割停止。");
+                        }
+                        else
+                        {
+                            this.LogInfo($"机械臂错误,PC执行宏切割停止。不给PLC写20.");
+                        }
                     }
                     //this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
 
@@ -1550,7 +1558,7 @@ namespace Robim.Execution.ProfileCutting
                 }
                 this.LogInfo($"等待机械臂执行结束 ...");
                 var robot = Executor.CutRobot;
-                bret = await robot.WaitForScriptFinish(CancellationToken);
+                var wret = await robot.WaitForScriptFinish(CancellationToken);
                 this.LogInfo($"等待机械臂执行结束完成。返回值({bret})");
 
                 if (writePLC)

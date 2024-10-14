@@ -116,6 +116,7 @@ namespace Robim.Execution.Workflow
 
         public static ActivityResult Failed => new ActivityResult { State = ActivityState.Failed, ErrorCode = -1 };
 
+        public HashSet<string> Tags => new HashSet<string>();
     }
 
     public class Activity : ILoggerHost
@@ -382,6 +383,8 @@ namespace Robim.Execution.Workflow
                 }
 
                 // 开始执行
+
+
                 if (!await OnBeforeExecute(activityContext))
                 {
                     State = ActivityState.Failed;
