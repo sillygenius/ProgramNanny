@@ -769,6 +769,16 @@ namespace Robim.Execution.Test
             this.LogInfo($"点击[下发工件信息]按钮。");
             await NestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync(null);
         }
+        private async void OnButtonWritePlcUnloadPartInfo(object sender, RoutedEventArgs e)
+        {
+            this.LogInfo($"点击[写零件下料信息]按钮。");
+            await NestWorkflow.MacroWorkflow.RunAsync(Actions.WriteUnloardPartToPlc);
+        }
+        private async void OnButtonWritePlcUnloadProfileInfo(object sender, RoutedEventArgs e)
+        {
+            this.LogInfo($"点击[写余料下料信息]按钮。");
+            await NestWorkflow.MacroWorkflow.RunAsync(Actions.WriteUnloadProfileToPlc);
+        }
 
         private void OnButtonEmbedConsole(object sender, RoutedEventArgs e)
         {
@@ -1214,5 +1224,7 @@ namespace Robim.Execution.Test
             var activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.CustomCompensation);
 
         }
+
+
     }
 }

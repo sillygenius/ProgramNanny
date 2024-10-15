@@ -10,7 +10,7 @@
     <Grid x:Name="gridMain">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="170"/>
-            <ColumnDefinition Width="100"/>
+            <ColumnDefinition Width="110"/>
             <ColumnDefinition Width="29*"/>
         </Grid.ColumnDefinitions>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -117,9 +117,9 @@
                         </Popup>
 
                         <Button Click="Button_Macro_Test_Click" Margin="2">压辊补偿</Button>
-                        <StackPanel Orientation="Horizontal" Background="BurlyWood">
+                        <StackPanel Orientation="Horizontal" Background="LightPink">
                             <StackPanel>
-                                <Button Click="Button_Macro_Test_Click" Margin="2">点激光测量</Button>
+                                <Button Click="Button_Macro_Test_Click" Margin="2" Background="Gold">点激光测量</Button>
                                 <CheckBox x:Name="cbLaserUseScript">使用示教</CheckBox>
                             </StackPanel>
                             <StackPanel>
@@ -203,6 +203,8 @@
             <GroupBox Margin="5" Header="PLC">
                 <StackPanel>
                     <Button Click="OnButtonWritePlcNestInfo" Margin="2">下发工件信息</Button>
+                    <Button Click="OnButtonWritePlcUnloadPartInfo" Background="HotPink" Margin="2">写零件下料信息</Button>
+                    <Button Click="OnButtonWritePlcUnloadProfileInfo" Background="SandyBrown" Margin="2">写余料下料信息</Button>
                     <Button Click="OnButtonProcessCurrentMacro" Margin="2">切割当前宏</Button>
                     <Button Click="OnButtonProcessCurrentPart" Margin="2">切割当前零件</Button>
                     <Button Click="OnButtonRun" Margin="2" Background="DodgerBlue">切割当前型材</Button>

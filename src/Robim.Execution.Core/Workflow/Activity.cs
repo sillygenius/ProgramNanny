@@ -290,6 +290,21 @@ namespace Robim.Execution.Workflow
                 Message = actionResult.Info,
             };
         }
+
+        public static Robim.Data.Process.ActionResult ToActionResult(ActivityResult activityResult)
+        {
+            if (activityResult == null)
+            {
+                return new Data.Process.ActionResult { Ret = Data.Process.ErrorCode.Error };
+            }
+
+            return new Data.Process.ActionResult()
+            {
+                Ret = activityResult.IsCompleted? Data.Process.ErrorCode.Ok : Data.Process.ErrorCode.Error,
+                Info = activityResult.Message
+            };
+        }
+
 #if false
         protected void LogInfo(string message, params object[] args)
         {
