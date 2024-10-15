@@ -229,6 +229,7 @@
                     <Expander.Header>打开文件夹</Expander.Header>
                     <StackPanel>
                         <Button Click="OnButtonOpenDir">Dump</Button>
+                        <Button Click="OnButtonOpenDir">工艺Dump</Button>
                         <Button Click="OnButtonOpenDir">cfg</Button>
                         <Button Click="OnButtonOpenDir">Resources</Button>
                         <Button Click="OnButtonOpenDir">Logs</Button>

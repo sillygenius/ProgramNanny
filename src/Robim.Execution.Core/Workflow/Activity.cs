@@ -381,7 +381,8 @@ namespace Robim.Execution.Workflow
                     CancellationTokenSource = new CancellationTokenSource();
                 }
 
-                if (!OnBeforeExecute(activityContext))
+                // 开始执行
+                if (!await OnBeforeExecute(activityContext))
                 {
                     State = ActivityState.Failed;
                     Result =  new ActivityResult(State, "OnBeforeExecute Error.");
@@ -413,7 +414,7 @@ namespace Robim.Execution.Workflow
                 }
                 else
                 {
-                    if (!OnAfterExecute(activityContext))
+                    if (!await OnAfterExecute(activityContext))
                     {
                         State = ActivityState.Failed;
                         Result = new ActivityResult(State, "OnAfterExecute Error.");
@@ -425,6 +426,11 @@ namespace Robim.Execution.Workflow
                 State = ActivityState.Failed;
                 Result = new ActivityResult(State, ex.Message);
                 return Result;
+            }
+            finally
+            {
+                // 结束执行
+                await OnStop(activityContext);
             }
 
             //activityResult = new ActivityResult(State);
@@ -443,12 +449,17 @@ namespace Robim.Execution.Workflow
         }
 
 
-        protected virtual bool OnBeforeExecute(ActivityContext activityContext)
+        protected virtual async Task<bool> OnBeforeExecute(ActivityContext activityContext)
         {
             return true;
         }
 
-        protected virtual bool OnAfterExecute(ActivityContext activityContext)
+        protected virtual async Task<bool> OnAfterExecute(ActivityContext activityContext)
+        {
+            return true;
+        }
+
+        protected virtual async Task<bool> OnStop(ActivityContext activityContext)
         {
             return true;
         }

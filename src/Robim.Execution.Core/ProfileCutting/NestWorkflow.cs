@@ -708,23 +708,31 @@ namespace Robim.Execution.ProfileCutting
             TriggerNestWorkflowStateChanged(nwe);
         }
 
-        protected override bool OnAfterExecute(ActivityContext activityContext)
+        protected override async Task<bool> OnAfterExecute(ActivityContext activityContext)
         {
             // 触发NestWorkflowStateChanged事件
             var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
             this.LogInfo($"OnAfterExecute(ActivityContext)触发NestWorkflowStateChanged事件. {nwe}");
             TriggerNestWorkflowStateChanged(nwe);
             //NestWorkflowStateChanged?.Invoke(this, nwe);
-            return base.OnAfterExecute(activityContext);
+            return await base.OnAfterExecute(activityContext);
         }
 
-        protected override bool OnBeforeExecute(ActivityContext activityContext)
+        protected override async Task<bool> OnBeforeExecute(ActivityContext activityContext)
         {
+            // 新能要加一个型材出料
+            if (Config.ProjectNamespace.Contains("xn_"))
+            {
+                this.LogInfo($"执行型材出料。");
+                var ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
+                WaitForRobotFinish(ret, false);
+            }
+
             var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Started);
             this.LogInfo($"OnBeforeExecute(ActivityContext)触发NestWorkflowStateChanged事件.{nwe}");
             TriggerNestWorkflowStateChanged(nwe);
             //NestWorkflowStateChanged?.Invoke(this, nwe);
-            return base.OnBeforeExecute(activityContext);
+            return await base.OnBeforeExecute(activityContext);
         }
 
         #endregion EventHandler
@@ -814,6 +822,10 @@ namespace Robim.Execution.ProfileCutting
             //((MacroContext)MacroWorkflow.Context).Nest = newNest;
             //PartWorkflow.Part = FirstPart;
             //((PartContext)PartWorkflow.Context).Nest = newNest;
+            if ((CancellationToken.IsCancellationRequested))
+            {
+                CancellationTokenSource = new CancellationTokenSource();
+            }
         }
 
         /// <summary>
@@ -1036,7 +1048,8 @@ namespace Robim.Execution.ProfileCutting
                 partCode    = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "0":"0",
                 length      = values.ContainsKey("零件长度") ? float.Parse(values["零件长度"]?.ToString() ?? "0"):0,
                 width       = values.ContainsKey("零件宽度") ? float.Parse(values["零件宽度"]?.ToString() ?? "0"):0,
-                height      = values.ContainsKey("零件高度") ? float.Parse(values["零件高度"]?.ToString() ?? "0"):0
+                height      = values.ContainsKey("零件高度") ? float.Parse(values["零件高度"]?.ToString() ?? "0"):0,
+                needSort    = values.ContainsKey("最后零件") ? values["最后零件"]?.ToString() ?? "0" : "0"
             };
 
             try
@@ -1044,8 +1057,10 @@ namespace Robim.Execution.ProfileCutting
                 using (var client = new HttpClient())
                 {
                     client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here");
+                    var objectTojson = JsonConvert.SerializeObject(requestBody);
+                    var content = new StringContent(objectTojson, Encoding.UTF8, "application/json");
 
-                    var content = new StringContent(JsonConvert.SerializeObject(requestBody), Encoding.UTF8, "application/json");
+                    this.LogInfo($"写下料零件信息给下料视觉: {objectTojson}");
 
                     var response = await client.PostAsync(uri, content);
 
@@ -1169,6 +1184,9 @@ namespace Robim.Execution.ProfileCutting
         public async Task<Nest> OnProfileFeedAsync(bool simNestID = false)
         {
             this.LogInfo("切割位型材到位信号触发.");
+            //this.LogInfo("不拉工单了，临时用的！！！！！！！！！！！！！！！.");
+            //return this.Nest;
+
             if (FeedNestRequest == null)
             {
                 this.LogError("未设置FeedNestRequest！");
@@ -1190,7 +1208,13 @@ namespace Robim.Execution.ProfileCutting
                     {
                         this.LogError($"切割工位型材ID为空，无法继续。");
                     }
-                    if(ShouldWriteCutInfo)
+                    nestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                    this.LogInfo($"当前PLC的切割工位型材ID={nestID}");
+                    this.LogInfo($"写入PLC的切割工位型材ID={Nest.Id}");
+                    await plc.WriteValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, Nest.Id, true);
+                    var writeNestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                    this.LogInfo($"读取写入后PLC的切割工位型材ID={writeNestID}");
+                    if (ShouldWriteCutInfo)
                     {
                         plc.WriteCutNestInfo(this.Nest, CurPartIndex);
                     }
@@ -1326,6 +1350,11 @@ namespace Robim.Execution.ProfileCutting
                         if (newNest != null)
                         {
                             //ret = await WritePlcNestInfoAsync((NestContext)Context);
+                            this.LogInfo($"执行型材对比。");
+                            Reset();
+                            ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
+                            WaitForRobotFinish(ret, false);
+
                             bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
                             this.LogInfo($"写切割工位状态字节为=2,信息发送完成");
                         }
@@ -1435,6 +1464,11 @@ namespace Robim.Execution.ProfileCutting
                         case Device.PLC.ProfilePLC.切割参数字节_Value.零件出料:
                             this.LogInfo($"执行零件出料。");
                             ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+                            WaitForRobotFinish(ret, false);
+                            break;
+                        case Device.PLC.ProfilePLC.切割参数字节_Value.型材出料:
+                            this.LogInfo($"执行型材出料。");
+                            ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
                             WaitForRobotFinish(ret, false);
                             break;
                         default:

@@ -219,7 +219,7 @@ namespace Robim.Execution.ProfileCutting
         public override void Initialize()
         {
             //AddChildActivity()
-            AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure);
+            AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure, false);  // 切割工位状态字节为=0,型材归零位，的时候触发，不放到宏切割流程
             AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset, true, false);
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
@@ -231,8 +231,8 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
-            AddChildActivity(Actions.UnloadPart, UnloadPart);
-            AddChildActivity(Actions.UnloadProfile, UnloadProfile);
+            AddChildActivity(Actions.UnloadPart, UnloadPart, false);    // 零件下料放在零件里执行
+            AddChildActivity(Actions.UnloadProfile, UnloadProfile, false);  // 型材下料放到型材Nest执行流程里
             AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
             AddChildActivity(Actions.ShiftArcStart, ShiftArcStart, false);
         }
@@ -699,8 +699,6 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
             this.LogInfo($"Start PushToCuttingPosition.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-
-
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
 
             Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
@@ -771,7 +769,7 @@ namespace Robim.Execution.ProfileCutting
                             PushVal = extVal,
                             PlateChainMove = plateChainMove,
                             WaitPartTrslateSignal = waitPartTrslateSignal,
-                            //PartLen = part.Length,
+                            partIdx = partIdx,
                         }.Print().ToString()
                     }
                 }
@@ -1074,6 +1072,19 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
             this.LogInfo($"Start ApproachArm..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            if (NestWorkflow.IsLastPart)
+            {
+                // 最后两个宏执行点激光
+                if (PartWorkflow.CurMacroIndex+2 >= PartWorkflow.MacroCount)
+                {
+                    this.LogInfo($"最后零件，宏[{PartWorkflow.CurMacroIndex+1}], 自动执行点激光补偿。。。");
+                    var retR = await NestWorkflow.ProcessGeneration((NestContext)NestWorkflow.Context);
+                    retR = await RunAsync(Actions.MeasureLaserPoint);
+                    //等待型材下料后处理执行完成
+                    NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
+                }
+            }
+
             Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess, CancellationToken);
             //activityContext.Data
             Sleep();
@@ -1361,7 +1372,7 @@ namespace Robim.Execution.ProfileCutting
             if (PartWorkflow.IsLastMacro)
             {
                 //当前Nest是否是工单最后一个Nest
-                var isLastNest = this.NestWorkflow.Nest.IsLastNest;
+                var isLastNestAndPart = this.NestWorkflow.Nest.IsLastNest && NestWorkflow.IsLastPart;
 
                 Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
                 if (ret != Executor.ResultOk)
@@ -1374,7 +1385,7 @@ namespace Robim.Execution.ProfileCutting
                 {
                     bool retTemp = false;
                     this.LogInfo($"零件切割完成，准备把零件信息写入PLC");
-                    retTemp = plc.WriteBlankPartDataToPlc(NestWorkflow.Nest, partIdx);
+                    retTemp = plc.WriteBlankPartDataToPlc(NestWorkflow.Nest, partIdx, isLastNestAndPart);
                     if (retTemp == true)
                     {
                         this.LogInfo($"零件切割完成，零件信息写入PLC完成");
@@ -1970,7 +1981,7 @@ namespace Robim.Execution.ProfileCutting
             // 手工把工件坐标到用户坐标转换一下(根据实际测试来的，以上用户坐标可能描述有误）
             var poseByWorkpiece = RDP.ProcessExtention.CreatePoseWithEuler(
                 -adjustPose.Position.X,
-                adjustPose.Position.Y,
+                -adjustPose.Position.Y,
                 adjustPose.Position.Z,
                 0, 0, 0
                 );
