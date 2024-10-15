@@ -136,9 +136,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             // 等待后处理执行完成
             var robot = NestWorkflow.Executor.CutRobot;
-            robot.WaitForScriptFinish(CancellationToken);
+            var waitResp = await robot.WaitForScriptFinish(CancellationToken);
             this.LogInfo($"End PushToCuttingPosition.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
 
+            if (!waitResp)
+            {
+                return ActivityResult.Failed;
+            }
             return ActivityResult.Completed;
         }
 
@@ -168,7 +172,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             // 等待后处理执行完成
             var robot = NestWorkflow.Executor.CutRobot;
-            robot.WaitForScriptFinish(CancellationToken);
+            var waitResp = await robot.WaitForScriptFinish(CancellationToken);
+            if (!waitResp)
+            {
+                return ActivityResult.Failed;
+            }
             return ActivityResult.Completed;
         }
 
@@ -198,7 +206,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             // 等待后处理执行完成
             var robot = NestWorkflow.Executor.CutRobot;
-            robot.WaitForScriptFinish(CancellationToken);
+            var waitResp = await robot.WaitForScriptFinish(CancellationToken);
+            if (!waitResp)
+            {
+                return ActivityResult.Failed;
+            }
             return ActivityResult.Completed;
         }
 
@@ -224,7 +236,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             // 等待后处理执行完成
             var robot = NestWorkflow.Executor.CutRobot;
-            robot.WaitForScriptFinish(CancellationToken);
+            var waitResp = await robot.WaitForScriptFinish(CancellationToken);
+            if (!waitResp)
+            {
+                return ActivityResult.Failed;
+            }
             return ActivityResult.Completed;
         }
 
@@ -250,10 +266,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             // 等待后处理执行完成
             var robot = NestWorkflow.Executor.CutRobot;
-            robot.WaitForScriptFinish(CancellationToken);
+            var waitResp = await robot.WaitForScriptFinish(CancellationToken);
+            if (!waitResp)
+            {
+                return ActivityResult.Failed;
+            }
             return ActivityResult.Completed;
         }
 
+        /// <summary>
+        /// 点激光测量
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
         protected override async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
             this.LogInfo($"Start MeasureLaserPoint.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
@@ -404,8 +429,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             // 等待后处理执行完成
             var robot = NestWorkflow.Executor.CutRobot;
-            robot.WaitForScriptFinish(CancellationToken);
+            var waitResp = await robot.WaitForScriptFinish(CancellationToken);
 
+            if (!waitResp)
+            {
+                return ActivityResult.Failed;
+            }
             try
             {
                 // 调用补偿计算
