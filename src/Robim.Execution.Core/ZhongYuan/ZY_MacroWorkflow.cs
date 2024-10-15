@@ -215,8 +215,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 macroPosition = 1;
             }
             pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]={macroPosition}" } });
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[17]=800" } });
             //推料时间
-            double pushSeconds = (extVal + NestWorkflow.Nest.Profile.RawLength - 7.2368) / 62.377;
+            double pushSeconds = (extVal + NestWorkflow.Nest.Profile.RawLength) / 120;
             pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[204]={Math.Round(pushSeconds, 3).ToString("F3")}" } });
             if (macro.Position == RDP.Cutting.Macro.Types.Position.Right)
             {
@@ -244,7 +245,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var pos200 = m.PlannedProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis[1];
 
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[200]={pos200} " } });
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]= {(m.Position== Macro.Types.Position.Right ? "1" : "2")}" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]= {(m.Position == Macro.Types.Position.Right ? "1" : "2")}" } });
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[202]= {NestWorkflow.Nest.Profile.RawLength}" } });
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_PUSH_V2_MACRO" } });
             ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
@@ -285,7 +286,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var pos200 = m.PlannedProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis[1];
 
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[200]={pos200} " } });
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]= {(m.Position== Macro.Types.Position.Right ? "1" : "2")}" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]= {(m.Position == Macro.Types.Position.Right ? "1" : "2")}" } });
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[202]= {NestWorkflow.Nest.Profile.RawLength}" } });
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_PUSH_TOL" } });
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
@@ -472,14 +473,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     switch (macro.Position)
                     {
                         case Macro.Types.Position.Left:
-                            xLeft+=v;
-                            xRight+=v;
+                            xLeft += v;
+                            xRight += v;
                             break;
                         case Macro.Types.Position.Mid:
                             break;
                         case Macro.Types.Position.Right:
-                            xLeft-=v;
-                            xRight-=v;
+                            xLeft -= v;
+                            xRight -= v;
                             break;
                         default:
                             break;
@@ -699,6 +700,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             adjustProcessParam.MeasurementDataSix.Add(midData2);
             var midPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{54}]");
             adjustProcessParam.LaserMeasurementPoseSix.Add(midPose2);
+
+            //腹板板中间点3
+            var midData3 = robot.RpRobotInterface.ReadVarFloat($"R[{272}]");
+            adjustProcessParam.MeasurementDataSix.Add(midData3);
+            var midPose3 = robot.RpRobotInterface.ReadVarPose($"PR[{53}]");
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose3);
+
+            //腹板板中间点4
+            var midData4 = robot.RpRobotInterface.ReadVarFloat($"R[{273}]");
+            adjustProcessParam.MeasurementDataSix.Add(midData4);
+            var midPose4 = robot.RpRobotInterface.ReadVarPose($"PR[{49}]");
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
         }
         private static void MeasurePointList2(Device.Robot.Robot robot, AdjustProcessParam adjustProcessParam)
         {
@@ -785,6 +798,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             adjustProcessParam.MeasurementDataSix.Add(midData2);
             var midPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{54}]");
             adjustProcessParam.LaserMeasurementPoseSix.Add(midPose2);
+
+            //腹板板中间点3
+            var midData3 = robot.RpRobotInterface.ReadVarFloat($"R[{272}]");
+            adjustProcessParam.MeasurementDataSix.Add(midData3);
+            var midPose3 = robot.RpRobotInterface.ReadVarPose($"PR[{53}]");
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose3);
+
+            //腹板板中间点4
+            var midData4 = robot.RpRobotInterface.ReadVarFloat($"R[{273}]");
+            adjustProcessParam.MeasurementDataSix.Add(midData4);
+            var midPose4 = robot.RpRobotInterface.ReadVarPose($"PR[{49}]");
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
         }
 
         /// <summary>
@@ -969,8 +994,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
                 }
                 //等待切割完成
-                bool waitResp = await robot.WaitForScriptFinish(CancellationToken);
-                if (!waitResp)
+                var waitResp = await robot.WaitForScriptFinish(CancellationToken);
+                if (waitResp != Device.Robot.Robot.WaitResult.Ok)
                 {
                     return ActivityResult.Failed;
                 }

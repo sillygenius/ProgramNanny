@@ -273,34 +273,47 @@ namespace Robim.Execution.Workflow
                 CancellationTokenSource = new CancellationTokenSource();
             }
 
-            if (!OnBeforeExecute(Context))
+            try
             {
-                State = ActivityState.Failed;
-                Result = new ActivityResult(State, "OnBeforeExecute Error.");
-                return Result;
-            }
-            while (State != ActivityState.AllCompleted)
-            {
-                if(CancellationToken.IsCancellationRequested)
-                {
-                    this.LogDebug($"CancellationToken.IsCancellationRequested 取消执行。");
-                    return new ActivityResult(ActivityState.Stoped, "CancellationToken.IsCancellationRequested 取消执行。");
-                }
-                var ar =  await NextAsync();
-                if(ar.State != ActivityState.Completed)
+                if (!await OnBeforeExecute(Context))
                 {
                     State = ActivityState.Failed;
-                    Result = new ActivityResult(State, $"Execute child activity CurrentActivityIndex={CurrentActivityIndex} Faile. {ar}");
-                    this.LogError($"NextAsync 失败。 {ar}");
+                    Result = new ActivityResult(State, "OnBeforeExecute Error.");
+                    return Result;
+                }
+                while (State != ActivityState.AllCompleted)
+                {
+                    if (CancellationToken.IsCancellationRequested)
+                    {
+                        this.LogDebug($"CancellationToken.IsCancellationRequested 取消执行。");
+                        return new ActivityResult(ActivityState.Stoped, "CancellationToken.IsCancellationRequested 取消执行。");
+                    }
+                    var ar = await NextAsync();
+                    if (ar.State != ActivityState.Completed)
+                    {
+                        Result = ar;
+                        Result.Message += $"Execute child activity CurrentActivityIndex={CurrentActivityIndex} Faile. {ar}";
+                        this.LogError($"NextAsync 失败。 {ar}");
+                        return Result;
+                    }
+                }
+                if (!await OnAfterExecute(Context))
+                {
+                    State = ActivityState.Failed;
+                    Result = new ActivityResult(State, "OnAfterExecute Error.");
                     return Result;
                 }
             }
-            if (!OnAfterExecute(Context))
+            catch(Exception ex)
             {
-                State = ActivityState.Failed;
-                Result = new ActivityResult(State, "OnAfterExecute Error.");
+                this.LogError($"{ex.Message}, {ex.StackTrace}");
                 return Result;
             }
+            finally
+            {
+                await OnStop(Context);
+            }
+
             return Result;
         }
 
@@ -361,9 +374,9 @@ namespace Robim.Execution.Workflow
         /// </summary>
         /// <param name="childActivity"></param>
         /// <returns></returns>
-        protected virtual async Task<bool> OnBeforeExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
+        protected virtual async Task<ActivityResult> OnBeforeExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
         {
-            return true;
+            return ActivityResult.Completed;
         }
 
 
@@ -372,9 +385,9 @@ namespace Robim.Execution.Workflow
         /// </summary>
         /// <param name="childActivity"></param>
         /// <returns></returns>
-        protected virtual async Task<bool> OnAfterExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
+        protected virtual async Task<ActivityResult> OnAfterExecuteChild(ChildActivity<TChildAction, TChildContext> childActivity)
         {
-            return true;
+            return ActivityResult.Completed;
         }
 
 
@@ -451,22 +464,33 @@ namespace Robim.Execution.Workflow
                 }
             }
 
-            if (State == ActivityState.NotStarted)
+            var findNextActivity = () =>
             {
-                // 先执行当前Activity
-                this.LogDebug($"目前State=={State}， 开始执行。");
-
-            }
-            else if (NextActionIndex != -1)
-            {
+                State = ActivityState.InProgress;
                 this.LogDebug($"CurrentActivityIndex={CurrentActivityIndex}，Change to NextActionIndex={NextActionIndex}");
                 CurrentActivityIndex = NextActionIndex;
-                while(CurrentActivityIndex != -1 && CurrentActivity?.IsRepeatable == false && IsDone(CurrentActivity.ActionType))
+                while (CurrentActivityIndex != -1 && CurrentActivity?.IsRepeatable == false && IsDone(CurrentActivity.ActionType))
                 {
                     this.LogWarn($"[{CurrentActivity.ActionType}]已经执行过了，本次不执行！");
                     this.LogDebug($"CurrentActivityIndex={CurrentActivityIndex}，Change to NextActionIndex={NextActionIndex}");
                     CurrentActivityIndex = NextActionIndex;
                 }
+            };
+
+            if (State == ActivityState.NotStarted)
+            {
+                // 先执行当前Activity
+                this.LogDebug($"目前State=={State}， 开始执行。");
+                State = ActivityState.InProgress;
+                if (CurrentActivity?.IsRepeatable == false && IsDone(CurrentActivity.ActionType))
+                {
+                    this.LogWarn($"[{CurrentActivity.ActionType}]已经执行过了，本次不执行！");
+                    findNextActivity();
+                }
+            }
+            else if (NextActionIndex != -1)
+            {
+                findNextActivity();
             }
             else
             {
@@ -485,9 +509,10 @@ namespace Robim.Execution.Workflow
 
             State = ActivityState.InProgress;
             this.LogDebug($"---------- Start Execute {CurrentActivity.ActionType}. -----------");
-            if(!await OnBeforeExecuteChild(CurrentActivity))
+            Result = await OnBeforeExecuteChild(CurrentActivity);
+            if (!Result.IsCompleted)
             {
-                Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnBeforeExecuteChild Failed.");
+                Result.Message += $"{CurrentActivity.ActionType} OnBeforeExecuteChild Failed.";
                 return Result;
             }
             var r = await CurrentActivity.RunAsync(childActivityContext_);
@@ -498,9 +523,10 @@ namespace Robim.Execution.Workflow
             }
             else
             {
-                if (! await OnAfterExecuteChild(CurrentActivity))
+                Result = await OnAfterExecuteChild(CurrentActivity);
+                if (!Result.IsCompleted)
                 {
-                    Result = new ActivityResult(ActivityState.Failed, $"{CurrentActivity.ActionType} OnAfterExecuteChild Failed.");
+                    Result.Message += $"{CurrentActivity.ActionType} OnAfterExecuteChild Failed.";
                     return Result;
                 }
 

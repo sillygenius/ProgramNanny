@@ -31,14 +31,14 @@ namespace Robim.Execution.Workflow
 
         //public TAction ActionType { get; protected set; }
 
-        protected override bool OnBeforeExecute(ActivityContext activityContext)
+        protected override async Task<bool> OnBeforeExecute(ActivityContext activityContext)
         {
-            return base.OnBeforeExecute((TContext)activityContext);
+            return await base.OnBeforeExecute((TContext)activityContext);
         }
         
-        protected override bool OnAfterExecute(ActivityContext activityContext)
+        protected override async Task<bool> OnAfterExecute(ActivityContext activityContext)
         {
-            return base.OnAfterExecute((TContext)activityContext);
+            return await base.OnAfterExecute((TContext)activityContext);
         }
 
 

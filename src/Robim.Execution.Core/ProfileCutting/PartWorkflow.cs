@@ -398,7 +398,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 if(State == ActivityState.AllCompleted)
                 {
-                    if (!OnAfterExecute(Context))
+                    if (!await OnAfterExecute(Context))
                     {
                         Result = new ActivityResult(ActivityState.Failed, $"OnBeforeExecute Failed.");
                     }
