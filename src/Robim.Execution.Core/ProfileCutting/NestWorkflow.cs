@@ -1208,7 +1208,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 var r = base.RunAsync();
 
-                WaitForRobotFinish(r.Result, true);
+                WaitForRobotFinish(r.Result, false);
 
                 return r.Result;
             });
@@ -1448,7 +1448,7 @@ namespace Robim.Execution.ProfileCutting
                     int macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
                     Robim.Device.PLC.ProfilePLC.切割参数字节_Value cutParam = (Robim.Device.PLC.ProfilePLC.切割参数字节_Value)plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, true);
 
-                    this.LogInfo($"收到切割控制字节={e},PLC 发送索引完成,partIdx={partIdx},macroIdx={macroIdx}, 切割参数字节={cutParam}");
+                    this.LogInfo($"收到切割控制字节={e},PLC 发送索引完成,partIdx={partIdx},macroIdx={macroIdx}, 切割参数字节={cutParam}({(int)cutParam})");
                     //if(partIdx < 0 || partIdx +1 > PartCount)
                     //{
                     //    this.LogError($"零件索引{partIdx}超出范围！零件数量{PartCount}。");
@@ -1487,8 +1487,22 @@ namespace Robim.Execution.ProfileCutting
                         case Device.PLC.ProfilePLC.切割参数字节_Value.跳点切割指令:
                             this.LogWarn($"跳点切割指令。");
                             ret = await MacroWorkflow.RunAsync(Actions.ShiftArcStart);
-                            ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
-                            ret.State = ActivityState.Failed;
+                            MacroWorkflow.Reset();
+                            var cutProcess = MacroWorkflow.GetCuttingProcess(MacroWorkflow.Macro);
+                            var cutSrc = Executor.CutRobot.GenerateRobotProgram(cutProcess);
+                            this.LogInfo($"生成切割后处理{cutSrc.Name},开始上传...");
+                            bret = Executor.CutRobot.UploadScript(cutSrc);
+                            if (!bret)
+                            {
+                                this.LogError($"切割后处理{cutSrc.Name}上传失败！停止切割。");
+                                //ret.Ret = ErrorCode.Error;
+                            }
+                            else
+                            {
+                                this.LogInfo($"切割后处理{cutSrc.Name},上传成功。");
+                                ret = await MacroWorkflow.RunAsync(Actions.Cut);
+                            }
+                            //ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.异常回Home:
                             this.LogInfo($"执行回home点。");
@@ -1557,7 +1571,7 @@ namespace Robim.Execution.ProfileCutting
 
                 case 7:
                     byte curParam2 = (IsFirstMacro || IsLastMacro) ? (byte)1 : (byte)0;
-                    this.LogInfo($"收到切割控制字节={e}, 准备写入默认[切割参数字节2]={curParam2}。");
+                    this.LogInfo($"收到切割控制字节={e}, partId={CurMacroIndex + 1}, macroId={CurMacroIndex + 1}准备写入默认[切割参数字节2]={curParam2}。");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2, (Byte)curParam2, true);
 
                     this.LogInfo($"写入[切割控制字节]=8,表示写入默认[切割参数字节2]完成。");
