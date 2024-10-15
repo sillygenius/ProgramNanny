@@ -1072,7 +1072,11 @@ namespace Robim.Execution.ProfileCutting
                 length      = values.ContainsKey("零件长度") ? float.Parse(values["零件长度"]?.ToString() ?? "0"):0,
                 width       = values.ContainsKey("零件宽度") ? float.Parse(values["零件宽度"]?.ToString() ?? "0"):0,
                 height      = values.ContainsKey("零件高度") ? float.Parse(values["零件高度"]?.ToString() ?? "0"):0,
-                needSort    = needSortTemp
+                needSort    = needSortTemp,
+                grabMaterial = values.ContainsKey("是否抓料") ? values["是否抓料"]?.ToString() ?? "0" : "0",
+                outFlag     = values.ContainsKey("是否外发") ? values["是否外发"]?.ToString() ?? "0" : "0",
+                specialPurchaseTypeCode = values.ContainsKey("自制外协") ? values["自制外协"]?.ToString() ?? "0" : "0",
+                blockCode   = values.ContainsKey("流向代码") ? values["流向代码"]?.ToString() ?? "0" : "0"
             };
 
             try
