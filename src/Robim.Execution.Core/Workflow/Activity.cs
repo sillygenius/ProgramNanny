@@ -99,7 +99,7 @@ namespace Robim.Execution.Workflow
 
         public override string ToString()
         {
-            return $"{State}, ErrorCode={ErrorCode}, Message={Message}, {Tags.ToString()}";
+            return $"{State}, ErrorCode={ErrorCode}, Message={Message}, {() => { string s = ""; foreach (var x in Tags) { s += x + ";"; } return s; }}";
         }
 
         object ICloneable.Clone()

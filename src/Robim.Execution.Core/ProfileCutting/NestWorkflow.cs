@@ -680,14 +680,14 @@ namespace Robim.Execution.ProfileCutting
         {
             this.LogInfo($"OnCurPartChanged(), CurPart={CurPartIndex + 1}, CurMacro={CurMacroIndex + 1}， 写入PLC:切割工位零件索引。");
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            var bret = plc.WriteValueAsync<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)(CurPartIndex + 1), true);
+            var bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)(CurPartIndex + 1), true);
         }
 
         private void PartWorkflow_CurMacroChanged(object? sender, EventArgs e)
         {
             this.LogInfo($"OnCurMacroChanged(), CurPart={CurPartIndex + 1}, CurMacro={CurMacroIndex + 1}， 写入PLC:切割工位宏索引。");
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            var bret = plc.WriteValueAsync<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)(CurMacroIndex + 1), true);
+            var bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)(CurMacroIndex + 1), true);
 
             CurMacroChanged?.Invoke(this, e);
             //触发NestWorkflowStateChanged事件
@@ -1514,16 +1514,16 @@ namespace Robim.Execution.ProfileCutting
                     else
                     {
                         this.LogError($"执行{cutParam}，失败：{ret}");
-                        // 如果是机械臂错误不给plc写20
-                        if (!ret.Tags.Contains("robot_error"))
-                        {
-                            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
-                            this.LogInfo($"写入切割控制字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
-                        }
-                        else
-                        {
-                            this.LogInfo($"机械臂错误,PC执行宏切割停止。不给PLC写20.");
-                        }
+                        //// 如果是机械臂错误不给plc写20
+                        //if (!ret.Tags.Contains("robot_error"))
+                        //{
+                        //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                        //    this.LogInfo($"写入切割控制字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
+                        //}
+                        //else
+                        //{
+                        //    this.LogInfo($"机械臂错误,PC执行宏切割停止。不给PLC写20.");
+                        //}
                     }
                     //this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
 
