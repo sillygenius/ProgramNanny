@@ -1409,13 +1409,13 @@ namespace Robim.Execution.ProfileCutting
                         this.LogWarn($"收到工位状态字节为={e}, 起弧失败. 停止继续执行.");
                         await StopAsync();
                         //this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
-                        //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                        //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
                         break;
                     case 30:    // 断弧
                         this.LogWarn($"收到工位状态字节为={e}, 断弧失败. 停止继续执行.");
                         await StopAsync();
                         //this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
-                        //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
+                        //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
                         break;
 
                     default:
@@ -1449,6 +1449,9 @@ namespace Robim.Execution.ProfileCutting
                     Robim.Device.PLC.ProfilePLC.切割参数字节_Value cutParam = (Robim.Device.PLC.ProfilePLC.切割参数字节_Value)plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, true);
 
                     this.LogInfo($"收到切割控制字节={e},PLC 发送索引完成,partIdx={partIdx},macroIdx={macroIdx}, 切割参数字节={cutParam}({(int)cutParam})");
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)100, true);
+                    this.LogInfo($"写入上位机切割状态字节=100,表示上位机收到切割控制字节。");
+
                     //if(partIdx < 0 || partIdx +1 > PartCount)
                     //{
                     //    this.LogError($"零件索引{partIdx}超出范围！零件数量{PartCount}。");
@@ -1526,8 +1529,8 @@ namespace Robim.Execution.ProfileCutting
 
                     if (ret.State == ActivityState.Completed || ret.State == ActivityState.AllCompleted)
                     {
-                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)4, true);
-                        this.LogInfo($"写入切割控制字节=4,PC执行宏切割完成。");
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)4, true);
+                        this.LogInfo($"写入上位机切割状态字节=4,PC执行宏切割完成。");
                     }
                     else
                     {
@@ -1535,8 +1538,8 @@ namespace Robim.Execution.ProfileCutting
                         //// 如果是机械臂错误不给plc写20
                         //if (!ret.Tags.Contains("robot_error"))
                         //{
-                        //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
-                        //    this.LogInfo($"写入切割控制字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
+                        //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
+                        //    this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
                         //}
                         //else
                         //{
@@ -1575,7 +1578,7 @@ namespace Robim.Execution.ProfileCutting
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2, (Byte)curParam2, true);
 
                     this.LogInfo($"写入[切割控制字节]=8,表示写入默认[切割参数字节2]完成。");
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)8, true);
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)8, true);
                     break;
 
                 // 执行型材对比
@@ -1585,7 +1588,7 @@ namespace Robim.Execution.ProfileCutting
                     ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
                     bret = await WaitForRobotFinish(ret, false);
                     this.LogInfo($"执行型材完成。ret={ret.ToString()}。写入[切割控制字节]=31。");
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)31, true);
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)31, true);
                     break;
 
                 default:
@@ -1609,8 +1612,8 @@ namespace Robim.Execution.ProfileCutting
                     this.LogError($"执行Nest[{this.Nest.SerialNumber}]失败：{ret}");
                     if (writePLC)
                     {
-                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)20, true);
-                        this.LogInfo($"写入切割控制字节=20,PC执行宏切割停止。");
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
+                        this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。");
                     }
                     return false;
                 }
@@ -1622,8 +1625,8 @@ namespace Robim.Execution.ProfileCutting
                 if (writePLC)
                 {
                     this.LogInfo($"自动执行完成({this.Nest.SerialNumber}).");
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)9, true);
-                    this.LogInfo($"写入切割控制字节=9,PC执行整个Nest切割完成。");
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)9, true);
+                    this.LogInfo($"写入上位机切割状态字节=9,PC执行整个Nest切割完成。");
                 }
             }
             catch (Exception ex)
