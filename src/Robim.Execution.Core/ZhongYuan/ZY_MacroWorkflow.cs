@@ -704,7 +704,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             //腹板板中间点3
             var midData3 = robot.RpRobotInterface.ReadVarFloat($"R[{272}]");
             adjustProcessParam.MeasurementDataSix.Add(midData3);
-            var midPose3 = robot.RpRobotInterface.ReadVarPose($"PR[{53}]");
+            var midPose3 = robot.RpRobotInterface.ReadVarPose($"PR[{48}]");
             adjustProcessParam.LaserMeasurementPoseSix.Add(midPose3);
 
             //腹板板中间点4
@@ -802,7 +802,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             //腹板板中间点3
             var midData3 = robot.RpRobotInterface.ReadVarFloat($"R[{272}]");
             adjustProcessParam.MeasurementDataSix.Add(midData3);
-            var midPose3 = robot.RpRobotInterface.ReadVarPose($"PR[{53}]");
+            var midPose3 = robot.RpRobotInterface.ReadVarPose($"PR[{48}]");
             adjustProcessParam.LaserMeasurementPoseSix.Add(midPose3);
 
             //腹板板中间点4
