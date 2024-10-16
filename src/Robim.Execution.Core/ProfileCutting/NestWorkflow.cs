@@ -1150,7 +1150,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="partIndex">零件索引</param>
         /// <param name="macroIndex">宏索引</param>
         /// <returns></returns>
-        public async Task<ActivityResult> ProcessMacro(int partIndex, int macroIndex, bool skipFirstPoint = false)
+        public async Task<ActivityResult> ProcessMacro(int partIndex, int macroIndex, bool runProcess = true)
         {
             if(partIndex != CurPartIndex)
             {
@@ -1174,11 +1174,12 @@ namespace Robim.Execution.ProfileCutting
             }
 
             // 如果是跳点切割需要修改Macro的路径
-            if (skipFirstPoint)
+            if (runProcess)
             {
+                MacroWorkflow.Reset();
+                return await MacroWorkflow.RunAsync();
             }
-            MacroWorkflow.Reset();
-            return await MacroWorkflow.RunAsync();
+            return ActivityResult.Completed;
         }
 
         /// <summary>
@@ -1514,11 +1515,13 @@ namespace Robim.Execution.ProfileCutting
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.零件出料:
                             this.LogInfo($"执行零件出料。");
+                            ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
                             ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
                             WaitForRobotFinish(ret, false);
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.型材出料:
                             this.LogInfo($"执行型材出料。");
+                            ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
                             ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
                             WaitForRobotFinish(ret, false);
                             break;
