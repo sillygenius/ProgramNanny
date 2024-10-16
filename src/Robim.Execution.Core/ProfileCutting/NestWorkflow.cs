@@ -638,7 +638,8 @@ namespace Robim.Execution.ProfileCutting
                 plc.CutStatusChanged += Plc_CutStatusChanged;
                 plc.CutControlByteChanged += Plc_CutControlByteChanged;
                 plc.BlankingStatusChanged += Blanking_StatusChanged;
-
+                plc.UnloadPartControlByteChanged += Plc_UnloadPartControlByteChanged;
+                plc.UnloadProfileControlByteChanged += Plc_UnloadProfileControlByteChanged;
             }
             else
             {
@@ -1514,16 +1515,16 @@ namespace Robim.Execution.ProfileCutting
                             WaitForRobotFinish(ret, false);
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.零件出料:
-                            this.LogInfo($"执行零件出料。");
-                            ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
-                            ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+                            //this.LogInfo($"执行零件出料。");
+                            //ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
+                            //ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
                             //WaitForRobotFinish(ret, false);
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.型材出料:
-                            this.LogInfo($"执行型材出料。");
-                            ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
-                            ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
-                            WaitForRobotFinish(ret, false);
+                            //this.LogInfo($"执行型材出料。");
+                            //ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
+                            //ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
+                            //WaitForRobotFinish(ret, false);
                             break;
                         default:
                             this.LogError($"未知切割参数{cutParam}");
@@ -1705,7 +1706,59 @@ namespace Robim.Execution.ProfileCutting
 
         }
 
+        private async void Plc_UnloadProfileControlByteChanged(object? sender, int e)
+        {
+            ActivityResult ret = ActivityResult.Completed;
+            this.LogInfo($"NodeID_零件出料控制字节={e}");
+            bool bret = false;
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
 
+            int partIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, true);
+            int macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
+            Robim.Device.PLC.ProfilePLC.切割参数字节_Value cutParam = (Robim.Device.PLC.ProfilePLC.切割参数字节_Value)plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, true);
+
+            this.LogInfo($"NodeID_零件出料控制字节={e},partIdx={partIdx},macroIdx={macroIdx}, 切割参数字节={cutParam}({(int)cutParam})");
+            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_零件出料上位机状态字节, (Byte)100, true);
+            this.LogInfo($"写入NodeID_零件出料上位机状态字节=100。");
+            
+            if (3 == e)
+            {
+                this.LogInfo($"执行零件出料。");
+                ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
+                ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+
+                bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_零件出料上位机状态字节, (Byte)4, true);
+                this.LogInfo($"写入NodeID_零件出料上位机状态字节=4。");
+
+            }
+        }
+
+        private async void Plc_UnloadPartControlByteChanged(object? sender, int e)
+        {
+            ActivityResult ret = ActivityResult.Completed;
+            this.LogInfo($"NodeID_型材出料控制字节={e}");
+            bool bret = false;
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+
+            int partIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, true);
+            int macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
+            Robim.Device.PLC.ProfilePLC.切割参数字节_Value cutParam = (Robim.Device.PLC.ProfilePLC.切割参数字节_Value)plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, true);
+
+            this.LogInfo($"NodeID_型材出料控制字节={e},partIdx={partIdx},macroIdx={macroIdx}, 切割参数字节={cutParam}({(int)cutParam})");
+            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_型材出料上位机状态字节, (Byte)100, true);
+            this.LogInfo($"写入NodeID_型材出料上位机状态字节=100");
+
+            if (3 == e)
+            {
+                this.LogInfo($"执行型材出料。");
+                ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
+                ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
+
+                bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_型材出料上位机状态字节, (Byte)4, true);
+                this.LogInfo($"写入NodeID_型材出料上位机状态字节=4。");
+
+            }
+        }
 
 
         #endregion  PLC
