@@ -17,6 +17,8 @@ using RDP = Robim.Data.Process;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using TextBox = System.Windows.Controls.TextBox;
 using File = System.IO.File;
+using Robim.Device.PLC;
+using System.Collections.Generic;
 namespace Robim.Execution.Test
 {
 
@@ -771,13 +773,43 @@ namespace Robim.Execution.Test
         }
         private async void OnButtonWritePlcUnloadPartInfo(object sender, RoutedEventArgs e)
         {
-            this.LogInfo($"点击[写零件下料信息]按钮。");
-            await NestWorkflow.MacroWorkflow.RunAsync(Actions.WriteUnloardPartToPlc);
+            string devStr = (cbWriteUnloadInfoToVision.IsChecked.Value ? "视觉" : "PLC");
+            var isLastNestAndPart = this.NestWorkflow.Nest.IsLastNest && NestWorkflow.IsLastPart;
+            var dict = ProfilePLC.BlankPartToDictionary(NestWorkflow.Nest, NestWorkflow.CurPartIndex, isLastNestAndPart);
+            string content = string.Join(Environment.NewLine, dict.Select(kvp => kvp.Key + " = " + kvp.Value.ToString()).ToArray());
+
+            if (MessageBox.Show(content, $"确定写零件下料信息给{devStr}吗？", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
+
+            this.LogInfo($"点击[写零件下料信息]按钮。写给:{devStr}");
+            if (cbWriteUnloadInfoToVision.IsChecked.Value)
+            {
+
+                NestWorkflow.WriteBlankingPartData(dict);
+            }
+            else
+            {
+                await NestWorkflow.MacroWorkflow.RunAsync(Actions.WriteUnloardPartToPlc);
+            }
         }
         private async void OnButtonWritePlcUnloadProfileInfo(object sender, RoutedEventArgs e)
         {
+            string devStr = (cbWriteUnloadInfoToVision.IsChecked.Value ? "视觉" : "PLC");
+            var isLastNestAndPart = this.NestWorkflow.Nest.IsLastNest && NestWorkflow.IsLastPart;
+            var dict = ProfilePLC.BlankProfileToDictionary(NestWorkflow.Nest);
+            string content = string.Join(Environment.NewLine, dict.Select(kvp => kvp.Key + " = " + kvp.Value.ToString()).ToArray());
+
+            if (MessageBox.Show(content, $"确定写余料下料信息给{devStr}吗？", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
             this.LogInfo($"点击[写余料下料信息]按钮。");
-            await NestWorkflow.MacroWorkflow.RunAsync(Actions.WriteUnloadProfileToPlc);
+            if (cbWriteUnloadInfoToVision.IsChecked.Value)
+            {
+                NestWorkflow.WriteBlankingPartData(dict);
+            }
+            else
+            {
+                await NestWorkflow.MacroWorkflow.RunAsync(Actions.WriteUnloadProfileToPlc);
+            }
         }
 
         private void OnButtonEmbedConsole(object sender, RoutedEventArgs e)

@@ -203,8 +203,16 @@
             <GroupBox Margin="5" Header="PLC">
                 <StackPanel>
                     <Button Click="OnButtonWritePlcNestInfo" Margin="2">下发工件信息</Button>
-                    <Button Click="OnButtonWritePlcUnloadPartInfo" Background="HotPink" Margin="2">写零件下料信息</Button>
-                    <Button Click="OnButtonWritePlcUnloadProfileInfo" Background="SandyBrown" Margin="2">写余料下料信息</Button>
+                    <Expander IsEnabled="True" ExpandDirection="Down" Background="SandyBrown" BorderThickness="2" BorderBrush="Green">
+                        <Expander.Header>写下料信息</Expander.Header>
+                        <StackPanel>
+                            <StackPanel Background="DarkCyan">
+                            <CheckBox x:Name="cbWriteUnloadInfoToVision" Tag="如果选中表示直接写到视觉服务器，否则写给PLC">直接写视觉</CheckBox>
+                            </StackPanel>
+                            <Button Click="OnButtonWritePlcUnloadPartInfo" Background="HotPink" Margin="2">零件下料</Button>
+                            <Button Click="OnButtonWritePlcUnloadProfileInfo" Background="CornflowerBlue" Margin="2">余料下料</Button>
+                        </StackPanel>
+                    </Expander>
                     <Button Click="OnButtonProcessCurrentMacro" Margin="2">切割当前宏</Button>
                     <Button Click="OnButtonProcessCurrentPart" Margin="2">切割当前零件</Button>
                     <Button Click="OnButtonRun" Margin="2" Background="DodgerBlue">切割当前型材</Button>

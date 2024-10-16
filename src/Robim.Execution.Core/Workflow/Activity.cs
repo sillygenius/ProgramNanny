@@ -99,9 +99,7 @@ namespace Robim.Execution.Workflow
 
         public override string ToString()
         {
-            string tagStr = "";
-            Tags.ToList().ForEach(t => { tagStr += t.ToString() + ","; });
-            return $"{State}, ErrorCode={ErrorCode}, Message={Message}, Tags=[{tagStr}]";
+            return $"{State}, ErrorCode={ErrorCode}, Message={Message}, Tags=[{string.Join(",", Tags)}]";
         }
 
         object ICloneable.Clone()
