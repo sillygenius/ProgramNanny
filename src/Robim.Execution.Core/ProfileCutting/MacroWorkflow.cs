@@ -283,7 +283,7 @@ namespace Robim.Execution.ProfileCutting
 
         void Sleep()
         {
-            Thread.Sleep(1000 * 1);
+            Thread.Sleep(10 * 1);
         }
 
         /// <summary>
