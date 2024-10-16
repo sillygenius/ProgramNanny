@@ -462,7 +462,7 @@ namespace Robim.Execution.Workflow
         /// <returns></returns>
         public virtual async Task<ActivityResult> StopAsync()
         {
-            this.LogDebug("Activity.StopAsync()");
+            this.LogDebug($"[{GetType().Name}]Activity.StopAsync()");
             CancellationTokenSource.Cancel();
             return ActivityResult.Completed;
         }
