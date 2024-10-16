@@ -783,6 +783,10 @@ namespace Robim.Execution.Test
         private void OnButtonEmbedConsole(object sender, RoutedEventArgs e)
         {
             SetConsole();
+            //var a = Robim.Execution.Test.Properties.Resources.corrdinates;
+            //Uri uri = new("", UriKind.Absolute);
+            //System.Windows.Media.Imaging.BitmapImage image = new System.Windows.Media.Imaging.BitmapImage(uri);
+            ////System.Drawing.Image image = new System.Drawing.(new Uri("", UriKind.Absolute));
         }
         private void OnButtonDockConsole(object sender, RoutedEventArgs e)
         {
