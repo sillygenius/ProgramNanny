@@ -99,7 +99,9 @@ namespace Robim.Execution.Workflow
 
         public override string ToString()
         {
-            return $"{State}, ErrorCode={ErrorCode}, Message={Message}, Tags={() => { string s = ""; foreach (var x in Tags) { s += x + ";"; } return s; }}";
+            string tagStr = "";
+            Tags.ToList().ForEach(t => { tagStr += t.ToString() + ","; });
+            return $"{State}, ErrorCode={ErrorCode}, Message={Message}, Tags=[{tagStr}]";
         }
 
         object ICloneable.Clone()
@@ -462,6 +464,7 @@ namespace Robim.Execution.Workflow
         /// <returns></returns>
         public virtual async Task<ActivityResult> StopAsync()
         {
+            this.LogDebug("Activity.StopAsync()");
             CancellationTokenSource.Cancel();
             return ActivityResult.Completed;
         }

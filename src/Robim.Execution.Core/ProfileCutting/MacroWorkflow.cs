@@ -258,6 +258,13 @@ namespace Robim.Execution.ProfileCutting
             {
                 Macro.Tags.AddTag(childActivity.ActionType.ToString());
             }
+
+            if (Actions.UnloadPart == CurrentActivity.ActionType)
+            {
+                this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).零件下料不等待结束，节拍优化继续推料。");
+                return await base.OnAfterExecuteChild(childActivity);
+            }
+
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
             var robot = NestWorkflow.Executor.CutRobot;
             var wret = await robot.WaitForScriptFinish(CancellationToken);

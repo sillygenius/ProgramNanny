@@ -1517,7 +1517,7 @@ namespace Robim.Execution.ProfileCutting
                             this.LogInfo($"执行零件出料。");
                             ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
                             ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
-                            WaitForRobotFinish(ret, false);
+                            //WaitForRobotFinish(ret, false);
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.型材出料:
                             this.LogInfo($"执行型材出料。");
