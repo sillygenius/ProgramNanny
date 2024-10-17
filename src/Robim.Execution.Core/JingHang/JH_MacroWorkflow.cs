@@ -189,6 +189,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
                     string paramFileName = @"D:\Downloads\LaserAdjustProcessParam.json";
                     adjustProcessParam = Robim.Data.Utility.FromJsonFile<RDP.Cutting.AdjustProcessParam>(paramFileName);
                     this.LogDebug($"使用{paramFileName}文件进行点激光补偿。");
+                    adjustProcessParam.Profile = NestWorkflow.Nest.Profile;
                     adjustProcessParam.MacroExtraData = Macro.ExtraData;
                     adjustProcessParam.Process = Macro.PlannedProcess;
                 }
