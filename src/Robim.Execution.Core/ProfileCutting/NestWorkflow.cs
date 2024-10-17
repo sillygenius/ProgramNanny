@@ -1021,12 +1021,12 @@ namespace Robim.Execution.ProfileCutting
 
             foreach (KeyValuePair<string, object> pair in valuesOnlyDict)
             {
-                var value = pair.Value as List<object>;
+                var value = pair.Value;// as List<object>;
                 if (value != null)
                 {
-                    if (!string.IsNullOrEmpty(value[0]?.ToString()?.Trim()))
+                    if (!string.IsNullOrEmpty(value?.ToString()?.Trim()))
                     {
-                        values.Add(pair.Key, value[0]);
+                        values.Add(pair.Key, value);
                     }
                     else
                     {
