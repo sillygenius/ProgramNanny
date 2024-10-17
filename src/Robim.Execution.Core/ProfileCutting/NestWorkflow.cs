@@ -1540,14 +1540,17 @@ namespace Robim.Execution.ProfileCutting
                     if (ret.State == ActivityState.Completed || ret.State == ActivityState.AllCompleted)
                     {
                         // 写4写太快了港督opcua反应不过来
-                        int waitSec = 1000 - (int)sw.Elapsed.TotalMilliseconds;
-                        if (waitSec > 0)
+                        int waitSec = 2000 - (int)sw.Elapsed.TotalMilliseconds;
+                        Task.Run(() =>
                         {
-                            this.LogInfo($"Sleep({waitSec})");
-                            Thread.Sleep(waitSec);
-                        }
-                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)4, true);
-                        this.LogInfo($"写入上位机切割状态字节=4,PC执行宏切割完成。");
+                            if (waitSec > 0)
+                            {
+                                this.LogInfo($"Sleep({waitSec})");
+                                Thread.Sleep(waitSec);
+                            }
+                            this.LogInfo($"写入上位机切割状态字节=4,PC执行宏切割完成。");
+                            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)4, true);
+                        });
                     }
                     else
                     {

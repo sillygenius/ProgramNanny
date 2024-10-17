@@ -350,6 +350,11 @@ namespace Robim.Execution.ProfileCutting
             }
 
             #region 对比结果
+
+            //等待型材测量后处理执行完成
+            NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
+
+
             //读取测量结果
             string? compareVal = NestWorkflow.Executor.CutRobot.ReadVar("R[45]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             if (compareVal.IsNullOrEmpty())
