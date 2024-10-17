@@ -139,7 +139,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var waitResp = await robot.WaitForScriptFinish(CancellationToken);
             this.LogInfo($"End PushToCuttingPosition.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
 
-            if (!waitResp)
+            if (waitResp != Device.Robot.Robot.WaitResult.Ok)
             {
                 return ActivityResult.Failed;
             }
@@ -173,7 +173,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             // 等待后处理执行完成
             var robot = NestWorkflow.Executor.CutRobot;
             var waitResp = await robot.WaitForScriptFinish(CancellationToken);
-            if (!waitResp)
+            if (waitResp != Device.Robot.Robot.WaitResult.Ok)
             {
                 return ActivityResult.Failed;
             }
@@ -207,7 +207,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             // 等待后处理执行完成
             var robot = NestWorkflow.Executor.CutRobot;
             var waitResp = await robot.WaitForScriptFinish(CancellationToken);
-            if (!waitResp)
+            if (waitResp != Device.Robot.Robot.WaitResult.Ok)
             {
                 return ActivityResult.Failed;
             }
@@ -237,7 +237,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             // 等待后处理执行完成
             var robot = NestWorkflow.Executor.CutRobot;
             var waitResp = await robot.WaitForScriptFinish(CancellationToken);
-            if (!waitResp)
+            if (waitResp != Device.Robot.Robot.WaitResult.Ok)
             {
                 return ActivityResult.Failed;
             }
@@ -267,7 +267,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             // 等待后处理执行完成
             var robot = NestWorkflow.Executor.CutRobot;
             var waitResp = await robot.WaitForScriptFinish(CancellationToken);
-            if (!waitResp)
+            if (waitResp != Device.Robot.Robot.WaitResult.Ok)
             {
                 return ActivityResult.Failed;
             }
@@ -431,7 +431,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var robot = NestWorkflow.Executor.CutRobot;
             var waitResp = await robot.WaitForScriptFinish(CancellationToken);
 
-            if (!waitResp)
+            if (waitResp != Device.Robot.Robot.WaitResult.Ok)
             {
                 return ActivityResult.Failed;
             }
@@ -904,8 +904,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     //this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
                 }
                 //等待切割完成
-                bool waitResp = await robot.WaitForScriptFinish(CancellationToken);
-                if (!waitResp)
+                var waitResp = await robot.WaitForScriptFinish(CancellationToken);
+                if (waitResp != Device.Robot.Robot.WaitResult.Ok)
                 {
                     return ActivityResult.Failed;
                 }
