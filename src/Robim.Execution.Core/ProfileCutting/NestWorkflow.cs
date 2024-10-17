@@ -165,8 +165,6 @@ namespace Robim.Execution.ProfileCutting
                 {
                     if (newNest != null)
                     {
-                        //newNest = CuttingProcessClient.GetNestGeomery(value);
-                        //this.LogDebug("New Cut nest GetNestGeomery done.");
                         DumpHelper.DumpMsg(newNest, $"Nest_{newNest.SerialNumber}.json", true);
                         if (null == newNest.Profile)
                         {
@@ -179,6 +177,15 @@ namespace Robim.Execution.ProfileCutting
                         if (newNest.CutParamList.Count < 1)
                         {
                             this.LogWarn($"Nest:{newNest.SerialNumber}.CutParamList.Count=0!");
+                        }
+                        if (newNest.Profile.Planes.Count < 1)
+                        {
+                            if (Config.ProjectNamespace.StartsWith("xn_"))
+                            {
+                                this.LogWarn($"Nest:{newNest.SerialNumber}.Profile.Planes.Count=0!,调用工艺重新计算型材平面。");
+                                newNest = CuttingProcessClient.GetNestGeomery(value);
+                                this.LogDebug("New Cut nest GetNestGeomery done.");
+                            }
                         }
                     }
 
@@ -1581,7 +1588,7 @@ namespace Robim.Execution.ProfileCutting
                     this.LogInfo($"收到切割控制字节={e}, partId={CurMacroIndex + 1}, macroId={CurMacroIndex + 1}准备写入默认[切割参数字节2]={curParam2}。");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2, (Byte)curParam2, true);
 
-                    this.LogInfo($"写入[切割控制字节]=8,表示写入默认[切割参数字节2]完成。");
+                    this.LogInfo($"写入[上位机切割状态字节]=8,表示写入默认[切割参数字节2]完成。");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)8, true);
                     break;
 
