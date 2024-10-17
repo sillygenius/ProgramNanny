@@ -22,14 +22,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         public override void Initialize()
         {
             //AddChildActivity()
-            AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
-            AddChildActivity(Actions.ApproachArm, ApproachArm);
-            // enable=fasle代表不会在流程中执行，只能手动执行
+            AddChildActivity(Actions.FeedToRollBed, PushToCuttingPosition);
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.MoveToHomePosition, CartHome, false);
-            AddChildActivity(Actions.PushCoarsePositioning, PushCoarsePositioning, false);
-            AddChildActivity(Actions.PushFinePositioning, PushFinePositioning, false);
+            AddChildActivity(Actions.PushToCuttingPosition, PushCoarsePositioning, false);
+            AddChildActivity(Actions.DownPressureRoller, PushFinePositioning, false);
             AddChildActivity(Actions.UnloadProfile, Blanking, false);
         }
 

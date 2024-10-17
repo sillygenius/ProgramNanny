@@ -66,8 +66,6 @@ namespace Robim.Execution.ProfileCutting
         UnloadProfile = 19,         // 型材下料 
         PushMeasurement = 20,           //推料测量
         ShiftArcStart = 21,         // 跳点起弧修正,
-        PushCoarsePositioning = 22, //推料粗定位
-        PushFinePositioning = 23, //推料精定位
     };
 
 
