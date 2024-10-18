@@ -1860,6 +1860,10 @@ namespace Robim.Execution.ProfileCutting
 
         protected async Task<ActivityResult> GoArmHome(MacroContext activityContext)
         {
+            RDP.JointState homeJoints = new JointState();
+            homeJoints.Position.AddRange(Robim.Device.Core.Robot.RobotPlannerCfg.StartJointState.Position);
+            return await GoCustomPose(activityContext, homeJoints, "RP_GO_HOME");
+#if false
             // 取当前机械臂位置
             var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
             if (cut_robot == null)
@@ -1962,10 +1966,32 @@ namespace Robim.Execution.ProfileCutting
             var ar = NestWorkflow.Executor.DoProcess(proc_planned.Process, "", CancellationToken);
 
             return ToActivityResult(ar);
+#endif
         }
 
 
         protected async Task<ActivityResult> GoCustomPose(MacroContext activityContext, RDP.Pose pose, string procName)
+        {
+
+            RDP.ProcArmP2P p2p = new ProcArmP2P();
+            p2p.Target = new Waypoint
+            {
+                Pose = pose
+            };
+
+            return await GoCustomPose(activityContext, p2p, procName);
+        }
+
+        protected async Task<ActivityResult> GoCustomPose(MacroContext activityContext, RDP.JointState targetJoints, string procName)
+        {
+            RDP.ProcArmP2P p2p = new ProcArmP2P();
+            //p2p.Positions.AddRange(cut_robot.DeviceData.StartJointState.Position);
+            p2p.Positions.AddRange(targetJoints.Position);
+
+            return await GoCustomPose(activityContext, p2p, procName);
+        }
+
+        protected async Task<ActivityResult> GoCustomPose(MacroContext activityContext, RDP.ProcArmP2P p2p, string procName)
         {
             // 取当前机械臂位置
             var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
@@ -2006,12 +2032,15 @@ namespace Robim.Execution.ProfileCutting
             curJoints.Position.Add(exJointState);
             this.LogInfo($"切割机器人轴值: {curJoints.Position}");
 
-            RDP.ProcArmP2P p2p = new ProcArmP2P();
-            p2p.Target = new Waypoint
-            {
-                Pose = pose,
-                ExternalAxis = { exJointState }
-            };
+            //RDP.ProcArmP2P p2p = new ProcArmP2P();
+            //p2p.Target = new Waypoint
+            //{
+            //    Pose = pose,
+            //    ExternalAxis = { exJointState }
+            //};
+
+            p2p.Target.ExternalAxis.Clear();
+            p2p.Target.ExternalAxis.Add(exJointState);
 
             this.LogInfo($"目标Waypoint: {p2p.Target}");
 
@@ -2063,6 +2092,7 @@ namespace Robim.Execution.ProfileCutting
 
             return ToActivityResult(ar);
         }
+
 
         /// <summary>
         /// 自定义补偿
@@ -2242,7 +2272,7 @@ namespace Robim.Execution.ProfileCutting
             return Macro.Tags.HasTag(runTag);
         }
 
-        #endregion  // Actions
+#endregion  // Actions
 
     }
 }
