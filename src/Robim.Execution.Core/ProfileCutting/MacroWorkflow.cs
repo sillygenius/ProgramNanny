@@ -2039,10 +2039,20 @@ namespace Robim.Execution.ProfileCutting
             //    ExternalAxis = { exJointState }
             //};
 
-            p2p.Target.ExternalAxis.Clear();
-            p2p.Target.ExternalAxis.Add(exJointState);
-
-            this.LogInfo($"目标Waypoint: {p2p.Target}");
+            if (null != p2p.Target)
+            {
+                p2p.Target.ExternalAxis.Clear();
+                p2p.Target.ExternalAxis.Add(exJointState);
+                this.LogInfo($"目标Waypoint: {p2p.Target}");
+            }
+            else
+            {
+                if (p2p.Positions.Count >= 6)
+                    p2p.Positions[6] = exJointState;
+                else
+                    p2p.Positions.Add(exJointState);
+                this.LogInfo($"目标轴值: {p2p.Positions}");
+            }
 
             RDP.Process proc = new RDP.Process
             {
