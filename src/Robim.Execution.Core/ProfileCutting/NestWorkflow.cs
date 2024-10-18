@@ -691,16 +691,16 @@ namespace Robim.Execution.ProfileCutting
 
         private void NestWorkflow_CurPartChanged(object? sender, EventArgs e)
         {
-            this.LogInfo($"OnCurPartChanged(), CurPart={CurPartIndex + 1}, CurMacro={CurMacroIndex + 1}， 写入PLC:切割工位零件索引。");
-            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            var bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)(CurPartIndex + 1), true);
+            //this.LogInfo($"OnCurPartChanged(), CurPart={CurPartIndex + 1}, CurMacro={CurMacroIndex + 1}， 写入PLC:切割工位零件索引。");
+            //var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            //var bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)(CurPartIndex + 1), true);
         }
 
         private void PartWorkflow_CurMacroChanged(object? sender, EventArgs e)
         {
-            this.LogInfo($"OnCurMacroChanged(), CurPart={CurPartIndex + 1}, CurMacro={CurMacroIndex + 1}， 写入PLC:切割工位宏索引。");
-            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            var bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)(CurMacroIndex + 1), true);
+            //this.LogInfo($"OnCurMacroChanged(), CurPart={CurPartIndex + 1}, CurMacro={CurMacroIndex + 1}， 写入PLC:切割工位宏索引。");
+            //var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            //var bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)(CurMacroIndex + 1), true);
 
             CurMacroChanged?.Invoke(this, e);
             //触发NestWorkflowStateChanged事件
