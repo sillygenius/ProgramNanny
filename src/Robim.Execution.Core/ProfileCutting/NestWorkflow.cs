@@ -1459,9 +1459,10 @@ namespace Robim.Execution.ProfileCutting
                 while (controlByte != 0 && !CancellationToken.IsCancellationRequested)
                 {
                     Thread.Sleep(100);
-                    controlByte = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, true);
+                    //controlByte = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, true);
+                    controlByte = await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, true);
                 }
-                bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)0, true);
+                //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)0, true);
                 this.LogInfo($"等待控制字节清零OK.继续执行。");
             }
             //切割控制字节3：PLC 发送索引完成
@@ -1539,8 +1540,9 @@ namespace Robim.Execution.ProfileCutting
 
                     if (ret.State == ActivityState.Completed || ret.State == ActivityState.AllCompleted)
                     {
-                        // 写4写太快了港督opcua反应不过来
-                        int waitSec = 2000 - (int)sw.Elapsed.TotalMilliseconds;
+                        // 这里放在一个线程里写4是因为PLC收到4后有可能会立刻发送下一条指令
+                        // 如果此消息函数不及时退出，会导致丢失后续指令消息
+                        int waitSec = 1000 - (int)sw.Elapsed.TotalMilliseconds;
                         Task.Run(() =>
                         {
                             if (waitSec > 0)
@@ -1554,12 +1556,12 @@ namespace Robim.Execution.ProfileCutting
                     }
                     else
                     {
-                        this.LogError($"执行{cutParam}，失败：{ret}");
+                        this.LogError($"Plc_CutControlByteChanged执行:{cutParam}，失败：{ret}");
                         //// 如果是机械臂错误不给plc写20
                         //if (!ret.Tags.Contains("robot_error"))
                         //{
-                        //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
-                        //    this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
+                        this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
                         //}
                         //else
                         //{
@@ -1610,7 +1612,10 @@ namespace Robim.Execution.ProfileCutting
                     this.LogInfo($"执行型材完成。ret={ret.ToString()}。写入[切割控制字节]=31。");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)31, true);
                     break;
-
+                case 100:
+                    this.LogInfo($"PLC请求状态复位，写入上位机切割状态字节=100.");
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)100, true);
+                    break;
                 default:
                     this.LogInfo($"收到切割控制字节={e}。");
                     break;
@@ -1723,6 +1728,7 @@ namespace Robim.Execution.ProfileCutting
 
         private async void Plc_UnloadPartControlByteChanged(object? sender, int e)
         {
+            return;
             ActivityResult ret = ActivityResult.Completed;
             this.LogInfo($"NodeID_零件出料控制字节={e}");
             bool bret = false;
@@ -1750,6 +1756,7 @@ namespace Robim.Execution.ProfileCutting
 
         private async void Plc_UnloadProfileControlByteChanged(object? sender, int e)
         {
+            return;
             ActivityResult ret = ActivityResult.Completed;
             this.LogInfo($"NodeID_型材出料控制字节={e}");
             bool bret = false;
