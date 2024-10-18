@@ -1475,6 +1475,7 @@ namespace Robim.Execution.ProfileCutting
             //切割控制字节10：PLC所有切割完成
             //切割控制字节6：PC自动切割整个型材Nest
             //切割控制字节9：PC自动切割整个型材完成
+            NestWorkflowEventArgs nwe;
             switch (e)
             {
                 case 3:
@@ -1531,12 +1532,18 @@ namespace Robim.Execution.ProfileCutting
                             ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
                             ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
                             //WaitForRobotFinish(ret, false);
+                            nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
+                            this.LogInfo($"PLC触发NestWorkflowStateChanged事件.{nwe}");
+                            TriggerNestWorkflowStateChanged(nwe);
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.型材出料:
                             this.LogInfo($"执行型材出料。");
                             ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
                             ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
                             WaitForRobotFinish(ret, false);
+                            nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+                            this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
+                            TriggerNestWorkflowStateChanged(nwe);
                             break;
                         default:
                             this.LogError($"未知切割参数{cutParam}");
@@ -1612,6 +1619,10 @@ namespace Robim.Execution.ProfileCutting
                 // 执行型材对比
                 case 30:
                     this.LogInfo($"执行型材对比。");
+                    nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Started);
+                    this.LogInfo($"PLC 触发NestWorkflowStateChanged事件.{nwe}");
+                    TriggerNestWorkflowStateChanged(nwe);
+
                     Reset();
                     ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
                     bret = await WaitForRobotFinish(ret, false);
