@@ -1547,7 +1547,7 @@ namespace Robim.Execution.ProfileCutting
                     {
                         // 这里放在一个线程里写4是因为PLC收到4后有可能会立刻发送下一条指令
                         // 如果此消息函数不及时退出，会导致丢失后续指令消息
-                        int waitSec = 1000 - (int)sw.Elapsed.TotalMilliseconds;
+                        int waitSec = 2000 - (int)sw.Elapsed.TotalMilliseconds;
                         Task.Run(() =>
                         {
                             if (waitSec > 0)
@@ -1555,7 +1555,8 @@ namespace Robim.Execution.ProfileCutting
                                 this.LogInfo($"Sleep({waitSec})");
                                 Thread.Sleep(waitSec);
                             }
-                            this.LogInfo($"写入上位机切割状态字节=4,PC执行宏切割完成。");
+                            int ctrlByte = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, true);
+                            this.LogInfo($"写入上位机切割状态字节=4,PC执行宏切割完成。此时切割控制字节={ctrlByte}");
                             bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)4, true);
                         });
                     }
