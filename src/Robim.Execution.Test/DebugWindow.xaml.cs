@@ -1261,6 +1261,9 @@ namespace Robim.Execution.Test
 
         }
 
-
+        private void On_cbDisablePlcBlankingSignal_Click(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.DisablePlcBlankingSignal = cbDisablePlcBlankingSignal.IsChecked.Value;
+        }
     }
 }

@@ -211,6 +211,9 @@
                             </StackPanel>
                             <Button Click="OnButtonWritePlcUnloadPartInfo" Background="HotPink" Margin="2">零件下料</Button>
                             <Button Click="OnButtonWritePlcUnloadProfileInfo" Background="CornflowerBlue" Margin="2">余料下料</Button>
+                            <StackPanel Background="Fuchsia">
+                                <CheckBox x:Name="cbDisablePlcBlankingSignal" Click="On_cbDisablePlcBlankingSignal_Click" Tag="如果选中表示屏蔽PLC桁架下料信号，只记录log不发送给视觉。">屏蔽下料信号</CheckBox>
+                            </StackPanel>
                         </StackPanel>
                     </Expander>
                     <Button Click="OnButtonProcessCurrentMacro" Margin="2">切割当前宏</Button>

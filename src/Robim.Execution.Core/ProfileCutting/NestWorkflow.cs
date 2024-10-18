@@ -67,6 +67,11 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        /// <summary>
+        /// 是true的时候屏蔽PLC下料信号
+        /// </summary>
+        public bool DisablePlcBlankingSignal { get; set; } = true;
+
         public NestSprayWorkflow NestSprayWorkflow { get; protected set; }
 
         /// <summary>
@@ -645,8 +650,8 @@ namespace Robim.Execution.ProfileCutting
                 plc.CutStatusChanged += Plc_CutStatusChanged;
                 plc.CutControlByteChanged += Plc_CutControlByteChanged;
                 plc.BlankingStatusChanged += Blanking_StatusChanged;
-                plc.UnloadPartControlByteChanged += Plc_UnloadPartControlByteChanged;
-                plc.UnloadProfileControlByteChanged += Plc_UnloadProfileControlByteChanged;
+                //plc.UnloadPartControlByteChanged += Plc_UnloadPartControlByteChanged;
+                //plc.UnloadProfileControlByteChanged += Plc_UnloadProfileControlByteChanged;
             }
             else
             {
@@ -1665,6 +1670,7 @@ namespace Robim.Execution.ProfileCutting
 
         private async void Blanking_StatusChanged(object? sender, int e)
         {
+            // TODO: DisablePlcBlankingSignal 表示是否屏蔽Plc出料信号
             string ret = null;
             bool bret = false;
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
@@ -1725,7 +1731,7 @@ namespace Robim.Execution.ProfileCutting
                     break;
             }
         }
-
+#if false
         private async void Plc_UnloadPartControlByteChanged(object? sender, int e)
         {
             return;
@@ -1781,9 +1787,9 @@ namespace Robim.Execution.ProfileCutting
 
             }
         }
+#endif
 
-
-        #endregion  PLC
+#endregion  PLC
 
 
         //Robim.Execution.Test.DebugWindow debugWindow_ = null;
