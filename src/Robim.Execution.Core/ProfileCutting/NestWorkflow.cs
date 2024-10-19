@@ -1051,104 +1051,114 @@ namespace Robim.Execution.ProfileCutting
                     values.Add(pair.Key, "0");
                 }
             }
-
-            //var stationCode = DeviceManager.Configuration.ProductionLineInfo.VisionSortingStationId;
-            //var weight = values.ContainsKey("物料重量") ? double.Parse(values["物料重量"]?.ToString() ?? "0") : 0;
-            //var taskCode = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0" : "0";
-            //var oddmentType = values.ContainsKey("物料类型") ? Int16.Parse(values["物料类型"]?.ToString() ?? "0") : 0;
-            //var partType = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0" : "0";
-            //var partCode = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "0" : "0";
-            //var length = values.ContainsKey("零件长度") ? Int16.Parse(values["零件长度"]?.ToString() ?? "0") : 0;
-            //var width = values.ContainsKey("零件宽度") ? Int16.Parse(values["零件宽度"]?.ToString() ?? "0") : 0;
-            //var height = values.ContainsKey("零件高度") ? Int16.Parse(values["零件高度"]?.ToString() ?? "0") : 0;
-
-            var taskCodeTemp = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0" : "0";
-            var needSortTemp = values.ContainsKey("最后零件") ? values["最后零件"]?.ToString() ?? "0" : "0";
-            string prefix="";
-            if (taskCodeTemp != null && taskCodeTemp.Length>=2) 
+            //var taskCodeTemp = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0" : "0";
+            var taskCodeTemp = values.TryGetValue("任务编号", out var val) ? val.ToString() ?? "0" : "0";
+            if (taskCodeTemp != "0" && !string.IsNullOrEmpty(taskCodeTemp))
             {
-                prefix = taskCodeTemp.Substring(0, 2);
-                bool isPP = prefix == "PP";
-                if (!isPP && needSortTemp == "1")
+                //var stationCode = DeviceManager.Configuration.ProductionLineInfo.VisionSortingStationId;
+                //var weight = values.ContainsKey("物料重量") ? double.Parse(values["物料重量"]?.ToString() ?? "0") : 0;
+                //var taskCode = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0" : "0";
+                //var oddmentType = values.ContainsKey("物料类型") ? Int16.Parse(values["物料类型"]?.ToString() ?? "0") : 0;
+                //var partType = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0" : "0";
+                //var partCode = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "0" : "0";
+                //var length = values.ContainsKey("零件长度") ? Int16.Parse(values["零件长度"]?.ToString() ?? "0") : 0;
+                //var width = values.ContainsKey("零件宽度") ? Int16.Parse(values["零件宽度"]?.ToString() ?? "0") : 0;
+                //var height = values.ContainsKey("零件高度") ? Int16.Parse(values["零件高度"]?.ToString() ?? "0") : 0;
+
+
+                var needSortTemp = values.ContainsKey("最后零件") ? values["最后零件"]?.ToString() ?? "0" : "0";
+                string prefix = "";
+                if (taskCodeTemp != null && taskCodeTemp.Length >= 2)
                 {
-                    needSortTemp = "1";
+                    prefix = taskCodeTemp.Substring(0, 2);
+                    bool isPP = prefix == "PP";
+                    if (!isPP && needSortTemp == "1")
+                    {
+                        needSortTemp = "1";
+                    }
+                    else
+                    {
+                        needSortTemp = "0";
+                    }
                 }
                 else
                 {
                     needSortTemp = "0";
                 }
+
+
+                var requestBody = new
+                {
+                    //stationCode = values.ContainsKey("工位编号") ? values["工位编号"]?.ToString() ?? "" : "",
+                    stationCode = DeviceManager.Configuration.ProductionLineInfo.VisionSortingStationId,
+                    weight = values.ContainsKey("物料重量") ? float.Parse(values["物料重量"]?.ToString() ?? "0") : 0,
+                    taskCode = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0" : "0",
+                    oddmentType = values.ContainsKey("物料类型") ? values["物料类型"]?.ToString() ?? "0" : "0",
+                    partType = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0" : "0",
+                    partCode = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "0" : "0",
+                    length = values.ContainsKey("零件长度") ? float.Parse(values["零件长度"]?.ToString() ?? "0") : 0,
+                    width = values.ContainsKey("零件宽度") ? float.Parse(values["零件宽度"]?.ToString() ?? "0") : 0,
+                    height = values.ContainsKey("零件高度") ? float.Parse(values["零件高度"]?.ToString() ?? "0") : 0,
+                    needSort = needSortTemp,
+                    grabMaterial = values.ContainsKey("是否抓料") ? values["是否抓料"]?.ToString() ?? "0" : "0",
+                    outFlag = values.ContainsKey("是否外发") ? values["是否外发"]?.ToString() ?? "0" : "0",
+                    specialPurchaseTypeCode = values.ContainsKey("自制外协") ? values["自制外协"]?.ToString() ?? "0" : "0",
+                    blockCode = values.ContainsKey("流向代码") ? values["流向代码"]?.ToString() ?? "0" : "0"
+                };
+
+                try
+                {
+                    using (var client = new HttpClient())
+                    {
+                        client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here");
+                        var objectTojson = JsonConvert.SerializeObject(requestBody);
+                        var content = new StringContent(objectTojson, Encoding.UTF8, "application/json");
+
+                        this.LogInfo($"写下料零件信息给下料视觉: {objectTojson}");
+
+                        var response = await client.PostAsync(uri, content);
+
+                        if (response.IsSuccessStatusCode)
+                        {
+                            var result = await response.Content.ReadAsStringAsync();
+                            this.LogInfo($"下料视觉响应: {result}");
+                            ret = "OK";
+                        }
+                        else
+                        {
+                            this.LogError($"请求下料视觉失败，状态码: {response.StatusCode}");
+                            ret = "NG";
+                        }
+                    }
+                }
+                catch (HttpRequestException e)
+                {
+                    this.LogError($"网络请求失败: {e.Message}");
+                    ret = "NG";
+                }
+                catch (TaskCanceledException e)
+                {
+                    this.LogError($"请求被取消: {e.Message}");
+                    ret = "NG";
+                }
+                catch (JsonSerializationException e)
+                {
+                    this.LogError($"JSON 序列化错误: {e.Message}");
+                    ret = "NG";
+                }
+                catch (Exception e)
+                {
+                    this.LogError($"未知错误: {e.Message}");
+                    ret = "NG";
+                }
+                this.LogDebug("End WriteBlankingPartData.");
+
             }
             else
             {
-                needSortTemp = "0";
-            }
-            
-
-            var requestBody = new
-            {
-                //stationCode = values.ContainsKey("工位编号") ? values["工位编号"]?.ToString() ?? "" : "",
-                stationCode = DeviceManager.Configuration.ProductionLineInfo.VisionSortingStationId,
-                weight      = values.ContainsKey("物料重量") ? float.Parse(values["物料重量"]?.ToString() ?? "0"):0,
-                taskCode    = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0":"0",
-                oddmentType = values.ContainsKey("物料类型") ? values["物料类型"]?.ToString() ?? "0": "0",
-                partType    = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0":"0",
-                partCode    = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "0":"0",
-                length      = values.ContainsKey("零件长度") ? float.Parse(values["零件长度"]?.ToString() ?? "0"):0,
-                width       = values.ContainsKey("零件宽度") ? float.Parse(values["零件宽度"]?.ToString() ?? "0"):0,
-                height      = values.ContainsKey("零件高度") ? float.Parse(values["零件高度"]?.ToString() ?? "0"):0,
-                needSort    = needSortTemp,
-                grabMaterial = values.ContainsKey("是否抓料") ? values["是否抓料"]?.ToString() ?? "0" : "0",
-                outFlag     = values.ContainsKey("是否外发") ? values["是否外发"]?.ToString() ?? "0" : "0",
-                specialPurchaseTypeCode = values.ContainsKey("自制外协") ? values["自制外协"]?.ToString() ?? "0" : "0",
-                blockCode   = values.ContainsKey("流向代码") ? values["流向代码"]?.ToString() ?? "0" : "0"
-            };
-
-            try
-            {
-                using (var client = new HttpClient())
-                {
-                    client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here");
-                    var objectTojson = JsonConvert.SerializeObject(requestBody);
-                    var content = new StringContent(objectTojson, Encoding.UTF8, "application/json");
-
-                    this.LogInfo($"写下料零件信息给下料视觉: {objectTojson}");
-
-                    var response = await client.PostAsync(uri, content);
-
-                    if (response.IsSuccessStatusCode)
-                    {
-                        var result = await response.Content.ReadAsStringAsync();
-                        this.LogInfo($"下料视觉响应: {result}");
-                        ret = "OK";
-                    }
-                    else
-                    {
-                        this.LogError($"请求下料视觉失败，状态码: {response.StatusCode}");
-                        ret = "NG";
-                    }
-                }
-            }
-            catch (HttpRequestException e)
-            {
-                this.LogError($"网络请求失败: {e.Message}");
+                this.LogError($"从plc读取任务编号为空{taskCodeTemp}");
                 ret = "NG";
             }
-            catch (TaskCanceledException e)
-            {
-                this.LogError($"请求被取消: {e.Message}");
-                ret = "NG";
-            }
-            catch (JsonSerializationException e)
-            {
-                this.LogError($"JSON 序列化错误: {e.Message}");
-                ret = "NG";
-            }
-            catch (Exception e)
-            {
-                this.LogError($"未知错误: {e.Message}");
-                ret = "NG";
-            }
-            this.LogDebug("End WriteBlankingPartData.");
             return ret;
         }
 
