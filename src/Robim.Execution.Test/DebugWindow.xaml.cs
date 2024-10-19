@@ -1126,8 +1126,8 @@ namespace Robim.Execution.Test
             var logsDir = Path.Combine(currentPath, "Logs");
             string techDumpDir = "";
             var techServiceProcArray = System.Diagnostics.Process.GetProcessesByName("Robim.Phd.Main.Console");
-            var techServiceProc = techServiceProcArray[0];
-            if (!string.IsNullOrEmpty(techServiceProc.MainModule?.FileName))
+            var techServiceProc = techServiceProcArray.FirstOrDefault();
+            if (!string.IsNullOrEmpty(techServiceProc?.MainModule?.FileName))
             {
                 techDumpDir = System.IO.Path.GetDirectoryName(techServiceProc.MainModule.FileName);
                 techDumpDir = Path.Combine(techDumpDir, "Dump");
