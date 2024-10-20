@@ -705,6 +705,7 @@ namespace Robim.Execution.ProfileCutting
             CurMacroChanged?.Invoke(this, e);
             //触发NestWorkflowStateChanged事件
             var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Macro, ActivityEvent.AllCompleted);
+            nwe.PartResult = ActivityResult.Completed;
             this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
             TriggerNestWorkflowStateChanged(nwe);
             //NestWorkflowStateChanged?.Invoke(this, nwe);
@@ -1552,6 +1553,7 @@ namespace Robim.Execution.ProfileCutting
                             ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
                             WaitForRobotFinish(ret, false);
                             nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+                            nwe.NestResult = ActivityResult.Completed;
                             this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
                             TriggerNestWorkflowStateChanged(nwe);
                             break;
