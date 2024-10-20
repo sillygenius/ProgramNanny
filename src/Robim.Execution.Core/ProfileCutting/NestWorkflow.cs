@@ -153,6 +153,8 @@ namespace Robim.Execution.ProfileCutting
 
         public ILogger<NestWorkflow> Logger2;
 
+        public bool IsSimulationMode { get; set; } = false;
+
         /// <summary>
         /// 当前加工的Nest
         /// </summary>
@@ -1201,7 +1203,15 @@ namespace Robim.Execution.ProfileCutting
             if (runProcess)
             {
                 MacroWorkflow.Reset();
-                return await MacroWorkflow.RunAsync();
+                if (!IsSimulationMode)
+                {
+                    return await MacroWorkflow.RunAsync();
+                }
+                else
+                {
+                    this.LogWarn($"仿真模式，宏加工不会实际执行。");
+
+                }
             }
             return ActivityResult.Completed;
         }
@@ -1541,8 +1551,16 @@ namespace Robim.Execution.ProfileCutting
                         case Device.PLC.ProfilePLC.切割参数字节_Value.零件出料:
                             this.LogInfo($"执行零件出料。");
                             ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
-                            ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
-                            //WaitForRobotFinish(ret, false);
+                            if (!IsSimulationMode)
+                            {
+                                ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+                                //WaitForRobotFinish(ret, false);
+                            }
+                            else
+                            {
+                                this.LogWarn($"仿真模式，零件出料不会实际执行。");
+
+                            }
                             nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
                             this.LogInfo($"PLC触发NestWorkflowStateChanged事件.{nwe}");
                             TriggerNestWorkflowStateChanged(nwe);
@@ -1550,8 +1568,16 @@ namespace Robim.Execution.ProfileCutting
                         case Device.PLC.ProfilePLC.切割参数字节_Value.型材出料:
                             this.LogInfo($"执行型材出料。");
                             ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
-                            ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
-                            WaitForRobotFinish(ret, false);
+                            if (!IsSimulationMode)
+                            {
+                                ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
+                                WaitForRobotFinish(ret, false);
+                            }
+                            else
+                            {
+                                this.LogWarn($"仿真模式，型材出料不会实际执行。");
+
+                            }
                             nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
                             nwe.NestResult = ActivityResult.Completed;
                             this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
