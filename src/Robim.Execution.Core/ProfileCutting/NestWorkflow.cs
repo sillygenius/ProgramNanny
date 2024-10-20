@@ -1667,14 +1667,15 @@ namespace Robim.Execution.ProfileCutting
                     if (writePLC)
                     {
                         bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
-                        this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。");
+                        this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。{bret}");
                     }
                     return false;
                 }
                 this.LogInfo($"等待机械臂执行结束 ...");
                 var robot = Executor.CutRobot;
                 var wret = await robot.WaitForScriptFinish(CancellationToken);
-                this.LogInfo($"等待机械臂执行结束完成。返回值({bret})");
+                this.LogInfo($"等待机械臂执行结束完成。返回值({wret})");
+                bret = (wret == Device.Robot.Robot.WaitResult.Ok);
 
                 if (writePLC)
                 {
