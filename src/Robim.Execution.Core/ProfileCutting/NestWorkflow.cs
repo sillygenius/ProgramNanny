@@ -1736,7 +1736,14 @@ namespace Robim.Execution.ProfileCutting
                     var BlankingData = plc.ReadPartInfo1();
                     if (BlankingData != null)
                     {
-                        ret = await WriteBlankingPartData(BlankingData);
+                        if (DisablePlcBlankingSignal)
+                        {
+                            this.LogWarn($"屏蔽桁架取料信号了！！！");
+                        }
+                        else
+                        {
+                            ret = await WriteBlankingPartData(BlankingData);
+                        }
                         if (ret == "OK")
                         {
                             bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)0, true);
@@ -1759,7 +1766,14 @@ namespace Robim.Execution.ProfileCutting
                     BlankingData = plc.ReadPartInfo2();
                     if (BlankingData != null)
                     {
-                        ret = await WriteBlankingPartData(BlankingData);
+                        if (DisablePlcBlankingSignal)
+                        {
+                            this.LogWarn($"屏蔽桁架取料信号了！！！");
+                        }
+                        else
+                        {
+                            ret = await WriteBlankingPartData(BlankingData);
+                        }
                         if (ret == "OK")
                         {
                             bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)0, true);
