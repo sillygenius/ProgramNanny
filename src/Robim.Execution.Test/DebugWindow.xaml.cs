@@ -356,7 +356,7 @@ namespace Robim.Execution.Test
                     //action = ProfileCutting.Actions.CustomCompensation;
                     if(NestWorkflow.Config.CustomCompensationPose == null)
                     {
-                        NestWorkflow.Config.CustomCompensationPose = Robim.Data.Process.ProcessExtention.CreatePoseWithEuler(0, 0, 0, 0, 0, 0);
+                        NestWorkflow.Config.CustomCompensationPose = Robim.Data.Process.ProcessExtension.CreatePoseWithEuler(0, 0, 0, 0, 0, 0);
                     }
                     customCompensationPose.PoseData = NestWorkflow.Config.CustomCompensationPose;
                     //MacroWorkflow.Context.SetParam("custom_compensation", customCompensationPose.PoseData);
@@ -1225,7 +1225,7 @@ namespace Robim.Execution.Test
         private void btnParseSetRobotTCP_Click(object sender, RoutedEventArgs e)
         {
             string s = txtTcpStr.Text;
-            poseTcpTarget = Robim.Data.Process.ProcessExtention.ParsePose(s);
+            poseTcpTarget = Robim.Data.Process.ProcessExtension.ParsePose(s);
 
             if (poseTcpTarget == null)
             {
