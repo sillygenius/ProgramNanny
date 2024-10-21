@@ -17,6 +17,8 @@ using RDP = Robim.Data.Process;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using TextBox = System.Windows.Controls.TextBox;
 using File = System.IO.File;
+using Robim.Device.PLC;
+using System.Collections.Generic;
 namespace Robim.Execution.Test
 {
 
@@ -769,10 +771,54 @@ namespace Robim.Execution.Test
             this.LogInfo($"点击[下发工件信息]按钮。");
             await NestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync(null);
         }
+        private async void OnButtonWritePlcUnloadPartInfo(object sender, RoutedEventArgs e)
+        {
+            string devStr = (cbWriteUnloadInfoToVision.IsChecked.Value ? "视觉" : "PLC");
+            var isLastNestAndPart = this.NestWorkflow.Nest.IsLastNest && NestWorkflow.IsLastPart;
+            var dict = ProfilePLC.BlankPartToDictionary(NestWorkflow.Nest, NestWorkflow.CurPartIndex, isLastNestAndPart);
+            string content = string.Join(Environment.NewLine, dict.Select(kvp => kvp.Key + " = " + kvp.Value.ToString()).ToArray());
+
+            if (MessageBox.Show(content, $"确定写零件下料信息给{devStr}吗？", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
+
+            this.LogInfo($"点击[写零件下料信息]按钮。写给:{devStr}");
+            if (cbWriteUnloadInfoToVision.IsChecked.Value)
+            {
+
+                NestWorkflow.WriteBlankingPartData(dict);
+            }
+            else
+            {
+                await NestWorkflow.MacroWorkflow.RunAsync(Actions.WriteUnloardPartToPlc);
+            }
+        }
+        private async void OnButtonWritePlcUnloadProfileInfo(object sender, RoutedEventArgs e)
+        {
+            string devStr = (cbWriteUnloadInfoToVision.IsChecked.Value ? "视觉" : "PLC");
+            var isLastNestAndPart = this.NestWorkflow.Nest.IsLastNest && NestWorkflow.IsLastPart;
+            var dict = ProfilePLC.BlankProfileToDictionary(NestWorkflow.Nest);
+            string content = string.Join(Environment.NewLine, dict.Select(kvp => kvp.Key + " = " + kvp.Value.ToString()).ToArray());
+
+            if (MessageBox.Show(content, $"确定写余料下料信息给{devStr}吗？", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
+            this.LogInfo($"点击[写余料下料信息]按钮。");
+            if (cbWriteUnloadInfoToVision.IsChecked.Value)
+            {
+                NestWorkflow.WriteBlankingPartData(dict);
+            }
+            else
+            {
+                await NestWorkflow.MacroWorkflow.RunAsync(Actions.WriteUnloadProfileToPlc);
+            }
+        }
 
         private void OnButtonEmbedConsole(object sender, RoutedEventArgs e)
         {
             SetConsole();
+            //var a = Robim.Execution.Test.Properties.Resources.corrdinates;
+            //Uri uri = new("", UriKind.Absolute);
+            //System.Windows.Media.Imaging.BitmapImage image = new System.Windows.Media.Imaging.BitmapImage(uri);
+            ////System.Drawing.Image image = new System.Drawing.(new Uri("", UriKind.Absolute));
         }
         private void OnButtonDockConsole(object sender, RoutedEventArgs e)
         {
@@ -1080,8 +1126,8 @@ namespace Robim.Execution.Test
             var logsDir = Path.Combine(currentPath, "Logs");
             string techDumpDir = "";
             var techServiceProcArray = System.Diagnostics.Process.GetProcessesByName("Robim.Phd.Main.Console");
-            var techServiceProc = techServiceProcArray[0];
-            if (!string.IsNullOrEmpty(techServiceProc.MainModule?.FileName))
+            var techServiceProc = techServiceProcArray.FirstOrDefault();
+            if (!string.IsNullOrEmpty(techServiceProc?.MainModule?.FileName))
             {
                 techDumpDir = System.IO.Path.GetDirectoryName(techServiceProc.MainModule.FileName);
                 techDumpDir = Path.Combine(techDumpDir, "Dump");
@@ -1213,6 +1259,11 @@ namespace Robim.Execution.Test
             MacroWorkflow.Context.SetParam("custom_compensation", customCompensationPose.PoseData);
             var activityResult = await MacroWorkflow.RunAsync(ProfileCutting.Actions.CustomCompensation);
 
+        }
+
+        private void On_cbDisablePlcBlankingSignal_Click(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.DisablePlcBlankingSignal = cbDisablePlcBlankingSignal.IsChecked.Value;
         }
     }
 }

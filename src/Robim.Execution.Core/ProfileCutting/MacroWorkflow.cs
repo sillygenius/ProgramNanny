@@ -65,7 +65,9 @@ namespace Robim.Execution.ProfileCutting
         MoveToHomePosition = 18,    // 12回Home点 
         UnloadProfile = 19,         // 型材下料 
         PushMeasurement = 20,           //推料测量
-        ShiftArcStart = 21,         // 跳点起弧修正,
+        ShiftArcStart = 21,         // 跳点起弧修正
+        WriteUnloardPartToPlc = 22, // 写零件下料信息到PLC
+        WriteUnloadProfileToPlc = 23,   // 写型材余料信息到PLC
     };
 
 
@@ -235,6 +237,10 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.UnloadProfile, UnloadProfile, false);  // 型材下料放到型材Nest执行流程里
             AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
             AddChildActivity(Actions.ShiftArcStart, ShiftArcStart, false);
+
+            AddChildActivity(Actions.WriteUnloardPartToPlc, WriteUnloadPartToPlc, false);
+            AddChildActivity(Actions.WriteUnloadProfileToPlc, WriteUnloadProfileToPlc, false);
+
         }
 
         #region Actions
@@ -252,6 +258,13 @@ namespace Robim.Execution.ProfileCutting
             {
                 Macro.Tags.AddTag(childActivity.ActionType.ToString());
             }
+
+            if (Actions.UnloadPart == CurrentActivity.ActionType)
+            {
+                this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).零件下料不等待结束，节拍优化继续推料。");
+                return await base.OnAfterExecuteChild(childActivity);
+            }
+
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束....");
             var robot = NestWorkflow.Executor.CutRobot;
             var wret = await robot.WaitForScriptFinish(CancellationToken);
@@ -277,7 +290,7 @@ namespace Robim.Execution.ProfileCutting
 
         void Sleep()
         {
-            Thread.Sleep(1000 * 1);
+            Thread.Sleep(10 * 1);
         }
 
         /// <summary>
@@ -337,6 +350,11 @@ namespace Robim.Execution.ProfileCutting
             }
 
             #region 对比结果
+
+            //等待型材测量后处理执行完成
+            NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
+
+
             //读取测量结果
             string? compareVal = NestWorkflow.Executor.CutRobot.ReadVar("R[45]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             if (compareVal.IsNullOrEmpty())
@@ -1443,30 +1461,49 @@ namespace Robim.Execution.ProfileCutting
                     return ToActivityResult(ret);
                 }
                 // TODO: 这里给PLC写零件下料信息
-                var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-                if (plc != null)
+                var aret = await WriteUnloadPartToPlc(activityContext);
+                if (!aret.IsCompleted)
                 {
-                    bool retTemp = false;
-                    this.LogInfo($"零件切割完成，准备把零件信息写入PLC");
-                    retTemp = plc.WriteBlankPartDataToPlc(NestWorkflow.Nest, partIdx, isLastNestAndPart);
-                    if (retTemp == true)
-                    {
-                        this.LogInfo($"零件切割完成，零件信息写入PLC完成");
-                    }
-                    else
-                    {
-                        ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件切割完成，零件信息写入PLC失败" };
-                    }
+                    ret = ToActionResult(aret);
                 }
-                else
-                {
-                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件下料，plc设备为null" };
-                }
+
                 this.LogInfo($"End 零件下料--------------. {ret}");
                 return ToActivityResult(ret);
             }
             this.LogInfo($"End 零件下料-不需要下料--------------");
             return ActivityResult.Completed;
+        }
+
+        /// <summary>
+        /// 写零件下料信息到plc
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected virtual async Task<ActivityResult> WriteUnloadPartToPlc(MacroContext activityContext)
+        {
+            ActionResult ret = new ActionResult { Ret = ErrorCode.Ok };
+            //当前Nest是否是工单最后一个Nest
+            var isLastNestAndPart = this.NestWorkflow.Nest.IsLastNest && NestWorkflow.IsLastPart;
+            var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            if (plc != null)
+            {
+                bool retTemp = false;
+                this.LogInfo($"零件切割完成，准备把零件信息写入PLC");
+                retTemp = plc.WriteBlankPartDataToPlc(NestWorkflow.Nest, NestWorkflow.CurPartIndex, isLastNestAndPart);
+                if (retTemp == true)
+                {
+                    this.LogInfo($"零件切割完成，零件信息写入PLC完成");
+                }
+                else
+                {
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件切割完成，零件信息写入PLC失败" };
+                }
+            }
+            else
+            {
+                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件下料，plc设备为null" };
+            }
+            return ToActivityResult(ret);
         }
 
         /// <summary>
@@ -1549,24 +1586,10 @@ namespace Robim.Execution.ProfileCutting
                 //等待型材下料后处理执行完成
                 NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
                 // TODO: 这里给PLC写余料(废料)下料信息
-                var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-                if (plc != null)
+                var aret = await WriteUnloadProfileToPlc(activityContext);
+                if (!aret.IsCompleted)
                 {
-                    bool retTemp = false;
-                    this.LogInfo($"型材下料完成，准备把型材下料信息写入PLC");
-                    retTemp = plc.WriteBlankProfileDataToPlc(NestWorkflow.Nest);
-                    if (retTemp == true)
-                    {
-                        this.LogInfo($"型材下料完成，型材下料信息写入PLC完成");
-                    }
-                    else
-                    {
-                        ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料完成，型材下料信息写入PLC失败" };
-                    }
-                }
-                else
-                {
-                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料，plc设备为null" };
+                    ret = ToActionResult(aret);
                 }
 
                 this.LogInfo($"End 型材下料-----------------------. {ret}");
@@ -1574,6 +1597,38 @@ namespace Robim.Execution.ProfileCutting
             }
             this.LogInfo($"End 型材下料-不需要下料-----------------------");
             return ActivityResult.Completed;
+        }
+
+        /// <summary>
+        /// 这里给PLC写余料(废料)下料信息
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected virtual async Task<ActivityResult> WriteUnloadProfileToPlc(MacroContext activityContext)
+        {
+            ActionResult ret = new ActionResult { Ret = ErrorCode.Ok };
+
+            var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            if (plc != null)
+            {
+                bool retTemp = false;
+                this.LogInfo($"型材下料完成，准备把型材下料信息写入PLC");
+                retTemp = plc.WriteBlankProfileDataToPlc(NestWorkflow.Nest);
+                if (retTemp == true)
+                {
+                    this.LogInfo($"型材下料完成，型材下料信息写入PLC完成");
+                }
+                else
+                {
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料完成，型材下料信息写入PLC失败" };
+                }
+            }
+            else
+            {
+                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料，plc设备为null" };
+            }
+
+            return ToActivityResult(ret);
         }
 
         /// <summary>
@@ -1805,6 +1860,10 @@ namespace Robim.Execution.ProfileCutting
 
         protected async Task<ActivityResult> GoArmHome(MacroContext activityContext)
         {
+            RDP.JointState homeJoints = new JointState();
+            homeJoints.Position.AddRange(Robim.Device.Core.Robot.RobotPlannerCfg.StartJointState.Position);
+            return await GoCustomPose(activityContext, homeJoints, "RP_GO_HOME");
+#if false
             // 取当前机械臂位置
             var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
             if (cut_robot == null)
@@ -1907,10 +1966,32 @@ namespace Robim.Execution.ProfileCutting
             var ar = NestWorkflow.Executor.DoProcess(proc_planned.Process, "", CancellationToken);
 
             return ToActivityResult(ar);
+#endif
         }
 
 
         protected async Task<ActivityResult> GoCustomPose(MacroContext activityContext, RDP.Pose pose, string procName)
+        {
+
+            RDP.ProcArmP2P p2p = new ProcArmP2P();
+            p2p.Target = new Waypoint
+            {
+                Pose = pose
+            };
+
+            return await GoCustomPose(activityContext, p2p, procName);
+        }
+
+        protected async Task<ActivityResult> GoCustomPose(MacroContext activityContext, RDP.JointState targetJoints, string procName)
+        {
+            RDP.ProcArmP2P p2p = new ProcArmP2P();
+            //p2p.Positions.AddRange(cut_robot.DeviceData.StartJointState.Position);
+            p2p.Positions.AddRange(targetJoints.Position);
+
+            return await GoCustomPose(activityContext, p2p, procName);
+        }
+
+        protected async Task<ActivityResult> GoCustomPose(MacroContext activityContext, RDP.ProcArmP2P p2p, string procName)
         {
             // 取当前机械臂位置
             var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
@@ -1951,14 +2032,27 @@ namespace Robim.Execution.ProfileCutting
             curJoints.Position.Add(exJointState);
             this.LogInfo($"切割机器人轴值: {curJoints.Position}");
 
-            RDP.ProcArmP2P p2p = new ProcArmP2P();
-            p2p.Target = new Waypoint
-            {
-                Pose = pose,
-                ExternalAxis = { exJointState }
-            };
+            //RDP.ProcArmP2P p2p = new ProcArmP2P();
+            //p2p.Target = new Waypoint
+            //{
+            //    Pose = pose,
+            //    ExternalAxis = { exJointState }
+            //};
 
-            this.LogInfo($"目标Waypoint: {p2p.Target}");
+            if (null != p2p.Target)
+            {
+                p2p.Target.ExternalAxis.Clear();
+                p2p.Target.ExternalAxis.Add(exJointState);
+                this.LogInfo($"目标Waypoint: {p2p.Target}");
+            }
+            else
+            {
+                if (p2p.Positions.Count >= 6)
+                    p2p.Positions[6] = exJointState;
+                else
+                    p2p.Positions.Add(exJointState);
+                this.LogInfo($"目标轴值: {p2p.Positions}");
+            }
 
             RDP.Process proc = new RDP.Process
             {
@@ -2008,6 +2102,7 @@ namespace Robim.Execution.ProfileCutting
 
             return ToActivityResult(ar);
         }
+
 
         /// <summary>
         /// 自定义补偿
@@ -2187,7 +2282,7 @@ namespace Robim.Execution.ProfileCutting
             return Macro.Tags.HasTag(runTag);
         }
 
-        #endregion  // Actions
+#endregion  // Actions
 
     }
 }

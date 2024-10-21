@@ -169,6 +169,7 @@ namespace Robim.Execution.ProfileCutting
                     approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " CALL  D_PLATE_CHAIN_TRANSMISSION" } });
                     approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " ENDIF " } });
                     approchScriptProcess.ProcessSequence.ProcessList.Add(approchDataProcess);
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (DI[25]=OFF)" } });
                     approachScriptProcess.ProcessSequence.ProcessList.Add(approchScriptProcess);
                 }
                 break;

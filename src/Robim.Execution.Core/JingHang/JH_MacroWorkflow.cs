@@ -51,8 +51,19 @@ namespace Robim.Execution.ProfileCutting.JingHang
             RDP.Cutting.Macro macro = activityContext.Data;
             int laserHeightRegisterAddr = 60;
             int laserPoseRegisterAddr = 230;
+            // 读取当前轴位置
+            JointState curJoints = robot.RpRobotInterface.GetJointState();
+            var cruExJointState = double.Parse(robot?.RpRobotInterface.ReadVar("R[63]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
+
             //if (!activityContext.GetParam<bool>("use_laser_script") == true)
             {
+
+                if (!NestWorkflow.IsFirstMacro)
+                {
+                    this.LogInfo("不是第一个宏，要先回Home点。");
+                    await RunAsync(Actions.MoveToHomePosition);
+                }
+
                 this.LogWarn($"使用示教程序进行点激光测量。");
                 this.LogInfo($"写机器人寄存器");
                 // R[230]	型材类型（上位机-机器人）	1：角钢；2：球扁钢
@@ -130,7 +141,12 @@ namespace Robim.Execution.ProfileCutting.JingHang
             }
 
             // 等待后处理执行完成
-            robot.WaitForScriptFinish(CancellationToken);
+            this.LogInfo("等待点激光后处理执行完成 ...");
+            await robot.WaitForScriptFinish(CancellationToken);
+
+            this.LogInfo("点激光后处理执行完毕，再回到测量前的位置。");
+            await GoCustomPose(activityContext, curJoints, "RP_GO_PRE_POSE");
+            await robot.WaitForScriptFinish(CancellationToken);
 
             try
             {
@@ -189,6 +205,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
                     string paramFileName = @"D:\Downloads\LaserAdjustProcessParam.json";
                     adjustProcessParam = Robim.Data.Utility.FromJsonFile<RDP.Cutting.AdjustProcessParam>(paramFileName);
                     this.LogDebug($"使用{paramFileName}文件进行点激光补偿。");
+                    adjustProcessParam.Profile = NestWorkflow.Nest.Profile;
                     adjustProcessParam.MacroExtraData = Macro.ExtraData;
                     adjustProcessParam.Process = Macro.PlannedProcess;
                 }
