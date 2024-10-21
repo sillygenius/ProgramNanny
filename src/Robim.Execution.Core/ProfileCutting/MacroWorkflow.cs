@@ -508,13 +508,13 @@ namespace Robim.Execution.ProfileCutting
                     ProcessList =
                     {
                         // 进料口垂直压辊  1：打开、2：关闭
-                        RDP.ProcessExtention.CreateProcSetVar(6, inV),
+                        RDP.ProcessExtension.CreateProcSetVar(6, inV),
                         // 进料口水平压辊
-                        RDP.ProcessExtention.CreateProcSetVar(7, inH),
+                        RDP.ProcessExtension.CreateProcSetVar(7, inH),
                         // 出料口垂直压辊
-                        RDP.ProcessExtention.CreateProcSetVar(8, outV),
+                        RDP.ProcessExtension.CreateProcSetVar(8, outV),
                         // 出料口水平压辊
-                        RDP.ProcessExtention.CreateProcSetVar(9, outH),
+                        RDP.ProcessExtension.CreateProcSetVar(9, outH),
                         // 执行后处理
                         new RDP.Process
                         {
@@ -571,22 +571,22 @@ namespace Robim.Execution.ProfileCutting
                     ProcessList =
                     {
                         // 是否脱手切割,1：脱手；2：非脱手
-                        RDP.ProcessExtention.CreateProcSetVar(113, rightUnclamped?1:2),
-                        RDP.ProcessExtention.CreateProcSetVar(143, releaseHandNo),
+                        RDP.ProcessExtension.CreateProcSetVar(113, rightUnclamped?1:2),
+                        RDP.ProcessExtension.CreateProcSetVar(143, releaseHandNo),
                         //上一次的推料值
-                        RDP.ProcessExtention.CreateProcSetVar(144, prePushVal),
+                        RDP.ProcessExtension.CreateProcSetVar(144, prePushVal),
                         // 型材序号	1：第一个宏；2：不是第一个宏；3：最后一个宏
-                        RDP.ProcessExtention.CreateProcSetVar(114, macroPosition),
+                        RDP.ProcessExtension.CreateProcSetVar(114, macroPosition),
                         // 零件序号	1：左端宏；2：中间宏；3：右端宏
-                        RDP.ProcessExtention.CreateProcSetVar(115, macroType),
+                        RDP.ProcessExtension.CreateProcSetVar(115, macroType),
                         //是否是穿孔
-                        RDP.ProcessExtention.CreateProcSetVar(145, hole),
+                        RDP.ProcessExtension.CreateProcSetVar(145, hole),
                         // 型材界面高度
-                        RDP.ProcessExtention.CreateProcSetVar(117, profileHeight),
+                        RDP.ProcessExtension.CreateProcSetVar(117, profileHeight),
                         // 型材界面宽度
-                        RDP.ProcessExtention.CreateProcSetVar(118, profileWidth),
+                        RDP.ProcessExtension.CreateProcSetVar(118, profileWidth),
                         //上一次零件长度
-                        RDP.ProcessExtention.CreateProcSetVar(140, prepartlen),
+                        RDP.ProcessExtension.CreateProcSetVar(140, prepartlen),
                         // 执行后处理
 
                         new RDP.Process
@@ -1220,9 +1220,9 @@ namespace Robim.Execution.ProfileCutting
             //零件左端值
             float partLeftOriginDis = pushVal + profileRestLen;
             //重置单步指令
-            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(120, 0));
+            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(120, 0));
             //切割过程中检测压辊压空或者压过条件
-            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(77, 1));
+            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(77, 1));
             for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
                 //每一刀
@@ -1281,7 +1281,7 @@ namespace Robim.Execution.ProfileCutting
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL RP_HOME" } });
             }
             //重置检测压辊压空或者压过条件
-            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(77, 0));
+            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(77, 0));
             //重置脱手宏偏移
             scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS" } });
             //同步执行零件出料
@@ -2137,7 +2137,7 @@ namespace Robim.Execution.ProfileCutting
             // X跟机械臂世界坐标系的Z是反着的，                向上X+,向左Z+,向外Y+
             // 补偿坐标系，                                 向上Z+，向左X+,向外Y+
             // 手工把工件坐标到用户坐标转换一下(根据实际测试来的，以上用户坐标可能描述有误）
-            var poseByWorkpiece = RDP.ProcessExtention.CreatePoseWithEuler(
+            var poseByWorkpiece = RDP.ProcessExtension.CreatePoseWithEuler(
                 -adjustPose.Position.X,
                 -adjustPose.Position.Y,
                 adjustPose.Position.Z,
