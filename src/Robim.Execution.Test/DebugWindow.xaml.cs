@@ -20,21 +20,9 @@ using File = System.IO.File;
 using Robim.Device.PLC;
 using System.Collections.Generic;
 using System.Windows.Media;
+using Robim.Execution.Monitor;
 namespace Robim.Execution.Test
 {
-
-    public class 工单解析
-    {
-        public string 工单号;
-        public float 型材宽度;
-        public float 型材宽度误差范围;
-        public float 型材高度;
-        public float 型材高度误差范围;
-        public float 型材长度;
-        public float 型材长度误差范围;
-        public int 零件数量;
-    }
-
     // 自定义 TextWriter 以将控制台输出重定向到文本框
     public class ControlWriter : TextWriter
     {
@@ -62,6 +50,8 @@ namespace Robim.Execution.Test
     /// </summary>
     public partial class DebugWindow : Window, Robim.Logging.ILoggerHost
     {
+        Robim.Execution.Monitor.MonitorWindow MonitorWindow = new Monitor.MonitorWindow();
+
         Robim.Service.CommonServer commonServer_ = new Service.CommonServer();
         Robim.Execution.ProfileCutting.CuttingProcessTestService cuttingProcessTestService_ = new ProfileCutting.CuttingProcessTestService();
 
@@ -89,6 +79,8 @@ namespace Robim.Execution.Test
         public DebugWindow()
         {
             InitializeComponent();
+            MonitorWindow.IsVisibleChanged += MonitorWindow_IsVisibleChanged;
+
             // 创建一个Panel作为容器
             var panel = new System.Windows.Forms.Panel
             {
@@ -111,7 +103,7 @@ namespace Robim.Execution.Test
                 ((ILoggerHost)this).Logger = new Robim.Logging.Log4NetLoggerAdapter(logger);
                 NestWorkflow.SetLogger(((ILoggerHost)this).Logger);
                 //NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
-                NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
+                //NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
             }
 
             txtConfigName.Text = NestWorkflow.ConfigName;
@@ -218,46 +210,25 @@ namespace Robim.Execution.Test
             this.LogDebug($"机器人开机时长={TimeSpan.FromMilliseconds(robotPowerOnTime)}");
 
             return;
-
-            var s = new 工单解析()
-            {
-                工单号 = "abc123XXX",
-                型材宽度 = 100,
-                型材宽度误差范围 = 10,
-                型材高度 = 10,
-                型材高度误差范围 = 1,
-                型材长度 = 1000,
-                型材长度误差范围 = 10,
-                零件数量 = 5
-            };
-
-            plc = new Device.PLC.PLC()
-            {
-                Address = "opc.tcp://192.168.5.10:4840",
-            };
-
-            bool success = plc.Connect();
-            success = plc.WriteStruct("ns=3;s=\"RobimCut_Communication\".\"PC-PLC\".\"工单信息\"[0]", s);
-            plc.Subscribe("ns=3;s=\"RobimCut_Communication\".\"PC-PLC\".\"工单信息\"[0].\"工单号\"");
-            plc.OnSubscription += Plc_OnSubscription;
-        }
-
-        private void Plc_OnSubscription(string key, string nodeId, object newValue)
-        {
-            //Dispatcher.CurrentDispatcher()
-            this.Dispatcher.Invoke(new Action(() =>
-            {
-                TextValue.Text = newValue.ToString();
-            }));
-
         }
 
         private void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
+            this.LogInfo($"点击了按钮【{((Button)sender).Content}】");
+
+            var signal = NestWorkflow.Instance.GetSignal(1);
+            if (null == signal || signal.State == NestWorkflow.SignalState.Off)
+            {
+                NestWorkflow.Instance.SetSignal(1, NestWorkflow.SignalState.On, "桁架开");
+            }
+            else
+            {
+                NestWorkflow.Instance.SetSignal(1, NestWorkflow.SignalState.Off, "关了");
+            }
+
+            return;
 
             NestWorkflow.test();
-
-
             return;
 
             //this.MouseEnter
@@ -1279,6 +1250,22 @@ namespace Robim.Execution.Test
             //this.Background = NestWorkflow.IsSimulationMode ? 
             //    new System.Windows.Media.SolidColorBrush(Colors.Orange)
             //    : new System.Windows.Media.SolidColorBrush(Colors.White);
+        }
+        private void On_ShowMonitorWindow(object sender, RoutedEventArgs e)
+        {
+            if (cbShowMonitorWindow.IsChecked == true)
+            {
+                MonitorWindow.Show();
+            }
+            else
+            {
+                MonitorWindow.Hide();
+            }
+        }
+
+        private void MonitorWindow_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            cbShowMonitorWindow.IsChecked = MonitorWindow.IsVisible;
         }
     }
 }

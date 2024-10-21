@@ -14,6 +14,7 @@ using Robim.Logging;
 using System;
 using System.IO;
 using System.Security.Policy;
+using System.ServiceModel.Channels;
 using System.Text;
 using System.Xml.Linq;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
@@ -1840,7 +1841,7 @@ namespace Robim.Execution.ProfileCutting
         }
 #endif
 
-#endregion  PLC
+        #endregion  PLC
 
 
         //Robim.Execution.Test.DebugWindow debugWindow_ = null;
@@ -1852,6 +1853,70 @@ namespace Robim.Execution.ProfileCutting
         //    }
         //    debugWindow_.Show();
         //}
+
+
+        #region Signal
+
+        public enum SignalState
+        {
+            Disable = 0,
+            On = 1,
+            Off = 2
+        }
+
+        public class Singal
+        {
+            public Singal(int id) 
+            {
+                ID = id;
+            }
+            public int ID;
+            public SignalState State = SignalState.Disable;
+            public string Message = "";
+            public DateTime LastUpdateTime = DateTime.Now;
+        };
+
+        Dictionary<int, Singal> SingalList = new Dictionary<int, Singal>();
+
+        public event EventHandler<Singal> SingalChanged;
+
+        /// <summary>
+        /// 设置信号
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="signalState"></param>
+        /// <param name="msg"></param>
+        /// <returns></returns>
+        public bool SetSignal(int id, SignalState signalState, string msg = "")
+        {
+            if (!SingalList.TryGetValue(id, out Singal? singal))
+            {
+                singal = new Singal(id)
+                {
+                    State = signalState,
+                    Message = msg,
+                    LastUpdateTime = DateTime.Now
+                };
+                SingalList[id] = singal;
+            }
+            else
+            {
+                singal.State = signalState;
+                singal.Message = msg;
+                singal.LastUpdateTime = DateTime.Now;
+            }
+            SingalChanged?.Invoke(this, singal);
+            return true;
+        }
+
+        public Singal GetSignal(int id)
+        {
+            SingalList.TryGetValue(id, out Singal? singal);
+            return singal;
+        }
+
+        #endregion Signal
+
 
         public void test()
         {
