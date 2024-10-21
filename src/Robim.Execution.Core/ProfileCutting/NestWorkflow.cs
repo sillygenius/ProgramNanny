@@ -708,7 +708,7 @@ namespace Robim.Execution.ProfileCutting
             CurMacroChanged?.Invoke(this, e);
             //触发NestWorkflowStateChanged事件
             var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Macro, ActivityEvent.AllCompleted);
-            nwe.PartResult = ActivityResult.Completed;
+            nwe.PartResult.State = ActivityState.AllCompleted;
             this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
             TriggerNestWorkflowStateChanged(nwe);
             //NestWorkflowStateChanged?.Invoke(this, nwe);
@@ -1563,6 +1563,7 @@ namespace Robim.Execution.ProfileCutting
 
                             }
                             nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
+                            nwe.PartResult.State = ActivityState.AllCompleted;
                             this.LogInfo($"PLC触发NestWorkflowStateChanged事件.{nwe}");
                             TriggerNestWorkflowStateChanged(nwe);
                             break;
@@ -1580,7 +1581,7 @@ namespace Robim.Execution.ProfileCutting
 
                             }
                             nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
-                            nwe.NestResult = ActivityResult.Completed;
+                            nwe.NestResult.State = ActivityState.AllCompleted;
                             this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
                             TriggerNestWorkflowStateChanged(nwe);
                             break;
@@ -1936,7 +1937,7 @@ namespace Robim.Execution.ProfileCutting
         {
             this.LogWarn($"NestWorkflow.test()");
             var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
-            nwe.NestResult = ActivityResult.Completed;
+            nwe.NestResult.State = ActivityState.AllCompleted;
             this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
             TriggerNestWorkflowStateChanged(nwe);
         }
