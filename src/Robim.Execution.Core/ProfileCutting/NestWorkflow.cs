@@ -14,6 +14,7 @@ using Robim.Logging;
 using System;
 using System.IO;
 using System.Security.Policy;
+using System.ServiceModel.Channels;
 using System.Text;
 using System.Xml.Linq;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
@@ -1549,7 +1550,7 @@ namespace Robim.Execution.ProfileCutting
                             WaitForRobotFinish(ret, false);
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.零件出料:
-                            this.LogInfo($"执行零件出料。");
+                            this.LogInfo($"执行零件出料。不会等待完成就会并行执行下一个宏切割（节拍优化需要）");
                             ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
                             if (!IsSimulationMode)
                             {
@@ -1854,7 +1855,7 @@ namespace Robim.Execution.ProfileCutting
         }
 #endif
 
-#endregion  PLC
+        #endregion  PLC
 
 
         //Robim.Execution.Test.DebugWindow debugWindow_ = null;
@@ -1867,9 +1868,77 @@ namespace Robim.Execution.ProfileCutting
         //    debugWindow_.Show();
         //}
 
+
+        #region Signal
+
+        public enum SignalState
+        {
+            Disable = 0,
+            On = 1,
+            Off = 2
+        }
+
+        public class Singal
+        {
+            public Singal(int id) 
+            {
+                ID = id;
+            }
+            public int ID;
+            public SignalState State = SignalState.Disable;
+            public string Message = "";
+            public DateTime LastUpdateTime = DateTime.Now;
+        };
+
+        Dictionary<int, Singal> SingalList = new Dictionary<int, Singal>();
+
+        public event EventHandler<Singal> SingalChanged;
+
+        /// <summary>
+        /// 设置信号
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="signalState"></param>
+        /// <param name="msg"></param>
+        /// <returns></returns>
+        public bool SetSignal(int id, SignalState signalState, string msg = "")
+        {
+            if (!SingalList.TryGetValue(id, out Singal? singal))
+            {
+                singal = new Singal(id)
+                {
+                    State = signalState,
+                    Message = msg,
+                    LastUpdateTime = DateTime.Now
+                };
+                SingalList[id] = singal;
+            }
+            else
+            {
+                singal.State = signalState;
+                singal.Message = msg;
+                singal.LastUpdateTime = DateTime.Now;
+            }
+            SingalChanged?.Invoke(this, singal);
+            return true;
+        }
+
+        public Singal GetSignal(int id)
+        {
+            SingalList.TryGetValue(id, out Singal? singal);
+            return singal;
+        }
+
+        #endregion Signal
+
+
         public void test()
         {
-            Task.Run(() => { });
+            this.LogWarn($"NestWorkflow.test()");
+            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+            nwe.NestResult = ActivityResult.Completed;
+            this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
+            TriggerNestWorkflowStateChanged(nwe);
         }
     }
 }

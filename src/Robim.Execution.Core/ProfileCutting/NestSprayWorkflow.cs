@@ -58,9 +58,9 @@ namespace Robim.Execution.ProfileCutting
                 {
                     if (newNest != null)
                     {
+                        DumpHelper.DumpMsg(newNest, $"Nest_{newNest.SerialNumber}.json", true);
                         newNest = CuttingProcessClient.GetNestGeomery(value);
                         this.LogDebug("New nest GetNestGeomery done.");
-                        DumpHelper.DumpMsg(newNest, $"Nest_{newNest.SerialNumber}.json", true);
                     }
                 }
                 catch (Exception ex)
@@ -165,6 +165,9 @@ namespace Robim.Execution.ProfileCutting
 
         public async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
         {
+            //DumpHelper.DumpMsg(Nest, $"Nest_{Nest.SerialNumber}.json", true);
+            //return ActivityResult.Completed;
+
             this.LogDebug("Start WritePlcNestInfo.");
 
             var ret = await Task.Run(() => Executor.WritePlcNestInfo(Nest));
