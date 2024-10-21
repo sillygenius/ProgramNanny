@@ -43,7 +43,7 @@ namespace Robim.Execution.ProfileCutting
     public enum Actions
     {
         Unknown = 0,
-        //FeedToRollBed = 1,          // 1上料至辊道
+        FeedToRollBed = 1,          // 1上料至辊道
         //GripperFeed = 2,            // 2夹持进料
         ProfileLenMeasure = 1,         // 型材长度测量
         ProfileLenOffset = 2,         // 型材长度偏移
