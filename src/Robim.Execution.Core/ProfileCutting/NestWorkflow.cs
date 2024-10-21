@@ -1549,7 +1549,7 @@ namespace Robim.Execution.ProfileCutting
                             WaitForRobotFinish(ret, false);
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.零件出料:
-                            this.LogInfo($"执行零件出料。");
+                            this.LogInfo($"执行零件出料。不会等待完成就会并行执行下一个宏切割（节拍优化需要）");
                             ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
                             if (!IsSimulationMode)
                             {
@@ -1855,7 +1855,11 @@ namespace Robim.Execution.ProfileCutting
 
         public void test()
         {
-            Task.Run(() => { });
+            this.LogWarn($"NestWorkflow.test()");
+            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+            nwe.NestResult = ActivityResult.Completed;
+            this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
+            TriggerNestWorkflowStateChanged(nwe);
         }
     }
 }

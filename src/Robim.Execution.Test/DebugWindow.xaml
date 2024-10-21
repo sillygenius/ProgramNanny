@@ -151,11 +151,16 @@
                                ToolTip="如果需要修改，请使用右下方打开文件夹功能打开cfg下的config.json修改成对应的配置目录。">Unknown</TextBlock>
                 </StackPanel>
             </GroupBox>
+            <GroupBox>
+                <StackPanel>
+                    <CheckBox x:Name="cbSimulationMode" Click="On_cbSimulationMode">仿真模式</CheckBox>
+                </StackPanel>
+            </GroupBox>
             <GroupBox Header="杂项测试">
                 <StackPanel>
                     <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>
                     <TextBlock x:Name="TextValue"></TextBlock>
-                    <Button Click="OnButtonTest_Click" Margin="2">读PLC数据</Button>
+                    <Button Click="OnButtonTest_Click" Margin="2">临时测试</Button>
                     <Button Click="OnButtonTestService_Click" Margin="2">TestService</Button>
                     <Button Click="OnButtonAssymbleNest_Click" Margin="2">拼个Nest</Button>
                 </StackPanel>

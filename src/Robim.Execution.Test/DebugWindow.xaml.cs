@@ -19,6 +19,7 @@ using TextBox = System.Windows.Controls.TextBox;
 using File = System.IO.File;
 using Robim.Device.PLC;
 using System.Collections.Generic;
+using System.Windows.Media;
 namespace Robim.Execution.Test
 {
 
@@ -253,6 +254,12 @@ namespace Robim.Execution.Test
 
         private void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
+
+            NestWorkflow.test();
+
+
+            return;
+
             //this.MouseEnter
             //string cfgFile = @"cfg\DeviceManager.json";
             //DeviceManager.SaveExampleConfigFile(cfgFile);
@@ -1264,6 +1271,14 @@ namespace Robim.Execution.Test
         private void On_cbDisablePlcBlankingSignal_Click(object sender, RoutedEventArgs e)
         {
             NestWorkflow.DisablePlcBlankingSignal = cbDisablePlcBlankingSignal.IsChecked.Value;
+        }
+
+        private void On_cbSimulationMode(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.IsSimulationMode = cbSimulationMode.IsChecked.Value;
+            //this.Background = NestWorkflow.IsSimulationMode ? 
+            //    new System.Windows.Media.SolidColorBrush(Colors.Orange)
+            //    : new System.Windows.Media.SolidColorBrush(Colors.White);
         }
     }
 }
