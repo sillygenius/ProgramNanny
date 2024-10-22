@@ -1245,8 +1245,16 @@ namespace Robim.Execution.Test
         private void On_cbDisablePlcBlankingSignal_Click(object sender, RoutedEventArgs e)
         {
             NestWorkflow.DisablePlcBlankingSignal = cbDisablePlcBlankingSignal.IsChecked.Value;
+            if (NestWorkflow.DisablePlcBlankingSignal)
+            {
+                this.LogInfo($"写切割信息功能【开】（屏蔽PLC信号）。\n选中后，切割每个零件前，会把型材和零件信息写入PLC的切割信息部分。\n正常这个功能是由plc完成，手工调试的时候不从头走流程时选这个代替PLC写入机械臂执行必要的信息。");
+            }
+            else
+            {
+                this.LogInfo($"写切割信息功能【关】（不屏蔽PLC信号）。\n选中后，切割每个零件前，会把型材和零件信息写入PLC的切割信息部分。\n正常这个功能是由plc完成，手工调试的时候不从头走流程时选这个代替PLC写入机械臂执行必要的信息。");
+            }
         }
-
+        
         private void On_cbSimulationMode(object sender, RoutedEventArgs e)
         {
             NestWorkflow.IsSimulationMode = cbSimulationMode.IsChecked.Value;
