@@ -36,16 +36,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         #endregion  Constructor
 
         #region EventHandler
-        protected override bool OnAfterExecute(ActivityContext activityContext)
-        {
 
-            this.LogInfo($"加工完了一个零件: {Part.Id}。");
-            if (NestWorkflow.IsLastPart)
-            {
-                this.LogInfo($"这是型材最后一个零件啦。");
-            }
-            return base.OnAfterExecute(activityContext);
-        }
 
         #endregion EventHandler
 
