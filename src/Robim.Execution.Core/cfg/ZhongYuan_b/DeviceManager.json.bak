@@ -1,0 +1,281 @@
+{
+	"device_list": [
+		{
+			"id": 1,
+			"name": "robot",
+			"connection_info": {
+				"type": "IPV4",
+				"address": "192.168.2.16",
+				"port": 11002,
+				"account": "anonymous",
+				"password": ""
+			},
+			"description": "",
+			"sub_type": "ProfileCuttingRobot",
+			"robot": {
+				"brand": "fanuc",
+				"model": "kr210",
+				"joint_count": 6,
+				"ex_axis_count": 1,
+				"urdf_file": "cfg/xn_530.urdf",
+				"tool_file": "cfg/tool111.json",
+				"origin_position": [
+					-45.466,
+					-72.31,
+					-46.103,
+					65.258,
+					59.267,
+					-73.656,
+					-12000
+				],
+				"start_position": [
+					-45.466,
+					-72.31,
+					-46.103,
+					65.258,
+					59.267,
+					-73.656,
+					-12000
+				],
+				"tool_num": 15,
+				"base_num": 15,
+				"control_mode": "OFFLINE_PROGRAMMING",
+				"plan_param_file": "cfg/PlanParam.json",
+				"start_joint_state": {
+					"name": [],
+					"position": [
+						-45.466,
+						-72.31,
+						-46.103,
+						65.258,
+						59.267,
+						-73.656,
+						-12000
+					],
+					"velocity": [],
+					"effort": []
+				},
+				"signal_table": [
+					{
+						"name": "cut_status",
+						"value": "DI15"
+					},
+					{
+						"name": "cut_power",
+						"value": "DO16"
+					},
+					{
+						"name": "cut_status",
+						"value": "DI15"
+					},
+					{
+						"name": "laser_dis",
+						"value": "laser_data_real"
+					},
+					{
+						"name": "laser_start_vision",
+						"value": "DO6"
+					},
+					{
+						"name": "laser_end_vision",
+						"value": "DO7"
+					}
+				],
+				"UToolNum": "1",
+				"UFrameNum": "1",
+				"ToolPRAddr": 52,
+				"FramePRAddr": 51,
+				"joint_groups": [
+					{
+						"group_id": 1,
+						"unit": "deg",
+						"Joints": [
+							{
+								"name": "J1",
+								"type": 0,
+								"index": 0
+							},
+							{
+								"name": "J2",
+								"type": 0,
+								"index": 1
+							},
+							{
+								"name": "J3",
+								"type": 0,
+								"index": 2
+							},
+							{
+								"name": "J4",
+								"type": 0,
+								"index": 3
+							},
+							{
+								"name": "J5",
+								"type": 0,
+								"index": 4
+							},
+							{
+								"name": "J6",
+								"type": 0,
+								"index": 5
+							}
+						]
+					}
+				],
+				"upload_protocal": "FTP",
+				"upload_port": 21,
+				"upload_dir": "md:\\",
+				"LinePosePrAddr": 50,
+				"GroupMask": "1,*,*,*,*"
+			}
+		},
+		{
+			"id": 2,
+			"name": "plc",
+			"connection_info": {
+				"type": "IPV4",
+				"address": "opc.tcp://192.168.2.10:4840",
+				"port": 0,
+				"account": "",
+				"password": ""
+			},
+			"description": "",
+			"sub_type": "ProfilePLC",
+			"plc": {
+				"brand": "",
+				"model": ""
+			}
+		},
+		{
+			"id": 3,
+			"name": "spray_robot",
+			"connection_info": {
+				"type": "IPV4",
+				"address": "192.168.2.17",
+				"port": 11002,
+				"account": "anonymous",
+				"password": ""
+			},
+			"description": "",
+			"sub_type": "ProfileCuttingRobot",
+			"robot": {
+				"brand": "fanuc",
+				"model": "kr210",
+				"joint_count": 6,
+				"ex_axis_count": 1,
+				"urdf_file": "cfg/xn_530.urdf",
+				"tool_file": "cfg/tool111.json",
+				"origin_position": [
+					-45.466,
+					-72.31,
+					-46.103,
+					65.258,
+					59.267,
+					-73.656,
+					-12000
+				],
+				"start_position": [
+					-45.466,
+					-72.31,
+					-46.103,
+					65.258,
+					59.267,
+					-73.656,
+					-12000
+				],
+				"tool_num": 15,
+				"base_num": 15,
+				"control_mode": "OFFLINE_PROGRAMMING",
+				"plan_param_file": "cfg/PlanParam.json",
+				"start_joint_state": {
+					"name": [],
+					"position": [
+						-45.466,
+						-72.31,
+						-46.103,
+						65.258,
+						59.267,
+						-73.656,
+						-12000
+					],
+					"velocity": [],
+					"effort": []
+				},
+				"signal_table": [
+					{
+						"name": "cut_status",
+						"value": "DI15"
+					},
+					{
+						"name": "cut_power",
+						"value": "DO16"
+					},
+					{
+						"name": "cut_status",
+						"value": "DI15"
+					},
+					{
+						"name": "laser_dis",
+						"value": "laser_data_real"
+					},
+					{
+						"name": "laser_start_vision",
+						"value": "DO6"
+					},
+					{
+						"name": "laser_end_vision",
+						"value": "DO7"
+					}
+				],
+				"UToolNum": "1",
+				"UFrameNum": "1",
+				"ToolPRAddr": 52,
+				"FramePRAddr": 51,
+				"joint_groups": [
+					{
+						"group_id": 1,
+						"unit": "deg",
+						"Joints": [
+							{
+								"name": "J1",
+								"type": 0,
+								"index": 0
+							},
+							{
+								"name": "J2",
+								"type": 0,
+								"index": 1
+							},
+							{
+								"name": "J3",
+								"type": 0,
+								"index": 2
+							},
+							{
+								"name": "J4",
+								"type": 0,
+								"index": 3
+							},
+							{
+								"name": "J5",
+								"type": 0,
+								"index": 4
+							},
+							{
+								"name": "J6",
+								"type": 0,
+								"index": 5
+							}
+						]
+					}
+				],
+				"upload_protocal": "FTP",
+				"upload_port": 21,
+				"upload_dir": "md:\\",
+				"LinePosePrAddr": 50,
+				"GroupMask": "1,*,*,*,*"
+			}
+		}
+	]
+}
