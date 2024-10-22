@@ -1194,7 +1194,7 @@ namespace Robim.Execution.ProfileCutting
             return ret ? ActivityResult.Completed : ActivityResult.Failed;
         }
 
-        public Robim.Data.Process.Process GetCuttingProcess(Macro macro)
+        public Robim.Data.Process.Process GetCuttingProcess(Macro macro, int cutIdx = 0)
         {
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
@@ -1216,14 +1216,14 @@ namespace Robim.Execution.ProfileCutting
             //
             float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
             //推料值
-            float pushVal = ExtractMacroMaxPushVal(macroProcess, 0);
+            //float pushVal = ExtractMacroMaxPushVal(macroProcess, 0);
             //零件左端值
-            float partLeftOriginDis = pushVal + profileRestLen;
+            //float partLeftOriginDis = pushVal + profileRestLen;
             //重置单步指令
             scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(120, 0));
             //切割过程中检测压辊压空或者压过条件
             scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(77, 1));
-            for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
+            for (; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
                 //每一刀
                 var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
@@ -1269,6 +1269,10 @@ namespace Robim.Execution.ProfileCutting
                                 }
                             }
                         }
+                    }
+                    else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation && fabProcess.ToolOperation.Name == "Open_Cutting")
+                    {
+                        scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(151, cutIdx));
                     }
                     scriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
                 }
