@@ -820,26 +820,34 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
                 //等待靠近信号
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
-                //靠近
+                //RP_GO_HOME
                 var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
-                Google.Protobuf.Collections.RepeatedField<ArmExecutionData> firstArmExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
-                RDP.ArmExecutionData pushArmExecutionData = firstArmExecutionData[0];
-                if (pushArmExecutionData.Type != RDP.ArmExecutionData.Types.Type.Ptp)
+                if (cutIdx >= macroProcess.ProcessSequence.ProcessList.Count - 1 && macroProcess.ProcessSequence.ProcessList.Count > 1
+                    && oneCutGroupProcess.ProcessSequence.Name == "RP_GO_HOME")
                 {
-                    throw new Exception($"未匹配到ptp规划数据，MacroId:{macroProcess.ProcessSequence.FabName},cutIdx:{cutIdx}");
+                    scriptProcess.ProcessSequence.ProcessList.AddRange(oneCutGroupProcess.ProcessSequence.ProcessList);
                 }
-                double pushExtVal = pushArmExecutionData.TargetPoint.Last().ExternalAxis[1];
-                RDP.Process approachProcess = new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() };
-                if (firstArmExecutionData.Count < 2)
+                else
                 {
-                    throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName},cutIdx:{cutIdx}");
-                }
-                foreach (TargetPoint targetPoint in pushArmExecutionData.TargetPoint)
-                {
-                    approachProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
+                    //靠近
+                    Google.Protobuf.Collections.RepeatedField<ArmExecutionData> firstArmExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+                    RDP.ArmExecutionData pushArmExecutionData = firstArmExecutionData[0];
+                    if (pushArmExecutionData.Type != RDP.ArmExecutionData.Types.Type.Ptp)
                     {
-                        Type = ArmExecutionData.Types.Type.Ptp,
-                        TargetPoint = {
+                        throw new Exception($"未匹配到ptp规划数据，MacroId:{macroProcess.ProcessSequence.FabName},cutIdx:{cutIdx}");
+                    }
+                    double pushExtVal = pushArmExecutionData.TargetPoint.Last().ExternalAxis[1];
+                    RDP.Process approachProcess = new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() };
+                    if (firstArmExecutionData.Count < 2)
+                    {
+                        throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName},cutIdx:{cutIdx}");
+                    }
+                    foreach (TargetPoint targetPoint in pushArmExecutionData.TargetPoint)
+                    {
+                        approachProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
+                        {
+                            Type = ArmExecutionData.Types.Type.Ptp,
+                            TargetPoint = {
                             new TargetPoint()
                             {
                                 //使用推料的轴值
@@ -847,14 +855,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                 Positions = { targetPoint.Positions}
                             }
                         }
-                    });
+                        });
+                    }
+                    ArmExecutionData lineArmExecutionData = firstArmExecutionData[1];
+                    approachProcess.ArmExecutePlan.ArmExecutionData.Add(lineArmExecutionData);
+                    scriptProcess.ProcessSequence.ProcessList.Add(approachProcess);
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
+                    //等待切割信号
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
                 }
-                ArmExecutionData lineArmExecutionData = firstArmExecutionData[1];
-                approachProcess.ArmExecutePlan.ArmExecutionData.Add(lineArmExecutionData);
-                scriptProcess.ProcessSequence.ProcessList.Add(approachProcess);
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
-                //等待切割信号
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
                 //切割
                 //var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
                 //
