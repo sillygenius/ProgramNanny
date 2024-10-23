@@ -16,7 +16,7 @@
             <Border Background="{TemplateBinding Background}">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="30"/>
+                        <RowDefinition Height="20"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <Border Background="#FF333333" Height="15">

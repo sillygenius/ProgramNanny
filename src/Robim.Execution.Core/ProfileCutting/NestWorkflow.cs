@@ -71,7 +71,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 是true的时候屏蔽PLC下料信号
         /// </summary>
-        public bool DisablePlcBlankingSignal { get; set; } = true;
+        public bool DisablePlcBlankingSignal { get; set; } = false;
 
         public NestSprayWorkflow NestSprayWorkflow { get; protected set; }
 
