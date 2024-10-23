@@ -50,7 +50,9 @@ namespace Robim.Execution.Test
     /// </summary>
     public partial class DebugWindow : Window, Robim.Logging.ILoggerHost
     {
-        Robim.Execution.Monitor.MonitorWindow MonitorWindow = new Monitor.MonitorWindow();
+        Robim.Execution.Monitor.MonitorWindow MonitorWindow = new Robim.Execution.Monitor.MonitorWindow();
+        Robim.Execution.Monitor.MonitorForm MonitorForm = new Robim.Execution.Monitor.MonitorForm();
+
 
         Robim.Service.CommonServer commonServer_ = new Service.CommonServer();
         Robim.Execution.ProfileCutting.CuttingProcessTestService cuttingProcessTestService_ = new ProfileCutting.CuttingProcessTestService();
@@ -79,7 +81,12 @@ namespace Robim.Execution.Test
         public DebugWindow()
         {
             InitializeComponent();
-            MonitorWindow.IsVisibleChanged += MonitorWindow_IsVisibleChanged;
+            //MonitorWindow.IsVisibleChanged += MonitorWindow_IsVisibleChanged;
+            MonitorForm.ControlBox = false;
+            MonitorForm.VisibleChanged += (sender, e) => {
+                cbShowMonitorWindow.IsChecked = MonitorForm.Visible;
+            };
+
 
             // 创建一个Panel作为容器
             var panel = new System.Windows.Forms.Panel
@@ -1255,11 +1262,13 @@ namespace Robim.Execution.Test
         {
             if (cbShowMonitorWindow.IsChecked == true)
             {
-                MonitorWindow.Show();
+                //MonitorWindow.Show();
+                MonitorForm.Show();
             }
             else
             {
-                MonitorWindow.Hide();
+                //MonitorWindow.Hide();
+                MonitorForm.Hide();
             }
         }
 
