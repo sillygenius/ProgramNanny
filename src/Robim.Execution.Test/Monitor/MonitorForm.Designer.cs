@@ -73,6 +73,7 @@
             Controls.Add(menuStrip1);
             Name = "MonitorForm";
             Text = "MonitorForm";
+            FormClosed += MonitorForm_FormClosed;
             menuStrip1.ResumeLayout(false);
             menuStrip1.PerformLayout();
             ResumeLayout(false);

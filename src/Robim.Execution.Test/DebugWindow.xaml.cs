@@ -51,8 +51,13 @@ namespace Robim.Execution.Test
     public partial class DebugWindow : Window, Robim.Logging.ILoggerHost
     {
         Robim.Execution.Monitor.MonitorWindow MonitorWindow = new Robim.Execution.Monitor.MonitorWindow();
-        Robim.Execution.Monitor.MonitorForm MonitorForm = new Robim.Execution.Monitor.MonitorForm();
-
+        public MonitorForm MonitorForm
+        {
+            get
+            {
+                return MonitorForm.Instance;
+            }
+        }
 
         Robim.Service.CommonServer commonServer_ = new Service.CommonServer();
         Robim.Execution.ProfileCutting.CuttingProcessTestService cuttingProcessTestService_ = new ProfileCutting.CuttingProcessTestService();
@@ -62,13 +67,13 @@ namespace Robim.Execution.Test
             get
             {
                 return NestWorkflow.Instance;
+                
             }
             //set
             //{
 
             //}
         }
-        //NestWorkflow NestWorkflow = NestWorkflow.Instance;
 
         public ILogger Logger { get; set; }
 
