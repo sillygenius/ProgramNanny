@@ -30,8 +30,15 @@ namespace Robim.Execution.Monitor
 
         private void RobimExecutionLog查询ToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            RobimExecutionLogQueryForm camPartBlankingStatusForm = new RobimExecutionLogQueryForm();
-            camPartBlankingStatusForm.Show();
+            RobimExecutionLogQueryForm robimExecutionLogQueryForm = new RobimExecutionLogQueryForm();
+            robimExecutionLogQueryForm.Show();
+        }
+
+        private void robimLog查询ToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            RobimLogQueryForm robimLogQueryForm = new RobimLogQueryForm();
+            robimLogQueryForm.Show();
+
         }
     }
 }

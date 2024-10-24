@@ -31,12 +31,13 @@
             menuStrip1 = new MenuStrip();
             工单状态ToolStripMenuItem = new ToolStripMenuItem();
             RobimExecutionLog查询 = new ToolStripMenuItem();
+            robimLog查询ToolStripMenuItem = new ToolStripMenuItem();
             menuStrip1.SuspendLayout();
             SuspendLayout();
             // 
             // menuStrip1
             // 
-            menuStrip1.Items.AddRange(new ToolStripItem[] { 工单状态ToolStripMenuItem, RobimExecutionLog查询 });
+            menuStrip1.Items.AddRange(new ToolStripItem[] { 工单状态ToolStripMenuItem, RobimExecutionLog查询, robimLog查询ToolStripMenuItem });
             menuStrip1.Location = new Point(0, 0);
             menuStrip1.Name = "menuStrip1";
             menuStrip1.Size = new Size(800, 25);
@@ -56,6 +57,13 @@
             RobimExecutionLog查询.Size = new Size(159, 21);
             RobimExecutionLog查询.Text = "RobimExecutionLog查询";
             RobimExecutionLog查询.Click += RobimExecutionLog查询ToolStripMenuItem_Click;
+            // 
+            // robimLog查询ToolStripMenuItem
+            // 
+            robimLog查询ToolStripMenuItem.Name = "robimLog查询ToolStripMenuItem";
+            robimLog查询ToolStripMenuItem.Size = new Size(104, 21);
+            robimLog查询ToolStripMenuItem.Text = "RobimLog查询";
+            robimLog查询ToolStripMenuItem.Click += robimLog查询ToolStripMenuItem_Click;
             // 
             // MonitorForm
             // 
@@ -78,5 +86,6 @@
         private ToolStripMenuItem 全流程状态ToolStripMenuItem;
         private ToolStripMenuItem 下料工位料框状态ToolStripMenuItem;
         private ToolStripMenuItem RobimExecutionLog查询;
+        private ToolStripMenuItem robimLog查询ToolStripMenuItem;
     }
 }

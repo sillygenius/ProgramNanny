@@ -28,7 +28,7 @@ namespace Robim.Execution.Monitor
         {
             richTextBox1.Clear();
             string path = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            string logDirectory = Path.Combine(path, @"Logs\Execution");
+            string logDirectory = Path.Combine(path, "Logs","Execution");
             if (!Directory.Exists(logDirectory))
             {
                 InsertLogEntryWithHighlighting($"查询的文件夹不存在: {logDirectory}", System.Drawing.Color.Red);

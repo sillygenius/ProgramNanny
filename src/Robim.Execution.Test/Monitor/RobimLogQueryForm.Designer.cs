@@ -1,0 +1,206 @@
+﻿namespace Robim.Execution.Monitor
+{
+    partial class RobimLogQueryForm
+    {
+        /// <summary>
+        /// Required designer variable.
+        /// </summary>
+        private System.ComponentModel.IContainer components = null;
+
+        /// <summary>
+        /// Clean up any resources being used.
+        /// </summary>
+        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && (components != null))
+            {
+                components.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        #region Windows Form Designer generated code
+
+        /// <summary>
+        /// Required method for Designer support - do not modify
+        /// the contents of this method with the code editor.
+        /// </summary>
+        private void InitializeComponent()
+        {
+            richTextBox1 = new RichTextBox();
+            QueryButton = new Button();
+            Button = new Button();
+            关键字查询textBox = new TextBox();
+            groupBox1 = new GroupBox();
+            groupBox2 = new GroupBox();
+            groupBox3 = new GroupBox();
+            label3 = new Label();
+            QueryResultDisplayedDownLineTextBox = new TextBox();
+            label2 = new Label();
+            QueryResultDisplayedUpperLineTextBox = new TextBox();
+            label1 = new Label();
+            查询数量设置textBox = new TextBox();
+            groupBox1.SuspendLayout();
+            groupBox2.SuspendLayout();
+            groupBox3.SuspendLayout();
+            SuspendLayout();
+            // 
+            // richTextBox1
+            // 
+            richTextBox1.Location = new Point(6, 50);
+            richTextBox1.Name = "richTextBox1";
+            richTextBox1.Size = new Size(1197, 471);
+            richTextBox1.TabIndex = 0;
+            richTextBox1.Text = "";
+            // 
+            // QueryButton
+            // 
+            QueryButton.Location = new Point(14, 22);
+            QueryButton.Name = "QueryButton";
+            QueryButton.Size = new Size(75, 23);
+            QueryButton.TabIndex = 1;
+            QueryButton.Text = "查询";
+            QueryButton.UseVisualStyleBackColor = true;
+            QueryButton.Click += 查询button1_Click;
+            // 
+            // Button
+            // 
+            Button.Location = new Point(14, 20);
+            Button.Name = "Button";
+            Button.Size = new Size(137, 27);
+            Button.TabIndex = 2;
+            Button.Text = "满框调度";
+            Button.UseVisualStyleBackColor = true;
+            Button.Click += 写下料零件信息给下料视觉button_Click;
+            // 
+            // 关键字查询textBox
+            // 
+            关键字查询textBox.Location = new Point(95, 22);
+            关键字查询textBox.Name = "关键字查询textBox";
+            关键字查询textBox.Size = new Size(322, 23);
+            关键字查询textBox.TabIndex = 3;
+            // 
+            // groupBox1
+            // 
+            groupBox1.Controls.Add(Button);
+            groupBox1.Location = new Point(12, 12);
+            groupBox1.Name = "groupBox1";
+            groupBox1.Size = new Size(1209, 86);
+            groupBox1.TabIndex = 4;
+            groupBox1.TabStop = false;
+            groupBox1.Text = "固定查询";
+            // 
+            // groupBox2
+            // 
+            groupBox2.Controls.Add(关键字查询textBox);
+            groupBox2.Controls.Add(QueryButton);
+            groupBox2.Location = new Point(12, 104);
+            groupBox2.Name = "groupBox2";
+            groupBox2.Size = new Size(1209, 55);
+            groupBox2.TabIndex = 5;
+            groupBox2.TabStop = false;
+            groupBox2.Text = "关键字查询";
+            // 
+            // groupBox3
+            // 
+            groupBox3.Controls.Add(label3);
+            groupBox3.Controls.Add(QueryResultDisplayedDownLineTextBox);
+            groupBox3.Controls.Add(label2);
+            groupBox3.Controls.Add(QueryResultDisplayedUpperLineTextBox);
+            groupBox3.Controls.Add(label1);
+            groupBox3.Controls.Add(查询数量设置textBox);
+            groupBox3.Controls.Add(richTextBox1);
+            groupBox3.Location = new Point(12, 165);
+            groupBox3.Name = "groupBox3";
+            groupBox3.Size = new Size(1209, 527);
+            groupBox3.TabIndex = 6;
+            groupBox3.TabStop = false;
+            groupBox3.Text = "查询结果";
+            // 
+            // label3
+            // 
+            label3.AutoSize = true;
+            label3.Location = new Point(408, 23);
+            label3.Name = "label3";
+            label3.Size = new Size(128, 17);
+            label3.TabIndex = 5;
+            label3.Text = "查询结果下边行显示：";
+            // 
+            // QueryResultDisplayedDownLineTextBox
+            // 
+            QueryResultDisplayedDownLineTextBox.Location = new Point(542, 20);
+            QueryResultDisplayedDownLineTextBox.Name = "QueryResultDisplayedDownLineTextBox";
+            QueryResultDisplayedDownLineTextBox.Size = new Size(39, 23);
+            QueryResultDisplayedDownLineTextBox.TabIndex = 4;
+            QueryResultDisplayedDownLineTextBox.Text = "0";
+            // 
+            // label2
+            // 
+            label2.AutoSize = true;
+            label2.Location = new Point(186, 23);
+            label2.Name = "label2";
+            label2.Size = new Size(128, 17);
+            label2.TabIndex = 3;
+            label2.Text = "查询结果上边行显示：";
+            // 
+            // QueryResultDisplayedUpperLineTextBox
+            // 
+            QueryResultDisplayedUpperLineTextBox.Location = new Point(320, 20);
+            QueryResultDisplayedUpperLineTextBox.Name = "QueryResultDisplayedUpperLineTextBox";
+            QueryResultDisplayedUpperLineTextBox.Size = new Size(39, 23);
+            QueryResultDisplayedUpperLineTextBox.TabIndex = 2;
+            QueryResultDisplayedUpperLineTextBox.Text = "0";
+            // 
+            // label1
+            // 
+            label1.AutoSize = true;
+            label1.Location = new Point(14, 23);
+            label1.Name = "label1";
+            label1.Size = new Size(92, 17);
+            label1.TabIndex = 1;
+            label1.Text = "查询数量设置：";
+            // 
+            // 查询数量设置textBox
+            // 
+            查询数量设置textBox.Location = new Point(112, 20);
+            查询数量设置textBox.Name = "查询数量设置textBox";
+            查询数量设置textBox.Size = new Size(39, 23);
+            查询数量设置textBox.TabIndex = 0;
+            查询数量设置textBox.Text = "4";
+            // 
+            // RobimLogQueryForm
+            // 
+            AutoScaleDimensions = new SizeF(7F, 17F);
+            AutoScaleMode = AutoScaleMode.Font;
+            ClientSize = new Size(1233, 694);
+            Controls.Add(groupBox3);
+            Controls.Add(groupBox2);
+            Controls.Add(groupBox1);
+            Name = "RobimLogQueryForm";
+            Text = "RobimLogQuery";
+            groupBox1.ResumeLayout(false);
+            groupBox2.ResumeLayout(false);
+            groupBox2.PerformLayout();
+            groupBox3.ResumeLayout(false);
+            groupBox3.PerformLayout();
+            ResumeLayout(false);
+        }
+
+        #endregion
+
+        private RichTextBox richTextBox1;
+        private Button QueryButton;
+        private Button Button;
+        private TextBox 关键字查询textBox;
+        private GroupBox groupBox1;
+        private GroupBox groupBox2;
+        private GroupBox groupBox3;
+        private Label label1;
+        private TextBox 查询数量设置textBox;
+        private Label label3;
+        private TextBox QueryResultDisplayedDownLineTextBox;
+        private Label label2;
+        private TextBox QueryResultDisplayedUpperLineTextBox;
+    }
+}
