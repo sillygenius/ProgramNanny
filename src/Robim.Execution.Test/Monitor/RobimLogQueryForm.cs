@@ -135,7 +135,7 @@ namespace Robim.Execution.Monitor
                                             {
                                                 TempColor = Color.Black;
                                             }
-                                            bool containsError = QueryResult.Contains("[ERR]");
+                                            bool containsError = lines[j].Contains("[ERR]");
                                             if (containsError)
                                             {
                                                 TempColor = Color.Red;

@@ -22,12 +22,6 @@ namespace Robim.Execution.Monitor
 
         }
 
-        private void 下料工位料框状态ToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-
-
-        }
-
         private void RobimExecutionLog查询ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             RobimExecutionLogQueryForm robimExecutionLogQueryForm = new RobimExecutionLogQueryForm();
