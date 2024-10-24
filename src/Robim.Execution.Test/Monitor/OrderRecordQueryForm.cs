@@ -10,9 +10,9 @@ using System.Windows.Forms;
 
 namespace Robim.Execution.Monitor
 {
-    public partial class OrderStatusForm : Form
+    public partial class OrderRecordQueryForm : Form
     {
-        public OrderStatusForm()
+        public OrderRecordQueryForm()
         {
             InitializeComponent();
         }

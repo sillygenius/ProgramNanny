@@ -38,12 +38,6 @@ namespace Robim.Execution.Monitor
                 return _instance;
             }
         }
-
-        private void 工单状态ToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-
-        }
-
         private void RobimExecutionLog查询ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             RobimExecutionLogQueryForm robimExecutionLogQueryForm = new RobimExecutionLogQueryForm();
@@ -60,6 +54,12 @@ namespace Robim.Execution.Monitor
         private void MonitorForm_FormClosed(object sender, FormClosedEventArgs e)
         {
             _instance = null;
+        }
+
+        private void OrderRecord查询ToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            OrderRecordQueryForm orderRecordQueryForm = new OrderRecordQueryForm();
+            orderRecordQueryForm.Show();
         }
     }
 }
