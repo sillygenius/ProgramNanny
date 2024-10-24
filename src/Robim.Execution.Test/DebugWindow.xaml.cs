@@ -227,7 +227,7 @@ namespace Robim.Execution.Test
         private void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
             this.LogInfo($"点击了按钮【{((Button)sender).Content}】");
-            NestWorkflow.MacroWorkflow.RunAsync(Actions.ShiftArcStart);
+            NestWorkflow.MacroWorkflow.RunAsync(Actions.SkipArcStart);
             return;
             
 

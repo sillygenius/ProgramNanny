@@ -65,7 +65,7 @@ namespace Robim.Execution.ProfileCutting
         MoveToHomePosition = 18,    // 12回Home点 
         UnloadProfile = 19,         // 型材下料 
         PushMeasurement = 20,           //推料测量
-        ShiftArcStart = 21,         // 跳点起弧修正
+        SkipArcStart = 21,         // 跳点起弧修正
         WriteUnloardPartToPlc = 22, // 写零件下料信息到PLC
         WriteUnloadProfileToPlc = 23,   // 写型材余料信息到PLC
     };
@@ -243,7 +243,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.UnloadPart, UnloadPart, false);    // 零件下料放在零件里执行
             AddChildActivity(Actions.UnloadProfile, UnloadProfile, false);  // 型材下料放到型材Nest执行流程里
             AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
-            AddChildActivity(Actions.ShiftArcStart, ShiftArcStart, false);
+            AddChildActivity(Actions.SkipArcStart, SkipArcStart, false);
 
             AddChildActivity(Actions.WriteUnloardPartToPlc, WriteUnloadPartToPlc, false);
             AddChildActivity(Actions.WriteUnloadProfileToPlc, WriteUnloadProfileToPlc, false);
@@ -1161,7 +1161,7 @@ namespace Robim.Execution.ProfileCutting
             if (ret.Ret == ErrorCode.Ok)
             {
                 // 一边靠近一边上传切割后处理
-                RDP.Process cutProcess = GetCuttingProcess(Nest, Macro);
+                RDP.Process cutProcess = CuttingProcess;
                 var cutSrc = NestWorkflow.Executor.CutRobot.GenerateRobotProgram(cutProcess);
                 this.LogInfo($"生成切割后处理{cutSrc.Name},开始上传...");
                 var bret = NestWorkflow.Executor.CutRobot.UploadScript(cutSrc);
@@ -2177,46 +2177,49 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
-
-        public static RDP.Process GetShiftArcStartProcess(RDP.Process proc, int arcNum)
+        /// <summary>
+        /// 当前起弧点索引，从第几到开始
+        /// </summary>
+        int CurStartArcIndex = 0;
+        RDP.Process cutProcess_ = null;
+        /// <summary>
+        /// 当前切割Process
+        /// </summary>
+        public RDP.Process CuttingProcess
         {
-
-
-            return null;
+            get
+            {
+                if( cutProcess_ == null ) 
+                    cutProcess_ = GetCuttingProcess(Nest, Macro, CurStartArcIndex);
+                return cutProcess_;
+            }
+            protected set
+            {
+                cutProcess_ = value;
+            }
         }
 
         /// <summary>
-        /// 后移开弧点
+        /// 切割路径跳点起弧
         /// </summary>
-        /// <param name="activityContext"></param>
+        /// <param name="proc">纯切割路径，不带接近</param>
+        /// <param name="arcNum">从第几刀开始</param>
         /// <returns></returns>
-        public virtual async Task<ActivityResult> ShiftArcStart(MacroContext activityContext)
+        public RDP.Process GetSkipArcStartProcess(RDP.Process proc)
         {
-            this.LogInfo("Start ShiftArcStart. ");
-
-            DumpMsg(activityContext.Data.PlannedProcess, "ShiftArcStart_before.json", false);
-            var cuttingProcess = GetCuttingProcess(Nest, Macro);
-            DumpMsg(cuttingProcess, "CuttingProcess_brefore.json", false);
-
-            // 读取R[151]
-            var robot = NestWorkflow.Executor.CutRobot;
-            int arcNum = robot.RpRobotInterface.ReadVarInt("R[151]");
-            this.LogInfo($"R[151]={arcNum},表示第{arcNum}刀开弧。");
+            proc = proc.Clone();
             // 找到开弧点
             //process.ToJsonFile(@"D:\Download\process.json", true);
-            (var toolOp, var processSequence, var toolIndex) = Macro.PlannedProcess.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Name == "Open_Cutting" && x.Value == 1); });
+            (var toolOp, var processSequence, var toolIndex) = proc.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Name == "Open_Cutting" && x.Value == 1); });
             if (null == toolOp)
             {
-                this.LogError($"查找开弧点失败！无法跳点切割，停止切割！");
-                return ActivityResult.Failed;
+                //this.LogError($"查找开弧点失败！无法跳点切割，停止切割！");
+                return null;
             }
 
             var approach = processSequence.ProcessList[toolIndex - 1];
             var cutList = processSequence.ProcessList[toolIndex + 1];
             var cutMoveLine = cutList.ArmExecutePlan.ArmExecutionData[0];
-
-            // 把起弧点前面的点删除然后把起弧点后移
-            // 把靠近点删除
 
             //把第一个点重新成成一个Line的proc
             var newApproach = cutMoveLine.Clone();
@@ -2248,13 +2251,37 @@ namespace Robim.Execution.ProfileCutting
             // 把切割第一个点给删除了
             cutMoveLine.TargetPoint.RemoveAt(0);
 
-            cuttingProcess = GetCuttingProcess(Nest, Macro);
-            DumpMsg(cuttingProcess, "CuttingProcess_after.json", false);
 
+            return proc;
+        }
 
-            DumpMsg(activityContext.Data.PlannedProcess, "ShiftArcStart_after.json", false);
+        /// <summary>
+        /// 后移开弧点
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> SkipArcStart(MacroContext activityContext)
+        {
+            this.LogInfo("Start SkipArcStart. ");
 
-            this.LogInfo("End ShiftArcStart. ");
+            // 读取R[151]
+            var robot = NestWorkflow.Executor.CutRobot;
+            int arcNum = robot.RpRobotInterface.ReadVarInt("R[151]");
+            this.LogInfo($"R[151]={arcNum},表示第{arcNum}刀开弧。");
+            // 如果当前暂存的切割路径起始刀索引和获取的不一样，则设置
+            if(CurStartArcIndex != arcNum)
+            {
+                this.LogInfo($"当前切割路径起始刀为第[{CurStartArcIndex}], 设置成第[{arcNum}]刀。");
+                CurStartArcIndex = arcNum;
+                CuttingProcess = GetCuttingProcess(Nest, Macro, CurStartArcIndex);
+            }
+
+            DumpMsg(CuttingProcess, $"CuttingProcess[{CurStartArcIndex}]_before.json", false);
+            // 把切割路径跳点
+            CuttingProcess = GetSkipArcStartProcess(CuttingProcess);
+            DumpMsg(CuttingProcess, $"CuttingProcess[{CurStartArcIndex}]_after.json", false);
+
+            this.LogInfo("End SkipArcStart. ");
             return ActivityResult.Completed;
         }
 
@@ -2319,7 +2346,13 @@ namespace Robim.Execution.ProfileCutting
             return Macro.Tags.HasTag(runTag);
         }
 
-#endregion  // Actions
+        public override void Reset()
+        {
+            base.Reset();
+            CuttingProcess = null;
+            CurStartArcIndex = 0;
+        }
+        #endregion  // Actions
 
     }
 }

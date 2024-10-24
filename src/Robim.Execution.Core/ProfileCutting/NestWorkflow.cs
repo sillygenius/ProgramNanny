@@ -1526,10 +1526,9 @@ namespace Robim.Execution.ProfileCutting
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.跳点切割指令:
                             this.LogWarn($"跳点切割指令。");
-                            ret = await MacroWorkflow.RunAsync(Actions.ShiftArcStart);
+                            ret = await MacroWorkflow.RunAsync(Actions.SkipArcStart);
                             MacroWorkflow.Reset();
-                            var cutProcess = MacroWorkflow.GetCuttingProcess(Nest, MacroWorkflow.Macro);
-                            var cutSrc = Executor.CutRobot.GenerateRobotProgram(cutProcess);
+                            var cutSrc = Executor.CutRobot.GenerateRobotProgram(MacroWorkflow.CuttingProcess);
                             this.LogInfo($"生成切割后处理{cutSrc.Name},开始上传...");
                             bret = Executor.CutRobot.UploadScript(cutSrc);
                             if (!bret)
