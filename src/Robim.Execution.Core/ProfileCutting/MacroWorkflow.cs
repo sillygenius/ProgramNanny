@@ -1986,6 +1986,13 @@ namespace Robim.Execution.ProfileCutting
             return await GoCustomPose(activityContext, p2p, procName);
         }
 
+        /// <summary>
+        /// 移动到指定轴值
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <param name="targetJoints">轴值不包括外部轴，从jont0开始</param>
+        /// <param name="procName"></param>
+        /// <returns></returns>
         protected async Task<ActivityResult> GoCustomPose(MacroContext activityContext, RDP.JointState targetJoints, string procName)
         {
             RDP.ProcArmP2P p2p = new ProcArmP2P();
@@ -2032,6 +2039,7 @@ namespace Robim.Execution.ProfileCutting
 
 
             RDP.JointState curJoints = new JointState();
+            // RpRobotInterface.GetJointState取到的第一个值是外部轴，所以从>0的开始
             curJoints.Position.AddRange(cutJoints.Position.Where((x, i) => i > 0));
             curJoints.Position.Add(exJointState);
             this.LogInfo($"切割机器人轴值: {curJoints.Position}");
