@@ -1528,7 +1528,7 @@ namespace Robim.Execution.ProfileCutting
                             this.LogWarn($"跳点切割指令。");
                             ret = await MacroWorkflow.RunAsync(Actions.ShiftArcStart);
                             MacroWorkflow.Reset();
-                            var cutProcess = MacroWorkflow.GetCuttingProcess(MacroWorkflow.Macro);
+                            var cutProcess = MacroWorkflow.GetCuttingProcess(Nest, MacroWorkflow.Macro);
                             var cutSrc = Executor.CutRobot.GenerateRobotProgram(cutProcess);
                             this.LogInfo($"生成切割后处理{cutSrc.Name},开始上传...");
                             bret = Executor.CutRobot.UploadScript(cutSrc);
