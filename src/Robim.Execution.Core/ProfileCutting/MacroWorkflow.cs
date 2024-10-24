@@ -198,6 +198,13 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        public Nest Nest
+        {
+            get
+            {
+                return NestWorkflow?.Nest;
+            }
+        }
         //public MacroWorkflow()
         //    : this(new MacroContext(null))
         //{
@@ -391,7 +398,7 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
-        private List<Macro> CollectPartMacros(Part part)
+        private static List<Macro> CollectPartMacros(Part part)
         {
             List<Macro> partMacros = new List<Macro>();
             partMacros.Add(part.RightMacro);
@@ -856,13 +863,13 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="nest"></param>
         /// <param name="macro"></param>
         /// <returns></returns>
-        protected float CalcProfileRestLen(Nest nest, Macro macro)
+        protected static float CalcProfileRestLen(Nest nest, Macro macro)
         {
             int partIdx = CalcPartIndex(nest, macro);
             return CalcProfileRestLen(nest, partIdx);
         }
 
-        protected float CalcProfileRestLen(Nest nest, int curtPartIdx)
+        protected static float CalcProfileRestLen(Nest nest, int curtPartIdx)
         {
             float edgeDistance = nest.NestParam.EdgeDistance;
             float partClearance = nest.NestParam.PartClearance;
@@ -897,7 +904,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="nest"></param>
         /// <param name="macro"></param>
         /// <returns></returns>
-        private int CalcPartIndex(Nest nest, Macro macro)
+        private static int CalcPartIndex(Nest nest, Macro macro)
         {
             int partIdx = 0;
             for (; partIdx < nest.Parts.Count; partIdx++)
@@ -1154,7 +1161,7 @@ namespace Robim.Execution.ProfileCutting
             if (ret.Ret == ErrorCode.Ok)
             {
                 // 一边靠近一边上传切割后处理
-                RDP.Process cutProcess = GetCuttingProcess(activityContext.Data);
+                RDP.Process cutProcess = GetCuttingProcess(Nest, Macro);
                 var cutSrc = NestWorkflow.Executor.CutRobot.GenerateRobotProgram(cutProcess);
                 this.LogInfo($"生成切割后处理{cutSrc.Name},开始上传...");
                 var bret = NestWorkflow.Executor.CutRobot.UploadScript(cutSrc);
@@ -1194,15 +1201,22 @@ namespace Robim.Execution.ProfileCutting
             return ret ? ActivityResult.Completed : ActivityResult.Failed;
         }
 
-        public Robim.Data.Process.Process GetCuttingProcess(Macro macro, int cutIdx = 0)
+        /// <summary>
+        /// 得到切割路径的Process（可能包含n刀，n>1)
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <param name="macro"></param>
+        /// <param name="cutIdx">表示从第几刀开始，默认为第0刀</param>
+        /// <returns></returns>
+        public static Robim.Data.Process.Process GetCuttingProcess(Nest nest, Macro macro, int cutIdx = 0)
         {
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_CUT";
             Robim.Data.Process.Process macroProcess = macro.PlannedProcess;
             //零件
-            int partIdx = CalcPartIndex(NestWorkflow.Nest, macro);
-            Part part = NestWorkflow.Nest.Parts[partIdx];
+            int partIdx = CalcPartIndex(nest, macro);
+            Part part = nest.Parts[partIdx];
             //宏的索引
             int macroIdx = 0;
             List<Macro> partMacros = CollectPartMacros(part);
@@ -1214,7 +1228,7 @@ namespace Robim.Execution.ProfileCutting
                 }
             }
             //
-            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
+            float profileRestLen = CalcProfileRestLen(nest, partIdx);
             //推料值
             //float pushVal = ExtractMacroMaxPushVal(macroProcess, 0);
             //零件左端值
@@ -1277,7 +1291,7 @@ namespace Robim.Execution.ProfileCutting
                     scriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
                 }
             }
-            if (partIdx >= NestWorkflow.Nest.Parts.Count - 1 && macroIdx >= partMacros.Count - 1)
+            if (partIdx >= nest.Parts.Count - 1 && macroIdx >= partMacros.Count - 1)
             {
                 //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[50]=LPOS" } });
                 //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[GP1:50,3]=PR[GP1:50,3] + 100" } });
@@ -2163,6 +2177,14 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
+
+        public static RDP.Process GetShiftArcStartProcess(RDP.Process proc, int arcNum)
+        {
+
+
+            return null;
+        }
+
         /// <summary>
         /// 后移开弧点
         /// </summary>
@@ -2173,16 +2195,19 @@ namespace Robim.Execution.ProfileCutting
             this.LogInfo("Start ShiftArcStart. ");
 
             DumpMsg(activityContext.Data.PlannedProcess, "ShiftArcStart_before.json", false);
-            var cuttingProcess = GetCuttingProcess(Macro);
+            var cuttingProcess = GetCuttingProcess(Nest, Macro);
             DumpMsg(cuttingProcess, "CuttingProcess_brefore.json", false);
 
-
+            // 读取R[151]
+            var robot = NestWorkflow.Executor.CutRobot;
+            int arcNum = robot.RpRobotInterface.ReadVarInt("R[151]");
+            this.LogInfo($"R[151]={arcNum},表示第{arcNum}刀开弧。");
             // 找到开弧点
             //process.ToJsonFile(@"D:\Download\process.json", true);
             (var toolOp, var processSequence, var toolIndex) = Macro.PlannedProcess.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Name == "Open_Cutting" && x.Value == 1); });
             if (null == toolOp)
             {
-                this.LogError($"开弧点失败！无法跳点切割，停止切割！");
+                this.LogError($"查找开弧点失败！无法跳点切割，停止切割！");
                 return ActivityResult.Failed;
             }
 
@@ -2223,7 +2248,7 @@ namespace Robim.Execution.ProfileCutting
             // 把切割第一个点给删除了
             cutMoveLine.TargetPoint.RemoveAt(0);
 
-            cuttingProcess = GetCuttingProcess(Macro);
+            cuttingProcess = GetCuttingProcess(Nest, Macro);
             DumpMsg(cuttingProcess, "CuttingProcess_after.json", false);
 
 
