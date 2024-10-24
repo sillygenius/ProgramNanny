@@ -145,6 +145,8 @@ namespace Robim.Execution.ProfileCutting.JingHang
             await robot.WaitForScriptFinish(CancellationToken);
 
             this.LogInfo("点激光后处理执行完毕，再回到测量前的位置。");
+            // RpRobotInterface.GetJointState取到的第一个值是外部轴，GoCustomPose的参数是从join0开始
+            curJoints.Position.Remove(0);
             await GoCustomPose(activityContext, curJoints, "RP_GO_PRE_POSE");
             await robot.WaitForScriptFinish(CancellationToken);
 
