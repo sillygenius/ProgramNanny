@@ -2074,7 +2074,7 @@ namespace Robim.Execution.ProfileCutting
             }
             else
             {
-                if (p2p.Positions.Count >= 6)
+                if (p2p.Positions.Count > 6)
                     p2p.Positions[6] = exJointState;
                 else
                     p2p.Positions.Add(exJointState);
