@@ -541,6 +541,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             else
             {
                 this.LogDebug($"六楞定位补偿方法：GetCompensationTransform");
+                adjustProcessParam.Position = Macro.Position;
                 Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
             }
 
