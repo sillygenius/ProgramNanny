@@ -2218,7 +2218,9 @@ namespace Robim.Execution.ProfileCutting
                 return null;
             }
 
-            var approach = processSequence.ProcessList[toolIndex - 1];
+            int preMoveIndex = toolIndex - 2;
+            // toolIndex-1是set_var(151)设置第几刀
+            var preMove = processSequence.ProcessList[preMoveIndex];
             var cutList = processSequence.ProcessList[toolIndex + 1];
             var cutMoveLine = cutList.ArmExecutePlan.ArmExecutionData[0];
 
@@ -2240,18 +2242,25 @@ namespace Robim.Execution.ProfileCutting
             };
 
             // 如果已经移位过一次了，则替换上次的移位Process
-            if (approach.Tags.HasTag("ShiftArcStart"))
+            if (preMove.Tags.HasTag("ShiftArcStart"))
             {
-                processSequence.ProcessList[toolIndex - 1] = newApproachProc;
+                processSequence.ProcessList[preMoveIndex] = newApproachProc;
             }
             else
             {
-                processSequence.ProcessList.Insert(toolIndex, newApproachProc);
+                preMoveIndex = toolIndex - 1;
+                processSequence.ProcessList.Insert(preMoveIndex, newApproachProc);
             }
 
             // 把切割第一个点给删除了
             cutMoveLine.TargetPoint.RemoveAt(0);
 
+            // 把移位点之前的ArmExecutePlan项目去掉
+            var oldSequence = processSequence.ProcessList.Clone();
+            processSequence.ProcessList.Clear();
+            processSequence.ProcessList.AddRange(oldSequence.Where((x, i) => {
+                return (i >= preMoveIndex) || (x.ProcessCase != RDP.Process.ProcessOneofCase.ArmExecutePlan); 
+            }));
 
             return proc;
         }
@@ -2267,7 +2276,7 @@ namespace Robim.Execution.ProfileCutting
 
             // 读取R[151]
             var robot = NestWorkflow.Executor.CutRobot;
-            int arcNum = 1;// robot.RpRobotInterface.ReadVarInt("R[151]");
+            int arcNum = robot.RpRobotInterface.ReadVarInt("R[151]");
             this.LogInfo($"R[151]={arcNum},表示第{arcNum}刀开弧。");
             // 如果当前暂存的切割路径起始刀索引和获取的不一样，则设置
             if(CurStartArcIndex != arcNum)
