@@ -110,7 +110,8 @@ namespace Robim.Execution.Test
                 ((ILoggerHost)this).Logger = new Robim.Logging.Log4NetLoggerAdapter(logger);
                 NestWorkflow.SetLogger(((ILoggerHost)this).Logger);
                 //NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
-                //NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
+                NestWorkflow.Logger = Logger;
+                NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
             }
 
             txtConfigName.Text = NestWorkflow.ConfigName;
@@ -222,7 +223,7 @@ namespace Robim.Execution.Test
         private void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
             this.LogInfo($"点击了按钮【{((Button)sender).Content}】");
-            NestWorkflow.MacroWorkflow.RunAsync(Actions.ShiftArcStart);
+            NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
             return;
             
 

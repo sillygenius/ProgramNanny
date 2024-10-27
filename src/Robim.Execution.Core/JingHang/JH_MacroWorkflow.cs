@@ -61,7 +61,9 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 if (!NestWorkflow.IsFirstMacro)
                 {
                     this.LogInfo("不是第一个宏，要先回Home点。");
-                    await RunAsync(Actions.MoveToHomePosition);
+                    //await RunAsync(Actions.MoveToHomePosition);
+                    // 使用RunAsync会引起Sequence引擎已经执行中报错，改用直接调用方式
+                    await GoArmHome(activityContext);
                 }
 
                 this.LogWarn($"使用示教程序进行点激光测量。");
