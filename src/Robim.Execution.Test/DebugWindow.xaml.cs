@@ -87,11 +87,6 @@ namespace Robim.Execution.Test
         {
             InitializeComponent();
             //MonitorWindow.IsVisibleChanged += MonitorWindow_IsVisibleChanged;
-            MonitorForm.ControlBox = false;
-            MonitorForm.VisibleChanged += (sender, e) => {
-                cbShowMonitorWindow.IsChecked = MonitorForm.Visible;
-            };
-
 
             // 创建一个Panel作为容器
             var panel = new System.Windows.Forms.Panel
