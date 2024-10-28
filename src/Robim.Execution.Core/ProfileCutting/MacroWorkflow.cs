@@ -173,19 +173,23 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                if (null == Macro)
-                {
-                    return null;
-                }
-                if (null != Macro.AdjustedProcess)
-                    return Macro.AdjustedProcess;
-
-                return Macro.PlannedProcess;
+                return GetWorkProcess(this.Macro);
             }
             set
             {
                 Macro.AdjustedProcess = value;
             }
+        }
+
+        public static RDP.Process GetWorkProcess(Macro macro)
+        {
+            if (null == macro)
+            {
+                return null;
+            }
+
+            macro.AdjustedProcess ??= macro.PlannedProcess.Clone();
+            return macro.AdjustedProcess;
         }
 
 
@@ -452,9 +456,9 @@ namespace Robim.Execution.ProfileCutting
                 return ActivityResult.Failed;
             }
             //偏移
-            float pushAxisVal = ExtractMacroMaxPushVal(context.Data.PlannedProcess, 0);
-            OffsetPushAxis(context.Data.PlannedProcess, offsetLen);
-            float pushAxisVal2 = ExtractMacroMaxPushVal(context.Data.PlannedProcess, 0);
+            float pushAxisVal = ExtractMacroMaxPushVal(WorkProcess, 0);
+            OffsetPushAxis(WorkProcess, offsetLen);
+            float pushAxisVal2 = ExtractMacroMaxPushVal(WorkProcess, 0);
             this.LogInfo($"End ProfileLenOffset.旧推料值:{pushAxisVal},新推料值:{pushAxisVal2}");
             return ActivityResult.Completed;
         }
@@ -1156,7 +1160,8 @@ namespace Robim.Execution.ProfileCutting
                 //}
             }
 
-            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess, CancellationToken);
+            //Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess, CancellationToken);
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(GetWorkProcess(Macro), CancellationToken);
             //activityContext.Data
             Sleep();
             if (ret.Ret == ErrorCode.Ok)
@@ -1214,7 +1219,8 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_CUT";
-            Robim.Data.Process.Process macroProcess = macro.PlannedProcess;
+            //Robim.Data.Process.Process macroProcess = macro.PlannedProcess;
+            Robim.Data.Process.Process macroProcess = GetWorkProcess(macro);
             //零件
             int partIdx = CalcPartIndex(nest, macro);
             Part part = nest.Parts[partIdx];
@@ -2378,6 +2384,24 @@ namespace Robim.Execution.ProfileCutting
             base.Reset();
             CuttingProcess = null;
             CurStartArcIndex = 0;
+
+            // 把所有action相关的tag清除
+            if (null != Macro)
+            {
+                //foreach (var action in System.Enum.GetValues(typeof(Action)))
+                //{
+                //    Macro.Tags.RemoveTag(action.ToString());
+                //}
+
+                foreach(var childActivity in activities_)
+                {
+                    // 不能重复执行的不清除
+                    //if(childActivity.IsRepeatable)
+                    {
+                        Macro.Tags.RemoveTag(childActivity.ActionType.ToString());
+                    }
+                }
+            }
         }
         #endregion  // Actions
 

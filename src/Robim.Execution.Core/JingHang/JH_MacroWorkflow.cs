@@ -183,7 +183,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
             RDP.Cutting.AdjustProcessParam adjustProcessParam = new RDP.Cutting.AdjustProcessParam()
             {
                 MacroExtraData = Macro.ExtraData,
-                Process = Macro.PlannedProcess,
+                Process = WorkProcess,
                 Profile = this.NestWorkflow.Nest.Profile,
             };
             if (activityContext.GetParam<bool>("use_test_data") == true)
@@ -206,12 +206,13 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 }
                 else
                 {
-                    string paramFileName = @"D:\Downloads\LaserAdjustProcessParam.json";
+                    string paramFileName = @"H:\Downloads\adjustProcessParam.json";
                     adjustProcessParam = Robim.Data.Utility.FromJsonFile<RDP.Cutting.AdjustProcessParam>(paramFileName);
                     this.LogDebug($"使用{paramFileName}文件进行点激光补偿。");
                     adjustProcessParam.Profile = NestWorkflow.Nest.Profile;
                     adjustProcessParam.MacroExtraData = Macro.ExtraData;
-                    adjustProcessParam.Process = Macro.PlannedProcess;
+                    //adjustProcessParam.Process = Macro.PlannedProcess;
+                    adjustProcessParam.Process = WorkProcess;
                 }
             }
             else
@@ -249,7 +250,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
 
                 DumpMsg(adjustProcessParam, "LaserAdjustProcessParam.json", true);
                 DumpMsg(Macro.PlannedProcess, "BeforeLaserAdjustProcess.json", true);
-                Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.AdjustProcessAsync(adjustProcessParam);
+                WorkProcess = await NestWorkflow.CuttingProcessClient.AdjustProcessAsync(adjustProcessParam);
             }
 
 
