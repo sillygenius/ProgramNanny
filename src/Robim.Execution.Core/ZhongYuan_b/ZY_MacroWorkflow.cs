@@ -25,8 +25,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             this.LogInfo($"Start ApproachArm..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
 
             var ApproachProcess = GetApproachArmProcess(activityContext.Data.PlannedProcess);
-            activityContext.Executor.DoProcess(ApproachProcess, "", CancellationToken);
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(ApproachProcess, "", CancellationToken));
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.DoProcess(ApproachProcess, "", CancellationToken);
             if (ret.Ret != RDP.ErrorCode.Ok)
             {
                 return ActivityResult.Failed;
