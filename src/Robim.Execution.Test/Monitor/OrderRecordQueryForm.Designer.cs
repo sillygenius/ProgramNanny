@@ -28,18 +28,73 @@
         /// </summary>
         private void InitializeComponent()
         {
+            groupBox1 = new GroupBox();
+            groupBox2 = new GroupBox();
+            dataGridView1 = new DataGridView();
+            DataQuarybutton = new Button();
+            groupBox1.SuspendLayout();
+            groupBox2.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
             SuspendLayout();
+            // 
+            // groupBox1
+            // 
+            groupBox1.Controls.Add(DataQuarybutton);
+            groupBox1.Location = new Point(12, 12);
+            groupBox1.Name = "groupBox1";
+            groupBox1.Size = new Size(1141, 63);
+            groupBox1.TabIndex = 0;
+            groupBox1.TabStop = false;
+            groupBox1.Text = "groupBox1";
+            // 
+            // groupBox2
+            // 
+            groupBox2.Controls.Add(dataGridView1);
+            groupBox2.Location = new Point(12, 81);
+            groupBox2.Name = "groupBox2";
+            groupBox2.Size = new Size(1141, 634);
+            groupBox2.TabIndex = 1;
+            groupBox2.TabStop = false;
+            groupBox2.Text = "查询结果";
+            // 
+            // dataGridView1
+            // 
+            dataGridView1.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataGridView1.Location = new Point(6, 22);
+            dataGridView1.Name = "dataGridView1";
+            dataGridView1.Size = new Size(1129, 606);
+            dataGridView1.TabIndex = 0;
+            // 
+            // DataQuarybutton
+            // 
+            DataQuarybutton.Location = new Point(6, 22);
+            DataQuarybutton.Name = "DataQuarybutton";
+            DataQuarybutton.Size = new Size(75, 23);
+            DataQuarybutton.TabIndex = 0;
+            DataQuarybutton.Text = "查询";
+            DataQuarybutton.UseVisualStyleBackColor = true;
+            DataQuarybutton.Click += DataQuarybutton_Click;
             // 
             // OrderRecordQueryForm
             // 
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 450);
+            ClientSize = new Size(1165, 727);
+            Controls.Add(groupBox2);
+            Controls.Add(groupBox1);
             Name = "OrderRecordQueryForm";
             Text = "OrderRecordQuery";
+            groupBox1.ResumeLayout(false);
+            groupBox2.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)dataGridView1).EndInit();
             ResumeLayout(false);
         }
 
         #endregion
+
+        private GroupBox groupBox1;
+        private Button DataQuarybutton;
+        private GroupBox groupBox2;
+        private DataGridView dataGridView1;
     }
 }

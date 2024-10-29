@@ -173,19 +173,23 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                if (null == Macro)
-                {
-                    return null;
-                }
-                if (null != Macro.AdjustedProcess)
-                    return Macro.AdjustedProcess;
-
-                return Macro.PlannedProcess;
+                return GetWorkProcess(this.Macro);
             }
             set
             {
                 Macro.AdjustedProcess = value;
             }
+        }
+
+        public static RDP.Process GetWorkProcess(Macro macro)
+        {
+            if (null == macro)
+            {
+                return null;
+            }
+
+            macro.AdjustedProcess ??= macro.PlannedProcess.Clone();
+            return macro.AdjustedProcess;
         }
 
 
@@ -452,9 +456,9 @@ namespace Robim.Execution.ProfileCutting
                 return ActivityResult.Failed;
             }
             //偏移
-            float pushAxisVal = ExtractMacroMaxPushVal(context.Data.PlannedProcess, 0);
-            OffsetPushAxis(context.Data.PlannedProcess, offsetLen);
-            float pushAxisVal2 = ExtractMacroMaxPushVal(context.Data.PlannedProcess, 0);
+            float pushAxisVal = ExtractMacroMaxPushVal(WorkProcess, 0);
+            OffsetPushAxis(WorkProcess, offsetLen);
+            float pushAxisVal2 = ExtractMacroMaxPushVal(WorkProcess, 0);
             this.LogInfo($"End ProfileLenOffset.旧推料值:{pushAxisVal},新推料值:{pushAxisVal2}");
             return ActivityResult.Completed;
         }
@@ -1156,7 +1160,8 @@ namespace Robim.Execution.ProfileCutting
                 //}
             }
 
-            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess, CancellationToken);
+            //Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess, CancellationToken);
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(GetWorkProcess(Macro), CancellationToken);
             //activityContext.Data
             Sleep();
             if (ret.Ret == ErrorCode.Ok)
@@ -1214,7 +1219,8 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_CUT";
-            Robim.Data.Process.Process macroProcess = macro.PlannedProcess;
+            //Robim.Data.Process.Process macroProcess = macro.PlannedProcess;
+            Robim.Data.Process.Process macroProcess = GetWorkProcess(macro);
             //零件
             int partIdx = CalcPartIndex(nest, macro);
             Part part = nest.Parts[partIdx];
@@ -2218,7 +2224,9 @@ namespace Robim.Execution.ProfileCutting
                 return null;
             }
 
-            var approach = processSequence.ProcessList[toolIndex - 1];
+            int preMoveIndex = toolIndex - 2;
+            // toolIndex-1是set_var(151)设置第几刀
+            var preMove = processSequence.ProcessList[preMoveIndex];
             var cutList = processSequence.ProcessList[toolIndex + 1];
             var cutMoveLine = cutList.ArmExecutePlan.ArmExecutionData[0];
 
@@ -2240,18 +2248,25 @@ namespace Robim.Execution.ProfileCutting
             };
 
             // 如果已经移位过一次了，则替换上次的移位Process
-            if (approach.Tags.HasTag("ShiftArcStart"))
+            if (preMove.Tags.HasTag("ShiftArcStart"))
             {
-                processSequence.ProcessList[toolIndex - 1] = newApproachProc;
+                processSequence.ProcessList[preMoveIndex] = newApproachProc;
             }
             else
             {
-                processSequence.ProcessList.Insert(toolIndex, newApproachProc);
+                preMoveIndex = toolIndex - 1;
+                processSequence.ProcessList.Insert(preMoveIndex, newApproachProc);
             }
 
             // 把切割第一个点给删除了
             cutMoveLine.TargetPoint.RemoveAt(0);
 
+            // 把移位点之前的ArmExecutePlan项目去掉
+            var oldSequence = processSequence.ProcessList.Clone();
+            processSequence.ProcessList.Clear();
+            processSequence.ProcessList.AddRange(oldSequence.Where((x, i) => {
+                return (i >= preMoveIndex) || (x.ProcessCase != RDP.Process.ProcessOneofCase.ArmExecutePlan); 
+            }));
 
             return proc;
         }
@@ -2267,7 +2282,7 @@ namespace Robim.Execution.ProfileCutting
 
             // 读取R[151]
             var robot = NestWorkflow.Executor.CutRobot;
-            int arcNum = 1;// robot.RpRobotInterface.ReadVarInt("R[151]");
+            int arcNum = robot.RpRobotInterface.ReadVarInt("R[151]");
             this.LogInfo($"R[151]={arcNum},表示第{arcNum}刀开弧。");
             // 如果当前暂存的切割路径起始刀索引和获取的不一样，则设置
             if(CurStartArcIndex != arcNum)
@@ -2369,6 +2384,24 @@ namespace Robim.Execution.ProfileCutting
             base.Reset();
             CuttingProcess = null;
             CurStartArcIndex = 0;
+
+            // 把所有action相关的tag清除
+            if (null != Macro)
+            {
+                //foreach (var action in System.Enum.GetValues(typeof(Action)))
+                //{
+                //    Macro.Tags.RemoveTag(action.ToString());
+                //}
+
+                foreach(var childActivity in activities_)
+                {
+                    // 不能重复执行的不清除
+                    //if(childActivity.IsRepeatable)
+                    {
+                        Macro.Tags.RemoveTag(childActivity.ActionType.ToString());
+                    }
+                }
+            }
         }
         #endregion  // Actions
 

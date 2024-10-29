@@ -12,6 +12,7 @@ using Robim.Device;
 using Robim.Execution.Workflow;
 using Robim.Logging;
 using System;
+using System.Data;
 using System.IO;
 using System.Security.Policy;
 using System.ServiceModel.Channels;
@@ -1856,6 +1857,27 @@ namespace Robim.Execution.ProfileCutting
 
 
         #region Signal
+        /// <summary>
+        /// 有新的查询，请求新的数据
+        /// </summary>
+        Func<Task<List<object>>> feedDataBaseRequest_;
+        public Func<Task<List<object>>> FeedOrderRecordDataDaseRequest
+        {
+            get
+            {
+                return feedDataBaseRequest_;
+            }
+            set
+            {
+                feedDataBaseRequest_ = value;
+            }
+        }
+
+        public async Task<List<object>> GetDataTable()
+        {
+            var Task = await FeedOrderRecordDataDaseRequest.Invoke();
+            return Task;
+        }
 
         public enum SignalState
         {
