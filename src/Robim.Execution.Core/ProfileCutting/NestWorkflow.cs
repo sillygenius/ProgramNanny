@@ -162,6 +162,11 @@ namespace Robim.Execution.ProfileCutting
         public bool TaskSequenceEnable { get; set; } = false;
 
         /// <summary>
+        /// 工单下切割任务按顺序排序
+        /// </summary>
+        public bool DataSentToCentralControllerIsBlocked { get; set; } = false;
+
+        /// <summary>
         /// 当前加工的Nest
         /// </summary>
         public Nest Nest

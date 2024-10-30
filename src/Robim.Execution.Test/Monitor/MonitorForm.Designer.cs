@@ -33,6 +33,7 @@
             RobimExecutionLog查询 = new ToolStripMenuItem();
             robimLog查询ToolStripMenuItem = new ToolStripMenuItem();
             groupBox1 = new GroupBox();
+            屏蔽向中控发送数据checkBox = new CheckBox();
             工单下切割任务按顺序排序checkBox = new CheckBox();
             menuStrip1.SuspendLayout();
             groupBox1.SuspendLayout();
@@ -70,13 +71,25 @@
             // 
             // groupBox1
             // 
+            groupBox1.Controls.Add(屏蔽向中控发送数据checkBox);
             groupBox1.Controls.Add(工单下切割任务按顺序排序checkBox);
             groupBox1.Location = new Point(12, 28);
             groupBox1.Name = "groupBox1";
-            groupBox1.Size = new Size(776, 116);
+            groupBox1.Size = new Size(776, 165);
             groupBox1.TabIndex = 1;
             groupBox1.TabStop = false;
             groupBox1.Text = "杂项";
+            // 
+            // 屏蔽向中控发送数据checkBox
+            // 
+            屏蔽向中控发送数据checkBox.AutoSize = true;
+            屏蔽向中控发送数据checkBox.Location = new Point(6, 49);
+            屏蔽向中控发送数据checkBox.Name = "屏蔽向中控发送数据checkBox";
+            屏蔽向中控发送数据checkBox.Size = new Size(135, 21);
+            屏蔽向中控发送数据checkBox.TabIndex = 1;
+            屏蔽向中控发送数据checkBox.Text = "屏蔽向中控发送数据";
+            屏蔽向中控发送数据checkBox.UseVisualStyleBackColor = true;
+            屏蔽向中控发送数据checkBox.CheckedChanged += 屏蔽向中控发送数据checkBox_CheckedChanged;
             // 
             // 工单下切割任务按顺序排序checkBox
             // 
@@ -117,5 +130,6 @@
         private ToolStripMenuItem robimLog查询ToolStripMenuItem;
         private GroupBox groupBox1;
         private CheckBox 工单下切割任务按顺序排序checkBox;
+        private CheckBox 屏蔽向中控发送数据checkBox;
     }
 }

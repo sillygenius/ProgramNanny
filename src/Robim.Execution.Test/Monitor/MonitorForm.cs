@@ -79,7 +79,12 @@ namespace Robim.Execution.Monitor
 
         private void 工单下切割任务按顺序排序checkBox_CheckedChanged(object sender, EventArgs e)
         {
-            NestWorkflow.TaskSequenceEnable= 工单下切割任务按顺序排序checkBox.Checked;
+            NestWorkflow.TaskSequenceEnable = 工单下切割任务按顺序排序checkBox.Checked;
+        }
+
+        private void 屏蔽向中控发送数据checkBox_CheckedChanged(object sender, EventArgs e)
+        {
+            NestWorkflow.DataSentToCentralControllerIsBlocked = 屏蔽向中控发送数据checkBox.Checked;
         }
     }
 }
