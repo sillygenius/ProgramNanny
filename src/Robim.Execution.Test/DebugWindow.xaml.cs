@@ -63,7 +63,7 @@ namespace Robim.Execution.Test
     {
         Robim.Service.CommonServer commonServer_ = new Service.CommonServer();
         Robim.Execution.ProfileCutting.CuttingProcessTestService cuttingProcessTestService_ = new ProfileCutting.CuttingProcessTestService();
-
+        Robim.Data.DumpHelper DumpHelper = new Data.DumpHelper(@"Dump/Debug");
         public NestWorkflow NestWorkflow
         {
             get
@@ -1160,6 +1160,10 @@ namespace Robim.Execution.Test
         {
             var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
             if (cut_robot == null) return;
+            var curJoints = cut_robot.RpRobotInterface.GetJointState();
+            DumpHelper.DumpMsg(curJoints, "GetJointState.json");
+            return;
+
             var tool = cut_robot.Planner.RobotSystem.Arms[0].Tool.TCP;
             // R[112]是中远点激光值
             //cut_robot.DeviceData.LaserTcp
