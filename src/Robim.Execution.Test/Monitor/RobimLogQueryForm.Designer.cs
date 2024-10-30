@@ -33,6 +33,14 @@
             Button = new Button();
             关键字查询textBox = new TextBox();
             groupBox1 = new GroupBox();
+            button8 = new Button();
+            button7 = new Button();
+            button6 = new Button();
+            button5 = new Button();
+            button4 = new Button();
+            button3 = new Button();
+            button2 = new Button();
+            button1 = new Button();
             groupBox2 = new GroupBox();
             groupBox3 = new GroupBox();
             label3 = new Label();
@@ -83,6 +91,14 @@
             // 
             // groupBox1
             // 
+            groupBox1.Controls.Add(button8);
+            groupBox1.Controls.Add(button7);
+            groupBox1.Controls.Add(button6);
+            groupBox1.Controls.Add(button5);
+            groupBox1.Controls.Add(button4);
+            groupBox1.Controls.Add(button3);
+            groupBox1.Controls.Add(button2);
+            groupBox1.Controls.Add(button1);
             groupBox1.Controls.Add(Button);
             groupBox1.Location = new Point(12, 12);
             groupBox1.Name = "groupBox1";
@@ -90,6 +106,86 @@
             groupBox1.TabIndex = 4;
             groupBox1.TabStop = false;
             groupBox1.Text = "固定查询";
+            // 
+            // button8
+            // 
+            button8.Location = new Point(385, 53);
+            button8.Name = "button8";
+            button8.Size = new Size(235, 23);
+            button8.TabIndex = 10;
+            button8.Text = "备料内容上传";
+            button8.UseVisualStyleBackColor = true;
+            button8.Click += button8_Click;
+            // 
+            // button7
+            // 
+            button7.Location = new Point(157, 53);
+            button7.Name = "button7";
+            button7.Size = new Size(222, 23);
+            button7.TabIndex = 9;
+            button7.Text = "型材线体允许投料(自动叫料)";
+            button7.UseVisualStyleBackColor = true;
+            button7.Click += button7_Click;
+            // 
+            // button6
+            // 
+            button6.Location = new Point(14, 53);
+            button6.Name = "button6";
+            button6.Size = new Size(137, 23);
+            button6.TabIndex = 8;
+            button6.Text = "型材切割任务报工";
+            button6.UseVisualStyleBackColor = true;
+            button6.Click += button6_Click;
+            // 
+            // button5
+            // 
+            button5.Location = new Point(1021, 19);
+            button5.Name = "button5";
+            button5.Size = new Size(75, 23);
+            button5.TabIndex = 7;
+            button5.Text = "上报总控";
+            button5.UseVisualStyleBackColor = true;
+            button5.Click += button5_Click;
+            // 
+            // button4
+            // 
+            button4.Location = new Point(880, 19);
+            button4.Name = "button4";
+            button4.Size = new Size(135, 23);
+            button4.TabIndex = 6;
+            button4.Text = "切割任务下发信息";
+            button4.UseVisualStyleBackColor = true;
+            button4.Click += button4_Click;
+            // 
+            // button3
+            // 
+            button3.Location = new Point(626, 19);
+            button3.Name = "button3";
+            button3.Size = new Size(248, 25);
+            button3.TabIndex = 5;
+            button3.Text = "[总控=>大界]空框到位，空料框信息收到";
+            button3.UseVisualStyleBackColor = true;
+            button3.Click += button3_Click;
+            // 
+            // button2
+            // 
+            button2.Location = new Point(385, 20);
+            button2.Name = "button2";
+            button2.Size = new Size(235, 27);
+            button2.TabIndex = 4;
+            button2.Text = "接收总控下发型材线上料点来料信息";
+            button2.UseVisualStyleBackColor = true;
+            button2.Click += button2_Click;
+            // 
+            // button1
+            // 
+            button1.Location = new Point(157, 20);
+            button1.Name = "button1";
+            button1.Size = new Size(222, 27);
+            button1.TabIndex = 3;
+            button1.Text = "接收总控下发型材备料完成信息";
+            button1.UseVisualStyleBackColor = true;
+            button1.Click += button1_Click;
             // 
             // groupBox2
             // 
@@ -202,5 +298,13 @@
         private TextBox QueryResultDisplayedDownLineTextBox;
         private Label label2;
         private TextBox QueryResultDisplayedUpperLineTextBox;
+        private Button button1;
+        private Button button2;
+        private Button button6;
+        private Button button5;
+        private Button button4;
+        private Button button3;
+        private Button button8;
+        private Button button7;
     }
 }

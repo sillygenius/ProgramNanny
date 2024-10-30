@@ -132,6 +132,10 @@ namespace Robim.Execution.Monitor
                     }
                 }
             }
+            if (foundCount == 0)
+            {
+                InsertLogEntryWithHighlighting($"未搜索到你要找的内容", System.Drawing.Color.Red);
+            }
         }
         private void InsertLogEntryWithHighlighting(string logEntry,System.Drawing.Color? color = null)
         {

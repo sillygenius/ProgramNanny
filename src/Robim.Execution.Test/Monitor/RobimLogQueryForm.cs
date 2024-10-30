@@ -161,6 +161,10 @@ namespace Robim.Execution.Monitor
                     }
                 }
             }
+            if (foundCount == 0)
+            {
+                InsertLogEntryWithHighlighting($"未搜索到你要找的内容", System.Drawing.Color.Red);
+            }
         }
 
         // 检查文件夹名称是否符合日期格式
@@ -168,7 +172,7 @@ namespace Robim.Execution.Monitor
         {
             return DateTime.TryParseExact(folderName, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
         }
-        private void InsertLogEntryWithHighlighting(string logEntry,System.Drawing.Color? color = null)
+        private void InsertLogEntryWithHighlighting(string logEntry, System.Drawing.Color? color = null)
         {
             // 如果颜色未指定，则使用默认颜色（例如黑色）
             System.Drawing.Color finalColor = color ?? System.Drawing.Color.Black;
@@ -193,6 +197,70 @@ namespace Robim.Execution.Monitor
         }
 
         private void 写下料零件信息给下料视觉button_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                Dataquery(button?.Text.Trim());
+            }
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                Dataquery(button?.Text.Trim());
+            }
+        }
+
+        private void button4_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                Dataquery(button?.Text.Trim());
+            }
+        }
+
+        private void button3_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                Dataquery(button?.Text.Trim());
+            }
+        }
+
+        private void button2_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                Dataquery(button?.Text.Trim());
+            }
+        }
+
+        private void button5_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                Dataquery(button?.Text.Trim());
+            }
+        }
+
+        private void button6_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                Dataquery(button?.Text.Trim());
+            }
+        }
+
+        private void button8_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                Dataquery(button?.Text.Trim());
+            }
+        }
+
+        private void button7_Click(object sender, EventArgs e)
         {
             if (sender is Button button)
             {
