@@ -156,6 +156,10 @@ namespace Robim.Execution.ProfileCutting
         public ILogger<NestWorkflow> Logger2;
 
         public bool IsSimulationMode { get; set; } = false;
+        /// <summary>
+        /// 工单下切割任务按顺序排序
+        /// </summary>
+        public bool TaskSequenceEnable { get; set; } = false;
 
         /// <summary>
         /// 当前加工的Nest

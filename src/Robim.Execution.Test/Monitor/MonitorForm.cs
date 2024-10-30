@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Robim.Execution.ProfileCutting;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -14,6 +15,15 @@ namespace Robim.Execution.Monitor
     {
         private static volatile MonitorForm _instance; // 使用volatile确保多线程下的可见性
         private static object syncRoot = new Object();
+
+        public NestWorkflow NestWorkflow
+        {
+            get
+            {
+                return NestWorkflow.Instance;
+
+            }
+        }
 
         public MonitorForm()
         {
@@ -60,6 +70,16 @@ namespace Robim.Execution.Monitor
         {
             OrderRecordQueryForm orderRecordQueryForm = new OrderRecordQueryForm();
             orderRecordQueryForm.Show();
+        }
+
+        private void MonitorForm_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        private void 工单下切割任务按顺序排序checkBox_CheckedChanged(object sender, EventArgs e)
+        {
+            NestWorkflow.TaskSequenceEnable= 工单下切割任务按顺序排序checkBox.Checked;
         }
     }
 }

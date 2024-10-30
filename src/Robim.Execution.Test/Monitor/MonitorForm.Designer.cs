@@ -32,7 +32,10 @@
             OrderRecordQueryFormToolStripMenuItem = new ToolStripMenuItem();
             RobimExecutionLog查询 = new ToolStripMenuItem();
             robimLog查询ToolStripMenuItem = new ToolStripMenuItem();
+            groupBox1 = new GroupBox();
+            工单下切割任务按顺序排序checkBox = new CheckBox();
             menuStrip1.SuspendLayout();
+            groupBox1.SuspendLayout();
             SuspendLayout();
             // 
             // menuStrip1
@@ -65,17 +68,41 @@
             robimLog查询ToolStripMenuItem.Text = "RobimLog查询";
             robimLog查询ToolStripMenuItem.Click += robimLog查询ToolStripMenuItem_Click;
             // 
+            // groupBox1
+            // 
+            groupBox1.Controls.Add(工单下切割任务按顺序排序checkBox);
+            groupBox1.Location = new Point(12, 28);
+            groupBox1.Name = "groupBox1";
+            groupBox1.Size = new Size(776, 116);
+            groupBox1.TabIndex = 1;
+            groupBox1.TabStop = false;
+            groupBox1.Text = "杂项";
+            // 
+            // 工单下切割任务按顺序排序checkBox
+            // 
+            工单下切割任务按顺序排序checkBox.AutoSize = true;
+            工单下切割任务按顺序排序checkBox.Location = new Point(6, 22);
+            工单下切割任务按顺序排序checkBox.Name = "工单下切割任务按顺序排序checkBox";
+            工单下切割任务按顺序排序checkBox.Size = new Size(171, 21);
+            工单下切割任务按顺序排序checkBox.TabIndex = 0;
+            工单下切割任务按顺序排序checkBox.Text = "工单下切割任务按顺序排序";
+            工单下切割任务按顺序排序checkBox.UseVisualStyleBackColor = true;
+            工单下切割任务按顺序排序checkBox.CheckedChanged += 工单下切割任务按顺序排序checkBox_CheckedChanged;
+            // 
             // MonitorForm
             // 
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 450);
+            Controls.Add(groupBox1);
             Controls.Add(menuStrip1);
             Name = "MonitorForm";
             Text = "MonitorForm";
             FormClosed += MonitorForm_FormClosed;
             menuStrip1.ResumeLayout(false);
             menuStrip1.PerformLayout();
+            groupBox1.ResumeLayout(false);
+            groupBox1.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -88,5 +115,7 @@
         private ToolStripMenuItem 下料工位料框状态ToolStripMenuItem;
         private ToolStripMenuItem RobimExecutionLog查询;
         private ToolStripMenuItem robimLog查询ToolStripMenuItem;
+        private GroupBox groupBox1;
+        private CheckBox 工单下切割任务按顺序排序checkBox;
     }
 }
