@@ -44,29 +44,21 @@ namespace Robim.Execution.Monitor
                 return;
             }
             this.LogInfo($"点击查询[->]按钮。");
-            var result = await GetDataAsync();
+            var result = await NestWorkflow.GetDataTable();
             if (result != null)
             {
                 dataGridView1.Columns.Clear();
-                var properties = result.GetType().GetProperties();
-                foreach (var property in properties)
-                {
-                    // 添加一个新的列
-                    DataGridViewColumn column = new DataGridViewTextBoxColumn();
-                    column.HeaderText = property.Name; // 列标题为属性名
-                    column.DataPropertyName = property.Name; // 数据源属性名
-                    dataGridView1.Columns.Add(column);
-                }
+                //var properties = result.GetType().GetProperties();
+                //foreach (var property in properties)
+                //{
+                //    // 添加一个新的列
+                //    DataGridViewColumn column = new DataGridViewTextBoxColumn();
+                //    column.HeaderText = property.Name; // 列标题为属性名
+                //    column.DataPropertyName = property.Name; // 数据源属性名
+                //    dataGridView1.Columns.Add(column);
+                //}
                 dataGridView1.DataSource = result;
             }
-            
         }
-
-        private async Task<List<object>> GetDataAsync()
-        {
-            var task = NestWorkflow.GetDataTable();
-            return await task;
-        }
-
     }
 }
