@@ -382,7 +382,8 @@ namespace Robim.Execution.Test
             {
                 if(MacroWorkflow.Macro.Tags.HasTag(action.ToString()))
                 {
-                    if (MessageBox.Show($"当前宏已经执行过动作【{caption}】[{action}]，需要重执行吗？", "提示", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                    if (MessageBox.Show($"当前宏已经执行过动作【{caption}】[{action}]，需要重执行吗？\n如果是补偿操作则会叠加补偿请慎用！\n也可以通过【复位】按钮复位后再进行重新补偿。",
+                        "提示", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
                     {
                         return;
                     }
@@ -1239,7 +1240,8 @@ namespace Robim.Execution.Test
             var caption = "自定义补偿";
             if (MacroWorkflow.Macro.Tags.HasTag(action.ToString()))
             {
-                if (MessageBox.Show($"当前宏已经执行过动作【{caption}】[{action}]，需要重执行吗？", "提示", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                if (MessageBox.Show($"当前宏已经执行过动作【{caption}】[{action}]，需要重执行吗？\n补偿操作会叠加补偿请慎用！\n也可以通过【复位】按钮复位后再进行重新补偿。",
+                        "提示", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
                 {
                     return;
                 }
@@ -1287,6 +1289,16 @@ namespace Robim.Execution.Test
         private void MonitorWindow_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
             cbShowMonitorWindow.IsChecked = MonitorWindow.IsVisible;
+        }
+
+        private void Button_Macro_Reset_Click(object sender, RoutedEventArgs e)
+        {
+            if (MessageBox.Show($"所有补偿包括[型材长度补偿]将和状态全部清零。", "确定复位吗？",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
+                != MessageBoxResult.Yes)
+                return;
+            this.LogInfo($"点击了按钮【宏数据和状态复位】");
+            MacroWorkflow.Reset();
         }
     }
 }
