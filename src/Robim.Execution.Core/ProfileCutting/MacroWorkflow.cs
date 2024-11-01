@@ -177,7 +177,8 @@ namespace Robim.Execution.ProfileCutting
             }
             set
             {
-                Macro.AdjustedProcess = value;
+                if (Macro != null)
+                    Macro.AdjustedProcess = value;
             }
         }
 
