@@ -2382,6 +2382,7 @@ namespace Robim.Execution.ProfileCutting
             base.Reset();
             CuttingProcess = null;
             CurStartArcIndex = 0;
+            WorkProcess = null;     // 重置补偿结果
 
             // 把所有action相关的tag清除
             if (null != Macro)
