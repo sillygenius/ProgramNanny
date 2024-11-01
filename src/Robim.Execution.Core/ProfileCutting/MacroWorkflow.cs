@@ -657,7 +657,7 @@ namespace Robim.Execution.ProfileCutting
             //上一次的推料值
             float prePushVal = 0;
             //当前推料轴值
-            float pushAxisVal = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 0);
+            float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(Macro), 0);
             //上一个宏
             Macro preMacro = PartWorkflow.GetMacro(PartWorkflow.CurMacroIndex - 1);
             if (preMacro == null && NestWorkflow.CurPartIndex > 0)
@@ -686,7 +686,7 @@ namespace Robim.Execution.ProfileCutting
             }
             else
             {
-                prePushVal = ExtractMacroMaxPushVal(preMacro.PlannedProcess, 0);
+                prePushVal = ExtractMacroMaxPushVal(GetWorkProcess(preMacro), 0);
             }
             this.LogInfo($"Start UpPressureRoller.PrePushVal:{prePushVal}");
             //是否是脱手宏
@@ -712,7 +712,7 @@ namespace Robim.Execution.ProfileCutting
             int no = 0;
             foreach (var macro in profileMacros)
             {
-                float extVal = ExtractMacroMaxPushVal(macro.PlannedProcess, idx);
+                float extVal = ExtractMacroMaxPushVal(GetWorkProcess(macro), idx);
                 if (extVal >= RELEASE_HAND_PUSH_VAL)
                 {
                     no++;
@@ -774,12 +774,12 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
             this.LogInfo($"Start PushToCuttingPosition.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            //Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(activityContext.Data.PlannedProcess);
+            //Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(WorkProcess);
 
             Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
             pushScriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             pushScriptProcess.ProcessSequence.Name = "RP_PUSH";
-            Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
+            Robim.Data.Process.Process macroProcess = GetWorkProcess(Macro);
             //零件索引
             int partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
             //型材剩余长度
@@ -1009,7 +1009,7 @@ namespace Robim.Execution.ProfileCutting
             //型材剩余长度
             float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, activityContext.Data);
             //推料值
-            float pushVal = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 0);
+            float pushVal = ExtractMacroMaxPushVal(WorkProcess, 0);
             //零件左端值
             float partLeftOriginDis = pushVal + profileRestLen;
             //零件左端是否超过出料水平压辊
@@ -1050,14 +1050,13 @@ namespace Robim.Execution.ProfileCutting
             ActivityResult ar = ActivityResult.Completed;
             try
             {
-                //activityContext.Data.PlannedProcess.ToJsonFile("")
-                DumpMsg(activityContext.Data.PlannedProcess, "PressureRollerCompensation_in.json", true);
+                DumpMsg(WorkProcess, "PressureRollerCompensation_in.json", true);
 
                 AdjustProcessParam adjustProcessParam = new AdjustProcessParam()
                 {
                     MacroExtraData = Macro.ExtraData,
                     NestParam = NestWorkflow.Nest.NestParam,
-                    Process = Macro.PlannedProcess,
+                    Process = WorkProcess,
                 };
                 adjustProcessParam.CutParamList.AddRange(NestWorkflow.Nest.CutParamList);
 
@@ -1160,8 +1159,8 @@ namespace Robim.Execution.ProfileCutting
                 //}
             }
 
-            //Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(activityContext.Data.PlannedProcess, CancellationToken);
-            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(GetWorkProcess(Macro), CancellationToken);
+            //Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(WorkProcess, CancellationToken);
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(WorkProcess, CancellationToken);
             //activityContext.Data
             Sleep();
             if (ret.Ret == ErrorCode.Ok)
@@ -1196,7 +1195,7 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> Cut(MacroContext activityContext)
         {
             this.LogInfo($"Start Cut..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            ////Robim.Data.Process.ActionResult ret = activityContext.Executor.Cut(activityContext.Data.PlannedProcess);
+            ////Robim.Data.Process.ActionResult ret = activityContext.Executor.Cut(WorkProcess);
             //RDP.Process scriptProcess = GetCuttingProcess(activityContext.Data);
             //Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             var ret = NestWorkflow.Executor.CutRobot.RunScript("RP_CUT", CancellationToken);
@@ -1219,7 +1218,6 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_CUT";
-            //Robim.Data.Process.Process macroProcess = macro.PlannedProcess;
             Robim.Data.Process.Process macroProcess = GetWorkProcess(macro);
             //零件
             int partIdx = CalcPartIndex(nest, macro);
@@ -1426,7 +1424,7 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_PART_UNLOAD";
-            Robim.Data.Process.Process macroProcess = macro.PlannedProcess;
+            Robim.Data.Process.Process macroProcess = WorkProcess;
             //零件
             int partIdx = CalcPartIndex(NestWorkflow.Nest, macro);
             Part part = NestWorkflow.Nest.Parts[partIdx];
@@ -1543,7 +1541,7 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_PROFILE_UNLOAD";
-            Robim.Data.Process.Process macroProcess = macro.PlannedProcess;
+            Robim.Data.Process.Process macroProcess = WorkProcess;
             //零件
             int partIdx = CalcPartIndex(NestWorkflow.Nest, macro);
             Part part = NestWorkflow.Nest.Parts[partIdx];
@@ -1574,7 +1572,7 @@ namespace Robim.Execution.ProfileCutting
                 if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
                 {
                     float restLen = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
-                    float pushAxisVal = ExtractMacroMaxPushVal(macro.PlannedProcess, 0);
+                    float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(macro), 0);
                     bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
                     this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand}");
                     if (!releaseHand)
@@ -1700,7 +1698,7 @@ namespace Robim.Execution.ProfileCutting
             originPose.Orientation.W = 1;
 
             // 得到推料外部轴的位置
-            (var process, var exVaule) = NestWorkflow.Executor.GetPushToCuttingPositionProcess(activityContext.Data.PlannedProcess);
+            (var process, var exVaule) = NestWorkflow.Executor.GetPushToCuttingPositionProcess(WorkProcess);
 
 #if false
             // 获取点激光测量点
@@ -1833,7 +1831,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 MacroExtraData = Macro.ExtraData,
                 NestParam = NestWorkflow.Nest.NestParam,
-                Process = Macro.PlannedProcess,
+                Process = WorkProcess,
                 MeasurementData = { 10, 10, 10 },
                 LaserPointOnSurface = { laserPointPoseList[0], laserPointPoseList[1], laserPointPoseList[2] },
                 LaserPointOnSurfaceByWorldSys = { laserPointPoseList[0], laserPointPoseList[1], laserPointPoseList[2] },
@@ -1845,7 +1843,7 @@ namespace Robim.Execution.ProfileCutting
                 //var compensationedProc = NestWorkflow.CuttingProcessClient.Test3LaserPointAdjustProcess(adjustProcessParam);
 
                 var compensationedProc = NestWorkflow.CuttingProcessClient.AdjustProcess(adjustProcessParam);
-                Macro.PlannedProcess = compensationedProc;
+                WorkProcess = compensationedProc;
             }
             catch (Exception ex)
             {
@@ -2177,9 +2175,9 @@ namespace Robim.Execution.ProfileCutting
                 0, 0, 0
                 );
 
-            DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_before.json", false);
-            activityContext.Data.PlannedProcess.Transform(poseByWorkpiece, true);
-            DumpMsg(activityContext.Data.PlannedProcess, "CustomCompensation_after.json", false);
+            DumpMsg(WorkProcess, "CustomCompensation_before.json", false);
+            WorkProcess.Transform(poseByWorkpiece, true);
+            DumpMsg(WorkProcess, "CustomCompensation_after.json", false);
 
             return ActivityResult.Completed;
         }

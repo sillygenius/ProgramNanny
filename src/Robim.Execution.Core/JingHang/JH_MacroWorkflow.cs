@@ -211,7 +211,6 @@ namespace Robim.Execution.ProfileCutting.JingHang
                     this.LogDebug($"使用{paramFileName}文件进行点激光补偿。");
                     adjustProcessParam.Profile = NestWorkflow.Nest.Profile;
                     adjustProcessParam.MacroExtraData = Macro.ExtraData;
-                    //adjustProcessParam.Process = Macro.PlannedProcess;
                     adjustProcessParam.Process = WorkProcess;
                 }
             }
@@ -249,12 +248,12 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 adjustProcessParam.WorkpieceOriginPose = GetWorkpieceOriginPose();
 
                 DumpMsg(adjustProcessParam, "LaserAdjustProcessParam.json", true);
-                DumpMsg(Macro.PlannedProcess, "BeforeLaserAdjustProcess.json", true);
+                DumpMsg(WorkProcess, "BeforeLaserAdjustProcess.json", true);
                 WorkProcess = await NestWorkflow.CuttingProcessClient.AdjustProcessAsync(adjustProcessParam);
             }
 
 
-            DumpMsg(Macro.PlannedProcess, "AfterLaserAdjustProcess.json", true);
+            DumpMsg(WorkProcess, "AfterLaserAdjustProcess.json", true);
 
             return ActivityResult.Completed;
         }
@@ -269,7 +268,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
             originPose.Position.Z = -originPose.Position.Z;
             DumpPose("工件位置为:", originPose);
             // 得到推料外部轴的位置
-            var exVaule = ExtractMacroMaxPushVal(Macro.PlannedProcess, 0);
+            var exVaule = ExtractMacroMaxPushVal(WorkProcess, 0);
             this.LogDebug($"推料位置为:{exVaule}");
 
             var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
