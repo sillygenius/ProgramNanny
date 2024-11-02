@@ -1308,6 +1308,8 @@ namespace Robim.Execution.ProfileCutting
             scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtention.CreateProcSetVar(77, 0));
             //重置脱手宏偏移
             scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS" } });
+            //堆站记数
+            scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " R[152]=R[152] + 1" } });
             //同步执行零件出料
             //if (macroIdx >= partMacros.Count - 1)
             //{
