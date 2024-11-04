@@ -706,6 +706,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             adjustProcessParam.MeasurementDataSix.Add(midData4);
             var midPose4 = robot.RpRobotInterface.ReadVarPose($"PR[{49}]");
             adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
+
+            //左翼板点激光采样点
+            var leftLaserPointX = robot.RpRobotInterface.ReadVarFloat($"R[{248}]");
+            adjustProcessParam.MeasurementDataSix.Add(leftLaserPointX);
+
+            //左翼板点激光采样点(用于占位)
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
+
+            //右翼板点激光采样点
+            var rightLaserPointX = robot.RpRobotInterface.ReadVarFloat($"R[{249}]");
+            adjustProcessParam.MeasurementDataSix.Add(rightLaserPointX);
+
+            //右翼板点激光采样点(用于占位)
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
         }
         private static void MeasurePointList2(Device.Robot.Robot robot, AdjustProcessParam adjustProcessParam)
         {
@@ -803,6 +817,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var midData4 = robot.RpRobotInterface.ReadVarFloat($"R[{273}]");
             adjustProcessParam.MeasurementDataSix.Add(midData4);
             var midPose4 = robot.RpRobotInterface.ReadVarPose($"PR[{49}]");
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
+
+            //左翼板点激光采样点
+            var leftLaserPointX = robot.RpRobotInterface.ReadVarFloat($"R[{248}]");
+            adjustProcessParam.MeasurementDataSix.Add(leftLaserPointX);
+
+            //左翼板点激光采样点(用于占位)
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
+
+            //右翼板点激光采样点
+            var rightLaserPointX = robot.RpRobotInterface.ReadVarFloat($"R[{249}]");
+            adjustProcessParam.MeasurementDataSix.Add(rightLaserPointX);
+
+            //右翼板点激光采样点(用于占位)
             adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
         }
 
