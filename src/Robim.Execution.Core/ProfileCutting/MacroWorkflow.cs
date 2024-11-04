@@ -85,6 +85,15 @@ namespace Robim.Execution.ProfileCutting
 
         //public Nest Nest { get; set; }
         //public Part Part { get; set; }
+
+        public MacroContext Clone(Macro data)
+        {
+            return new MacroContext(data)
+            {
+                ICuttingService = this.ICuttingService,
+                IPointLaserAdjustment = this.IPointLaserAdjustment
+            };
+        }
     }
 
 
@@ -457,9 +466,9 @@ namespace Robim.Execution.ProfileCutting
                 return ActivityResult.Failed;
             }
             //偏移
-            float pushAxisVal = ExtractMacroMaxPushVal(WorkProcess, 0);
-            OffsetPushAxis(WorkProcess, offsetLen);
-            float pushAxisVal2 = ExtractMacroMaxPushVal(WorkProcess, 0);
+            float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(context.Data), 0);
+            OffsetPushAxis(GetWorkProcess(context.Data), offsetLen);
+            float pushAxisVal2 = ExtractMacroMaxPushVal(GetWorkProcess(context.Data), 0);
             this.LogInfo($"End ProfileLenOffset.旧推料值:{pushAxisVal},新推料值:{pushAxisVal2}");
             return ActivityResult.Completed;
         }
@@ -689,11 +698,12 @@ namespace Robim.Execution.ProfileCutting
             {
                 prePushVal = ExtractMacroMaxPushVal(GetWorkProcess(preMacro), 0);
             }
-            this.LogInfo($"Start UpPressureRoller.PrePushVal:{prePushVal}");
             //是否是脱手宏
             rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
             //第几个脱手宏
             int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, activityContext.Data, 0);
+
+            this.LogInfo($"Start UpPressureRoller.PrePushVal:{prePushVal}，是否是脱手宏={rightUnclamped}，第{releaseHandNum}个脱手宏");
 
             var ret = await PressureRollerAutoOp("RP_Up_Roller", activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth, prePushVal, releaseHandNum, prepartlen);
 
@@ -711,11 +721,18 @@ namespace Robim.Execution.ProfileCutting
         protected int CalcReleaseHandMacroNo(List<Macro> profileMacros, Macro curtMacro, int idx)
         {
             int no = 0;
-            foreach (var macro in profileMacros)
+            for (int i = 0; i< profileMacros.Count; i ++)
             {
+                var macro = profileMacros[i];
+                // 计算之需要前保证已经型材长度补偿过了
+                if( RunOnceAsync(Actions.ProfileLenOffset, true, ((MacroContext)Context).Clone(macro)).Result.IsCompleted)
+                {
+                    this.LogWarn($"计算脱手宏的需要，第[{i+1}]个宏进行了长度补偿。");
+                }
                 float extVal = ExtractMacroMaxPushVal(GetWorkProcess(macro), idx);
                 if (extVal >= RELEASE_HAND_PUSH_VAL)
                 {
+                    this.LogDebug($"第[{i+1}]是个脱手宏，最大推料轴值为{extVal:F2}>阈值{RELEASE_HAND_PUSH_VAL:F2}");
                     no++;
                 }
                 if (macro.Id.Equals(curtMacro.Id))
@@ -2333,9 +2350,10 @@ namespace Robim.Execution.ProfileCutting
             return null;// ActivityResult.Failed;
         }
 
-        public override async Task<ActivityResult> RunAsync(Actions actionType)
+        protected override async Task<ActivityResult> RunAsync(Actions actionType, bool isInternalCall, Workflow.ActivityContext context = null)
         {
-            if (null == Macro)
+            var macro = null == context ? this.Macro : ((MacroContext)context).Data;
+            if (null == macro)
             {
                 this.LogError($"Macro为空，无法执行{actionType}.");
                 return ActivityResult.Failed;
@@ -2349,7 +2367,7 @@ namespace Robim.Execution.ProfileCutting
                 return ActivityResult.Failed;
             }
 
-            if (Macro.Tags.HasTag(runTag))
+            if (macro.Tags.HasTag(runTag))
             {
 
                 if (activity.IsRepeatable)
@@ -2363,9 +2381,29 @@ namespace Robim.Execution.ProfileCutting
                     return ActivityResult.Failed;
                 }
             }
-            Macro.Tags.AddTag(runTag);
-            return await base.RunAsync(actionType);
+            macro.Tags.AddTag(runTag);
+            return await base.RunAsync(actionType, isInternalCall, context);
         }
+
+        /// <summary>
+        /// 只执行一次actionType，如果已经执行过了则不会再执行
+        /// </summary>
+        /// <param name="actionType"></param>
+        /// <param name="isInternalCall"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> RunOnceAsync(Actions actionType, bool isInternalCall = false, MacroContext context = null)
+        {
+            var macro = null == context ? this.Macro : ((MacroContext)context).Data;
+            string runTag = actionType.ToString();
+            if (macro.Tags.HasTag(runTag))
+            {
+                //this.LogWarn($"RunOnceAsync[{runTag}] 已经执行过了,不需要再执行");
+                return ActivityResult.Failed;
+            }
+
+            return await RunAsync(actionType, isInternalCall, context);
+        }
+
 
         /// <summary>
         /// 是否子activity已经完成
