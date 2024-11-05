@@ -458,7 +458,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME[1]=PR[51]" } });//用户坐标系
 
                     var random = new Random();
-                    var v = random.Next(-20, 20);
+                    var v = random.Next(-10, 10);
                     switch (macro.Position)
                     {
                         case Macro.Types.Position.Left:
