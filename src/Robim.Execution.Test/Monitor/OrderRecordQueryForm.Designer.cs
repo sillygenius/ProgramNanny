@@ -29,9 +29,9 @@
         private void InitializeComponent()
         {
             groupBox1 = new GroupBox();
+            DataQuarybutton = new Button();
             groupBox2 = new GroupBox();
             dataGridView1 = new DataGridView();
-            DataQuarybutton = new Button();
             groupBox1.SuspendLayout();
             groupBox2.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
@@ -42,28 +42,10 @@
             groupBox1.Controls.Add(DataQuarybutton);
             groupBox1.Location = new Point(12, 12);
             groupBox1.Name = "groupBox1";
-            groupBox1.Size = new Size(1141, 63);
+            groupBox1.Size = new Size(1710, 63);
             groupBox1.TabIndex = 0;
             groupBox1.TabStop = false;
             groupBox1.Text = "groupBox1";
-            // 
-            // groupBox2
-            // 
-            groupBox2.Controls.Add(dataGridView1);
-            groupBox2.Location = new Point(12, 81);
-            groupBox2.Name = "groupBox2";
-            groupBox2.Size = new Size(1141, 634);
-            groupBox2.TabIndex = 1;
-            groupBox2.TabStop = false;
-            groupBox2.Text = "查询结果";
-            // 
-            // dataGridView1
-            // 
-            dataGridView1.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridView1.Location = new Point(6, 22);
-            dataGridView1.Name = "dataGridView1";
-            dataGridView1.Size = new Size(1129, 606);
-            dataGridView1.TabIndex = 0;
             // 
             // DataQuarybutton
             // 
@@ -75,11 +57,30 @@
             DataQuarybutton.UseVisualStyleBackColor = true;
             DataQuarybutton.Click += DataQuarybutton_Click;
             // 
+            // groupBox2
+            // 
+            groupBox2.Controls.Add(dataGridView1);
+            groupBox2.Location = new Point(12, 81);
+            groupBox2.Name = "groupBox2";
+            groupBox2.Size = new Size(1710, 945);
+            groupBox2.TabIndex = 1;
+            groupBox2.TabStop = false;
+            groupBox2.Text = "查询结果";
+            // 
+            // dataGridView1
+            // 
+            dataGridView1.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.AllCells;
+            dataGridView1.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dataGridView1.Location = new Point(6, 22);
+            dataGridView1.Name = "dataGridView1";
+            dataGridView1.Size = new Size(1698, 917);
+            dataGridView1.TabIndex = 0;
+            // 
             // OrderRecordQueryForm
             // 
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1165, 727);
+            ClientSize = new Size(1734, 1038);
             Controls.Add(groupBox2);
             Controls.Add(groupBox1);
             Name = "OrderRecordQueryForm";

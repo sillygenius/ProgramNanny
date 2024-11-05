@@ -321,8 +321,10 @@ namespace Robim.Execution.Workflow
         /// 执行指定TChildAction类型的ChildActivity
         /// </summary>
         /// <param name="actionType"></param>
+        /// <param name="activityContext">执行上下文，如果为null则使用childActivityContext_代替</param>
+        /// <param name="isInternalCall">是否为内部调用(childActivity中调用，此时不会因为判断到正在执行而失败)</param>
         /// <returns></returns>
-        public virtual async Task<ActivityResult> RunAsync(TChildAction actionType)
+        protected virtual async Task<ActivityResult> RunAsync(TChildAction actionType, bool isInternalCall, ActivityContext activityContext = null)
         {
             this.LogDebug($"Start RunAsync({actionType}).");
             if ((CancellationToken.IsCancellationRequested))
@@ -340,11 +342,19 @@ namespace Robim.Execution.Workflow
             // 如果正在执行则不能继续执行
             lock (this)
             {
-                if (this.SubState == ActivityState.InProgress)
+                if (isInternalCall)
                 {
-                    this.LogWarn($"RunAsync Faild. ({actionType}) is in progress.");
-                    return ActivityResult.Failed;
+
                 }
+                else
+                {
+                    if (this.SubState == ActivityState.InProgress)
+                    {
+                        this.LogWarn($"RunAsync Faild. ({actionType}) is in progress.");
+                        return ActivityResult.Failed;
+                    }
+                }
+                this.State = ActivityState.InProgress;
             }
 
             CurrentActivityIndex = actIndex;
@@ -357,7 +367,11 @@ namespace Robim.Execution.Workflow
             ActivityResult r = null;
             try
             {
-                r = await CurrentActivity.RunAsync(childActivityContext_);
+                if(null == activityContext)
+                {
+                    activityContext = childActivityContext_;
+                }
+                r = await CurrentActivity.RunAsync(activityContext);
             }
             catch(Exception ex)
             {
@@ -365,8 +379,14 @@ namespace Robim.Execution.Workflow
                 r = new ActivityResult(ActivityState.Failed, $"{ex.Message + ex.InnerException?.Message}");
             }
             this.LogDebug($"End RunAsync({actionType}).");
+            this.State = ActivityState.Completed;
             return r;
 
+        }
+
+        public virtual async Task<ActivityResult> RunAsync(TChildAction actionType, ActivityContext activityContext = null)
+        {
+            return await RunAsync(actionType, false, activityContext);
         }
 
         /// <summary>
