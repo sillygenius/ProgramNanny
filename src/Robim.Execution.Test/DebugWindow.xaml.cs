@@ -217,6 +217,11 @@ namespace Robim.Execution.Test
             var robotPowerOnTime = await plc.ReadNamedValueAsync<Int32>("机器人开机时长");
             this.LogDebug($"机器人开机时长={TimeSpan.FromMilliseconds(robotPowerOnTime)}");
 
+            var errorRecordCut = await plc.ReadNamedValueAsync<string>("切割机器人故障记录");
+            var errorRecordSprayRobot = await plc.ReadNamedValueAsync<string>("喷码机器人故障记录");
+            var errorRecordSprayMachine = await plc.ReadNamedValueAsync<string>("喷码机故障记录");
+            var errorRecordPlasmaMachine = await plc.ReadNamedValueAsync<string>("等离子故障记录");
+            this.LogDebug($"等离子故障记录={errorRecordPlasmaMachine}");
             return;
         }
 
