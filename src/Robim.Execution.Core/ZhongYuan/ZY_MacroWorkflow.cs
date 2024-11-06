@@ -936,8 +936,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     {
                         throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName},cutIdx:{cutIdx}");
                     }
-                    foreach (TargetPoint targetPoint in pushArmExecutionData.TargetPoint)
+                    //foreach (TargetPoint targetPoint in pushArmExecutionData.TargetPoint)
+                    for (int i = 0; i < pushArmExecutionData.TargetPoint.Count; i++)
                     {
+                        TargetPoint targetPoint = pushArmExecutionData.TargetPoint[i];
+                        int cnt = 100;
+                        if (pushArmExecutionData.TargetPoint.Count > 1 && i >= pushArmExecutionData.TargetPoint.Count - 1)
+                        {
+                            cnt = 0;
+                        }
                         approachProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
                         {
                             Type = ArmExecutionData.Types.Type.Ptp,
@@ -946,7 +953,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             {
                                 //使用推料的轴值
                                 ExternalAxis = { targetPoint.ExternalAxis[0], pushExtVal },
-                                Positions = { targetPoint.Positions}
+                                Positions = { targetPoint.Positions},
+                                Cnt = cnt
                             }
                         }
                         });
