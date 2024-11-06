@@ -941,10 +941,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     {
                         TargetPoint targetPoint = pushArmExecutionData.TargetPoint[i];
                         int cnt = 100;
-                        if (pushArmExecutionData.TargetPoint.Count > 1 && i >= pushArmExecutionData.TargetPoint.Count - 1)
-                        {
-                            cnt = 0;
-                        }
+                        //if (pushArmExecutionData.TargetPoint.Count > 1 && i >= pushArmExecutionData.TargetPoint.Count - 1)
+                        //{
+                        //    cnt = 0;
+                        //}
                         approachProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
                         {
                             Type = ArmExecutionData.Types.Type.Ptp,
