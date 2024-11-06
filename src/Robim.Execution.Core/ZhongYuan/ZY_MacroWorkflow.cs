@@ -920,6 +920,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     && oneCutGroupProcess.ProcessSequence.Name == "RP_GO_HOME")
                 {
                     scriptProcess.ProcessSequence.ProcessList.AddRange(oneCutGroupProcess.ProcessSequence.ProcessList);
+                    foreach (var process in oneCutGroupProcess.ProcessSequence.ProcessList)
+                    {
+                        foreach (var executigData in process.ArmExecutePlan.ArmExecutionData)
+                        {
+                            if (executigData.Type == ArmExecutionData.Types.Type.Ptp)
+                            {
+                                foreach (var targetPoint in executigData.TargetPoint)
+                                {
+                                    targetPoint.Cnt = 100;
+                                }
+                            }
+                        }
+                    }
                 }
                 else
                 {
