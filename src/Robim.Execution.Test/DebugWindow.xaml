@@ -120,7 +120,7 @@
                         <Button Click="Button_Macro_Test_Click" Margin="2">压辊补偿</Button>
                         <StackPanel Orientation="Horizontal" Background="LightPink">
                             <StackPanel>
-                                <Button Click="Button_Macro_Test_Click" Margin="2" Background="Gold">点激光测量</Button>
+                                <Button Click="Button_Macro_Test_Click" Margin="2" Background="OrangeRed">点激光测量</Button>
                                 <CheckBox x:Name="cbLaserUseScript">使用示教</CheckBox>
                             </StackPanel>
                             <StackPanel>
@@ -130,7 +130,7 @@
                             </StackPanel>
                         </StackPanel>
                         <Button Click="Button_Macro_Test_Click" Margin="2"  Background="CornflowerBlue">靠近</Button>
-                        <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">切割</Button>
+                        <Button Click="Button_Macro_Test_Click" Margin="2" Background="Gold">切割</Button>
                         <Button Click="Button_Macro_Test_Click" Margin="2">零件出料</Button>
                         <Button Click="Button_Macro_Test_Click" Margin="2">套料出料</Button>
 
