@@ -239,6 +239,8 @@ namespace Robim.Execution.ProfileCutting
             {
                 case 1:
                     this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
+                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ProductionLineEvent.StartLoading);
+
                     //this.Nest = await FeedNestRequest.Invoke();
                     var newNest = await OnProfileFeedAsync();
                     if(null == newNest)
@@ -265,9 +267,12 @@ namespace Robim.Execution.ProfileCutting
                     break;
                 case 6:
                     this.LogInfo($"喷码状态字节={e},喷码中");
+                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ProductionLineEvent.EndLoading);
+                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ProductionLineEvent.StartSpray);
                     break;
                 case 7:
                     this.LogInfo($"喷码状态字节={e},喷码完成");
+                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ProductionLineEvent.EndSpray);
                     break;
                 case 100:
                     this.LogInfo($"喷码状态字节={e},型材比对OK");

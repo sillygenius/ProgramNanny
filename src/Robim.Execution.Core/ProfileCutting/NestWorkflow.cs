@@ -724,6 +724,10 @@ namespace Robim.Execution.ProfileCutting
             //NestWorkflowStateChanged?.Invoke(this, nwe);
         }
 
+        /// <summary>
+        /// 触发加工事件
+        /// </summary>
+        /// <param name="e"></param>
         protected void TriggerNestWorkflowStateChanged(NestWorkflowEventArgs e)
         {
             try
@@ -738,6 +742,19 @@ namespace Robim.Execution.ProfileCutting
                 this.LogError($"TriggerNestWorkflowStateChanged Error. {ex}");
             }
         }
+
+        /// <summary>
+        /// 触发产线事件
+        /// </summary>
+        /// <param name="eventType"></param>
+        /// <param name="lineEvent"></param>
+        public void TriggerNestWorkflowStateChanged(NestWorkflowEventType eventType, ProductionLineEvent lineEvent)
+        {
+            eventType |= NestWorkflowEventType.ProductionLine;
+            NestWorkflowEventArgs e = new NestWorkflowEventArgs(this, eventType, lineEvent);
+            TriggerNestWorkflowStateChanged(e);
+        }
+
         private void PartWorkflow_StateChanged(object sender, EventArgs e)
         {
             //触发NestWorkflowStateChanged事件
@@ -1771,6 +1788,9 @@ namespace Robim.Execution.ProfileCutting
                         bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_桁架取料信号, (Int16)3, true);
                         this.LogError($"写桁架取料信号=3,下料零件信息发送给下料视觉失败");
                     }
+                    // 触发零件开始下料消息
+                    //BlankingData.
+                    //TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.EndUnloading);
                     break;
                 case 1:
                     this.LogInfo($"桁架取料信号为={e},收到桁架取长料信号，准备从PLC读取长料数据下发给下料视觉");
@@ -1806,6 +1826,8 @@ namespace Robim.Execution.ProfileCutting
                     this.LogWarn($"收到下料工位状态字节为={e}.");
                     break;
             }
+
+
         }
 #if false
         private async void Plc_UnloadPartControlByteChanged(object? sender, int e)

@@ -17,12 +17,29 @@ namespace Robim.Execution.ProfileCutting
     /// <param name="e"></param>
     public delegate void NestWorkflowEventHandler(object? sender, NestWorkflowEventArgs e);
 
+    [Flags]
     public enum NestWorkflowEventType
     {
         Unknown = 0,
-        Nest = 1,
-        Part = 2,
-        Macro = 3,
+        Nest = 1,               // Nest加工
+        Part = 2,               // 零件加工
+        Macro = 3,              // 宏加工
+        ProductionLine = 0x80,  // 产线加工,如果带上这个标志，使用ProductionLineEvent，否则使用ActivityEvent
+    }
+
+    /// <summary>
+    /// 产线加工时间，结合NestWorkflowEventType使用，表示Nest或者Part,Macro的加工节拍
+    /// </summary>
+    public enum ProductionLineEvent : int
+    {
+        StartLoading = 1,      // 开始上料
+        EndLoading = 2,        // 结束上料
+        StartSpray = 3,        // 喷码开始
+        EndSpray = 4,          // 喷码结束
+        StartCutting = 5,      // 切割开始
+        EndCutting = 6,        // 切割结束
+        StartUnloading = 7,    // 型材下料开始
+        EndUnloading = 8       // 型材下料结束
     }
 
     /// <summary>
@@ -32,6 +49,7 @@ namespace Robim.Execution.ProfileCutting
     {
         public NestWorkflowEventType EventType { get; set; }
         public ActivityEvent Event { get; set; }
+        public ProductionLineEvent LineEvent { get; set; }
 
         public NestWorkflow NestWorkflow { get; protected set; }
         public Nest Nest { get; protected set; }
@@ -84,6 +102,12 @@ namespace Robim.Execution.ProfileCutting
 
             CurrentAction = NestWorkflow.CurrentActivity?.ActionType ?? Actions.Unknown;
             NextAction = NestWorkflow.PartWorkflow.MacroWorkflow.NextAction;
+        }
+
+        public NestWorkflowEventArgs(NestWorkflow nestWorkflow, NestWorkflowEventType eventType, ProductionLineEvent lineEvent)
+            : this(nestWorkflow, eventType, ActivityEvent.Unknown)
+        {
+            this.LineEvent = lineEvent;
         }
 
         public override string ToString()

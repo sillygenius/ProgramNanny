@@ -16,6 +16,7 @@ namespace Robim.Execution.Workflow
     /// <summary>
     /// Activity的状态
     /// </summary>
+    [Flags]
     public enum ActivityState
     {
         // 表示动作状态未知
@@ -41,6 +42,7 @@ namespace Robim.Execution.Workflow
     /// <summary>
     /// Activity变化事件
     /// </summary>
+    [Flags]
     public enum ActivityEvent
     {
         // 表示未知事件
