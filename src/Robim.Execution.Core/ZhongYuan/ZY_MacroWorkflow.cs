@@ -458,7 +458,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME[1]=PR[51]" } });//用户坐标系
 
                     var random = new Random();
-                    var v = random.Next(-20, 20);
+                    var v = random.Next(-10, 10);
                     switch (macro.Position)
                     {
                         case Macro.Types.Position.Left:
@@ -706,6 +706,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             adjustProcessParam.MeasurementDataSix.Add(midData4);
             var midPose4 = robot.RpRobotInterface.ReadVarPose($"PR[{49}]");
             adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
+
+            //左翼板点激光采样点
+            var leftLaserPointX = robot.RpRobotInterface.ReadVarFloat($"R[{248}]");
+            adjustProcessParam.MeasurementDataSix.Add(leftLaserPointX);
+
+            //左翼板点激光采样点(用于占位)
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
+
+            //右翼板点激光采样点
+            var rightLaserPointX = robot.RpRobotInterface.ReadVarFloat($"R[{249}]");
+            adjustProcessParam.MeasurementDataSix.Add(rightLaserPointX);
+
+            //右翼板点激光采样点(用于占位)
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
         }
         private static void MeasurePointList2(Device.Robot.Robot robot, AdjustProcessParam adjustProcessParam)
         {
@@ -804,6 +818,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             adjustProcessParam.MeasurementDataSix.Add(midData4);
             var midPose4 = robot.RpRobotInterface.ReadVarPose($"PR[{49}]");
             adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
+
+            //左翼板点激光采样点
+            var leftLaserPointX = robot.RpRobotInterface.ReadVarFloat($"R[{248}]");
+            adjustProcessParam.MeasurementDataSix.Add(leftLaserPointX);
+
+            //左翼板点激光采样点(用于占位)
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
+
+            //右翼板点激光采样点
+            var rightLaserPointX = robot.RpRobotInterface.ReadVarFloat($"R[{249}]");
+            adjustProcessParam.MeasurementDataSix.Add(rightLaserPointX);
+
+            //右翼板点激光采样点(用于占位)
+            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
         }
 
         /// <summary>
@@ -892,6 +920,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     && oneCutGroupProcess.ProcessSequence.Name == "RP_GO_HOME")
                 {
                     scriptProcess.ProcessSequence.ProcessList.AddRange(oneCutGroupProcess.ProcessSequence.ProcessList);
+                    foreach (var process in oneCutGroupProcess.ProcessSequence.ProcessList)
+                    {
+                        foreach (var executigData in process.ArmExecutePlan.ArmExecutionData)
+                        {
+                            if (executigData.Type == ArmExecutionData.Types.Type.Ptp)
+                            {
+                                foreach (var targetPoint in executigData.TargetPoint)
+                                {
+                                    targetPoint.Cnt = 100;
+                                }
+                            }
+                        }
+                    }
                 }
                 else
                 {
@@ -908,8 +949,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     {
                         throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName},cutIdx:{cutIdx}");
                     }
-                    foreach (TargetPoint targetPoint in pushArmExecutionData.TargetPoint)
+                    //foreach (TargetPoint targetPoint in pushArmExecutionData.TargetPoint)
+                    for (int i = 0; i < pushArmExecutionData.TargetPoint.Count; i++)
                     {
+                        TargetPoint targetPoint = pushArmExecutionData.TargetPoint[i];
+                        int cnt = 100;
+                        //if (pushArmExecutionData.TargetPoint.Count > 1 && i >= pushArmExecutionData.TargetPoint.Count - 1)
+                        //{
+                        //    cnt = 0;
+                        //}
                         approachProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
                         {
                             Type = ArmExecutionData.Types.Type.Ptp,
@@ -918,7 +966,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             {
                                 //使用推料的轴值
                                 ExternalAxis = { targetPoint.ExternalAxis[0], pushExtVal },
-                                Positions = { targetPoint.Positions}
+                                Positions = { targetPoint.Positions},
+                                Cnt = cnt
                             }
                         }
                         });

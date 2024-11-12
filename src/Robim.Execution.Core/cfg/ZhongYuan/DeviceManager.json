@@ -150,7 +150,7 @@
     "upload_protocal": "FTP",
     "upload_port": 0,
     "upload_dir": "md:\\",
-    "LinePosePrAddr": 50,
+    "LinePosePrAddr": 0,
     "GroupMask": "1,*,*,*,*"
    }
   },
