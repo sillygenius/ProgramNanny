@@ -433,6 +433,12 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> ProfileLenOffset(MacroContext context)
         {
             this.LogInfo("Start ProfileLenOffset.");
+            // 如果是第一个宏则触发一条开始零件切割的消息
+            if(PartWorkflow.IsFirstMacro)
+            {
+                NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.StartCutting);
+            }
+
             //零件索引
             int partIdx = CalcPartIndex(NestWorkflow.Nest, context.Data);
             //型材剩余长度
@@ -1440,6 +1446,14 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> UnloadPart(MacroContext activityContext)
         {
             this.LogInfo($"start -----------------零件下料..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            if(PartWorkflow.IsLastMacro)
+            {
+                // 触发零件切割完成消息
+                NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.EndCutting);
+                // 触发零件开始下料消息
+                NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.StartUnloading);
+            }
+
             Macro macro = activityContext.Data;
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
