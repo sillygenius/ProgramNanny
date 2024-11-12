@@ -1101,6 +1101,19 @@ namespace Robim.Execution.ProfileCutting
                 }
 
 
+                string str1 = values.ContainsKey("是否外发") ? values["是否外发"]?.ToString() ?? "0" : "0";
+                string str2 = "";
+                if (str1=="1")
+                {
+                    str2 = "4";
+                }
+                else
+                {
+                    str2 = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0" : "0";
+                }
+
+
+
                 var requestBody = new
                 {
                     //stationCode = values.ContainsKey("工位编号") ? values["工位编号"]?.ToString() ?? "" : "",
@@ -1108,7 +1121,8 @@ namespace Robim.Execution.ProfileCutting
                     weight = values.ContainsKey("物料重量") ? float.Parse(values["物料重量"]?.ToString() ?? "0") : 0,
                     taskCode = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0" : "0",
                     oddmentType = values.ContainsKey("物料类型") ? values["物料类型"]?.ToString() ?? "0" : "0",
-                    partType = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0" : "0",
+                    //partType = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0" : "0",
+                    partType = str2,
                     partCode = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "0" : "0",
                     length = values.ContainsKey("零件长度") ? float.Parse(values["零件长度"]?.ToString() ?? "0") : 0,
                     width = values.ContainsKey("零件宽度") ? float.Parse(values["零件宽度"]?.ToString() ?? "0") : 0,
@@ -1486,7 +1500,7 @@ namespace Robim.Execution.ProfileCutting
             int partIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, true);
             int macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
             Robim.Device.PLC.ProfilePLC.切割参数字节_Value cutParam = (Robim.Device.PLC.ProfilePLC.切割参数字节_Value)plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, true);
-            this.LogInfo($"收到切割控制字节={e},PLC 发送索引完成,partIdx={partIdx},macroIdx={macroIdx}, 切割参数字节={cutParam}({(int)cutParam})");
+            this.LogInfo($"收到切割控制字节={e},partIdx={partIdx},macroIdx={macroIdx}, 切割参数字节={cutParam}({(int)cutParam})");
 
             if (3 == e || 7 == e || 30==e || 6==e)
             {
@@ -1644,7 +1658,7 @@ namespace Robim.Execution.ProfileCutting
 
                 case 7:
                     byte curParam2 = (IsFirstMacro || IsLastMacro) ? (byte)1 : (byte)0;
-                    this.LogInfo($"收到切割控制字节={e}, partId={CurMacroIndex + 1}, macroId={CurMacroIndex + 1}准备写入默认[切割参数字节2]={curParam2}。");
+                    this.LogInfo($"收到切割控制字节={e},当前 partId={CurPartIndex + 1}, macroId={CurMacroIndex + 1}准备写入默认[切割参数字节2]={curParam2}。");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2, (Byte)curParam2, true);
 
                     this.LogInfo($"写入[上位机切割状态字节]=8,表示写入默认[切割参数字节2]完成。");
@@ -1722,7 +1736,7 @@ namespace Robim.Execution.ProfileCutting
             string ret = null;
             bool bret = false;
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-
+            await Task.Delay(200);
             // 桁架取料信号1取短料：桁架在安全位等待抓料，读取PLC下料数据发送给下料视觉 (PLC-上位机)
             // 桁架取料信号2取长料：桁架在安全位等待抓料，读取PLC下料数据发送给下料视觉 (PLC-上位机)
             // 3: 下料零件数据发送给下料视觉失败 (上位机-PLC)
