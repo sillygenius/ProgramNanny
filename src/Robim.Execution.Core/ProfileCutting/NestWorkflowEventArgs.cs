@@ -32,14 +32,25 @@ namespace Robim.Execution.ProfileCutting
     /// </summary>
     public enum ProductionLineEvent : int
     {
-        StartLoading = 1,      // 开始上料
-        EndLoading = 2,        // 结束上料
-        StartSpray = 3,        // 喷码开始
-        EndSpray = 4,          // 喷码结束
-        StartCutting = 5,      // 切割开始
-        EndCutting = 6,        // 切割结束
-        StartUnloading = 7,    // 型材下料开始
-        EndUnloading = 8       // 型材下料结束
+        Unknown = 0,
+
+        StartLoadingGrabbing = 1, // 上料抓取开始
+        EndLoadingGrabbing = 2,  // 上料抓取结束
+
+        StartLoading = 3,      // 开始上料
+        EndLoading = 4,        // 结束上料
+
+        StartSpray = 5,        // 喷码开始
+        EndSpray = 6,          // 喷码结束
+
+        StartCutting = 7,      // 切割开始
+        EndCutting = 8,        // 切割结束
+
+        StartUnloading = 9,    // 下料开始
+        EndUnloading = 10,     // 下料结束
+
+        StartUnloadingGrabbing = 11,        // 下料抓取开始
+        EndUnloadingGrabbing = 12           // 下料抓取结束
     }
 
     /// <summary>
