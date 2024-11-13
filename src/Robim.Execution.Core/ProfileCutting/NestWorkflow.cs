@@ -1148,7 +1148,8 @@ namespace Robim.Execution.ProfileCutting
                     grabMaterial = values.ContainsKey("是否抓料") ? values["是否抓料"]?.ToString() ?? "0" : "0",
                     outFlag = values.ContainsKey("是否外发") ? values["是否外发"]?.ToString() ?? "0" : "0",
                     specialPurchaseTypeCode = values.ContainsKey("自制外协") ? values["自制外协"]?.ToString() ?? "0" : "0",
-                    blockCode = values.ContainsKey("流向代码") ? values["流向代码"]?.ToString() ?? "0" : "0"
+                    blockCode = values.ContainsKey("流向代码") ? values["流向代码"]?.ToString() ?? "0" : "0",
+                    partId = values.ContainsKey("零件ID") ? values["零件ID"]?.ToString() ?? "0" : "0"
                 };
 
                 try
