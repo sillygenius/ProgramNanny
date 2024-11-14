@@ -1309,5 +1309,13 @@ namespace Robim.Execution.Test
             this.LogInfo($"点击了按钮【宏数据和状态复位】");
             MacroWorkflow.Reset();
         }
+
+        private async void OnButtonMoveToStartPoint(object sender, RoutedEventArgs e)
+        {
+            this.LogInfo($"点击[走到宏起始点]按钮。");
+            var robot = NestWorkflow.Executor.CutRobot;
+            await NestWorkflow.MacroWorkflow.RunAsync(Actions.MoveToStartPoint);
+            return;
+        }
     }
 }
