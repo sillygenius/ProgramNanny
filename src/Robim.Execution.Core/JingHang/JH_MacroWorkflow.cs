@@ -315,28 +315,31 @@ namespace Robim.Execution.ProfileCutting.JingHang
 
         protected async Task<ActivityResult> MoveToStartPoint(MacroContext activityContext)
         {
-            RDP.Pose firstPose = null;
-            RDP.Pose refSysPose = null;
+            //RDP.Pose firstPose = null;
+            //RDP.Pose refSysPose = null;
+            RDP.JointState firstJoints = null;
             WorkProcess.ForEach<RDP.ProcArmExecutePlan>((x) =>
             {
                 foreach (var exeData in x.ArmExecutionData)
                 {
                     if (exeData.Type == ArmExecutionData.Types.Type.Ptp)
                     {
-                        refSysPose = exeData.RefSys;
-                        firstPose = exeData.TargetPoint.First().Pose;
+                        //refSysPose = exeData.RefSys;
+                        //firstPose = exeData.TargetPoint.First().Pose;
+                        firstJoints = new JointState();
+                        firstJoints.Position.AddRange(exeData.TargetPoint.First().Positions);
                         return false;
                     }
                 }
                 return true;
             });
-            if (null == firstPose)
+            if (null == firstJoints)
             {
-                this.LogError($"找不到可以用的movL数据，无法找到起始点");
+                this.LogError($"找不到可以用的Ptp数据，无法找到起始点");
                 return ActivityResult.Failed;
             }
 
-            await GoCustomPose(activityContext, firstPose, "RP_GO_START_POINT");
+            await GoCustomPose(activityContext, firstJoints, "RP_GO_START_POINT");
 
             return ActivityResult.Completed;
         }
