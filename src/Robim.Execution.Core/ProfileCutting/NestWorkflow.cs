@@ -1718,7 +1718,7 @@ namespace Robim.Execution.ProfileCutting
                 var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
                 if (false == ret.IsCompleted)
                 {
-                    this.LogError($"执行Nest[{this.Nest.SerialNumber}]失败：{ret}");
+                    this.LogError($"执行Nest[{this.Nest?.SerialNumber}]失败：{ret}");
                     if (writePLC)
                     {
                         bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
@@ -1734,7 +1734,7 @@ namespace Robim.Execution.ProfileCutting
 
                 if (writePLC)
                 {
-                    this.LogInfo($"自动执行完成({this.Nest.SerialNumber}).");
+                    this.LogInfo($"自动执行完成({this.Nest?.SerialNumber}).");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)9, true);
                     this.LogInfo($"写入上位机切割状态字节=9,PC执行整个Nest切割完成。");
                 }
