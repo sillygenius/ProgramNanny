@@ -162,7 +162,8 @@ namespace Robim.Execution.ProfileCutting
                     approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " CALL A_CAR_RELEASE " } });
                     //小车回零位
                     //approchScriptProcess.ProcessSequence.ProcessList.Add(new Process() { CustomCommand = new ProcCustomCommand(){CustomCommand = " --ch:RUN A_E3_GOHOME " } });
-                    approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " RUN A_E3_GOHOME " } });
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[351]=0) " } });
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = "     CALL A_E3_GOHOME " } });
                     approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " ENDIF " } });
                     //板链拖动型材到切割位
                     approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " IF(R[113]=1) THEN" } });
