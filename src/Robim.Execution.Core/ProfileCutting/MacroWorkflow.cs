@@ -69,6 +69,7 @@ namespace Robim.Execution.ProfileCutting
         NextPointArc = 21,         // 跳点起弧修正
         WriteUnloardPartToPlc = 22, // 写零件下料信息到PLC
         WriteUnloadProfileToPlc = 23,   // 写型材余料信息到PLC
+        MoveToStartPoint = 24,      // 从当前位置移动到该宏路径的起始点
     };
 
 

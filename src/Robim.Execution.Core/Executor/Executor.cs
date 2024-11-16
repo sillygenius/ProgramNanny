@@ -13,8 +13,8 @@ namespace Robim.Execution
 {
     public class Executor :ILoggerHost
     {
-        public static readonly ActionResult ResultOk = new ActionResult { Ret = ErrorCode.Ok };
-        public static readonly ActionResult ResultError = new ActionResult { Ret = ErrorCode.Error };
+        public static ActionResult ResultOk => new ActionResult { Ret = ErrorCode.Ok };
+        public static ActionResult ResultError => new ActionResult { Ret = ErrorCode.Error };
 
         protected static readonly Robim.Data.DumpHelper DumpHelper = new Data.DumpHelper(@"Dump/Executor");
         protected Robim.Device.DeviceManager deviceManager_;
