@@ -1514,7 +1514,7 @@ namespace Robim.Execution.ProfileCutting
                 var isLastNestAndPart = this.NestWorkflow.Nest.IsLastNest && NestWorkflow.IsLastPart;
 
                 Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
-                if (ret != Executor.ResultOk)
+                if (ret.Ret != ErrorCode.Ok)
                 {
                     return ToActivityResult(ret);
                 }
@@ -1637,7 +1637,7 @@ namespace Robim.Execution.ProfileCutting
             if (unloadProfile)
             {
                 ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
-                if (ret != Executor.ResultOk)
+                if (ret.Ret != ErrorCode.Ok)
                 {
                     return ToActivityResult(ret);
                 }
