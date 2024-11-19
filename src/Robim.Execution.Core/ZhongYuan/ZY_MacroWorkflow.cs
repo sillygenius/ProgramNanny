@@ -339,7 +339,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
 
                     double? xLeft = null, xRight = null; var isOpenCutting = false;
-                    double? maxLeftX = null, minLeftX = null, maxRightX = null, minRightX = null;
 
                     for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
                     {
@@ -380,62 +379,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             if (xLeft.HasValue && xRight.HasValue)
                                 break;
                         }
-
-                        #region X
-                        for (int i = 0; i < oneCutGroupProcess.ProcessSequence.ProcessList.Count; i++)
-                        {
-                            var process = oneCutGroupProcess.ProcessSequence.ProcessList[i];
-                            switch (process.ProcessCase)
-                            {
-                                case RDP.Process.ProcessOneofCase.ArmExecutePlan:
-                                    if (process.ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].Pose != null)
-                                        foreach (var executionData in process.ArmExecutePlan.ArmExecutionData)
-                                        {
-                                            foreach (var point in executionData.TargetPoint)
-                                            {
-                                                if (point.Pose.Position.Y > NestWorkflow.Nest.Profile.IdealWidth)
-                                                {
-                                                    #region xLeft
-                                                    var xL = point.Pose.Position.X;
-                                                    if (maxLeftX ==null) maxLeftX = xL;
-                                                    if (minLeftX == null) minLeftX = xL;
-
-                                                    if (xL > maxLeftX)
-                                                    {
-                                                        maxLeftX= xL;
-                                                    }
-                                                    else
-                                                    {
-                                                        minLeftX= xL;
-                                                    }
-                                                    xLeft = (maxLeftX + minLeftX)/2;
-                                                    #endregion
-                                                }
-                                                else if (point.Pose.Position.Y < 0)
-                                                {
-                                                    #region xRight
-                                                    var xR = point.Pose.Position.X;
-                                                    if (maxRightX ==null) maxRightX = xR;
-                                                    if (minRightX == null) minRightX = xR;
-                                                    if (xR > maxRightX)
-                                                    {
-                                                        maxRightX= xR;
-                                                    }
-                                                    else
-                                                    {
-                                                        minRightX= xR;
-                                                    }
-                                                    xRight = (maxRightX + minRightX)/2;
-                                                    #endregion
-                                                }
-                                            }
-                                        }
-                                    break;
-                                default:
-                                    break;
-                            }
-                        }
-                        #endregion
                     }
 
                     var m = activityContext.Data as Macro;
