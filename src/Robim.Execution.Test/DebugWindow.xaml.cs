@@ -21,6 +21,7 @@ using Robim.Device.PLC;
 using System.Collections.Generic;
 using System.Windows.Media;
 using Robim.Execution.Monitor;
+
 namespace Robim.Execution.Test
 {
     // 自定义 TextWriter 以将控制台输出重定向到文本框
@@ -1318,6 +1319,18 @@ namespace Robim.Execution.Test
             var robot = NestWorkflow.Executor.CutRobot;
             await NestWorkflow.MacroWorkflow.RunAsync(Actions.MoveToStartPoint);
             return;
+        }
+
+        Robim.Robot.Simulation.SimulationWindow SimulationWindow = null;
+        private void OnButtonSimulation(object sender, RoutedEventArgs e)
+        {
+            if(null == SimulationWindow)
+            {
+                SimulationWindow = new Robot.Simulation.SimulationWindow();
+                //SimulationWindow.SimulationControl.LoadRobotSystem(NestWorkflow.Executor.CutRobot.Planner.RobotSystem);
+
+            }
+            SimulationWindow.Show();
         }
 
         private void OnLaserEnable_Checked(object sender, RoutedEventArgs e)

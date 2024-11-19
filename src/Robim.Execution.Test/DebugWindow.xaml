@@ -169,6 +169,7 @@
             </GroupBox>
             <GroupBox Header="规划测试">
                 <StackPanel Margin="10">
+                    <Button Click="OnButtonSimulation" Background="DarkCyan" >仿真</Button>
                     <Button Click="OnButtonLoadUrdf">加载场景</Button>
                     <Button Click="OnButtonPlan">规划</Button>
                     <Button Click="OnButtonExecuteTest" Content="刷点测试"/>
