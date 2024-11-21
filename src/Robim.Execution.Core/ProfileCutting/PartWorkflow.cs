@@ -265,7 +265,7 @@ namespace Robim.Execution.ProfileCutting
             Config = new WorkflowConfig();
 
             Context = partContext;
-            var macroContext = new MacroContext(null)
+            var macroContext = new MacroContext((Macro)null)
             {
                 Executor = partContext.Executor,
                 ICuttingService = partContext.ICuttingService,

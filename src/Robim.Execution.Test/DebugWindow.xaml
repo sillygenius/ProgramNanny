@@ -118,7 +118,9 @@
                         </Popup>
 
                         <Button Click="Button_Macro_Test_Click" Margin="2">压辊补偿</Button>
-                        <StackPanel Orientation="Horizontal" Background="LightPink">
+                        <StackPanel Orientation="Vertical" Background="LightPink">
+                            <CheckBox x:Name="cbLaserEnable">点激光有效</CheckBox>
+                            <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsChecked,ElementName=cbLaserEnable}">
                             <StackPanel>
                                 <Button Click="Button_Macro_Test_Click" Margin="2" Background="OrangeRed">点激光测量</Button>
                                 <CheckBox x:Name="cbLaserUseScript">使用示教</CheckBox>
@@ -127,6 +129,7 @@
                                 <CheckBox x:Name="cbLaserNoArmAction">无动作</CheckBox>
                                 <CheckBox x:Name="cbLaserUseTestData">文件数据</CheckBox>
                                 <CheckBox x:Name="cbLaserUseAdjustProcess">方法2</CheckBox>
+                            </StackPanel>
                             </StackPanel>
                         </StackPanel>
                         <Button Click="Button_Macro_Test_Click" Margin="2"  Background="CornflowerBlue">靠近</Button>

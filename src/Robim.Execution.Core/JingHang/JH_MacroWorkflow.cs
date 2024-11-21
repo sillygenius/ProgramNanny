@@ -39,7 +39,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
             AddChildActivity(Actions.CustomCompensation, CustomCompensation, false);
             AddChildActivity(Actions.ApproachArm, ApproachArm);
             // enable=fasle代表不会在流程中执行，只能手动执行
-            AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
+            AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, true);
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
             AddChildActivity(Actions.UnloadPart, UnloadPart, false);    // 零件下料放在零件里执行
@@ -61,9 +61,37 @@ namespace Robim.Execution.ProfileCutting.JingHang
             return await base.OnStop(activityContext);
         }
 
+
         protected override async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
             this.LogInfo($"Start MeasureLaserPoint.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            if(!NestWorkflow.IsLaserEnable)
+            {
+                this.LogInfo("点激光已经禁止。NestWorkflow.IsLaserEnable=false");
+                this.LogInfo("End MeasureLaserPoint.");
+                return ActivityResult.Completed;
+            }
+
+            if (activityContext.GetParam<bool>("is_manual_action") == true)
+            {
+                this.LogInfo("本次点激光是手动执行的。is_manual_action=true");
+            }
+            // 如果不是手动，只有NodeID_切割参数字节2=1的时候才执行点激光
+            else
+            {
+                var laserParam = await activityContext.Executor.PLC.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2);
+                if (1 == laserParam)
+                {
+                    this.LogInfo($"NodeID_切割参数字节2={laserParam}, 执行点激光测量补偿。");
+                }
+                else
+                {
+                    this.LogInfo($"NodeID_切割参数字节2={laserParam}, 不执行点激光测量补偿。");
+                    this.LogInfo("End MeasureLaserPoint.");
+                    return ActivityResult.Completed;
+                }
+            }
+
             if (activityContext.GetParam<bool>("laser_no_arm_action") == true)
             {
                 this.LogWarn($"不实际执行点激光测量.");

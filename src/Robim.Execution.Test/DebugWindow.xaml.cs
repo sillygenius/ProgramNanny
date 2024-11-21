@@ -318,10 +318,10 @@ namespace Robim.Execution.Test
                 this.LogError("NestWorkflow == null");
                 return;
             }
-            //MacroWorkflow.
 
             ActivityResult activityResult = null;
             ProfileCutting.Actions action = Actions.Unknown;
+            ActivityContext context = (ActivityContext)MacroWorkflow.Context.Clone();
 
             switch (caption)
             {
@@ -358,10 +358,10 @@ namespace Robim.Execution.Test
                     break;
                 case "点激光测量":
                     action = ProfileCutting.Actions.MeasureLaserPoint;
-                    MacroWorkflow.Context.SetParam("laser_no_arm_action", cbLaserNoArmAction.IsChecked);
-                    MacroWorkflow.Context.SetParam("use_test_data", cbLaserUseTestData.IsChecked);
-                    MacroWorkflow.Context.SetParam("use_AdjustProcess", cbLaserUseAdjustProcess.IsChecked);
-                    MacroWorkflow.Context.SetParam("use_laser_script", cbLaserUseScript.IsChecked);
+                    context.SetParam("laser_no_arm_action", cbLaserNoArmAction.IsChecked);
+                    context.SetParam("use_test_data", cbLaserUseTestData.IsChecked);
+                    context.SetParam("use_AdjustProcess", cbLaserUseAdjustProcess.IsChecked);
+                    context.SetParam("use_laser_script", cbLaserUseScript.IsChecked);
                     break;
                 case "靠近":
                     action = ProfileCutting.Actions.ApproachArm;
@@ -396,7 +396,8 @@ namespace Robim.Execution.Test
                 this.LogInfo($"执行单步按钮动作【{caption}】[{action}]");
                 // 此处不等待，不然停止按钮按不了了
                 //activityResult = await MacroWorkflow.RunAsync(action);
-                await MacroWorkflow.RunAsync(action);
+                context.SetParam("is_manual_action", true);
+                await MacroWorkflow.RunAsync(action, context);
             }
         }
 

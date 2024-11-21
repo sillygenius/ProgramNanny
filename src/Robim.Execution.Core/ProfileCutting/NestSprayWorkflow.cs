@@ -239,8 +239,6 @@ namespace Robim.Execution.ProfileCutting
             {
                 case 1:
                     this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
-                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ProductionLineEvent.StartLoading);
-
                     //this.Nest = await FeedNestRequest.Invoke();
                     var newNest = await OnProfileFeedAsync();
                     if(null == newNest)
@@ -250,6 +248,8 @@ namespace Robim.Execution.ProfileCutting
                         this.LogInfo($"写喷码状态字节=99,信息发送完成");
                         return;
                     }
+                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ProductionLineEvent.StartLoading);
+
                     ret = await WritePlcNestInfoAsync((NestContext)Context);
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (Byte)2, true);
                     this.LogInfo($"写喷码状态字节=2,信息发送完成");

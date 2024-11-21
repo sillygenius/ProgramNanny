@@ -7,9 +7,23 @@ using System.Threading.Tasks;
 namespace Robim.Execution.Workflow
 {
 
-    public class ActivityContext
+    public class ActivityContext : ICloneable
     {
         public Dictionary<string, object> Paramters { get; } = new Dictionary<string, object>();
+
+        public ActivityContext()
+        {
+
+        }
+        public ActivityContext(ActivityContext activityContext)
+        {
+            foreach(var p in activityContext.Paramters)
+            {
+                Paramters.Add(p.Key, p.Value);
+            }
+
+        }
+
 
         public T GetParam<T>(string paramName)
         {
@@ -33,6 +47,11 @@ namespace Robim.Execution.Workflow
         {
             return Paramters.ContainsKey(paramName);
         }
+
+        public virtual object Clone()
+        {
+            return new ActivityContext(this);
+        }
     }
 
     public class ActivityContext<TData> : ActivityContext
@@ -41,7 +60,17 @@ namespace Robim.Execution.Workflow
         public ActivityContext(TData data)
         {
             Data = data;
+        }
 
+        public ActivityContext(ActivityContext<TData> activityContext)
+            :base(activityContext)
+        {
+            Data = activityContext.Data;
+        }
+
+        public override object Clone()
+        {
+            return new ActivityContext<TData>(this);
         }
     }
 

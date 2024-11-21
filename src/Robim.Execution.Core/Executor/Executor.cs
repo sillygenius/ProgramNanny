@@ -36,8 +36,8 @@ namespace Robim.Execution
         protected string DefaultRobotName = "robot";
         protected string DefaultPlcName = "plc";
         protected Robim.Data.Process.Process Process;
-        protected Robim.Device.Robot.Robot Robot;
-        protected Robim.Device.PLC.PLC PLC;
+        public Robim.Device.Robot.Robot Robot;
+        public Robim.Device.PLC.PLC PLC;
 
 
         public Executor()
