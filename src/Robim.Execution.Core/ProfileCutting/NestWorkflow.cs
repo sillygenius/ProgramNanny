@@ -156,6 +156,9 @@ namespace Robim.Execution.ProfileCutting
         public ILogger<NestWorkflow> Logger2;
 
         public bool IsSimulationMode { get; set; } = false;
+
+        public bool IsLaserEnable { get; set; } = false;
+
         /// <summary>
         /// 工单下切割任务按顺序排序
         /// </summary>
@@ -1697,7 +1700,7 @@ namespace Robim.Execution.ProfileCutting
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)31, true);
                     break;
                 case 100:
-                    this.LogInfo($"PLC请求状态复位，写入上位机切割状态字节=100.");
+                    this.LogInfo($"PLC请求，写入上位机切割状态字节=100.");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)100, true);
                     break;
                 default:

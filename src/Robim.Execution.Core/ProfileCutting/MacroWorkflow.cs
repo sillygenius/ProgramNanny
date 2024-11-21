@@ -79,6 +79,14 @@ namespace Robim.Execution.ProfileCutting
         {
         }
 
+        public MacroContext(MacroContext macroContext) : base(macroContext)
+        {
+            Executor = macroContext.Executor;
+            ICuttingService = macroContext.ICuttingService;
+            IPointLaserAdjustment = macroContext.IPointLaserAdjustment;
+        }
+
+
         public ProfileCuttingExecutor Executor { get; set; }
 
         public Robim.Process.Cutting.ICuttingService ICuttingService { get; set; }
@@ -87,13 +95,16 @@ namespace Robim.Execution.ProfileCutting
         //public Nest Nest { get; set; }
         //public Part Part { get; set; }
 
+        public override object Clone()
+        {
+            return new MacroContext(this);
+        }
+
         public MacroContext Clone(Macro data)
         {
-            return new MacroContext(data)
-            {
-                ICuttingService = this.ICuttingService,
-                IPointLaserAdjustment = this.IPointLaserAdjustment
-            };
+            MacroContext c = (MacroContext)base.Clone();
+            c.Data = data;
+            return c;
         }
     }
 
@@ -633,6 +644,19 @@ namespace Robim.Execution.ProfileCutting
 
             this.LogDebug("End PressureRollerAutoOp.");
             return ToActivityResult(ret);
+        }
+
+        /// <summary>
+        /// 判断当前宏是否为脱手宏
+        /// </summary>
+        /// <returns></returns>
+        public bool IsUnclamped()
+        {
+            //当前推料轴值
+            float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(Macro), 0);
+            //是否是脱手宏
+            var rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
+            return rightUnclamped;
         }
 
         /// <summary>
@@ -1378,6 +1402,43 @@ namespace Robim.Execution.ProfileCutting
             //}
             return scriptProcess;
         }
+
+
+        /// <summary>
+        /// 生成MacroPosition
+        /// </summary>
+        /// <returns></returns>
+        public WorkflowConfig.Types.MacroPosition GetMacroPosition()
+        {
+            WorkflowConfig.Types.MacroPosition flags = WorkflowConfig.Types.MacroPosition.None;
+            if (NestWorkflow.IsFirstMacro)
+            {
+                flags |= WorkflowConfig.Types.MacroPosition.First;
+            }
+            if (NestWorkflow.IsLastMacro)
+            {
+                flags |= WorkflowConfig.Types.MacroPosition.Last;
+            }
+            if (Macro.Position == Macro.Types.Position.Left)
+            {
+                flags |= WorkflowConfig.Types.MacroPosition.Left;
+            }
+            else if (Macro.Position == Macro.Types.Position.Mid)
+            {
+                flags |= WorkflowConfig.Types.MacroPosition.Mid;
+            }
+            else if (Macro.Position == Macro.Types.Position.Right)
+            {
+                flags |= WorkflowConfig.Types.MacroPosition.Right;
+            }
+
+            if (IsUnclamped())
+            {
+                flags |= WorkflowConfig.Types.MacroPosition.UnClamped;
+            }
+            return flags;
+        }
+
 
 
         /// <summary>
