@@ -1754,7 +1754,7 @@ namespace Robim.Execution.ProfileCutting
             string ret = null;
             bool bret = false;
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            await Task.Delay(200);
+            await Task.Delay(1000);
             // 桁架取料信号1取短料：桁架在安全位等待抓料，读取PLC下料数据发送给下料视觉 (PLC-上位机)
             // 桁架取料信号2取长料：桁架在安全位等待抓料，读取PLC下料数据发送给下料视觉 (PLC-上位机)
             // 3: 下料零件数据发送给下料视觉失败 (上位机-PLC)
