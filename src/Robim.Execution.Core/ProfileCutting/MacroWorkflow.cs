@@ -102,7 +102,7 @@ namespace Robim.Execution.ProfileCutting
 
         public MacroContext Clone(Macro data)
         {
-            MacroContext c = (MacroContext)base.Clone();
+            MacroContext c = (MacroContext)Clone();
             c.Data = data;
             return c;
         }
@@ -262,9 +262,9 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
             AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation, false);
             AddChildActivity(Actions.CustomCompensation, CustomCompensation, false);
-            AddChildActivity(Actions.ApproachArm, ApproachArm);
             // enable=fasle代表不会在流程中执行，只能手动执行
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
+            AddChildActivity(Actions.ApproachArm, ApproachArm);
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
             AddChildActivity(Actions.UnloadPart, UnloadPart, false);    // 零件下料放在零件里执行
