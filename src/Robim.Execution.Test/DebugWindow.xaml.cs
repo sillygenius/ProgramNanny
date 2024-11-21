@@ -1318,5 +1318,11 @@ namespace Robim.Execution.Test
             await NestWorkflow.MacroWorkflow.RunAsync(Actions.MoveToStartPoint);
             return;
         }
+
+        private void OnLaserEnable_Checked(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.IsLaserEnable = cbLaserEnable.IsChecked == true;
+            this.LogInfo($"设置点激光使能:NestWorkflow.IsLaserEnable = {NestWorkflow.IsLaserEnable}。");
+        }
     }
 }

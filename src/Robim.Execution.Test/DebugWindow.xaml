@@ -119,7 +119,7 @@
 
                         <Button Click="Button_Macro_Test_Click" Margin="2">压辊补偿</Button>
                         <StackPanel Orientation="Vertical" Background="LightPink">
-                            <CheckBox x:Name="cbLaserEnable">点激光有效</CheckBox>
+                            <CheckBox x:Name="cbLaserEnable" Checked="OnLaserEnable_Checked" Unchecked="OnLaserEnable_Checked">点激光有效</CheckBox>
                             <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsChecked,ElementName=cbLaserEnable}">
                             <StackPanel>
                                 <Button Click="Button_Macro_Test_Click" Margin="2" Background="OrangeRed">点激光测量</Button>
