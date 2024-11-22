@@ -201,7 +201,7 @@ namespace Robim.Execution.ProfileCutting
                         }
                         if (newNest.Profile.Planes.Count < 1)
                         {
-                            if (Config.ProjectNamespace.StartsWith("xn_"))
+                            if (Config.ProjectNamespace.StartsWith("JingHang"))
                             {
                                 this.LogWarn($"Nest:{newNest.SerialNumber}.Profile.Planes.Count=0!,调用工艺重新计算型材平面。");
                                 newNest = CuttingProcessClient.GetNestGeomery(value);
