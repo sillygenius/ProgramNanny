@@ -79,7 +79,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
             // 如果不是手动，只有NodeID_切割参数字节2=1的时候才执行点激光
             else
             {
-                var laserParam = await activityContext.Executor.PLC.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2);
+                var laserParam = await activityContext.Executor.PLC.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2, true);
                 if (1 == laserParam)
                 {
                     this.LogInfo($"NodeID_切割参数字节2={laserParam}, 执行点激光测量补偿。");
