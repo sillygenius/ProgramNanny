@@ -1678,6 +1678,8 @@ namespace Robim.Execution.ProfileCutting
                     break;
 
                 case 7:
+                    // PLC获取点激光参数时,先切割到对应宏
+                    ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
                     byte curParam2 = (IsFirstMacro || IsLastMacro) ? (byte)1 : (byte)0;
                     this.LogInfo($"收到切割控制字节={e},当前 partId={CurPartIndex + 1}, macroId={CurMacroIndex + 1}准备写入默认[切割参数字节2]={curParam2}。");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2, (Byte)curParam2, true);
