@@ -1510,8 +1510,12 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        private void Plc_CutControlByteChanged(object? sender, int e)
+        {
+            OnPlcCutControlByteChanged(sender, e);
+        }
 
-        private async void Plc_CutControlByteChanged(object? sender, int e)
+        private async Task OnPlcCutControlByteChanged(object? sender, int e)
         {
             System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
             ActivityResult ret = ActivityResult.Completed;
@@ -1991,13 +1995,55 @@ namespace Robim.Execution.ProfileCutting
         #endregion Signal
 
 
+        public async Task SimPlcFullWorkflow()
+        {
+            IsSimulationMode = true;
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+
+            // 型材到位拉取工单
+            //Plc_CutStatusChanged(this, 1);
+
+            // 型材对比
+            plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, 1, true);
+            plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, 1, true);
+            Plc_CutControlByteChanged(this, 30);
+            for (int partIndex = 0; partIndex < PartCount; partIndex++)
+            {
+                CurPartIndex = partIndex;
+                for(int macroIndex = 0; macroIndex < CurPartMacroCount; macroIndex++)
+                {
+                    CurMacroIndex  = macroIndex;
+                    // 宏切割
+                    plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, CurPartIndex + 1, true);
+                    plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, CurMacroIndex + 1, true);
+                    plc.WriteValue<byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, (byte)Device.PLC.ProfilePLC.切割参数字节_Value.正常切割, true);
+                    await OnPlcCutControlByteChanged(this, 3);
+
+                    Thread.Sleep(1000);
+                }
+                // 零件出料
+                // Device.PLC.ProfilePLC.切割参数字节_Value.零件出料
+                plc.WriteValue<byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, (byte)Device.PLC.ProfilePLC.切割参数字节_Value.零件出料, true);
+                Thread.Sleep(1000);
+                await OnPlcCutControlByteChanged(this, 3);
+                Thread.Sleep(2000);
+            }
+            // 型材出料
+            // Device.PLC.ProfilePLC.切割参数字节_Value.型材出料
+            plc.WriteValue<byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, (byte)Device.PLC.ProfilePLC.切割参数字节_Value.型材出料, true);
+            Thread.Sleep(1000);
+            await OnPlcCutControlByteChanged(this, 3);
+
+            IsSimulationMode = false;
+        }
+
         public void test()
         {
-            this.LogWarn($"NestWorkflow.test()");
-            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
-            nwe.NestResult.State = ActivityState.AllCompleted;
-            this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
-            TriggerNestWorkflowStateChanged(nwe);
+            //this.LogWarn($"NestWorkflow.test()");
+            //var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+            //nwe.NestResult.State = ActivityState.AllCompleted;
+            //this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
+            //TriggerNestWorkflowStateChanged(nwe);
         }
     }
 }
