@@ -219,8 +219,12 @@ namespace Robim.Execution.ProfileCutting
             return this.Nest;
         }
 
+        public async void Plc_SprayStatusChanged(object? sender, int e)
+        {
+            await OnPlcSprayStatusChanged(sender, e);
+        }
 
-        private async void Plc_SprayStatusChanged(object? sender, int e)
+        public async Task OnPlcSprayStatusChanged(object? sender, int e)
         {
             ActivityResult ret = ActivityResult.Completed;
             bool bret = false;

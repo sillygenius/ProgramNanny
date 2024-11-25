@@ -5,6 +5,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Opc.Ua;
 using Org.BouncyCastle.Asn1.Pkcs;
+using Org.BouncyCastle.Ocsp;
 using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
@@ -1340,8 +1341,15 @@ namespace Robim.Execution.ProfileCutting
                     return this.Nest;
                 }
 
-
-                nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                // 仿真模式直接从喷码取
+                if (IsSimulationMode)
+                {
+                    nestID = NestSprayWorkflow.Nest.Id;
+                }
+                else
+                {
+                    nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                }
 
                 if (nestID == null || nestID == "")
                 {
@@ -1453,6 +1461,12 @@ namespace Robim.Execution.ProfileCutting
 
         private async void Plc_CutStatusChanged(object? sender, int e)
         {
+            await OnPlcCutStatusChangedAsync(sender, e);
+        }
+
+
+        private async Task OnPlcCutStatusChangedAsync(object? sender, int e)
+        {
             try
             {
                 ActivityResult ret = ActivityResult.Completed;
@@ -1512,10 +1526,10 @@ namespace Robim.Execution.ProfileCutting
 
         private void Plc_CutControlByteChanged(object? sender, int e)
         {
-            OnPlcCutControlByteChanged(sender, e);
+            OnPlcCutControlByteChangedAsync(sender, e);
         }
 
-        private async Task OnPlcCutControlByteChanged(object? sender, int e)
+        private async Task OnPlcCutControlByteChangedAsync(object? sender, int e)
         {
             System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
             ActivityResult ret = ActivityResult.Completed;
@@ -1994,14 +2008,110 @@ namespace Robim.Execution.ProfileCutting
 
         #endregion Signal
 
+        public class CamBlankingTimeDto
+        {
+            /// <summary>
+            /// 零件对应任务号
+            /// </summary>
+            public required string TaskCode { set; get; }
+
+            /// <summary>
+            /// 零件编号
+            /// </summary>
+            public required string partCode { set; get; }
+
+            /// <summary>
+            /// 零件ID
+            /// </summary>
+            public required string partId { set; get; }
+
+            /// <summary>
+            /// 下料分拣开始时间
+            /// </summary>
+            public required string PartCatchStartTime { set; get; }
+
+            /// <summary>
+            /// 下料分拣结束时间
+            /// </summary>
+            public required string PartCatchEndTime { set; get; }
+
+            /// <summary>
+            /// 是否工单最后零件 1：工单最后零件。0：不是工单最后零件。
+            /// </summary>
+            public required string needSort { set; get; }
+
+            /// <summary>
+            /// 零件放入料框编号
+            /// </summary>
+            public required string frameCode { set; get; }
+        }
+
+        public async Task<bool> SimUnloadingNotify(int partIndex)
+        {
+            try
+            {
+                var part = Nest.Parts[partIndex];
+                CamBlankingTimeDto camBlankingTimeDto = new()
+                {
+                    TaskCode = Nest.No,
+                    partCode = part.SerialNumber,
+                    partId = part.Id,
+                    PartCatchStartTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                    PartCatchEndTime = DateTime.Now.AddSeconds(2).ToString("yyyy-MM-dd HH:mm:ss"),
+                    needSort = partIndex+1 >= Nest.Parts.Count? "1":"0",
+                    frameCode = (Nest.IsLastNest && partIndex + 1 >= Nest.Parts.Count) ? "1" : "0"
+                };
+                Thread.Sleep(1000*2);
+                var uri = "http://localhost:8081/web-cam/api/xn/notice/camBlankingTime";
+                using (var client = new HttpClient())
+                {
+                    client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here");
+                    var objectTojson = JsonConvert.SerializeObject(camBlankingTimeDto);
+                    var content = new StringContent(objectTojson, Encoding.UTF8, "application/json");
+
+                    this.LogInfo($"模拟调用下料节拍通知: {objectTojson}");
+
+                    var response = await client.PostAsync(uri, content);
+
+                    if (response.IsSuccessStatusCode)
+                    {
+                        var result = await response.Content.ReadAsStringAsync();
+                        this.LogInfo($"WebCam响应: {result}");
+                    }
+                    else
+                    {
+                        this.LogError($"模拟调用下料节拍通知失败，状态码: {response.StatusCode}");
+                    }
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"请求失败: {ex.Message}");
+            }
+
+            return false;
+        }
 
         public async Task SimPlcFullWorkflow()
         {
             IsSimulationMode = true;
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
 
+            // 1：型材到达喷码位，请求型材信息
+            await NestSprayWorkflow.OnPlcSprayStatusChanged(this, 1);
+            Thread.Sleep(1000);
+            // 6：喷码中
+            await NestSprayWorkflow.OnPlcSprayStatusChanged(this, 6);
+            Thread.Sleep(2000);
+            // 7：喷码完成
+            await NestSprayWorkflow.OnPlcSprayStatusChanged(this, 7);
+            Thread.Sleep(1000);
+
+
             // 型材到位拉取工单
-            //Plc_CutStatusChanged(this, 1);
+            await OnPlcCutStatusChangedAsync(this, 1);
 
             // 型材对比
             plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, 1, true);
@@ -2017,7 +2127,7 @@ namespace Robim.Execution.ProfileCutting
                     plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, CurPartIndex + 1, true);
                     plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, CurMacroIndex + 1, true);
                     plc.WriteValue<byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, (byte)Device.PLC.ProfilePLC.切割参数字节_Value.正常切割, true);
-                    await OnPlcCutControlByteChanged(this, 3);
+                    await OnPlcCutControlByteChangedAsync(this, 3);
 
                     Thread.Sleep(1000);
                 }
@@ -2025,16 +2135,21 @@ namespace Robim.Execution.ProfileCutting
                 // Device.PLC.ProfilePLC.切割参数字节_Value.零件出料
                 plc.WriteValue<byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, (byte)Device.PLC.ProfilePLC.切割参数字节_Value.零件出料, true);
                 Thread.Sleep(1000);
-                await OnPlcCutControlByteChanged(this, 3);
-                Thread.Sleep(2000);
+                await OnPlcCutControlByteChangedAsync(this, 3);
+
+                await SimUnloadingNotify(partIndex);
             }
             // 型材出料
             // Device.PLC.ProfilePLC.切割参数字节_Value.型材出料
             plc.WriteValue<byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, (byte)Device.PLC.ProfilePLC.切割参数字节_Value.型材出料, true);
             Thread.Sleep(1000);
-            await OnPlcCutControlByteChanged(this, 3);
+            await OnPlcCutControlByteChangedAsync(this, 3);
+
+            // 
 
             IsSimulationMode = false;
+
+
         }
 
         public void test()
