@@ -720,11 +720,11 @@ namespace Robim.Execution.ProfileCutting
             //var bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)(CurMacroIndex + 1), true);
 
             CurMacroChanged?.Invoke(this, e);
-            //触发NestWorkflowStateChanged事件
-            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Macro, ActivityEvent.AllCompleted);
-            nwe.PartResult.State = ActivityState.AllCompleted;
-            this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
-            TriggerNestWorkflowStateChanged(nwe);
+            ////触发NestWorkflowStateChanged事件
+            //var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Macro, ActivityEvent.AllCompleted);
+            //nwe.PartResult.State = ActivityState.AllCompleted;
+            //this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
+            //TriggerNestWorkflowStateChanged(nwe);
             //NestWorkflowStateChanged?.Invoke(this, nwe);
         }
 
@@ -737,7 +737,7 @@ namespace Robim.Execution.ProfileCutting
             try
             {
                 System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
-                this.LogDebug($"开始执行WebCam的NestWorkflowStateChanged处理");
+                this.LogDebug($"开始执行WebCam的NestWorkflowStateChanged处理{e.ToString()}");
                 NestWorkflowStateChanged?.Invoke(this, e);
                 this.LogDebug($"完成执行WebCam的NestWorkflowStateChanged处理。使用时间{sw}");
             }
@@ -761,20 +761,20 @@ namespace Robim.Execution.ProfileCutting
 
         private void PartWorkflow_StateChanged(object sender, EventArgs e)
         {
-            //触发NestWorkflowStateChanged事件
-            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
-            this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
-            //NestWorkflowStateChanged?.Invoke(this, nwe);
-            TriggerNestWorkflowStateChanged(nwe);
+            ////触发NestWorkflowStateChanged事件
+            //var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
+            //this.LogInfo($"PartWorkflow_StateChanged触发NestWorkflowStateChanged事件.{nwe}");
+            ////NestWorkflowStateChanged?.Invoke(this, nwe);
+            //TriggerNestWorkflowStateChanged(nwe);
         }
 
         protected override async Task<bool> OnAfterExecute(ActivityContext activityContext)
         {
-            // 触发NestWorkflowStateChanged事件
-            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
-            this.LogInfo($"OnAfterExecute(ActivityContext)触发NestWorkflowStateChanged事件. {nwe}");
-            TriggerNestWorkflowStateChanged(nwe);
-            //NestWorkflowStateChanged?.Invoke(this, nwe);
+            //// 触发NestWorkflowStateChanged事件
+            //var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+            //this.LogInfo($"OnAfterExecute(ActivityContext)触发NestWorkflowStateChanged事件. {nwe}");
+            //TriggerNestWorkflowStateChanged(nwe);
+            ////NestWorkflowStateChanged?.Invoke(this, nwe);
             return await base.OnAfterExecute(activityContext);
         }
 
@@ -1250,6 +1250,15 @@ namespace Robim.Execution.ProfileCutting
             if (runProcess)
             {
                 MacroWorkflow.Reset();
+                // 如果是第一个宏，则报告零件开始
+                if(IsFirstMacro)
+                {
+                    var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.Started);
+                    nwe.PartResult.State = ActivityState.InProgress;
+                    this.LogInfo($"PLC触发NestWorkflowStateChanged事件.{nwe}");
+                    TriggerNestWorkflowStateChanged(nwe);
+                }
+
                 if (!IsSimulationMode)
                 {
                     return await MacroWorkflow.RunAsync();

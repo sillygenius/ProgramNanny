@@ -132,6 +132,7 @@ namespace Robim.Execution.ProfileCutting
                 NestResult={NestResult},
                 PartResult={PartResult},
                 MacroResult={MacroResult},
+                LineEvent = {LineEvent},
                 CurrentAction = {CurrentAction}, NextAction = {NextAction}
                 """;
             return "{\n" + s + "\n}";
