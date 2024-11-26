@@ -292,7 +292,7 @@ namespace Robim.Execution.Workflow
                     if (ar.State != ActivityState.Completed)
                     {
                         Result = ar;
-                        Result.Message += $"Execute child activity CurrentActivityIndex={CurrentActivityIndex} Faile. {ar}";
+                        Result.Message += $"Execute child activity CurrentActivityIndex={CurrentActivityIndex}[{(CurrentActivity==null?"null":CurrentActivity.ActionType)}] Faile. {ar}";
                         this.LogError($"NextAsync 失败。 {ar}");
                         return Result;
                     }
@@ -465,7 +465,7 @@ namespace Robim.Execution.Workflow
         /// <returns>返回子程序执行结果</returns>
         public virtual async Task<ActivityResult> NextAsync()
         {
-            this.LogDebug($"Start NextAsync.");
+            this.LogDebug(message: $"Start NextAsync.");
             if ((CancellationToken.IsCancellationRequested))
             {
                 CancellationTokenSource = new CancellationTokenSource();
@@ -478,7 +478,7 @@ namespace Robim.Execution.Workflow
             {
                 if (this.SubState == ActivityState.InProgress)
                 {
-                    this.LogWarn($"Can't Start. {CurrentActivity.ActionType} is in progress.");
+                    this.LogWarn($"Can't Start Next[{NextAction}]. [{CurrentActivity.ActionType}] is in progress.");
                     this.LogDebug($"End NextAsync.");
                     return new ActivityResult(this.SubState);
                 }

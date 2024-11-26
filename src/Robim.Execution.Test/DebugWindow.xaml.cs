@@ -225,10 +225,10 @@ namespace Robim.Execution.Test
             return;
         }
 
-        private void OnButtonTest_Click(object sender, RoutedEventArgs e)
+        private async void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
             this.LogInfo($"点击了按钮【{((Button)sender).Content}】");
-            NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
+            await NestWorkflow.SimPlcFullWorkflow();
             return;
             
 
