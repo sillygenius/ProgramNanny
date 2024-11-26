@@ -1322,7 +1322,7 @@ namespace Robim.Execution.ProfileCutting
                 {
                     this.LogWarn($"手工按键模拟上料，跳过喷码流程，直接取新工单切割");
                     this.Nest = await FeedNestRequest.Invoke(null);
-                    this.LogInfo($"获取到切割工位型材ID为：{this.Nest?.Id}");
+                    this.LogInfo($"获取到切割工位型材ID为：{this.Nest?.Id}  工单NO为：{this.Nest?.No}  工单任务为:{this.Nest?.SerialNumber}");
                     if(null == this.Nest)
                     {
                         this.LogError($"切割工位型材ID为空，无法继续。");
@@ -1362,7 +1362,7 @@ namespace Robim.Execution.ProfileCutting
                 else
                 {
                     this.Nest = await FeedNestRequest.Invoke(nestID);
-                    this.LogInfo($"获取到切割工位型材ID为：{this.Nest?.Id}");
+                    this.LogInfo($"获取到切割工位型材ID为：{this.Nest?.Id}  工单NO为：{this.Nest?.No}  工单任务为:{this.Nest?.SerialNumber}");
 
                     // 只有当id相同的时候才清空喷码nest
                     if (nestID == NestSprayWorkflow.Nest?.Id)
