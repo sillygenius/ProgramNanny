@@ -502,8 +502,8 @@ namespace Robim.Execution.Test
 
         private void OnButtonPlan(object sender, RoutedEventArgs e)
         {
-            NestWorkflow.Executor.CutRobot.ReloadPlannerParam();
-            var nest = NestWorkflow.Executor.CutRobot.Planner.Plan(NestWorkflow.Nest);
+            //NestWorkflow.Executor.CutRobot.ReloadPlannerParam();
+            //var nest = NestWorkflow.Executor.CutRobot.Planner.Plan(NestWorkflow.Nest);
         }
 
         private void OnButtonNextMacro(object sender, RoutedEventArgs e)
@@ -1160,6 +1160,7 @@ namespace Robim.Execution.Test
             DumpHelper.DumpMsg(curJoints, "GetJointState.json");
             return;
 
+#if false
             var tool = cut_robot.Planner.RobotSystem.Arms[0].Tool.TCP;
             // R[112]是中远点激光值
             //cut_robot.DeviceData.LaserTcp
@@ -1185,7 +1186,7 @@ namespace Robim.Execution.Test
             euler = laserSpot.Orientation.ToEuler();
             pos = laserSpot.Position;
             this.LogInfo($"点激光射中点:XYZ({pos.X:F2},{pos.Y:F2},{pos.Z:F2})WPR({euler.C:F2},{euler.B:F2},{euler.A:F2})");
-
+#endif
             //curPose
         }
 

@@ -1158,7 +1158,7 @@ namespace Robim.Execution.ProfileCutting
                 originPose.Position.Z = -originPose.Position.Z;
                 originPose.Orientation.W = 1;
                 var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
-                var baseOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
+                var baseOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.GetLaserCapPose(
                     new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
                     originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
                                         // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
@@ -1908,7 +1908,7 @@ namespace Robim.Execution.ProfileCutting
             Pose pose2 = parsePose(p2);
             Pose pose3 = parsePose(p3);
 
-            var laserPointPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
+            var laserPointPoseList = NestWorkflow.Executor.CutRobot.Planner.GetLaserCapPose(
                 new List<RDP.Pose> { pose1.Clone(), pose2.Clone(), pose3.Clone() },   // cap pose就是张艺工件坐标系下的pose,
                 originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
                                     // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
@@ -2224,6 +2224,12 @@ namespace Robim.Execution.ProfileCutting
 
 
             var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, curJoints);
+
+            if(null == proc_planned)
+            {
+                this.LogError($"回Home规划失败！");
+                return ActivityResult.Failed;
+            }
 
             var ar = NestWorkflow.Executor.DoProcess(proc_planned.Process, "", CancellationToken);
 

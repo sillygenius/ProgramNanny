@@ -223,7 +223,7 @@ namespace Robim.Execution.ProfileCutting
 
                 Reset();
 
-                this.LogDebug($"切割New Nest: {Nest.SerialNumber} (id={Nest?.Id}) data has been set.");
+                this.LogDebug($"切割New Nest: {Nest?.SerialNumber} (id={Nest?.Id}) data has been set.");
                 // 触发NestWorkflowStateChanged事件
                 var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Initialized);
                 this.LogInfo($"setNest触发NestWorkflowStateChanged事件. {nwe}");

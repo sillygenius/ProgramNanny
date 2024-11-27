@@ -524,7 +524,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 var exVaule = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 1);
                 this.LogDebug($"推料位置为:{exVaule}");
 
-                var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.RobotSystem.GetLaserCapPose(
+                var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.GetLaserCapPose(
                     new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
                     originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
                                         // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
