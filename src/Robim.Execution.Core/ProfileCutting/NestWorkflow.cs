@@ -2161,6 +2161,99 @@ namespace Robim.Execution.ProfileCutting
 
         }
 
+
+        #region HTTP请求
+
+        /// <summary>
+        /// 执行http请求
+        /// </summary>
+        /// <param name="url"></param>
+        /// <param name="requestBody"></param>
+        /// <returns></returns>
+        public async Task<T> HttpRequest<T>(string url, object requestBody)
+        {
+            using (var client = new HttpClient())
+            {
+                StringContent content = null;
+                if (null != requestBody)
+                {
+                    string jsonContent = JsonConvert.SerializeObject(requestBody);
+                    content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+                    //ar content = new StringContent((string)requestBody, Encoding.UTF8, "application/json");
+                }
+                try
+                {
+                    // 发送 POST 请求
+                    HttpResponseMessage response = await client.PostAsync(url, content);
+                    // 确保响应状态码是成功的
+                    if (response.IsSuccessStatusCode)
+                    {
+                        // 读取响应内容
+                        string responseContent = await response.Content.ReadAsStringAsync();
+
+                        if(typeof(T)  == typeof(string))
+                        {
+                            return (T)(object)responseContent;
+                        }
+                        else if(typeof(T) == typeof(bool))
+                        {
+                            try
+                            {
+                                // 处理响应内容
+                                bool result = bool.Parse(responseContent);
+                                return (T)(object)result;
+                            }
+                            catch (Exception ex)
+                            {
+                                return (T)(object)false;
+                            }
+                        }
+                        return (T)(object)responseContent;
+                    }
+                    else
+                    {
+                        this.LogError($"{url}请求失败，状态码：" + response.StatusCode);
+                    }
+                }
+                catch (Exception e)
+                {
+                    this.LogError($"{url}请求异常：" + e.Message);
+                }
+            }
+            return default;
+        }
+
+        /// <summary>
+        /// 设置零件是否已经上报下料
+        /// </summary>
+        /// <param name="orderPartIdStr"></param>
+        /// <param name="hasUnloadingReported"></param>
+        /// <param name="addIfNotExit"></param>
+        /// <returns></returns>
+        public async Task<bool> SetPartHasUnloadingReported(string orderPartIdStr, bool hasUnloadingReported, bool addIfNotExit = false)
+        {
+            // 构建请求 URL
+            string url = $"http://localhost:8081/web-cam/api/xn/notice/setPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}&hasUnloadingReported={hasUnloadingReported}&addIfNotExit={addIfNotExit}";
+            bool result = await HttpRequest<bool>(url, null);
+            return result;
+        }
+
+        /// <summary>
+        /// 查询是否零件已经下料信息上报
+        /// </summary>
+        /// <param name="orderPartIdStr">orderPart的id</param>
+        /// <returns>返回是否零件已经下料上报，查询不到零件返回null</returns>
+        public async Task<bool> GetPartHasUnloadingReported(string orderPartIdStr)
+        {
+            // 构建请求 URL
+            string url = $"http://localhost:8081/web-cam/api/xn/notice/getPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}";
+            bool result = await HttpRequest<bool>(url, null);
+            return result;
+
+        }
+        #endregion HTTP请求
+
+
         public void test()
         {
             //this.LogWarn($"NestWorkflow.test()");

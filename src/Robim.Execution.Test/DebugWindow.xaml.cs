@@ -265,6 +265,17 @@ namespace Robim.Execution.Test
 
         private async void OnButtonTestService_Click(object sender, RoutedEventArgs e)
         {
+            string orderPartId = "e236264b-6a0f-4294-9776-2d20e1a96ad0";
+            // 获取orderPartId的下料上报状态
+            bool hasReported = await NestWorkflow.GetPartHasUnloadingReported(orderPartId);
+            // 设置orderPartId的下料上报状态为ture
+            bool setOk = await NestWorkflow.SetPartHasUnloadingReported(orderPartId, true, true);
+            // 设置orderPartId的下料上报状态为false
+            setOk = await NestWorkflow.SetPartHasUnloadingReported(orderPartId, false, true);
+
+            return;
+
+
             var client = new Robim.Execution.ProfileCutting.CuttingProcessClient("localhost", 7979);
             string nestFile = @"F:\src\robim\web_cam\src\Robim.WebCam.Web\Dump\CuttingProcessClient\GetNestGeomeryAsync_in_240403_120117.json";
             Robim.Data.Process.Cutting.Nest nest = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Cutting.Nest>(nestFile);
