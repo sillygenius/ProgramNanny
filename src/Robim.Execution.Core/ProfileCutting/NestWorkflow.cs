@@ -18,6 +18,7 @@ using System.IO;
 using System.Security.Policy;
 using System.ServiceModel.Channels;
 using System.Text;
+using System.Text.Json;
 using System.Xml.Linq;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
@@ -169,6 +170,11 @@ namespace Robim.Execution.ProfileCutting
         /// 工单下切割任务按顺序排序
         /// </summary>
         public bool DataSentToCentralControllerIsBlocked { get; set; } = false;
+
+        /// <summary>
+        /// 屏蔽重复向下料视觉发送下料零件信息PartId校验
+        /// </summary>
+        public bool RepeatDataSentToUpLoadCamIsBlocked { get; set; } = false;
 
         /// <summary>
         /// 当前加工的Nest
@@ -1056,160 +1062,131 @@ namespace Robim.Execution.ProfileCutting
             return ToActivityResult(ret);
         }
 
-        public async Task<string> WriteBlankingPartData(Dictionary<string, object> valuesOnlyDict)
+        public async Task<string> WriteBlankingPartData(Dictionary<string, object> inputValues)
         {
             this.LogDebug("Start WriteBlankingPartData.");
 
-            //var uri = "http://10.0.10.28:9201/hgload/zk/interface/downPartReceived";
             var uri = $"{DeviceManager.Configuration.ProductionLineInfo.VisionSortingUrl}/hgload/zk/interface/downPartReceived";
-            string ret = null;
+            string ret = "NG";
 
-            Dictionary<string, object> values = new Dictionary<string, object>();
-
-            foreach (KeyValuePair<string, object> pair in valuesOnlyDict)
+            try
             {
-                var value = pair.Value;// as List<object>;
-                if (value != null)
+                // 清理输入数据
+                Dictionary<string, object> values = new Dictionary<string, object>();
+                foreach (var pair in inputValues)
                 {
-                    if (!string.IsNullOrEmpty(value?.ToString()?.Trim()))
-                    {
-                        values.Add(pair.Key, value);
-                    }
-                    else
-                    {
-                        values.Add(pair.Key, "0");
-                    }
-                    
-                }
-                else
-                {
-                    values.Add(pair.Key, "0");
-                }
-            }
-            //var taskCodeTemp = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0" : "0";
-            var taskCodeTemp = values.TryGetValue("任务编号", out var val) ? val.ToString() ?? "0" : "0";
-            if (taskCodeTemp != "0" && !string.IsNullOrEmpty(taskCodeTemp))
-            {
-                //var stationCode = DeviceManager.Configuration.ProductionLineInfo.VisionSortingStationId;
-                //var weight = values.ContainsKey("物料重量") ? double.Parse(values["物料重量"]?.ToString() ?? "0") : 0;
-                //var taskCode = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0" : "0";
-                //var oddmentType = values.ContainsKey("物料类型") ? Int16.Parse(values["物料类型"]?.ToString() ?? "0") : 0;
-                //var partType = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0" : "0";
-                //var partCode = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "0" : "0";
-                //var length = values.ContainsKey("零件长度") ? Int16.Parse(values["零件长度"]?.ToString() ?? "0") : 0;
-                //var width = values.ContainsKey("零件宽度") ? Int16.Parse(values["零件宽度"]?.ToString() ?? "0") : 0;
-                //var height = values.ContainsKey("零件高度") ? Int16.Parse(values["零件高度"]?.ToString() ?? "0") : 0;
-
-
-                var needSortTemp = values.ContainsKey("最后零件") ? values["最后零件"]?.ToString() ?? "0" : "0";
-                string prefix = "";
-                if (taskCodeTemp != null && taskCodeTemp.Length >= 2)
-                {
-                    prefix = taskCodeTemp.Substring(0, 2);
-                    bool isPP = prefix == "PP";
-                    if (!isPP && needSortTemp == "1")
-                    {
-                        needSortTemp = "1";
-                    }
-                    else
-                    {
-                        needSortTemp = "0";
-                    }
-                }
-                else
-                {
-                    needSortTemp = "0";
+                    values[pair.Key] = string.IsNullOrEmpty(pair.Value?.ToString()?.Trim()) ? "0" : pair.Value;
                 }
 
-
-                string str1 = values.ContainsKey("是否外发") ? values["是否外发"]?.ToString() ?? "0" : "0";
-                string str2 = "";
-                if (str1=="1")
+                // 获取零件ID
+                string partId = GetStringValue(values, "零件ID");
+                if (partId=="0")
                 {
-                    str2 = "4";
-                }
-                else
-                {
-                    str2 = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0" : "0";
+                    this.LogError($"零件ID为空或无效: {partId}");
+                    return ret;
                 }
 
+                // 检查是否已经上报
+                bool hasReported = await GetPartHasUnloadingReported(partId);
+                if (hasReported && !RepeatDataSentToUpLoadCamIsBlocked)
+                {
+                    this.LogInfo($"零件ID: {partId} 已经上报过。");
+                    return ret;
+                }
 
+                // 获取任务编号
+                string taskCode = GetStringValue(values, "任务编号");
+                if (taskCode == "0")
+                {
+                    this.LogError($"任务编号为空: {taskCode}");
+                    return ret;
+                }
 
+                // 处理其他参数
+                string needSort = DetermineNeedSort(taskCode, GetStringValue(values, "最后零件"));
+                
+                string partType = GetStringValue(values, "是否外发") == "1" ? "4" : GetStringValue(values, "物料流向");
+
+                // 构建请求体
                 var requestBody = new
                 {
-                    //stationCode = values.ContainsKey("工位编号") ? values["工位编号"]?.ToString() ?? "" : "",
                     stationCode = DeviceManager.Configuration.ProductionLineInfo.VisionSortingStationId,
-                    weight = values.ContainsKey("物料重量") ? float.Parse(values["物料重量"]?.ToString() ?? "0") : 0,
-                    taskCode = values.ContainsKey("任务编号") ? values["任务编号"]?.ToString() ?? "0" : "0",
-                    oddmentType = values.ContainsKey("物料类型") ? values["物料类型"]?.ToString() ?? "0" : "0",
-                    //partType = values.ContainsKey("物料流向") ? values["物料流向"]?.ToString() ?? "0" : "0",
-                    partType = str2,
-                    partCode = values.ContainsKey("物料编号") ? values["物料编号"]?.ToString() ?? "0" : "0",
-                    length = values.ContainsKey("零件长度") ? float.Parse(values["零件长度"]?.ToString() ?? "0") : 0,
-                    width = values.ContainsKey("零件宽度") ? float.Parse(values["零件宽度"]?.ToString() ?? "0") : 0,
-                    height = values.ContainsKey("零件高度") ? float.Parse(values["零件高度"]?.ToString() ?? "0") : 0,
-                    needSort = needSortTemp,
-                    grabMaterial = values.ContainsKey("是否抓料") ? values["是否抓料"]?.ToString() ?? "0" : "0",
-                    outFlag = values.ContainsKey("是否外发") ? values["是否外发"]?.ToString() ?? "0" : "0",
-                    specialPurchaseTypeCode = values.ContainsKey("自制外协") ? values["自制外协"]?.ToString() ?? "0" : "0",
-                    blockCode = values.ContainsKey("流向代码") ? values["流向代码"]?.ToString() ?? "0" : "0",
-                    partId = values.ContainsKey("零件ID") ? values["零件ID"]?.ToString() ?? "0" : "0"
+                    weight = float.Parse(GetStringValue(values, "物料重量")),
+                    taskCode,
+                    oddmentType = GetStringValue(values, "物料类型"),
+                    partType,
+                    partCode = GetStringValue(values, "物料编号"),
+                    length = float.Parse(GetStringValue(values, "零件长度")),
+                    width = float.Parse(GetStringValue(values, "零件宽度")),
+                    height = float.Parse(GetStringValue(values, "零件高度")),
+                    needSort,
+                    grabMaterial = GetStringValue(values, "是否抓料"),
+                    outFlag = GetStringValue(values, "是否外发"),
+                    specialPurchaseTypeCode = GetStringValue(values, "自制外协"),
+                    blockCode = GetStringValue(values, "流向代码"),
+                    partId
                 };
 
-                try
+                using (var client = new HttpClient())
                 {
-                    using (var client = new HttpClient())
+                    client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here");
+                    var content = new StringContent(JsonConvert.SerializeObject(requestBody), Encoding.UTF8, "application/json");
+
+                    this.LogInfo($"写下料零件信息给下料视觉: {JsonConvert.SerializeObject(requestBody)}");
+
+                    var response = await client.PostAsync(uri, content);
+
+                    if (response.IsSuccessStatusCode)
                     {
-                        client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here");
-                        var objectTojson = JsonConvert.SerializeObject(requestBody);
-                        var content = new StringContent(objectTojson, Encoding.UTF8, "application/json");
-
-                        this.LogInfo($"写下料零件信息给下料视觉: {objectTojson}");
-
-                        var response = await client.PostAsync(uri, content);
-
-                        if (response.IsSuccessStatusCode)
+                        var result = await response.Content.ReadAsStringAsync();
+                        try
                         {
-                            var result = await response.Content.ReadAsStringAsync();
-                            this.LogInfo($"下料视觉响应: {result}");
-                            ret = "OK";
+                            var jsonResponse = System.Text.Json.JsonSerializer.Deserialize<JsonElement>(result);
+                            if (jsonResponse.TryGetProperty("success", out JsonElement success) && !success.GetBoolean())
+                            {
+                                this.LogError($"下料视觉请求失败: {jsonResponse.GetProperty("message").GetString()}");
+                            }
+                            else
+                            {
+                                this.LogInfo($"下料视觉响应: {result}");
+                                bool setOk = await SetPartHasUnloadingReported(partId, true, true);
+                                this.LogInfo($"设置零件ID: {partId} 的下料上报状态为{setOk}");
+                                ret = setOk ? "OK" : "NG";
+                            }
                         }
-                        else
+                        catch (System.Text.Json.JsonException ex)
                         {
-                            this.LogError($"请求下料视觉失败，状态码: {response.StatusCode}");
-                            ret = "NG";
+                            this.LogError($"解析下料视觉响应时发生错误: {ex.Message}");
                         }
                     }
+                    else
+                    {
+                        this.LogError($"请求下料视觉失败，状态码: {response.StatusCode}");
+                    }
                 }
-                catch (HttpRequestException e)
-                {
-                    this.LogError($"网络请求失败: {e.Message}");
-                    ret = "NG";
-                }
-                catch (TaskCanceledException e)
-                {
-                    this.LogError($"请求被取消: {e.Message}");
-                    ret = "NG";
-                }
-                catch (JsonSerializationException e)
-                {
-                    this.LogError($"JSON 序列化错误: {e.Message}");
-                    ret = "NG";
-                }
-                catch (Exception e)
-                {
-                    this.LogError($"未知错误: {e.Message}");
-                    ret = "NG";
-                }
-                this.LogDebug("End WriteBlankingPartData.");
-
             }
-            else
+            catch (Exception e)
             {
-                this.LogError($"从plc读取任务编号为空{taskCodeTemp}");
-                ret = "NG";
+                this.LogError($"WriteBlankingPartData失败: {e.Message}");
             }
+
+            this.LogDebug("End WriteBlankingPartData.");
             return ret;
+
+            // 局部函数
+            string GetStringValue(Dictionary<string, object> dict, string key)
+            {
+                return dict.ContainsKey(key) ? dict[key]?.ToString() ?? "0" : "0";
+            }
+
+            string DetermineNeedSort(string taskCode, string lastPart)
+            {
+                if (taskCode.Length >= 2 && taskCode.Substring(0, 2) != "PP" && lastPart == "1")
+                {
+                    return "1";
+                }
+                return "0";
+            }
         }
 
 

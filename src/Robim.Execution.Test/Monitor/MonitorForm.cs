@@ -86,5 +86,10 @@ namespace Robim.Execution.Monitor
         {
             NestWorkflow.DataSentToCentralControllerIsBlocked = 屏蔽向中控发送数据checkBox.Checked;
         }
+
+        private void 屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox_CheckedChanged(object sender, EventArgs e)
+        {
+            NestWorkflow.RepeatDataSentToUpLoadCamIsBlocked = 屏蔽向中控发送数据checkBox.Checked;
+        }
     }
 }

@@ -35,6 +35,7 @@
             groupBox1 = new GroupBox();
             屏蔽向中控发送数据checkBox = new CheckBox();
             工单下切割任务按顺序排序checkBox = new CheckBox();
+            屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox = new CheckBox();
             menuStrip1.SuspendLayout();
             groupBox1.SuspendLayout();
             SuspendLayout();
@@ -71,6 +72,7 @@
             // 
             // groupBox1
             // 
+            groupBox1.Controls.Add(屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox);
             groupBox1.Controls.Add(屏蔽向中控发送数据checkBox);
             groupBox1.Controls.Add(工单下切割任务按顺序排序checkBox);
             groupBox1.Location = new Point(12, 28);
@@ -96,11 +98,22 @@
             工单下切割任务按顺序排序checkBox.AutoSize = true;
             工单下切割任务按顺序排序checkBox.Location = new Point(6, 22);
             工单下切割任务按顺序排序checkBox.Name = "工单下切割任务按顺序排序checkBox";
-            工单下切割任务按顺序排序checkBox.Size = new Size(171, 21);
+            工单下切割任务按顺序排序checkBox.Size = new Size(195, 21);
             工单下切割任务按顺序排序checkBox.TabIndex = 0;
-            工单下切割任务按顺序排序checkBox.Text = "工单下切割任务按顺序排序";
+            工单下切割任务按顺序排序checkBox.Text = "拉取工单下切割任务按顺序排序";
             工单下切割任务按顺序排序checkBox.UseVisualStyleBackColor = true;
             工单下切割任务按顺序排序checkBox.CheckedChanged += 工单下切割任务按顺序排序checkBox_CheckedChanged;
+            // 
+            // 屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox
+            // 
+            屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox.AutoSize = true;
+            屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox.Location = new Point(6, 76);
+            屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox.Name = "屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox";
+            屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox.Size = new Size(290, 21);
+            屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox.TabIndex = 2;
+            屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox.Text = "屏蔽重复向下料视觉发送下料零件信息PartId校验";
+            屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox.UseVisualStyleBackColor = true;
+            屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox.CheckedChanged += 屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox_CheckedChanged;
             // 
             // MonitorForm
             // 
@@ -131,5 +144,6 @@
         private GroupBox groupBox1;
         private CheckBox 工单下切割任务按顺序排序checkBox;
         private CheckBox 屏蔽向中控发送数据checkBox;
+        private CheckBox 屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox;
     }
 }
