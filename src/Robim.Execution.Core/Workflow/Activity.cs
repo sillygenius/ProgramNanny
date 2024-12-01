@@ -204,10 +204,14 @@ namespace Robim.Execution.Workflow
             {
                 return Result.State;
             }
-            protected set
+            set
             {
+                bool isChanged = (Result.State == value);
                 Result.State = value;
-                StateChanged?.Invoke(this, EventArgs.Empty);
+                if (isChanged)
+                {
+                    StateChanged?.Invoke(this, EventArgs.Empty);
+                }
             }
         }
 

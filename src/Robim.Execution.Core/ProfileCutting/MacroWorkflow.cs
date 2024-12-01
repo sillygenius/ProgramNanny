@@ -334,6 +334,10 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual async Task<ActivityResult> ProfileLenMeasure(MacroContext activityContext)
         {
+            // 触发型材开始加工事件
+            NestWorkflow.State = ActivityState.InProgress;
+            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.Started);
+
             //零件索引
             int partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
             //型材剩余长度
@@ -448,7 +452,20 @@ namespace Robim.Execution.ProfileCutting
             // 如果是第一个宏则触发一条开始零件切割的消息
             if(PartWorkflow.IsFirstMacro)
             {
+                // 如果型材NestWorkflow没开始，则设置型材加工状态为进行中
+                if (NestWorkflow.State != ActivityState.InProgress || NestWorkflow.State != ActivityState.Paused)
+                {
+                    NestWorkflow.State = ActivityState.InProgress;
+                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.Started);
+                }
+                // 如果零件PartWorkflow没开始，则设置零件加工状态为进行中
+                if (PartWorkflow.State != ActivityState.InProgress || PartWorkflow.State != ActivityState.Paused)
+                {
+                    PartWorkflow.State = ActivityState.InProgress;
+                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.Started);
+                }
                 NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.StartCutting);
+                NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.Started);
             }
 
             //零件索引
@@ -1510,10 +1527,20 @@ namespace Robim.Execution.ProfileCutting
             this.LogInfo($"start -----------------零件下料..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             if(PartWorkflow.IsLastMacro)
             {
-                // 触发零件切割完成消息
+                // 触发零件线体节拍切割完成消息
                 NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.EndCutting);
+
+                // WebCam消息
+                if (PartWorkflow.State != ActivityState.AllCompleted)
+                {
+                    PartWorkflow.State = ActivityState.AllCompleted;
+                }
+                NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
+
                 // 触发零件开始下料消息
                 NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.StartUnloading);
+
+
             }
 
             Macro macro = activityContext.Data;
@@ -1695,6 +1722,7 @@ namespace Robim.Execution.ProfileCutting
                 }
             }
             Robim.Data.Process.ActionResult ret;
+            ActivityResult ar = ActivityResult.Completed;
             if (unloadProfile)
             {
                 ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
@@ -1712,10 +1740,18 @@ namespace Robim.Execution.ProfileCutting
                 }
 
                 this.LogInfo($"End 型材下料-----------------------. {ret}");
-                return ToActivityResult(ret);
+                ar = ToActivityResult(ret);
             }
-            this.LogInfo($"End 型材下料-不需要下料-----------------------");
-            return ActivityResult.Completed;
+            else
+            {
+                this.LogInfo($"End 型材下料-不需要下料-----------------------");
+            }
+
+            // 型材加工结束
+            NestWorkflow.State = ActivityState.AllCompleted;
+            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+
+            return ar;
         }
 
         /// <summary>

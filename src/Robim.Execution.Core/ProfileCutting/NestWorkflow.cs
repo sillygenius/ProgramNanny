@@ -231,10 +231,8 @@ namespace Robim.Execution.ProfileCutting
 
                 this.LogDebug($"切割New Nest: {Nest?.SerialNumber} (id={Nest?.Id}) data has been set.");
                 // 触发NestWorkflowStateChanged事件
-                var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Initialized);
-                this.LogInfo($"setNest触发NestWorkflowStateChanged事件. {nwe}");
-                TriggerNestWorkflowStateChanged(nwe);
-                //NestWorkflowStateChanged?.Invoke(this, nwe);
+                TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.Initialized);
+                this.LogInfo($"setNest触发NestWorkflowStateChanged事件.");
             }
         }
 
@@ -753,6 +751,11 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        public void TriggerNestWorkflowStateChanged(NestWorkflowEventType eventType, ActivityEvent activityEvent)
+        {
+            NestWorkflowEventArgs nwe = new NestWorkflowEventArgs(this, eventType, activityEvent);
+            TriggerNestWorkflowStateChanged(nwe);
+        }
         /// <summary>
         /// 触发产线事件
         /// </summary>
@@ -793,11 +796,8 @@ namespace Robim.Execution.ProfileCutting
                 var ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
                 WaitForRobotFinish(ret, false);
             }
-
-            var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Started);
-            this.LogInfo($"OnBeforeExecute(ActivityContext)触发NestWorkflowStateChanged事件.{nwe}");
-            TriggerNestWorkflowStateChanged(nwe);
-            //NestWorkflowStateChanged?.Invoke(this, nwe);
+            this.LogInfo($"OnBeforeExecute(ActivityContext)触发NestWorkflowStateChanged事件.");          
+            TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.Started);
             return await base.OnBeforeExecute(activityContext);
         }
 
@@ -1228,13 +1228,13 @@ namespace Robim.Execution.ProfileCutting
             {
                 MacroWorkflow.Reset();
                 // 如果是第一个宏，则报告零件开始
-                if(IsFirstMacro)
-                {
-                    var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.Started);
-                    nwe.PartResult.State = ActivityState.InProgress;
-                    this.LogInfo($"PLC触发NestWorkflowStateChanged事件.{nwe}");
-                    TriggerNestWorkflowStateChanged(nwe);
-                }
+                //if(IsFirstMacro)
+                //{
+                //    var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.Started);
+                //    nwe.PartResult.State = ActivityState.InProgress;
+                //    this.LogInfo($"PLC触发NestWorkflowStateChanged事件.");
+                //    TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.Started);
+                //}
 
                 if (!IsSimulationMode)
                 {
@@ -1596,10 +1596,10 @@ namespace Robim.Execution.ProfileCutting
                                 this.LogWarn($"仿真模式，零件出料不会实际执行。");
 
                             }
-                            nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
-                            nwe.PartResult.State = ActivityState.AllCompleted;
-                            this.LogInfo($"PLC触发NestWorkflowStateChanged事件.{nwe}");
-                            TriggerNestWorkflowStateChanged(nwe);
+                            //nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
+                            //nwe.PartResult.State = ActivityState.AllCompleted;
+                            //this.LogInfo($"PLC触发NestWorkflowStateChanged事件.{nwe}");
+                            //TriggerNestWorkflowStateChanged(nwe);
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.型材出料:
                             this.LogInfo($"执行型材出料。");
@@ -1614,10 +1614,10 @@ namespace Robim.Execution.ProfileCutting
                                 this.LogWarn($"仿真模式，型材出料不会实际执行。");
 
                             }
-                            nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
-                            nwe.NestResult.State = ActivityState.AllCompleted;
-                            this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
-                            TriggerNestWorkflowStateChanged(nwe);
+                            //nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+                            //nwe.NestResult.State = ActivityState.AllCompleted;
+                            //this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
+                            //TriggerNestWorkflowStateChanged(nwe);
                             break;
                         default:
                             this.LogError($"未知切割参数{cutParam}");
@@ -1695,9 +1695,9 @@ namespace Robim.Execution.ProfileCutting
                 // 执行型材对比
                 case 30:
                     this.LogInfo($"执行型材对比。");
-                    nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Started);
-                    this.LogInfo($"PLC 触发NestWorkflowStateChanged事件.{nwe}");
-                    TriggerNestWorkflowStateChanged(nwe);
+                    //nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Started);
+                    //this.LogInfo($"PLC 触发NestWorkflowStateChanged事件.{nwe}");
+                    //TriggerNestWorkflowStateChanged(nwe);
 
                     Reset();
                     ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
