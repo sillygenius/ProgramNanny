@@ -120,6 +120,8 @@ namespace Robim.Execution.ProfileCutting.JingHang
                     //await RunAsync(Actions.MoveToHomePosition);
                     // 使用RunAsync会引起Sequence引擎已经执行中报错，改用直接调用方式
                     await GoArmHome(activityContext);
+                    this.LogInfo("等待点回Home点执行完成 ...");
+                    await robot.WaitForScriptFinish(CancellationToken);
                 }
 
                 this.LogWarn($"使用示教程序进行点激光测量。");
