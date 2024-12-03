@@ -35,15 +35,20 @@
             groupBox1 = new GroupBox();
             groupBox2 = new GroupBox();
             groupBox3 = new GroupBox();
+            fileCountLabel = new Label();
+            progressBar1 = new ProgressBar();
+            停止查询button = new Button();
             label3 = new Label();
             QueryResultDisplayedDownLineTextBox = new TextBox();
             label2 = new Label();
             QueryResultDisplayedUpperLineTextBox = new TextBox();
             label1 = new Label();
             查询数量设置textBox = new TextBox();
+            groupBox4 = new GroupBox();
             groupBox1.SuspendLayout();
             groupBox2.SuspendLayout();
             groupBox3.SuspendLayout();
+            groupBox4.SuspendLayout();
             SuspendLayout();
             // 
             // richTextBox1
@@ -97,13 +102,14 @@
             groupBox2.Controls.Add(button1);
             groupBox2.Location = new Point(12, 104);
             groupBox2.Name = "groupBox2";
-            groupBox2.Size = new Size(1209, 55);
+            groupBox2.Size = new Size(441, 55);
             groupBox2.TabIndex = 5;
             groupBox2.TabStop = false;
             groupBox2.Text = "关键字查询";
             // 
             // groupBox3
             // 
+            groupBox3.Controls.Add(停止查询button);
             groupBox3.Controls.Add(label3);
             groupBox3.Controls.Add(QueryResultDisplayedDownLineTextBox);
             groupBox3.Controls.Add(label2);
@@ -117,6 +123,32 @@
             groupBox3.TabIndex = 6;
             groupBox3.TabStop = false;
             groupBox3.Text = "查询结果";
+            // 
+            // fileCountLabel
+            // 
+            fileCountLabel.AutoSize = true;
+            fileCountLabel.Location = new Point(277, 25);
+            fileCountLabel.Name = "fileCountLabel";
+            fileCountLabel.Size = new Size(56, 17);
+            fileCountLabel.TabIndex = 8;
+            fileCountLabel.Text = "查询进度";
+            // 
+            // progressBar1
+            // 
+            progressBar1.Location = new Point(6, 22);
+            progressBar1.Name = "progressBar1";
+            progressBar1.Size = new Size(265, 23);
+            progressBar1.TabIndex = 7;
+            // 
+            // 停止查询button
+            // 
+            停止查询button.Location = new Point(617, 20);
+            停止查询button.Name = "停止查询button";
+            停止查询button.Size = new Size(75, 23);
+            停止查询button.TabIndex = 6;
+            停止查询button.Text = "停止查询";
+            停止查询button.UseVisualStyleBackColor = true;
+            停止查询button.Click += 停止查询button_Click;
             // 
             // label3
             // 
@@ -169,11 +201,23 @@
             查询数量设置textBox.TabIndex = 0;
             查询数量设置textBox.Text = "4";
             // 
+            // groupBox4
+            // 
+            groupBox4.Controls.Add(progressBar1);
+            groupBox4.Controls.Add(fileCountLabel);
+            groupBox4.Location = new Point(459, 104);
+            groupBox4.Name = "groupBox4";
+            groupBox4.Size = new Size(762, 55);
+            groupBox4.TabIndex = 7;
+            groupBox4.TabStop = false;
+            groupBox4.Text = "查询进度";
+            // 
             // RobimExecutionLogQueryForm
             // 
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1233, 694);
+            Controls.Add(groupBox4);
             Controls.Add(groupBox3);
             Controls.Add(groupBox2);
             Controls.Add(groupBox1);
@@ -184,6 +228,8 @@
             groupBox2.PerformLayout();
             groupBox3.ResumeLayout(false);
             groupBox3.PerformLayout();
+            groupBox4.ResumeLayout(false);
+            groupBox4.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -202,5 +248,9 @@
         private TextBox QueryResultDisplayedDownLineTextBox;
         private Label label2;
         private TextBox QueryResultDisplayedUpperLineTextBox;
+        private Button 停止查询button;
+        private ProgressBar progressBar1;
+        private Label fileCountLabel;
+        private GroupBox groupBox4;
     }
 }

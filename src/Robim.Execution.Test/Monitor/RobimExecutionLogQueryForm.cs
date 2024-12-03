@@ -24,20 +24,87 @@ namespace Robim.Execution.Monitor
         {
 
         }
-        private void Dataquery(string targetString)
+        private CancellationTokenSource _cancellationTokenSource;
+
+        // 封装InvokeRequired检查
+        private void InvokeIfRequired(Delegate action)
         {
-            richTextBox1.Clear();
+            if (richTextBox1.InvokeRequired)
+            {
+                richTextBox1.Invoke(action);
+            }
+            else
+            {
+                action.DynamicInvoke();
+            }
+        }
+
+        // 开始查询的方法
+        private async Task StartDataQuery(string targetString)
+        {
+            StopDataQuery(); // 确保任何之前的查询都已停止
+            _cancellationTokenSource = new CancellationTokenSource();
+
+            try
+            {
+                await Task.Run(() => DataQuery(targetString, _cancellationTokenSource.Token));
+            }
+            catch (OperationCanceledException)
+            {
+                InsertLogEntryWithHighlighting("查询已由用户取消", System.Drawing.Color.Blue);
+            }
+            catch (Exception ex)
+            {
+                InsertLogEntryWithHighlighting($"执行查询时发生错误: {ex.Message}", System.Drawing.Color.Red);
+            }
+        }
+
+        // 停止查询的方法
+        private void StopDataQuery()
+        {
+            if (_cancellationTokenSource != null)
+            {
+                _cancellationTokenSource.Cancel();
+                _cancellationTokenSource = null;
+                InsertLogEntryWithHighlighting("停止查询", System.Drawing.Color.Blue);
+            }
+        }
+
+        private async void DataQuery(string targetString, CancellationToken cancellationToken)
+        {
+            if (InvokeRequired)
+            {
+                Invoke(new Action(() => richTextBox1.Clear()));
+            }
+            else
+            {
+                richTextBox1.Clear();
+            }
+
             string path = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            string logDirectory = Path.Combine(path, "Logs","Execution");
+            string logDirectory = Path.Combine(path, "Logs", "Execution");
             if (!Directory.Exists(logDirectory))
             {
                 InsertLogEntryWithHighlighting($"查询的文件夹不存在: {logDirectory}", System.Drawing.Color.Red);
                 return;
             }
 
-
             var files = Directory.GetFiles(logDirectory, "*.log")
                              .OrderByDescending(f => new FileInfo(f).LastWriteTime);
+
+            // 计算文件总数并显示
+            int totalFiles = files.Count();
+            if (InvokeRequired)
+            {
+                Invoke(new Action(() =>
+                {
+                    fileCountLabel.Text = $"总文件数: {totalFiles}";
+                }));
+            }
+            else
+            {
+                fileCountLabel.Text = $"总文件数: {totalFiles}";
+            }
 
             string pattern = $@"^(.*){Regex.Escape(targetString)}(.*)$";
             Regex regex = new Regex(pattern, RegexOptions.Multiline);
@@ -47,9 +114,30 @@ namespace Robim.Execution.Monitor
             int queryLimitUpper = int.Parse(QueryResultDisplayedUpperLineTextBox.Text.Trim());
             int queryLimitDown = int.Parse(QueryResultDisplayedDownLineTextBox.Text.Trim());
 
+            // 设置进度条
+            if (InvokeRequired)
+            {
+                Invoke(new Action(() =>
+                {
+                    progressBar1.Minimum = 0;
+                    progressBar1.Maximum = queryLimit;
+                    progressBar1.Value = 0;
+                }));
+            }
+            else
+            {
+                progressBar1.Minimum = 0;
+                progressBar1.Maximum = queryLimit;
+                progressBar1.Value = 0;
+            }
+
+            int processedFiles = 0; // 用于跟踪已处理的文件数量
+
             foreach (var file in files)
             {
-                if (foundCount >= queryLimit) break;
+                if (foundCount >= queryLimit || cancellationToken.IsCancellationRequested) break;
+                cancellationToken.ThrowIfCancellationRequested(); // 抛出异常如果取消了
+
                 string tempFilePath = Path.GetTempFileName();
                 try
                 {
@@ -71,13 +159,14 @@ namespace Robim.Execution.Monitor
                         {
                             lines.Add(line); // 读取所有行到列表中
                         }
-                        string t1 = "";
+
                         // 从最后一行开始逆序遍历
                         for (int i = lines.Count - 1; i >= 0; i--)
                         {
                             if (regex.IsMatch(lines[i]))
                             {
-                                if (foundCount >= queryLimit) break;
+                                if (foundCount >= queryLimit || cancellationToken.IsCancellationRequested) break;
+                                cancellationToken.ThrowIfCancellationRequested(); // 抛出异常如果取消了
                                 foundCount++;
 
                                 string QueryResult = "";
@@ -90,15 +179,15 @@ namespace Robim.Execution.Monitor
                                     p++;
                                     if (foundCount == 1 && p == 1)
                                     {
-                                        t1 = "";
+                                        QueryResult = "";
                                     }
                                     else if (p == 1)
                                     {
-                                        t1 = Environment.NewLine;
+                                        QueryResult = Environment.NewLine;
                                     }
                                     else
                                     {
-                                        t1 = "";
+                                        QueryResult = "";
                                     }
                                     if (j == i && (queryLimitUpper != 0 || queryLimitDown != 0))
                                     {
@@ -113,12 +202,21 @@ namespace Robim.Execution.Monitor
                                     {
                                         TempColor = Color.Red;
                                     }
-                                    QueryResult = t1 + $"查询第{foundCount}条，第{p}行：" + lines[j] + Environment.NewLine;
+                                    QueryResult += $"查询第{foundCount}条，第{p}行：" + lines[j];
                                     InsertLogEntryWithHighlighting(QueryResult, TempColor);
                                 }
+
+                                // 更新进度
+                                InvokeIfRequired(new Action(() => progressBar1.Value = foundCount));
                             }
                         }
                     }
+                }
+                catch (OperationCanceledException)
+                {
+                    // 查询被用户取消
+                    InsertLogEntryWithHighlighting("查询已由用户取消", System.Drawing.Color.Blue);
+                    break;
                 }
                 catch (Exception ex)
                 {
@@ -131,42 +229,82 @@ namespace Robim.Execution.Monitor
                         File.Delete(tempFilePath);
                     }
                 }
+
+                // 更新已处理文件计数
+                processedFiles++;
+                if (InvokeRequired)
+                {
+                    Invoke(new Action(() =>
+                    {
+                        fileCountLabel.Text = $"总文件数: {totalFiles}, 已处理: {processedFiles}，查询到结果：{foundCount}";
+                    }));
+                }
+                else
+                {
+                    fileCountLabel.Text = $"总文件数: {totalFiles}, 已处理: {processedFiles}，查询到结果：{foundCount}";
+                }
             }
-            if (foundCount == 0)
+
+            if (foundCount == 0 && !cancellationToken.IsCancellationRequested)
             {
                 InsertLogEntryWithHighlighting($"未搜索到你要找的内容", System.Drawing.Color.Red);
             }
+
+            if (InvokeRequired)
+            {
+                Invoke(new Action(() => progressBar1.Value = queryLimit));
+            }
+            else
+            {
+                progressBar1.Value = queryLimit;
+            }
+
+            if (InvokeRequired)
+            {
+                Invoke(new Action(() =>
+                {
+                    fileCountLabel.Text = $"总文件数: {totalFiles}, 已处理: {processedFiles}，查询到结果：{foundCount},查询结束";
+                }));
+            }
+            else
+            {
+                fileCountLabel.Text = $"总文件数: {totalFiles}, 已处理: {processedFiles}，查询到结果：{foundCount}，查询结束";
+            }
+
         }
-        private void InsertLogEntryWithHighlighting(string logEntry,System.Drawing.Color? color = null)
+
+        // 插入带高亮的日志条目
+        private void InsertLogEntryWithHighlighting(string logEntry, System.Drawing.Color? color = null)
         {
-            // 如果颜色未指定，则使用默认颜色（例如黑色）
-            System.Drawing.Color finalColor = color ?? System.Drawing.Color.Black;
-
-            // 开始一个新段落
-            richTextBox1.Select(richTextBox1.TextLength, 0);
-            richTextBox1.SelectionStart = richTextBox1.TextLength;
-            richTextBox1.SelectionLength = 0;
-
-            // 设置颜色并添加文本
-            richTextBox1.SelectionColor = finalColor;
-            richTextBox1.AppendText(logEntry);
-            // 将文本选择重置为正常颜色
-            richTextBox1.Select(richTextBox1.TextLength, 0);
-            richTextBox1.SelectionColor = richTextBox1.ForeColor;
+            var finalColor = color ?? System.Drawing.Color.Black;
+            InvokeIfRequired(new Action(() =>
+            {
+                richTextBox1.SelectionStart = richTextBox1.TextLength;
+                richTextBox1.SelectionLength = 0;
+                richTextBox1.SelectionColor = finalColor;
+                richTextBox1.AppendText(logEntry + Environment.NewLine);
+                richTextBox1.SelectionColor = richTextBox1.ForeColor; // 重置颜色
+            }));
         }
 
 
-        private void 查询button1_Click(object sender, EventArgs e)
+        // UI事件处理器
+        private async void 查询button1_Click(object sender, EventArgs e)
         {
-            Dataquery(关键字查询textBox.Text.Trim());
+            await StartDataQuery(关键字查询textBox.Text.Trim());
         }
 
-        private void 写下料零件信息给下料视觉button_Click(object sender, EventArgs e)
+        private async void 写下料零件信息给下料视觉button_Click(object sender, EventArgs e)
         {
             if (sender is Button button)
             {
-                Dataquery(button?.Text.Trim());
+                await StartDataQuery(button?.Text.Trim());
             }
+        }
+
+        private void 停止查询button_Click(object sender, EventArgs e)
+        {
+            StopDataQuery();
         }
     }
 }
