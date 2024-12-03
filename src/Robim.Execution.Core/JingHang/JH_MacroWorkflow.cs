@@ -111,9 +111,9 @@ namespace Robim.Execution.ProfileCutting.JingHang
             JointState curJoints = robot.RpRobotInterface.GetJointState();
             var cruExJointState = double.Parse(robot?.RpRobotInterface.ReadVar("R[63]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
 
+            Robim.Device.Robot.Robot.WaitResult wr = Device.Robot.Robot.WaitResult.Ok;
             //if (!activityContext.GetParam<bool>("use_laser_script") == true)
             {
-
                 if (!NestWorkflow.IsFirstMacro)
                 {
                     this.LogInfo("不是第一个宏，要先回Home点。");
@@ -121,7 +121,13 @@ namespace Robim.Execution.ProfileCutting.JingHang
                     // 使用RunAsync会引起Sequence引擎已经执行中报错，改用直接调用方式
                     await GoArmHome(activityContext);
                     this.LogInfo("等待点回Home点执行完成 ...");
-                    await robot.WaitForScriptFinish(CancellationToken);
+
+                    wr = await robot.WaitForScriptFinish(CancellationToken);
+                    if (Device.Robot.Robot.WaitResult.Ok != wr)
+                    {
+                        this.LogError($"等待机械臂执行失败：{wr}");
+                        return ActivityResult.Failed;
+                    }
                 }
 
                 this.LogWarn($"使用示教程序进行点激光测量。");
@@ -209,13 +215,23 @@ namespace Robim.Execution.ProfileCutting.JingHang
 
             // 等待后处理执行完成
             this.LogInfo("等待点激光后处理执行完成 ...");
-            await robot.WaitForScriptFinish(CancellationToken);
+            wr = await robot.WaitForScriptFinish(CancellationToken);
+            if (Device.Robot.Robot.WaitResult.Ok != wr)
+            {
+                this.LogError($"等待机械臂执行失败：{wr}");
+                return ActivityResult.Failed;
+            }
 
             this.LogInfo("点激光后处理执行完毕，再回到测量前的位置。");
             // RpRobotInterface.GetJointState取到的第一个值是外部轴，GoCustomPose的参数是从join0开始
             curJoints.Position.Remove(0);
             await GoCustomPose(activityContext, curJoints, "RP_GO_PRE_POSE");
-            await robot.WaitForScriptFinish(CancellationToken);
+            wr = await robot.WaitForScriptFinish(CancellationToken);
+            if (Device.Robot.Robot.WaitResult.Ok != wr)
+            {
+                this.LogError($"等待机械臂执行失败：{wr}");
+                return ActivityResult.Failed;
+            }
 
             try
             {
