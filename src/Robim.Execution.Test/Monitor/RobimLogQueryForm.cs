@@ -179,6 +179,18 @@ namespace Robim.Execution.Monitor
                                         for (int j = start; j <= end; j++)
                                         {
                                             p++;
+                                            if (foundCount == 1 && p == 1)
+                                            {
+                                                QueryResult = "";
+                                            }
+                                            else if (p == 1)
+                                            {
+                                                QueryResult = Environment.NewLine;
+                                            }
+                                            else
+                                            {
+                                                QueryResult = "";
+                                            }
                                             if (j == i && (queryLimitUpper != 0 || queryLimitDown != 0))
                                             {
                                                 TempColor = Color.Green;
@@ -192,9 +204,9 @@ namespace Robim.Execution.Monitor
                                             {
                                                 TempColor = Color.Red;
                                             }
-                                            QueryResult += $"查询第{foundCount}条，第{p}行：" + lines[j] + Environment.NewLine;
+                                            QueryResult += $"查询第{foundCount}条，第{p}行：" + lines[j];
+                                            InsertLogEntryWithHighlighting(QueryResult, TempColor);
                                         }
-                                        InsertLogEntryWithHighlighting(QueryResult, TempColor);
                                     }
                                 }
                             }
