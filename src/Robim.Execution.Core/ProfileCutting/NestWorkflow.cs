@@ -747,7 +747,7 @@ namespace Robim.Execution.ProfileCutting
             }
             catch (Exception ex)
             {
-                this.LogError($"TriggerNestWorkflowStateChanged Error. {ex}");
+                this.LogError($"TriggerNestWorkflowStateChanged Error. {ex}\nInnerException:\n{ex.InnerException}");
             }
         }
 
@@ -2087,7 +2087,7 @@ namespace Robim.Execution.ProfileCutting
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
 
             // 1：型材到达喷码位，请求型材信息
-            await NestSprayWorkflow.OnPlcSprayStatusChanged(this, 1);
+            //await NestSprayWorkflow.OnPlcSprayStatusChanged(this, 1);
             Thread.Sleep(1000);
             // 6：喷码中
             await NestSprayWorkflow.OnPlcSprayStatusChanged(this, 6);
