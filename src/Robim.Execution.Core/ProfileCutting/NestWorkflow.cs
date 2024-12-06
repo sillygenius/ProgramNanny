@@ -1935,6 +1935,39 @@ namespace Robim.Execution.ProfileCutting
             return Task;
         }
 
+        /// <summary>
+        /// 有新的查询，请求新的数据
+        /// </summary>
+        private Func<string, Task<List<object>>> feedOrderRecordPartDatabaseRequest;
+
+        public Func<string, Task<List<object>>> FeedOrderRecordPartDatabaseRequest
+        {
+            get { return feedOrderRecordPartDatabaseRequest; }
+            set
+            {
+                // 验证提供的委托是否符合预期签名
+                if (value == null || value.Method.GetParameters().Length != 1 ||
+                    value.Method.GetParameters()[0].ParameterType != typeof(string) ||
+                    value.Method.ReturnType != typeof(Task<List<object>>))
+                {
+                    this.LogError("The FeedOrderRecordPartDatabaseRequest function must accept a string parameter and return a Task<List<object>>.");
+                }
+
+                feedOrderRecordPartDatabaseRequest = value;
+            }
+        }
+
+        public async Task<List<object>> GetPartDataTable(string no)
+        {
+            if (FeedOrderRecordPartDatabaseRequest == null)
+            {
+                this.LogError("FeedOrderRecordPartDatabaseRequest has not been initialized.");
+            }
+
+            List<object> result = await FeedOrderRecordPartDatabaseRequest(no);
+            return result;
+        }
+
         public enum SignalState
         {
             Disable = 0,

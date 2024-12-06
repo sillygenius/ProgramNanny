@@ -60,5 +60,54 @@ namespace Robim.Execution.Monitor
                 dataGridView1.DataSource = result;
             }
         }
+
+        private async void 工单零件查询button_Click(object sender, EventArgs e)
+        {
+            // 确保sender是Button类型
+            if (sender is not Button btn)
+            {
+                this.LogError("The sender is not a Button.");
+                return;
+            }
+
+            string caption = btn.Text;
+
+            this.LogInfo($"点击了[{caption}]按钮。");
+
+            if (NestWorkflow == null)
+            {
+                this.LogError("NestWorkflow is not initialized.");
+                return;
+            }
+
+            string queryNumber = 输入查询零件工单号textBox.Text.Trim();
+            if (string.IsNullOrWhiteSpace(queryNumber))
+            {
+                this.LogError("查询零件工单号不能为空。");
+                return;
+            }
+
+            try
+            {
+                var result = await NestWorkflow.GetPartDataTable(queryNumber);
+
+                if (result != null && result.Any())
+                {
+                    dataGridView1.DataSource = null; 
+                    dataGridView1.Columns.Clear();   
+                  
+                    dataGridView1.AutoGenerateColumns = true;
+                    dataGridView1.DataSource = result;
+                }
+                else
+                {
+                    this.LogInfo("查询结果为空。");
+                }
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"查询失败: {ex.Message}");
+            }
+        }
     }
 }
