@@ -1105,7 +1105,7 @@ namespace Robim.Execution.ProfileCutting
                 // 处理其他参数
                 string needSort = DetermineNeedSort(taskCode, GetStringValue(values, "最后零件"));
                 
-                string partType = GetStringValue(values, "是否外发") == "1" ? "4" : GetStringValue(values, "物料流向");
+                //string partType = GetStringValue(values, "是否外发") == "1" ? "4" : GetStringValue(values, "物料流向");
 
                 // 构建请求体
                 var requestBody = new
@@ -1114,7 +1114,7 @@ namespace Robim.Execution.ProfileCutting
                     weight = float.Parse(GetStringValue(values, "物料重量")),
                     taskCode,
                     oddmentType = GetStringValue(values, "物料类型"),
-                    partType,
+                    partType= GetStringValue(values, "物料流向"),
                     partCode = GetStringValue(values, "物料编号"),
                     length = float.Parse(GetStringValue(values, "零件长度")),
                     width = float.Parse(GetStringValue(values, "零件宽度")),
