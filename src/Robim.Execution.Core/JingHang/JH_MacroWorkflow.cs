@@ -65,7 +65,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
         protected override async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
             this.LogInfo($"Start MeasureLaserPoint.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            if(!NestWorkflow.IsLaserEnable)
+            if(!NestWorkflow.IsLaserEnable && !NestWorkflow.IsFirstMacro && !NestWorkflow.IsLastMacro)
             {
                 this.LogInfo("点激光已经禁止。NestWorkflow.IsLaserEnable=false");
                 this.LogInfo("End MeasureLaserPoint.");
