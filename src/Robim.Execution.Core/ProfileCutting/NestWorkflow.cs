@@ -1080,7 +1080,8 @@ namespace Robim.Execution.ProfileCutting
 
                 // 获取零件ID
                 string partId = GetStringValue(values, "零件ID");
-                if (partId=="0")
+                string partType = GetStringValue(values, "物料流向");
+                if (partId=="0" && partType != "4")
                 {
                     this.LogError($"零件ID为空或无效: {partId}");
                     return ret;
@@ -1149,8 +1150,16 @@ namespace Robim.Execution.ProfileCutting
                             else
                             {
                                 this.LogInfo($"下料视觉响应: {result}");
-                                bool setOk = await SetPartHasUnloadingReported(partId, true, true);
-                                this.LogInfo($"设置零件ID: {partId} 的下料上报状态为{setOk}");
+                                bool setOk = true;
+                                if (partId != "0")
+                                {
+                                    setOk = await SetPartHasUnloadingReported(partId, true, true);
+                                    this.LogInfo($"设置零件ID: {partId} 的下料上报状态为{setOk}");
+                                }
+                                else
+                                {
+                                    this.LogInfo($"余料出料零件ID正常为空，余料空零件ID：{partId} 的下料虚假的上报状态为{setOk}");
+                                }
                                 ret = setOk ? "OK" : "NG";
                             }
                         }
