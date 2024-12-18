@@ -33,10 +33,11 @@
             写下料零件信息给下料视觉button = new Button();
             关键字查询textBox = new TextBox();
             groupBox1 = new GroupBox();
+            写PLC型材信息button = new Button();
+            桁架取料信号为button = new Button();
+            切割NewNestbutton = new Button();
             groupBox2 = new GroupBox();
             groupBox3 = new GroupBox();
-            fileCountLabel = new Label();
-            progressBar1 = new ProgressBar();
             停止查询button = new Button();
             label3 = new Label();
             QueryResultDisplayedDownLineTextBox = new TextBox();
@@ -44,7 +45,10 @@
             QueryResultDisplayedUpperLineTextBox = new TextBox();
             label1 = new Label();
             查询数量设置textBox = new TextBox();
+            fileCountLabel = new Label();
+            progressBar1 = new ProgressBar();
             groupBox4 = new GroupBox();
+            开始执行WebCam的NestWorkflowStateChanged处理button = new Button();
             groupBox1.SuspendLayout();
             groupBox2.SuspendLayout();
             groupBox3.SuspendLayout();
@@ -88,6 +92,10 @@
             // 
             // groupBox1
             // 
+            groupBox1.Controls.Add(开始执行WebCam的NestWorkflowStateChanged处理button);
+            groupBox1.Controls.Add(写PLC型材信息button);
+            groupBox1.Controls.Add(桁架取料信号为button);
+            groupBox1.Controls.Add(切割NewNestbutton);
             groupBox1.Controls.Add(写下料零件信息给下料视觉button);
             groupBox1.Location = new Point(12, 12);
             groupBox1.Name = "groupBox1";
@@ -95,6 +103,36 @@
             groupBox1.TabIndex = 4;
             groupBox1.TabStop = false;
             groupBox1.Text = "固定查询";
+            // 
+            // 写PLC型材信息button
+            // 
+            写PLC型材信息button.Location = new Point(548, 22);
+            写PLC型材信息button.Name = "写PLC型材信息button";
+            写PLC型材信息button.Size = new Size(172, 27);
+            写PLC型材信息button.TabIndex = 5;
+            写PLC型材信息button.Text = "写PLC型材信息";
+            写PLC型材信息button.UseVisualStyleBackColor = true;
+            写PLC型材信息button.Click += 写PLC型材信息button_Click;
+            // 
+            // 桁架取料信号为button
+            // 
+            桁架取料信号为button.Location = new Point(370, 20);
+            桁架取料信号为button.Name = "桁架取料信号为button";
+            桁架取料信号为button.Size = new Size(172, 27);
+            桁架取料信号为button.TabIndex = 4;
+            桁架取料信号为button.Text = "桁架取料信号为";
+            桁架取料信号为button.UseVisualStyleBackColor = true;
+            桁架取料信号为button.Click += 桁架取料信号为button_Click;
+            // 
+            // 切割NewNestbutton
+            // 
+            切割NewNestbutton.Location = new Point(192, 20);
+            切割NewNestbutton.Name = "切割NewNestbutton";
+            切割NewNestbutton.Size = new Size(172, 27);
+            切割NewNestbutton.TabIndex = 3;
+            切割NewNestbutton.Text = "切割New Nest";
+            切割NewNestbutton.UseVisualStyleBackColor = true;
+            切割NewNestbutton.Click += 切割NewNestbutton_Click;
             // 
             // groupBox2
             // 
@@ -123,22 +161,6 @@
             groupBox3.TabIndex = 6;
             groupBox3.TabStop = false;
             groupBox3.Text = "查询结果";
-            // 
-            // fileCountLabel
-            // 
-            fileCountLabel.AutoSize = true;
-            fileCountLabel.Location = new Point(277, 25);
-            fileCountLabel.Name = "fileCountLabel";
-            fileCountLabel.Size = new Size(56, 17);
-            fileCountLabel.TabIndex = 8;
-            fileCountLabel.Text = "查询进度";
-            // 
-            // progressBar1
-            // 
-            progressBar1.Location = new Point(6, 22);
-            progressBar1.Name = "progressBar1";
-            progressBar1.Size = new Size(265, 23);
-            progressBar1.TabIndex = 7;
             // 
             // 停止查询button
             // 
@@ -201,6 +223,22 @@
             查询数量设置textBox.TabIndex = 0;
             查询数量设置textBox.Text = "4";
             // 
+            // fileCountLabel
+            // 
+            fileCountLabel.AutoSize = true;
+            fileCountLabel.Location = new Point(277, 25);
+            fileCountLabel.Name = "fileCountLabel";
+            fileCountLabel.Size = new Size(56, 17);
+            fileCountLabel.TabIndex = 8;
+            fileCountLabel.Text = "查询进度";
+            // 
+            // progressBar1
+            // 
+            progressBar1.Location = new Point(6, 22);
+            progressBar1.Name = "progressBar1";
+            progressBar1.Size = new Size(265, 23);
+            progressBar1.TabIndex = 7;
+            // 
             // groupBox4
             // 
             groupBox4.Controls.Add(progressBar1);
@@ -211,6 +249,16 @@
             groupBox4.TabIndex = 7;
             groupBox4.TabStop = false;
             groupBox4.Text = "查询进度";
+            // 
+            // 开始执行WebCam的NestWorkflowStateChanged处理button
+            // 
+            开始执行WebCam的NestWorkflowStateChanged处理button.Location = new Point(726, 22);
+            开始执行WebCam的NestWorkflowStateChanged处理button.Name = "开始执行WebCam的NestWorkflowStateChanged处理button";
+            开始执行WebCam的NestWorkflowStateChanged处理button.Size = new Size(352, 27);
+            开始执行WebCam的NestWorkflowStateChanged处理button.TabIndex = 6;
+            开始执行WebCam的NestWorkflowStateChanged处理button.Text = "开始执行WebCam的NestWorkflowStateChanged处理";
+            开始执行WebCam的NestWorkflowStateChanged处理button.UseVisualStyleBackColor = true;
+            开始执行WebCam的NestWorkflowStateChanged处理button.Click += 开始执行WebCam的NestWorkflowStateChanged处理button_Click;
             // 
             // RobimExecutionLogQueryForm
             // 
@@ -252,5 +300,10 @@
         private ProgressBar progressBar1;
         private Label fileCountLabel;
         private GroupBox groupBox4;
+        private Button button2;
+        private Button 切割NewNestbutton;
+        private Button 桁架取料信号为button;
+        private Button 写PLC型材信息button;
+        private Button 开始执行WebCam的NestWorkflowStateChanged处理button;
     }
 }
