@@ -121,6 +121,23 @@ namespace Robim.Execution.ProfileCutting
             this.LineEvent = lineEvent;
         }
 
+        public NestWorkflowEventArgs(Nest nest, NestWorkflowEventType eventType, ActivityEvent activityEvent)
+        {
+            this.EventType = eventType;
+            this.Event = activityEvent;
+
+            NestWorkflow = null;
+            Nest = nest;
+
+            NestId = nest?.Id;
+        }
+        public NestWorkflowEventArgs(Nest nest, NestWorkflowEventType eventType, ProductionLineEvent lineEvent)
+            : this(nest, eventType, ActivityEvent.Unknown)
+        {
+            this.LineEvent = lineEvent;
+        }
+
+
         public override string ToString()
         {
             string s = $"""

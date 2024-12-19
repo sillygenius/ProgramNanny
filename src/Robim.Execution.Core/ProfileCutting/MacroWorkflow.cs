@@ -2436,6 +2436,7 @@ namespace Robim.Execution.ProfileCutting
                 CuttingProcess = GetCuttingProcess(Nest, Macro, CurStartArcIndex);
             }
 
+            //CuttingProcess = Robim.Data.Utility.FromJsonFile<RDP.Process>(@"H:\Downloads\CuttingProcess[0]_before.json");
             DumpMsg(CuttingProcess, $"CuttingProcess[{CurStartArcIndex}]_before.json", false);
             // 把切割路径跳点
             CuttingProcess = GetNextPointArcProcess(CuttingProcess);

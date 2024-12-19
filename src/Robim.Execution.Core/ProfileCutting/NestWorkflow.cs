@@ -768,6 +768,14 @@ namespace Robim.Execution.ProfileCutting
             TriggerNestWorkflowStateChanged(e);
         }
 
+        public void TriggerNestWorkflowStateChanged(Nest nest, NestWorkflowEventType eventType, ProductionLineEvent lineEvent)
+        {
+            eventType |= NestWorkflowEventType.ProductionLine;
+            NestWorkflowEventArgs e = new NestWorkflowEventArgs(nest, eventType, lineEvent);
+            TriggerNestWorkflowStateChanged(e);
+        }
+
+
         private void PartWorkflow_StateChanged(object sender, EventArgs e)
         {
             ////触发NestWorkflowStateChanged事件
