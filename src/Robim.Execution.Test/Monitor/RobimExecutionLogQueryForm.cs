@@ -306,5 +306,37 @@ namespace Robim.Execution.Monitor
         {
             StopDataQuery();
         }
+
+        private async void 切割NewNestbutton_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                await StartDataQuery(button?.Text.Trim());
+            }
+        }
+
+        private async void 桁架取料信号为button_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                await StartDataQuery(button?.Text.Trim());
+            }
+        }
+
+        private async void 写PLC型材信息button_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                await StartDataQuery(button?.Text.Trim());
+            }
+        }
+
+        private async void 开始执行WebCam的NestWorkflowStateChanged处理button_Click(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                await StartDataQuery(button?.Text.Trim());
+            }
+        }
     }
 }

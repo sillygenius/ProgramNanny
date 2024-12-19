@@ -252,7 +252,7 @@ namespace Robim.Execution.ProfileCutting
                         this.LogInfo($"写喷码状态字节=99,信息发送完成");
                         return;
                     }
-                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ProductionLineEvent.StartLoading);
+                    NestWorkflow.TriggerNestWorkflowStateChanged(newNest, NestWorkflowEventType.Nest, ProductionLineEvent.StartLoading);
 
                     ret = await WritePlcNestInfoAsync((NestContext)Context);
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (Byte)2, true);
@@ -271,12 +271,12 @@ namespace Robim.Execution.ProfileCutting
                     break;
                 case 6:
                     this.LogInfo($"喷码状态字节={e},喷码中");
-                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ProductionLineEvent.EndLoading);
-                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ProductionLineEvent.StartSpray);
+                    NestWorkflow.TriggerNestWorkflowStateChanged(Nest, NestWorkflowEventType.Nest, ProductionLineEvent.EndLoading);
+                    NestWorkflow.TriggerNestWorkflowStateChanged(Nest, NestWorkflowEventType.Nest, ProductionLineEvent.StartSpray);
                     break;
                 case 7:
                     this.LogInfo($"喷码状态字节={e},喷码完成");
-                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ProductionLineEvent.EndSpray);
+                    NestWorkflow.TriggerNestWorkflowStateChanged(Nest, NestWorkflowEventType.Nest, ProductionLineEvent.EndSpray);
                     break;
                 case 100:
                     this.LogInfo($"喷码状态字节={e},型材比对OK");

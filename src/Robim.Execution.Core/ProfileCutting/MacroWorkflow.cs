@@ -1279,7 +1279,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="macro"></param>
         /// <param name="cutIdx">表示从第几刀开始，默认为第0刀</param>
         /// <returns></returns>
-        public static Robim.Data.Process.Process GetCuttingProcess(Nest nest, Macro macro, int cutIdx = 0)
+        public Robim.Data.Process.Process GetCuttingProcess(Nest nest, Macro macro, int cutIdx = 0)
         {
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
@@ -1304,6 +1304,8 @@ namespace Robim.Execution.ProfileCutting
             //float pushVal = ExtractMacroMaxPushVal(macroProcess, 0);
             //零件左端值
             //float partLeftOriginDis = pushVal + profileRestLen;
+            //重置切割完成标记
+            scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " R[109]=0" } });
             //重置单步指令
             scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(120, 0));
             //切割过程中检测压辊压空或者压过条件
@@ -1375,6 +1377,11 @@ namespace Robim.Execution.ProfileCutting
             scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS" } });
             //堆站记数
             scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " R[152]=R[152] + 1" } });
+            //最后一个宏，添加切割完成标记
+            if (NestWorkflow.IsLastMacro)
+            {
+                scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " R[109]=1" } });
+            }
             //同步执行零件出料
             //if (macroIdx >= partMacros.Count - 1)
             //{
@@ -1589,6 +1596,7 @@ namespace Robim.Execution.ProfileCutting
                             {
                                 ProgName = scriptProcess.ProcessSequence.Name,
                                 PartLen = partlen,
+                                IsLastMacro = NestWorkflow.IsLastMacro,
                                 Translate = partTranslate,
                             }.Print().ToString()
                         }
@@ -2428,6 +2436,7 @@ namespace Robim.Execution.ProfileCutting
                 CuttingProcess = GetCuttingProcess(Nest, Macro, CurStartArcIndex);
             }
 
+            //CuttingProcess = Robim.Data.Utility.FromJsonFile<RDP.Process>(@"H:\Downloads\CuttingProcess[0]_before.json");
             DumpMsg(CuttingProcess, $"CuttingProcess[{CurStartArcIndex}]_before.json", false);
             // 把切割路径跳点
             CuttingProcess = GetNextPointArcProcess(CuttingProcess);
