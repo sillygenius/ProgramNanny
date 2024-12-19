@@ -12,6 +12,7 @@ using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
 using Robim.Logging;
+using RP.Common.Config;
 using System;
 using System.Data;
 using System.IO;
@@ -82,16 +83,6 @@ namespace Robim.Execution.ProfileCutting
         /// 工艺客户端
         /// </summary>
         public CuttingProcessClient CuttingProcessClient { get; protected set; }
-
-        /// <summary>
-        /// 配置文件目录
-        /// </summary>
-        public string ConfigRootDir { get; protected set; } = "cfg";
-
-        /// <summary>
-        /// 子配置文件目录
-        /// </summary>
-        public string ConfigDir { get; protected set; } = "cfg";
 
         /// <summary>
         /// 设备通知接口
@@ -544,6 +535,20 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
+        public RP.Common.Config.CfgRoot Cfg = new RP.Common.Config.CfgRoot("xn_b_sim");
+        public string ConfigDir => Cfg.ConfigDir;
+        public string ConfigName
+        {
+            get
+            {
+                return Cfg.ConfigName;
+            }
+            set
+            {
+                Cfg.ConfigName = value;
+            }
+        }
+
         /// <summary>
         /// NestWorkflow 构造函数
         /// </summary>
@@ -553,6 +558,7 @@ namespace Robim.Execution.ProfileCutting
             if(slogger_ != null)
                 Logger = slogger_;
 
+            Cfg.ConfigChanged += CfgRoot_ConfigChanged;
             LoadConfig();
 
             DeviceManager = new DeviceManager();
@@ -588,53 +594,13 @@ namespace Robim.Execution.ProfileCutting
             //ShowDebugWindow();
         }
 
-        public class ConfigFile
+        private void CfgRoot_ConfigChanged(object? sender, EventArgs e)
         {
-            public string config { get; set; }
+            LoadConfig();
         }
 
-        public string ConfigName { get; set; }
-        bool LoadConfig(string cfgFile = "config.json")
+        bool LoadConfig()
         {
-            string currentPath = AppDomain.CurrentDomain.BaseDirectory;
-            ConfigRootDir = Path.Combine(currentPath, ConfigRootDir);
-            if (!Directory.Exists(ConfigRootDir))
-            {
-                Directory.CreateDirectory(ConfigRootDir);
-            }
-            string configFile0 = Path.Combine(ConfigRootDir, cfgFile);
-            ConfigFile cfgFileObj = null;
-            if (System.IO.File.Exists(configFile0))
-            {
-                try
-                {
-                    string jsonContent = System.IO.File.ReadAllText(configFile0);
-                    cfgFileObj = JsonConvert.DeserializeObject<ConfigFile>(jsonContent);
-                }
-                catch (Exception ex)
-                {
-                    this.LogWarn($"配置文件{configFile0}读取失败。{ex.Message}");
-                }
-            }
-            else
-            {
-                this.LogWarn($"配置文件{configFile0}不存在！");
-            }
-
-            if(null == cfgFileObj)
-            {
-                const string defaultConfig = "xn_b_sim";
-                cfgFileObj = new ConfigFile()
-                {
-                    config = defaultConfig
-                };
-                string jsonContent = JsonConvert.SerializeObject(cfgFileObj, Formatting.Indented);
-                System.IO.File.WriteAllText(configFile0, jsonContent);
-                this.LogWarn($"无配置，保存默认配置文件：{configFile0},内容是：{jsonContent}");
-            }
-            ConfigName = cfgFileObj.config;
-
-            ConfigDir = Path.Combine(ConfigRootDir, ConfigName);
             this.LogInfo($"配置文件目录为：{ConfigDir}");
             // 加载配置文件
             string configFile = Path.Combine(ConfigDir, "NestWorkflow.json");
@@ -650,9 +616,10 @@ namespace Robim.Execution.ProfileCutting
                 Config.ToJsonFile(configFile, true);
                 this.LogInfo($"NestWorkflow无配置文件，生成默认配置文件:{configFile}");
             }
-
             return true;
         }
+
+
 
 
         public bool Init(Robim.Data.Device.ProductionLineInfo productionLineInfo = null)

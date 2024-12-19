@@ -23,6 +23,8 @@
 		<ProjectReference Include="..\..\..\robim_device\src\Robim.Device.Core\Robim.Device.Core.csproj" />
 		<ProjectReference Include="..\..\..\robim_process_generation\src\Robim.Process.Cutting\Robim.Process.Cutting.csproj" />
 		<ProjectReference Include="..\..\..\robim_robot\Robim.Robot.csproj" />
+		<ProjectReference Include="..\..\..\rp_common_dot_net\src\RP.Common\RP.Common.csproj" />
+		<ProjectReference Include="..\..\..\rp_common_dot_net\src\RP.Log\RP.Log.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
