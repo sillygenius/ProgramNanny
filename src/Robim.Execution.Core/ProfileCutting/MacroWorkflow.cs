@@ -2547,6 +2547,7 @@ namespace Robim.Execution.ProfileCutting
 
         public override void Reset()
         {
+            this.LogInfo("MacroWorkflow.Reset()");
             base.Reset();
             CuttingProcess = null;
             CurStartArcIndex = 0;

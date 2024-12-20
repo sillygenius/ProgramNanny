@@ -1567,7 +1567,8 @@ namespace Robim.Execution.ProfileCutting
             switch (e)
             {
                 case 3:
-                    MacroWorkflow.Reset();
+                    // 此处复位会导致跳点切割只能跳第一个点
+                    //MacroWorkflow.Reset();
 
                     switch (cutParam)
                     {
