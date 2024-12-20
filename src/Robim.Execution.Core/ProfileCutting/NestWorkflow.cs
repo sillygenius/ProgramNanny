@@ -535,7 +535,8 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
-        public RP.Common.Config.CfgRoot Cfg = new RP.Common.Config.CfgRoot("xn_b_sim");
+        //public RP.Common.Config.CfgRoot Cfg = new RP.Common.Config.CfgRoot("xn_b_sim");
+        public RP.Common.Config.CfgRoot Cfg = RP.Common.Config.CfgRoot.GetInstance("xn_b_sim");
         public string ConfigDir => Cfg.ConfigDir;
         public string ConfigName
         {
