@@ -644,6 +644,8 @@ namespace Robim.Execution.ProfileCutting
                         RDP.ProcessExtension.CreateProcSetVar(118, profileWidth),
                         //上一次零件长度
                         RDP.ProcessExtension.CreateProcSetVar(140, prepartlen),
+                        //当前是第几刀
+                        RDP.ProcessExtension.CreateProcSetVar(148, 1),
                         // 执行后处理
 
                         new RDP.Process
@@ -1337,10 +1339,10 @@ namespace Robim.Execution.ProfileCutting
                                 if (Math.Abs(firstExtAxisVal - lastExtAxisVal) > 0.001)
                                 {
                                     //使用最后一个ptp的外部轴， 外部轴到位后再执行这一段
-                                    foreach (var targetPoint in armExecutionData.TargetPoint)
-                                    {
-                                        targetPoint.ExternalAxis[0] = lastExtAxisVal;
-                                    }
+                                    //foreach (var targetPoint in armExecutionData.TargetPoint)
+                                    //{
+                                    //    targetPoint.ExternalAxis[0] = lastExtAxisVal;
+                                    //}
                                     //插入一个子程序, 执行G2，G3同步
                                     //scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
                                     //{
@@ -1353,6 +1355,23 @@ namespace Robim.Execution.ProfileCutting
                                     //        }
                                     //    }
                                     //});
+                                    //
+                                    //推料前压辊控制，写死的，抬出料压辊
+                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[148] = {cutIdx + 1}" } });
+                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[8] = 1" } });
+                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[9] = 1" } });
+                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" CALL a_air_cylider_judgment_f" } });
+                                    //推料
+                                    //string plateChainMove = (Macro.Position != Macro.Types.Position.Right)? "1" : "2";
+                                    //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" WAIT R[130] = 1" } });
+                                    //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[111] = {plateChainMove}" } });
+                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[110] = {Math.Round(lastExtAxisVal, 2)}" } });
+                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[116] = {Math.Round(lastExtAxisVal, 2)}" } });
+                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
+                                    //推料后压辊控制
+                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[8] = 2" } });
+                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[9] = 2" } });
+                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" CALL a_air_cylider_judgment_q" } });
                                 }
                             }
                         }
