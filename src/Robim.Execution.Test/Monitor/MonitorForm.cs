@@ -31,7 +31,7 @@ namespace Robim.Execution.Monitor
             //this.ControlBox = false;
              工单下切割任务按顺序排序checkBox.Checked= NestWorkflow.TaskSequenceEnable;
              屏蔽向中控发送数据checkBox.Checked= NestWorkflow.DataSentToCentralControllerIsBlocked;
-             屏蔽向中控发送数据checkBox.Checked= NestWorkflow.RepeatDataSentToUpLoadCamIsBlocked;
+            屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox.Checked= NestWorkflow.RepeatDataSentToUpLoadCamIsBlocked;
         }
 
         public static MonitorForm Instance
