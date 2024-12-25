@@ -152,8 +152,27 @@
         <StackPanel  Grid.Column="1">
             <GroupBox Header="当前配置" Background="Orchid">
                 <StackPanel>
+                    <ComboBox x:Name="cmbConfigName" IsReadOnly="True" IsEditable="True" IsEnabled="True"  Visibility="Collapsed"
+                              HorizontalAlignment="Center" FontSize="15" FontWeight="ExtraBold"  Foreground="Blue" Background="Transparent" SelectionChanged="ComboBox_SelectionChanged">
+                        <ComboBox.FocusVisualStyle>
+                            <Style TargetType="TextBox">
+                                <Setter Property="Background" Value="GreenYellow"/>
+                                <Setter Property="Foreground" Value="Cyan"/>
+                            </Style>
+                        </ComboBox.FocusVisualStyle>
+                        <ComboBoxItem>Unknown</ComboBoxItem>
+                        <ComboBoxItem>xn_a</ComboBoxItem>
+                        <ComboBoxItem>xn_b</ComboBoxItem>
+                        <ComboBoxItem>ZhongYuan</ComboBoxItem>
+                        <ComboBoxItem>ZhongYuan_b</ComboBoxItem>
+                        <ComboBoxItem>xn_b_sim</ComboBoxItem>
+                    </ComboBox>
                     <TextBlock x:Name="txtConfigName" FontSize="15" FontWeight="ExtraBold" HorizontalAlignment="Center" Foreground="Blue" 
-                               ToolTip="如果需要修改，请使用右下方打开文件夹功能打开cfg下的config.json修改成对应的配置目录。">Unknown</TextBlock>
+                               ToolTip="如果需要修改，请使用右下方打开文件夹功能打开cfg下的config.json修改成对应的配置目录。"
+                               MouseLeftButtonDown="txtConfigName_MouseLeftButtonDown"
+                               >
+                               Unknown
+                    </TextBlock>
                 </StackPanel>
             </GroupBox>
             <GroupBox Header="杂项测试">

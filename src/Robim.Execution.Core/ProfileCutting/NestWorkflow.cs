@@ -560,11 +560,11 @@ namespace Robim.Execution.ProfileCutting
                 Logger = slogger_;
 
             Cfg.ConfigChanged += CfgRoot_ConfigChanged;
-            LoadConfig();
 
             DeviceManager = new DeviceManager();
             DeviceManager.Logger = Logger;
-            DeviceManager.LoadConfigFile(Path.Combine(ConfigDir, "DeviceManager.json"));
+
+            LoadConfig();
 
             Executor = new ProfileCuttingExecutor();
             Executor.Logger = Logger;
@@ -617,6 +617,13 @@ namespace Robim.Execution.ProfileCutting
                 Config.ToJsonFile(configFile, true);
                 this.LogInfo($"NestWorkflow无配置文件，生成默认配置文件:{configFile}");
             }
+
+            // 加载规划
+            Device.Core.Robot.RobotPlannerCfg.LoadCfg();
+
+            // 加载设备
+            DeviceManager.LoadConfigFile(Path.Combine(ConfigDir, "DeviceManager.json"));
+
             return true;
         }
 

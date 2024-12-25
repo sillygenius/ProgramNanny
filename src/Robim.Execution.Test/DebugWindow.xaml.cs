@@ -21,6 +21,7 @@ using Robim.Device.PLC;
 using System.Collections.Generic;
 using System.Windows.Media;
 using Robim.Execution.Monitor;
+using System.Windows.Controls;
 
 namespace Robim.Execution.Test
 {
@@ -116,6 +117,7 @@ namespace Robim.Execution.Test
             }
 
             txtConfigName.Text = NestWorkflow.ConfigName;
+            cmbConfigName.Text = NestWorkflow.ConfigName;
 
             NestWorkflow.NestChanged += (object? sender, EventArgs e) =>
             {
@@ -1352,5 +1354,40 @@ namespace Robim.Execution.Test
             NestWorkflow.IsLaserEnable = cbLaserEnable.IsChecked == true;
             this.LogInfo($"设置点激光使能:NestWorkflow.IsLaserEnable = {NestWorkflow.IsLaserEnable}。");
         }
+
+        private void txtConfigName_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            string[] cfgList = new string[]
+            {
+                "xn_a",
+                "xn_b",
+                "ZhongYuan",
+                "ZhongYuan_b",
+                "xn_b_sim",
+            };
+            
+            if ( e.ClickCount > 1)
+            {
+                cmbConfigName.Visibility = System.Windows.Visibility.Visible;
+                txtConfigName.Visibility = System.Windows.Visibility.Collapsed;
+            }
+            else
+            {
+            }
+        }
+
+        private void ComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            ComboBoxItem item = e.AddedItems[0] as ComboBoxItem;
+            string configName = item.Content as string;
+            this.LogInfo($"配置变为：{configName}");
+            NestWorkflow.Cfg.ConfigName = configName;
+
+            txtConfigName.Text = configName;
+            cmbConfigName.Visibility = System.Windows.Visibility.Collapsed;
+            txtConfigName.Visibility = System.Windows.Visibility.Visible;
+
+        }
+
     }
 }
