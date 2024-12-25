@@ -1330,47 +1330,122 @@ namespace Robim.Execution.ProfileCutting
                     {
                         foreach (var armExecutionData in fabProcess.ArmExecutePlan.ArmExecutionData)
                         {
-                            //外部轴是否有变化
-                            //TODO 目前只有PTP会动外部轴
-                            if (armExecutionData.Type == Robim.Data.Process.ArmExecutionData.Types.Type.Ptp)
+                            //TODO 目前只处理PTP中的外部轴变化, 不支持联动切割
+                            if (!oneCutGroupProcess.ProcessSequence.Name.Contains("RP_GO_HOME") 
+                                && armExecutionData.Type == Robim.Data.Process.ArmExecutionData.Types.Type.Ptp)
                             {
                                 double firstExtAxisVal = armExecutionData.TargetPoint.First().ExternalAxis[0];
                                 double lastExtAxisVal = armExecutionData.TargetPoint.Last().ExternalAxis[0];
                                 if (Math.Abs(firstExtAxisVal - lastExtAxisVal) > 0.001)
                                 {
-                                    //使用最后一个ptp的外部轴， 外部轴到位后再执行这一段
-                                    //foreach (var targetPoint in armExecutionData.TargetPoint)
-                                    //{
-                                    //    targetPoint.ExternalAxis[0] = lastExtAxisVal;
-                                    //}
-                                    //插入一个子程序, 执行G2，G3同步
-                                    //scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
-                                    //{
-                                    //    ExecuteSrc = new RDP.ProcExecuteSrc()
-                                    //    {
-                                    //        Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
-                                    //        Src = new RDP.SrcFile()
-                                    //        {
-                                    //            Name = $"RP_PUSH_IN_CUT(({Math.Round(lastExtAxisVal - firstExtAxisVal, 3).ToString("F3")}))",
-                                    //        }
-                                    //    }
-                                    //});
+                                    //推料前压辊控制
+                                    //当前零件索引
+                                    int curpartIdx = CalcPartIndex(NestWorkflow.Nest, macro);
+                                    //上一次零件索引
+                                    int prepartIdx = curpartIdx - 1;
+                                    //上一次零件长度
+                                    float prepartlen = 0;
+                                    if (prepartIdx < 0)
+                                    {
+                                        prepartlen = 0;
+                                    }
+                                    else
+                                    {
+                                        prepartlen = NestWorkflow.Nest.Parts[prepartIdx].Length;
+                                    }
+                                    // 型材序号	1：第一个宏；2：不是第一个宏；3：最后一个宏
+                                    int macroPosition = NestWorkflow.IsFirstMacro ? 1 : NestWorkflow.IsLastMacro ? 3 : 2;
+                                    // 零件序号	1：左端宏；2：中间宏；3：右端宏
+                                    int macroType = Macro.Position == Macro.Types.Position.Left ? 3 : Macro.Position == Macro.Types.Position.Mid ? 2 : 1;
+                                    // 型材界面高度
+                                    float profileHeight = (float)NestWorkflow.Nest.Profile.IdealHeight;
+                                    // 型材界面宽度
+                                    float profileWidth = (float)NestWorkflow.Nest.Profile.IdealWidth;
+                                    //上一次的推料值
+                                    float prePushVal = (float)firstExtAxisVal;
+                                    //当前推料轴值
+                                    double pushAxisVal = (float)lastExtAxisVal;
                                     //
-                                    //推料前压辊控制，写死的，抬出料压辊
-                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[148] = {cutIdx + 1}" } });
-                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[8] = 1" } });
-                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[9] = 1" } });
+                                    List<Macro> profileMacros = new List<Macro>();
+                                    for (int pidx = 0; pidx < NestWorkflow.Nest.Parts.Count; pidx++)
+                                    {
+                                        profileMacros.AddRange(CollectPartMacros(NestWorkflow.Nest.Parts[pidx]));
+                                    }
+                                    //是否是脱手宏
+                                    bool rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
+                                    //第几个脱手宏
+                                    int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, macro, 0);
+                                    this.LogInfo($"多刀间推料，第{cutIdx+1}刀，PrePushVal:{prePushVal}，是否是脱手宏={rightUnclamped}，第{releaseHandNum}个脱手宏");
+                                    int hole = 0;
+                                    if (macroType == 2)
+                                    {
+                                        hole = HOLE_MACRO_DICT[macro.SerialNumber] ? 1 : 2;
+                                    }
+                                    // 是否脱手切割,1：脱手；2：非脱手
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(113, rightUnclamped ? 1 : 2));
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(143, releaseHandNum));
+                                    //上一次的推料值
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(144, prePushVal));
+                                    // 型材序号	1：第一个宏；2：不是第一个宏；3：最后一个宏
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(114, macroPosition));
+                                    // 零件序号	1：左端宏；2：中间宏；3：右端宏
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(115, macroType));
+                                    //是否是穿孔
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(145, hole));
+                                    // 型材界面高度
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(117, profileHeight));
+                                    // 型材界面宽度
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(118, profileWidth));
+                                    //上一次零件长度
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(140, prepartlen));
+                                    //当前是第几刀
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(148, cutIdx+1));
                                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" CALL a_air_cylider_judgment_f" } });
                                     //推料
-                                    //string plateChainMove = (Macro.Position != Macro.Types.Position.Right)? "1" : "2";
-                                    //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" WAIT R[130] = 1" } });
-                                    //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[111] = {plateChainMove}" } });
                                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[110] = {Math.Round(lastExtAxisVal, 2)}" } });
                                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[116] = {Math.Round(lastExtAxisVal, 2)}" } });
                                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
                                     //推料后压辊控制
+                                    int inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                                    int inHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                                    int outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                                    int outHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                                    //推料值
+                                    float pushVal = (float)lastExtAxisVal;
+                                    //零件左端值
+                                    float partLeftOriginDis = pushVal + profileRestLen;
+                                    //零件左端是否超过出料水平压辊
+                                    if (partLeftOriginDis > OUT_ROLLER_HORIZONTAL_DIS_ARR[1])
+                                    {
+                                        //TODO 计算中间宏会不会和水平压辊干涉
+                                        outHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                                    }
+                                    else
+                                    {
+                                        outHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+                                    }
+                                    //零件左端是否超过出料垂直压辊
+                                    if (partLeftOriginDis > OUT_ROLLER_VERTICAL_DIS_ARR[1])
+                                    {
+                                        outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                                    }
+                                    else
+                                    {
+                                        outVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+                                    }
+                                    //TODO 进料压辊, 判断切割路径是否干涉
+                                    inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                                    inHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
                                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[8] = 2" } });
-                                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[9] = 2" } });
+                                    // 进料口垂直压辊  1：打开、2：关闭
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(6, inVerticalSignal));
+                                    // 进料口水平压辊
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(7, inHorizontalSignal));
+                                    // 出料口垂直压辊
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(8, outVerticalSignal));
+                                    // 出料口水平压辊
+                                    scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(9, outHorizontalSignal));
+                                    // 执行后处理
                                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" CALL a_air_cylider_judgment_q" } });
                                 }
                             }
@@ -1401,48 +1476,6 @@ namespace Robim.Execution.ProfileCutting
             {
                 scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " R[109]=1" } });
             }
-            //同步执行零件出料
-            //if (macroIdx >= partMacros.Count - 1)
-            //{
-            //    float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
-            //    bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
-            //    if (partTranslate)
-            //    {
-            //        //设置零件长度
-            //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
-            //        //同步运行下料程序
-            //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
-            //    }
-            //    //if (partlen < TRANSLATE_PART_LEN)
-            //    //{
-            //    //    //TODO 判断是否会掉进料框
-            //    //    int a = 0;
-            //    //}
-            //    //else
-            //    //{
-            //    //    //设置零件长度
-            //    //    macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[141] = {Math.Round(partlen, 3).ToString("F3")}" } });
-            //    //    //同步运行下料程序
-            //    //    macroScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " RUN A_Job_Transfer" } });
-            //    //}
-            //    //型材下料
-            //    if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
-            //    {
-            //        float restLen = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
-            //        float pushAxisVal = ExtractMacroMaxPushVal(macro.PlannedProcess, 0);
-            //        bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
-            //        this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand},零件下料：{partTranslate}");
-            //        if (!releaseHand)
-            //        {
-            //            if (partTranslate)
-            //            {
-            //                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " WAIT R[130]=1" } });
-            //            }
-            //            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[142]={Math.Round(restLen, 3).ToString("F3")}" } });
-            //            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL A_RollOut" } });
-            //        }
-            //    }
-            //}
             return scriptProcess;
         }
 
