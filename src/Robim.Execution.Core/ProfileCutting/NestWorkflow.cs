@@ -168,6 +168,11 @@ namespace Robim.Execution.ProfileCutting
         public bool RepeatDataSentToUpLoadCamIsBlocked { get; set; } = false;
 
         /// <summary>
+        /// 是否进行零件重复加工的判断
+        /// </summary>
+        public bool IsCheckPartDuplicate { get; set; } = true;
+
+        /// <summary>
         /// 当前加工的Nest
         /// </summary>
         public Nest Nest
@@ -1215,6 +1220,21 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"切换到第{macroIndex + 1}个宏。");
             }
 
+            // 判断这个零件是否已经下料（切割）过
+            bool hasReported = await GetPartHasUnloadingReported(CurPart.Id);
+            if (hasReported)
+            {
+                if (IsCheckPartDuplicate)
+                {
+                    this.LogError($"零件id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}，不能继续加工。");
+                    return ActivityResult.Failed;
+                }
+                else
+                {
+                    this.LogWarn($"零件id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}。请注意是否重复加工！");
+                }
+            }
+
             // 如果是跳点切割需要修改Macro的路径
             if (runProcess)
             {
@@ -1281,7 +1301,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         public async Task<Nest> OnProfileFeedAsync(bool simNestID = false)
         {
-            this.LogInfo("切割位型材到位信号触发.");
+            this.LogInfo("根据PLC的NestId从WebCam获取Nest.");
             //this.LogInfo("不拉工单了，临时用的！！！！！！！！！！！！！！！.");
             //return this.Nest;
 
@@ -1456,7 +1476,7 @@ namespace Robim.Execution.ProfileCutting
                 switch (e)
                 {
                     case 1:
-                        this.LogInfo($"切割工位状态字节为={e},型材归零位，准备切割");
+                        this.LogInfo($"切割工位状态字节为={e},型材归零位，准备切割。（切割位型材到位信号触发）");
                         var newNest = await OnProfileFeedAsync();
                         if (newNest != null)
                         {
@@ -1533,6 +1553,21 @@ namespace Robim.Execution.ProfileCutting
                 //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, (Byte)0, true);
                 this.LogInfo($"等待控制字节清零OK.继续执行。");
             }
+
+            // 进行nest id校验
+            string plcNestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+            if(null == Nest)
+            {
+                this.LogWarn($"上位机切割Nest为空，从WebCam获取Nest。plcNestID={plcNestID}");
+                await OnProfileFeedAsync();
+            }
+            else if(Nest.Id !=  plcNestID)
+            {
+                this.LogWarn($"plcNestID={plcNestID},但是上位机切割位NestId={Nest.Id}, No={Nest.No}. 以plc为准从WebCam获取Nest。");
+                await OnProfileFeedAsync();
+            }
+            // 
+
             //切割控制字节3：PLC 发送索引完成
             //切割控制字节4：PC 当前宏切割完成 宏索引+1
             //切割控制字节10：PLC所有切割完成
@@ -1542,9 +1577,6 @@ namespace Robim.Execution.ProfileCutting
             switch (e)
             {
                 case 3:
-                    // 此处复位会导致跳点切割只能跳第一个点
-                    //MacroWorkflow.Reset();
-
                     switch (cutParam)
                     {
                         case Device.PLC.ProfilePLC.切割参数字节_Value.正常切割:
