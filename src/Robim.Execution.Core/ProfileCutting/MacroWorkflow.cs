@@ -603,7 +603,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="prePushVal">上一次的推料值</param>
         /// <param name="releaseHandNo">脱手宏序号</param>
         /// <returns></returns>
-        protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType, float profileHeight, float profileWidth, float prePushVal, int releaseHandNo, float prepartlen)
+        protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType, float profileHeight, float profileWidth, float prePushVal, int releaseHandNo, float prepartlen,int preHole)
         {
             this.LogDebug("Start PressureRollerAutoOp.");
 
@@ -638,6 +638,8 @@ namespace Robim.Execution.ProfileCutting
                         RDP.ProcessExtension.CreateProcSetVar(115, macroType),
                         //是否是穿孔
                         RDP.ProcessExtension.CreateProcSetVar(145, hole),
+                        //上一个宏是否是穿孔
+                        RDP.ProcessExtension.CreateProcSetVar(155, preHole),
                         // 型材界面高度
                         RDP.ProcessExtension.CreateProcSetVar(117, profileHeight),
                         // 型材界面宽度
@@ -716,6 +718,8 @@ namespace Robim.Execution.ProfileCutting
             float profileWidth = (float)NestWorkflow.Nest.Profile.IdealWidth;
             //上一次的推料值
             float prePushVal = 0;
+            //上一个宏是否是穿孔
+            int preHole = 0;
             //当前推料轴值
             float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(Macro), 0);
             //上一个宏
@@ -747,6 +751,7 @@ namespace Robim.Execution.ProfileCutting
             else
             {
                 prePushVal = ExtractMacroMaxPushVal(GetWorkProcess(preMacro), 0);
+                preHole = HOLE_MACRO_DICT[preMacro.SerialNumber] ? 1 : 2;
             }
             //是否是脱手宏
             rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
@@ -755,7 +760,7 @@ namespace Robim.Execution.ProfileCutting
 
             this.LogInfo($"Start UpPressureRoller.PrePushVal:{prePushVal}，是否是脱手宏={rightUnclamped}，第{releaseHandNum}个脱手宏");
 
-            var ret = await PressureRollerAutoOp("RP_Up_Roller", activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth, prePushVal, releaseHandNum, prepartlen);
+            var ret = await PressureRollerAutoOp("RP_Up_Roller", activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth, prePushVal, releaseHandNum, prepartlen, preHole);
 
             this.LogInfo("End UpPressureRoller.");
             return ret;
