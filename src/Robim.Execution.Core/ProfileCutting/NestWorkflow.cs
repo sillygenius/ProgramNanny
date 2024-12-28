@@ -1559,13 +1559,27 @@ namespace Robim.Execution.ProfileCutting
             if(null == Nest)
             {
                 this.LogWarn($"上位机切割Nest为空，从WebCam获取Nest。plcNestID={plcNestID}");
-                await OnProfileFeedAsync();
+                if (null == await OnProfileFeedAsync())
+                    ret = ActivityResult.Failed;
             }
             else if(Nest.Id !=  plcNestID)
             {
                 this.LogWarn($"plcNestID={plcNestID},但是上位机切割位NestId={Nest.Id}, No={Nest.No}. 以plc为准从WebCam获取Nest。");
-                await OnProfileFeedAsync();
+                if(null == await OnProfileFeedAsync())
+                {
+                    ret = ActivityResult.Failed;
+                }
             }
+
+            if(ret.IsCompleted == false)
+            {
+                this.LogError($"获取plcNestID={plcNestID}失败，无法加工。");
+                bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
+                this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
+                return;
+            }
+
+
             // 
 
             //切割控制字节3：PLC 发送索引完成

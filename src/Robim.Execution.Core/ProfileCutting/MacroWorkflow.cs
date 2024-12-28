@@ -751,7 +751,10 @@ namespace Robim.Execution.ProfileCutting
             else
             {
                 prePushVal = ExtractMacroMaxPushVal(GetWorkProcess(preMacro), 0);
-                preHole = HOLE_MACRO_DICT[preMacro.SerialNumber] ? 1 : 2;
+                if (macroType == 2)
+                {
+                    preHole = HOLE_MACRO_DICT.ContainsKey(preMacro.SerialNumber) ? HOLE_MACRO_DICT[preMacro?.SerialNumber] ? 1 : 2 : 2;
+                }
             }
             //是否是脱手宏
             rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
