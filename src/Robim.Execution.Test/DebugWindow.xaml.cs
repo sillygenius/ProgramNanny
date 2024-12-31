@@ -77,19 +77,6 @@ namespace Robim.Execution.Test
             //}
         }
 
-        public LoadFileNestWorkflow LoadFileNestWorkflow
-        {
-            get
-            {
-                return LoadFileNestWorkflow.Instance;
-
-            }
-            //set
-            //{
-
-            //}
-        }
-
         public ILogger Logger { get; set; }
 
         public DebugWindow(string title)
@@ -133,14 +120,6 @@ namespace Robim.Execution.Test
             cmbConfigName.Text = NestWorkflow.ConfigName;
 
             NestWorkflow.NestChanged += (object? sender, EventArgs e) =>
-            {
-                Dispatcher.Invoke(() =>
-                {
-                    txtNestName.Text = $"{NestWorkflow.Nest?.SerialNumber}";
-                    txtNestName.ToolTip = txtNestName.Text;
-                });
-            };
-            LoadFileNestWorkflow.NestChanged += (object? sender, EventArgs e) =>
             {
                 Dispatcher.Invoke(() =>
                 {
