@@ -24,7 +24,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             //AddChildActivity()
             AddChildActivity(Actions.FeedToRollBed, PushToCuttingPosition);
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
-            AddChildActivity(Actions.Cut, Cut);
+            //AddChildActivity(Actions.Cut, CutAsync);
             AddChildActivity(Actions.MoveToHomePosition, CartHome, false);
             AddChildActivity(Actions.PushToCuttingPosition, PushCoarsePositioning, false);
             AddChildActivity(Actions.DownPressureRoller, PushFinePositioning, false);
@@ -778,68 +778,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         }
 
         /// <summary>
-        /// 靠近
-        /// </summary>
-        /// <param name="activityContext"></param>
-        /// <returns></returns>
-        protected override async Task<ActivityResult> ApproachArm(MacroContext activityContext)
-        {
-            //this.LogInfo($"Start ApproachArm----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            //Robim.Data.Process.Process approachScriptProcess = new Data.Process.Process();
-            //approachScriptProcess.ProcessSequence = new ProcessSequence() { Name = "RP_ApproachArm" };
-            //Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
-            ////TODO 添加偏移字段
-            //approachScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " !PR[30]=LPOS - LPOS" } });
-            //var firstProcess = macroProcess.ProcessSequence.ProcessList[0];
-            //Google.Protobuf.Collections.RepeatedField<RDP.ArmExecutionData> armExecutionData = firstProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
-            //RDP.ArmExecutionData firstArmExecutionData = armExecutionData[0];
-            //if (firstArmExecutionData.Type != RDP.ArmExecutionData.Types.Type.Ptp)
-            //{
-            //    throw new Exception($"未匹配到推料对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
-            //}
-            //RDP.TargetPoint lastPushPoint = firstArmExecutionData.TargetPoint.Last();
-            //double extVal = lastPushPoint.ExternalAxis[1];
-            ////把第一个ptp中的机械臂运动延迟到靠近
-            //RDP.Process approachProcess = new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() };
-            //var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[0];
-            //armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
-            //if (armExecutionData.Count < 2)
-            //{
-            //    throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
-            //}
-            //ArmExecutionData ptpArmExecutionData = armExecutionData[0];
-            //foreach (TargetPoint targetPoint in ptpArmExecutionData.TargetPoint)
-            //{
-            //    approachProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
-            //    {
-            //        Type = ArmExecutionData.Types.Type.Ptp,
-            //        TargetPoint = {
-            //        new TargetPoint()
-            //        {
-            //            ExternalAxis = { targetPoint.ExternalAxis[0], extVal },
-            //            Positions = { targetPoint.Positions}
-            //        }
-            //    }
-            //    });
-            //}
-            //ArmExecutionData lineArmExecutionData = armExecutionData[1];
-            //approachProcess.ArmExecutePlan.ArmExecutionData.Add(lineArmExecutionData);
-            //approachScriptProcess.ProcessSequence.ProcessList.Add(approachProcess);
-            //Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(approachScriptProcess, "", CancellationToken));
-            //if (ret.Ret != RDP.ErrorCode.Ok)
-            //{
-            //    return ActivityResult.Failed;
-            //}
-            //this.LogInfo($"End ApproachArm.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            return ActivityResult.Completed;
-        }
-
-        /// <summary>
         /// 切割
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> Cut(MacroContext activityContext)
+        public async IAsyncEnumerable<ActivityResult> CutAsync(MacroContext activityContext)
         {
             this.LogInfo($"Start Cut----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
@@ -976,121 +919,35 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
                 //等待当前刀下发完成
                 ActionResult actionResult = await curtExecTask;
-                if (actionResult.Ret != RDP.ErrorCode.Ok)
+                if (actionResult.Ret == RDP.ErrorCode.Ok)
                 {
-                    return ActivityResult.Failed;
+                    //上传下一刀
+                    if (nextProcess != null)
+                    {
+                        this.LogInfo($"上传下一刀开始{nextProcess.ProcessSequence.Name}.");
+                        SrcFile srcFile = robot.GenerateRobotProgram(nextProcess);
+                        uploadOk = robot.UploadScript(srcFile);
+                        this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
+                    }
+
+                    //等待切割完成
+                    var waitResp = await robot.WaitForScriptFinish(CancellationToken);
+                    if (waitResp == Device.Robot.Robot.WaitResult.Ok)
+                    {
+                        yield return ActivityResult.Completed;
+                    }
+                    else
+                    {
+                        yield return ActivityResult.Failed;
+                    }
                 }
-                //上传下一刀
-                if (nextProcess != null)
+                else
                 {
-                    this.LogInfo($"上传下一刀开始{nextProcess.ProcessSequence.Name}.");
-                    SrcFile srcFile = robot.GenerateRobotProgram(nextProcess);
-                    uploadOk = robot.UploadScript(srcFile);
-                    this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
-                }
-                //等待切割完成
-                var waitResp = await robot.WaitForScriptFinish(CancellationToken);
-                if (waitResp != Device.Robot.Robot.WaitResult.Ok)
-                {
-                    return ActivityResult.Failed;
+                    yield return ActivityResult.Failed;
                 }
             }
             this.LogInfo($"End Cut.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            return ActivityResult.Completed;
+            yield return ActivityResult.Completed;
         }
-        //protected async Task<ActivityResult> Cut(MacroContext activityContext)
-        //{
-        //    this.LogInfo($"Start Cut----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-        //    Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
-        //    //生成每一刀的后处理
-        //    List<Robim.Data.Process.Process> allScriptProces = new List<Robim.Data.Process.Process>();
-        //    for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
-        //    {
-        //        Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
-        //        scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
-        //        scriptProcess.ProcessSequence.Name = $"RP_CUT{cutIdx}";
-        //        if (cutIdx == 0)
-        //        {
-        //            //第一刀，复位信号
-        //            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
-        //        }
-        //        //等待确认信号
-        //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
-        //        var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
-        //        //第一段是推料、靠近，后面是开关弧、切割
-        //        int cutStartIdx = 1;
-        //        if (cutIdx > 0)
-        //        {
-        //            //第二刀不区分推料、靠近
-        //            cutStartIdx = 0;
-        //        }
-        //        for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
-        //        {
-        //            Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
-        //            scriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
-        //        }
-        //        //重置下一刀确认信号
-        //        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
-        //        allScriptProces.Add(scriptProcess);
-        //    }
-        //    //执行每一刀
-        //    Task<ActionResult> curtExecTask = null;
-        //    var robot = NestWorkflow.Executor.CutRobot;
-        //    bool uploadOk = false;
-        //    for (int cutIdx = 0; cutIdx < allScriptProces.Count; cutIdx++)
-        //    {
-        //        RDP.Process curtProcess = allScriptProces[cutIdx];
-        //        RDP.Process nextProcess = null;
-        //        if (cutIdx + 1 < allScriptProces.Count)
-        //        {
-        //            nextProcess = allScriptProces[cutIdx + 1];
-        //        }
-        //        //下发当前刀
-        //        if (cutIdx == 0)
-        //        {
-        //            curtExecTask = Task.Run(() => activityContext.Executor.DoProcess(curtProcess, "", CancellationToken));
-        //        }
-        //        else
-        //        {
-        //            if (uploadOk)
-        //            {
-        //                //TODO 这里会等几秒，因为会再次上传RP_Run_Agent
-        //                Robim.Data.Process.Process cutWrapScriptProcess = new Data.Process.Process();
-        //                cutWrapScriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
-        //                cutWrapScriptProcess.ProcessSequence.Name = $"RP_CUT_WRAP";
-        //                cutWrapScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL {curtProcess.ProcessSequence.Name}" } });
-        //                curtExecTask = Task.Run(() => activityContext.Executor.DoProcess(cutWrapScriptProcess, "", CancellationToken));
-        //            }
-        //            else
-        //            {
-        //                //上一次没成功，重新下发
-        //                curtExecTask = Task.Run(() => activityContext.Executor.DoProcess(curtProcess, "", CancellationToken));
-        //            }
-        //        }
-        //        //等待当前刀下发完成
-        //        ActionResult actionResult = await curtExecTask;
-        //        if (actionResult.Ret != RDP.ErrorCode.Ok)
-        //        {
-        //            return ActivityResult.Failed;
-        //        }
-        //        //上传下一刀
-        //        if (nextProcess != null)
-        //        {
-        //            //this.LogInfo($"上传下一刀开始{nextProcess.ProcessSequence.Name}.");
-        //            //SrcFile srcFile = robot.GenerateRobotProgram(nextProcess);
-        //            //uploadOk = robot.UploadScript(srcFile);
-        //            //this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
-        //        }
-        //        //等待切割完成
-        //        bool waitResp = await robot.WaitForScriptFinish(CancellationToken);
-        //        if (!waitResp)
-        //        {
-        //            return ActivityResult.Failed;
-        //        }
-        //    }
-        //    this.LogInfo($"End Cut.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-        //    return ActivityResult.Completed;
-        //}
-
     }
 }
