@@ -8,10 +8,18 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
+using Robim.Logging;
+using Microsoft.Extensions.Logging;
+using System.IO;
+using System.Windows;
+using Robim.Data.Process.Cutting;
+using Robim.Device.PLC;
+using System.Windows.Threading;
 
 namespace Robim.Execution.Monitor
 {
-	public partial class MonitorForm : Form
+	public partial class MonitorForm : Form, Robim.Logging.ILoggerHost
 	{
 		private static volatile MonitorForm _instance; // 使用volatile确保多线程下的可见性
 		private static object syncRoot = new Object();
@@ -25,6 +33,8 @@ namespace Robim.Execution.Monitor
 			}
 		}
 
+		public ILogger Logger { get; set; }
+
 		public MonitorForm()
 		{
 			InitializeComponent();
@@ -32,7 +42,55 @@ namespace Robim.Execution.Monitor
 			工单下切割任务按顺序排序checkBox.Checked = NestWorkflow.TaskSequenceEnable;
 			屏蔽向中控发送数据checkBox.Checked = NestWorkflow.DataSentToCentralControllerIsBlocked;
 			屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox.Checked = NestWorkflow.RepeatDataSentToUpLoadCamIsBlocked;
-			屏蔽进行零件重复加工的判断checkBox.Checked=!NestWorkflow.IsCheckPartDuplicate;
+			屏蔽进行零件重复加工的判断checkBox.Checked = !NestWorkflow.IsCheckPartDuplicate;
+
+			NestWorkflow.NestLoadFileWorkflow.NestChanged += (sender, e) =>
+			{
+				//假设 nestNameTextBox 是你的 WinForms TextBox 控件。
+				// 如果事件处理程序不是在 UI 线程中调用，则需要使用 Invoke 方法。
+				if (txtNestNametextBox.InvokeRequired)
+				{
+					//使用匿名方法或 lambda 表达式来传递要执行的操作
+					txtNestNametextBox.Invoke((Action)(() =>
+					{
+						string serialNumber = NestWorkflow.NestLoadFileWorkflow.Nest?.SerialNumber ?? "未知序列号";
+						txtNestNametextBox.Text = serialNumber;
+					}));
+				}
+				else
+				{
+					//如果已经在 UI 线程中，直接更新文本框
+					string serialNumber = NestWorkflow.NestLoadFileWorkflow.Nest?.SerialNumber ?? "未知序列号";
+					txtNestNametextBox.Text = serialNumber;
+				}
+			};
+
+			NestWorkflow.NestLoadFileWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
+			{
+				if (PartIndexlabel.InvokeRequired)
+				{
+					PartIndexlabel.Invoke((Action)(() =>
+					{
+						PartIndexlabel.Text = $"零件索引：{(NestWorkflow.NestLoadFileWorkflow.CurPartIndex + 1).ToString()}/{NestWorkflow.NestLoadFileWorkflow.PartCount}";
+					}));
+				}
+				else
+				{
+					PartIndexlabel.Text = $"零件索引：{(NestWorkflow.NestLoadFileWorkflow.CurPartIndex + 1).ToString()}/{NestWorkflow.NestLoadFileWorkflow.PartCount}";
+				}
+
+				if (GenPartNametextBox.InvokeRequired)
+				{
+					GenPartNametextBox.Invoke((Action)(() =>
+					{
+						GenPartNametextBox.Text = $"零件编号：{(NestWorkflow.NestLoadFileWorkflow.Nest.Parts[NestWorkflow.NestLoadFileWorkflow.CurPartIndex]?.SerialNumber)?.ToString()}";
+					}));
+				}
+				else
+				{
+					GenPartNametextBox.Text = $"零件编号：{(NestWorkflow.NestLoadFileWorkflow.Nest.Parts[NestWorkflow.NestLoadFileWorkflow.CurPartIndex]?.SerialNumber)?.ToString()}";
+				}
+			};
 		}
 
 		public static MonitorForm Instance
@@ -100,5 +158,95 @@ namespace Robim.Execution.Monitor
 		{
 			NestWorkflow.IsCheckPartDuplicate = !屏蔽进行零件重复加工的判断checkBox.Checked;
 		}
+
+		private void OnButtonSelectNestFilebutton_Click(object sender, EventArgs e)
+		{
+			OpenFileDialog ofd = new OpenFileDialog()
+			{
+				Title = "选择文件",
+				FileName = string.Empty,
+				FilterIndex = 1,
+				RestoreDirectory = true,
+				DefaultExt = "",
+				Filter = "Nest文件(*.nest;*.json)|*.nest;*.json|JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
+			};
+			if (ofd.ShowDialog() == true)
+			{
+				txtNestFiletextBox.Text = ofd.FileName;
+				OnButtonLoadNest(sender, e);
+			}
+		}
+
+		private void OnButtonLoadNest(object sender, EventArgs e)
+		{
+			this.LogInfo($"点击了加载Nest按钮[{txtNestFiletextBox.Text}]");
+
+			Nest nest = Robim.Data.Utility.FromJsonFile<Nest>(txtNestFiletextBox.Text);
+			NestWorkflow.NestLoadFileWorkflow.Nest = nest;
+			NestWorkflow.NestLoadFileWorkflow.CurPartIndex = 0;
+			//Robim.Data.Process.Process proc1 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macroL.json");
+			//Robim.Data.Process.Process proc2 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macroR.json");
+			//nest.Parts[0].LeftMacro.PlannedProcess = proc2;
+			//nest.Parts[0].RightMacro.PlannedProcess = proc1;
+			//nest.ToJsonFile("nest_planned.json", true);
+		}
+
+		private async void OnButtonWritePlcUnloadPartInfobutton_Click(object sender, EventArgs e)
+		{
+			string devStr = (cbWriteUnloadInfoToVisioncheckBox.Checked ? "视觉" : "PLC");
+			var isLastNestAndPart = this.NestWorkflow.NestLoadFileWorkflow.Nest.IsLastNest && NestWorkflow.NestLoadFileWorkflow.IsLastPart;
+			var dict = ProfilePLC.BlankPartToDictionary(NestWorkflow.NestLoadFileWorkflow.Nest, NestWorkflow.NestLoadFileWorkflow.CurPartIndex, isLastNestAndPart);
+			string content = string.Join(Environment.NewLine, dict.Select(kvp => kvp.Key + " = " + kvp.Value.ToString()).ToArray());
+
+			if (System.Windows.MessageBox.Show(content, $"确定写零件下料信息给{devStr}吗？", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+				return;
+
+			this.LogInfo($"点击[写零件下料信息]按钮。写给:{devStr}");
+			if (cbWriteUnloadInfoToVisioncheckBox.Checked)
+			{
+
+				NestWorkflow.WriteBlankingPartData(dict);
+			}
+			else
+			{
+				await NestWorkflow.MacroWorkflow.RunAsync(Actions.WriteUnloardPartToPlc);
+			}
+		}
+
+		private async void OnButtonWritePlcUnloadProfileInfobutton_Click(object sender, EventArgs e)
+		{
+			string devStr = (cbWriteUnloadInfoToVisioncheckBox.Checked ? "视觉" : "PLC");
+			var isLastNestAndPart = this.NestWorkflow.NestLoadFileWorkflow.Nest.IsLastNest && NestWorkflow.NestLoadFileWorkflow.IsLastPart;
+			var dict = ProfilePLC.BlankProfileToDictionary(NestWorkflow.NestLoadFileWorkflow.Nest);
+			string content = string.Join(Environment.NewLine, dict.Select(kvp => kvp.Key + " = " + kvp.Value.ToString()).ToArray());
+
+			if (System.Windows.MessageBox.Show(content, $"确定写余料下料信息给{devStr}吗？", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+				return;
+			this.LogInfo($"点击[写余料下料信息]按钮。");
+			if (cbWriteUnloadInfoToVisioncheckBox.Checked)
+			{
+				NestWorkflow.WriteBlankingPartData(dict);
+			}
+			else
+			{
+				await NestWorkflow.MacroWorkflow.RunAsync(Actions.WriteUnloadProfileToPlc);
+			}
+		}
+
+		private void OnButtonPrevPartbutton_Click(object sender, EventArgs e)
+		{
+			this.LogInfo($"点击零件[<-]按钮。NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
+            NestWorkflow.NestLoadFileWorkflow.CurPartIndex -= 1;
+            this.LogInfo($"NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
+		}
+
+		private void OnButtonNextPartbutton_Click(object sender, EventArgs e)
+		{
+			this.LogInfo($"点击零件[<-]按钮。NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
+            NestWorkflow.NestLoadFileWorkflow.CurPartIndex += 1;
+            this.LogInfo($"NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
+		}
+
+		
 	}
 }

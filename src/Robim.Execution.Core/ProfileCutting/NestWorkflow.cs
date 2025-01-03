@@ -79,6 +79,8 @@ namespace Robim.Execution.ProfileCutting
 
         public NestSprayWorkflow NestSprayWorkflow { get; protected set; }
 
+        public NestLoadFileWorkflow NestLoadFileWorkflow { get; protected set; }
+
         /// <summary>
         /// 工艺客户端
         /// </summary>
@@ -143,6 +145,8 @@ namespace Robim.Execution.ProfileCutting
                     DeviceManager.Logger = value;
                 if (NestSprayWorkflow != null)
                     NestSprayWorkflow.Logger = value;
+                if (NestLoadFileWorkflow != null)
+                    NestLoadFileWorkflow.Logger = value;
             }
         }
 
@@ -232,7 +236,7 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
-        int curPartIndex_ = 0;
+		int curPartIndex_ = 0;
         /// <summary>
         /// 当前加工零件索引
         /// </summary>
@@ -597,6 +601,9 @@ namespace Robim.Execution.ProfileCutting
 
             NestSprayWorkflow = new NestSprayWorkflow(this);
             NestSprayWorkflow.Logger = Logger;
+
+            NestLoadFileWorkflow = new NestLoadFileWorkflow(this);
+            NestLoadFileWorkflow.Logger = Logger;
             //ShowDebugWindow();
         }
 
@@ -664,6 +671,7 @@ namespace Robim.Execution.ProfileCutting
             //var bret = robot.ResetScriptFlag(CancellationToken);
             const string RunFlagReg2 = "R[159]";
             var ret2 = robot.RpRobotInterface.WriteVar($"{RunFlagReg2}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            NestLoadFileWorkflow.Init();
 
             return NestSprayWorkflow.Init();
             //return true;
