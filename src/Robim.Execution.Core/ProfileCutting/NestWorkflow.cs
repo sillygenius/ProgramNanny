@@ -1369,7 +1369,7 @@ namespace Robim.Execution.ProfileCutting
                     //}
                 }
                 this.LogInfo($"切割工位型材ID为：{nestID}");
-                if (null == nestID)
+                if (nestID == null || nestID == "")
                 {
                     this.LogError($"切割工位型材ID为空，无法继续。");
                 }
