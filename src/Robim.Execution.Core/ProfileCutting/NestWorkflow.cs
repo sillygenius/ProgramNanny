@@ -614,6 +614,7 @@ namespace Robim.Execution.ProfileCutting
 
         bool LoadConfig()
         {
+            this.LogInfo($"项目配置名称为：{Cfg.ConfigName}");
             this.LogInfo($"配置文件目录为：{ConfigDir}");
             // 加载配置文件
             string configFile = Path.Combine(ConfigDir, "NestWorkflow.json");
