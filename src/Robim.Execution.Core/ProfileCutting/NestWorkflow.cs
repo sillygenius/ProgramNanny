@@ -1229,9 +1229,9 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"切换到第{macroIndex + 1}个宏。");
             }
 
-            // 判断这个零件是否已经下料（切割）过
-            bool hasReported = await GetPartHasUnloadingReported(CurPart.Id);
-            if (hasReported)
+            // 判断这个零件是否已经加工过
+            bool isProcessed = await GetIsPartProcessed(CurPart.Id);
+            if (isProcessed)
             {
                 if (IsCheckPartDuplicate)
                 {
