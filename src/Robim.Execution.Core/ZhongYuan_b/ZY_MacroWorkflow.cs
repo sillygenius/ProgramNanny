@@ -10,7 +10,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 {
     public class MacroWorkflow : Robim.Execution.ProfileCutting.MacroWorkflow
     {
-          public MacroWorkflow(MacroContext macroContext, PartWorkflow partWorkflow) : base(macroContext, partWorkflow)
+        /// <summary>
+        /// 脱手宏推料阈值
+        /// </summary>
+        public override double RELEASE_HAND_PUSH_VAL => 1000;
+
+        public MacroWorkflow(MacroContext macroContext, PartWorkflow partWorkflow) : base(macroContext, partWorkflow)
         {
         }
 

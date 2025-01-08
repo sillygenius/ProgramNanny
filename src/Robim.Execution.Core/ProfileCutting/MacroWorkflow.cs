@@ -114,7 +114,8 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 脱手宏推料阈值
         /// </summary>
-        public static readonly double RELEASE_HAND_PUSH_VAL = 200;
+        // public static readonly double RELEASE_HAND_PUSH_VAL = 200;
+        public virtual double RELEASE_HAND_PUSH_VAL => 200;
 
         /// <summary>
         /// 出料水平阈值
