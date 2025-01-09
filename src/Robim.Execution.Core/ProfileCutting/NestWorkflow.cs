@@ -614,6 +614,7 @@ namespace Robim.Execution.ProfileCutting
 
         bool LoadConfig()
         {
+            this.LogInfo($"项目配置名称为：{Cfg.ConfigName}");
             this.LogInfo($"配置文件目录为：{ConfigDir}");
             // 加载配置文件
             string configFile = Path.Combine(ConfigDir, "NestWorkflow.json");
@@ -1228,9 +1229,9 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"切换到第{macroIndex + 1}个宏。");
             }
 
-            // 判断这个零件是否已经下料（切割）过
-            bool hasReported = await GetPartHasUnloadingReported(CurPart.Id);
-            if (hasReported)
+            // 判断这个零件是否已经加工过
+            bool isProcessed = await GetIsPartProcessed(CurPart.Id);
+            if (isProcessed)
             {
                 if (IsCheckPartDuplicate)
                 {
@@ -2305,6 +2306,20 @@ namespace Robim.Execution.ProfileCutting
         {
             // 构建请求 URL
             string url = $"http://localhost:8081/web-cam/api/xn/notice/getPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}";
+            bool result = await HttpRequest<bool>(url, null);
+            return result;
+
+        }
+
+        /// <summary>
+        /// 查询是否零件已经加工过
+        /// </summary>
+        /// <param name="orderPartIdStr">orderPart的id</param>
+        /// <returns>返回是否零件已经加工过</returns>
+        public async Task<bool> GetIsPartProcessed(string orderPartIdStr)
+        {
+            // 构建请求 URL
+            string url = $"http://localhost:8081/web-cam/api/xn/notice/isPartProcessed?orderPartIdStr={orderPartIdStr}";
             bool result = await HttpRequest<bool>(url, null);
             return result;
 
