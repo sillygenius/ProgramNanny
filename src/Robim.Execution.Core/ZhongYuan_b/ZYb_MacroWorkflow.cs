@@ -14,7 +14,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// 脱手宏推料阈值
         /// </summary>
         public override double RELEASE_HAND_PUSH_VAL => 1000;
-<<<<<<< HEAD:src/Robim.Execution.Core/ZhongYuan_b/ZY_MacroWorkflow.cs
+
         /// <summary>
         /// 出料水平阈值
         /// </summary>
@@ -23,8 +23,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// 出料垂直阈值 
         /// </summary>
         public override double[] OUT_ROLLER_VERTICAL_DIS_ARR => new double[] { 1277.345, 1277.345+80 };
-=======
->>>>>>> origin/devel:src/Robim.Execution.Core/ZhongYuan_b/ZYb_MacroWorkflow.cs
+
 
         public MacroWorkflow(MacroContext macroContext, PartWorkflow partWorkflow) : base(macroContext, partWorkflow)
         {
