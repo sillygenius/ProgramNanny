@@ -25,12 +25,12 @@ namespace Robim.Execution.Workflow
         }
 
 
-        public T GetParam<T>(string paramName)
+        public T? GetParam<T>(string paramName, T? defaultValue = default)
         {
             if (Paramters.ContainsKey(paramName))
                 return (T)Paramters[paramName];
 
-            return default(T);
+            return defaultValue;
         }
 
         public void SetParam<T>(string paramName, T data)
