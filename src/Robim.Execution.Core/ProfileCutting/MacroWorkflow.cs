@@ -114,17 +114,20 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 脱手宏推料阈值
         /// </summary>
-        public static readonly double RELEASE_HAND_PUSH_VAL = 200;
+        //public static readonly double RELEASE_HAND_PUSH_VAL = 200;
+        public virtual double RELEASE_HAND_PUSH_VAL => 200;
 
         /// <summary>
         /// 出料水平阈值
         /// </summary>
-        public static double[] OUT_ROLLER_HORIZONTAL_DIS_ARR = new double[] { 1014.808 - 80, 1014.808 };
+        //public static double[] OUT_ROLLER_HORIZONTAL_DIS_ARR = new double[] { 1014.808 - 80, 1014.808 };
+        public virtual double[] OUT_ROLLER_HORIZONTAL_DIS_ARR => new double[] { 1014.808 - 80, 1014.808 };
 
         /// <summary>
         /// 出料垂直阈值 
         /// </summary>
-        public static double[] OUT_ROLLER_VERTICAL_DIS_ARR = new double[] { 1150.311 - 80, 1150.311 };
+        //public static double[] OUT_ROLLER_VERTICAL_DIS_ARR = new double[] { 1150.311 - 80, 1150.311 };
+        public virtual double[] OUT_ROLLER_VERTICAL_DIS_ARR => new double[] { 1150.311 - 80, 1150.311 };
 
         /// <summary>
         /// 板链同步阈值
