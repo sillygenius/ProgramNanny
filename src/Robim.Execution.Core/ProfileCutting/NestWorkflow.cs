@@ -1963,8 +1963,8 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 有新的查询，请求新的数据
         /// </summary>
-        Func<Task<List<object>>> feedDataBaseRequest_;
-        public Func<Task<List<object>>> FeedOrderRecordDataDaseRequest
+        Func<Task<DataTable>> feedDataBaseRequest_;
+        public Func<Task<DataTable>> FeedOrderRecordDataDaseRequest
         {
             get
             {
@@ -1976,7 +1976,7 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
-        public async Task<List<object>> GetDataTable()
+        public async Task<DataTable> GetDataTable()
         {
             var Task = await FeedOrderRecordDataDaseRequest.Invoke();
             return Task;
