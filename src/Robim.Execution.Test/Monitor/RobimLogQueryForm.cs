@@ -171,6 +171,8 @@ namespace Robim.Execution.Monitor
                                         cancellationToken.ThrowIfCancellationRequested(); // 抛出异常如果取消了
                                         foundCount++;
 
+                                        string filePath = Environment.NewLine + $"查询第{foundCount}条，文件路径：" + file;
+                                        InsertLogEntryWithHighlighting(filePath, Color.Blue);
                                         string QueryResult = "";
                                         int start = Math.Max(i - queryLimitUpper, 0);
                                         int end = Math.Min(i + queryLimitDown, lines.Count - 1);
@@ -179,18 +181,7 @@ namespace Robim.Execution.Monitor
                                         for (int j = start; j <= end; j++)
                                         {
                                             p++;
-                                            if (foundCount == 1 && p == 1)
-                                            {
-                                                QueryResult = "";
-                                            }
-                                            else if (p == 1)
-                                            {
-                                                QueryResult = Environment.NewLine;
-                                            }
-                                            else
-                                            {
-                                                QueryResult = "";
-                                            }
+                                            QueryResult = "";
                                             if (j == i && (queryLimitUpper != 0 || queryLimitDown != 0))
                                             {
                                                 TempColor = Color.Green;
