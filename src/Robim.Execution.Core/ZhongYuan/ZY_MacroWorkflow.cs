@@ -23,8 +23,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         {
             //AddChildActivity()
             AddChildActivity(Actions.FeedToRollBed, PushToCuttingPosition);
-            AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
-            //AddChildActivity(Actions.Cut, CutAsync);
+            AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPointV2, false);
+            AddChildActivity(Actions.LaserPointCompensation, LaserPointCompensationV2, false);
+            AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.MoveToHomePosition, CartHome, false);
             AddChildActivity(Actions.PushToCuttingPosition, PushCoarsePositioning, false);
             AddChildActivity(Actions.DownPressureRoller, PushFinePositioning, false);
@@ -272,6 +273,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 return ActivityResult.Failed;
             }
             return ActivityResult.Completed;
+        }
+
+
+        /// <summary>
+        /// 点激光采样
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> MeasureLaserPointV2(MacroContext activityContext)
+        {
+            return await Task.FromResult(ActivityResult.Completed);
+        }
+
+        /// <summary>
+        /// 点激光补偿
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> LaserPointCompensationV2(MacroContext activityContext)
+        {
+            return await Task.FromResult(ActivityResult.Completed);
         }
 
         /// <summary>
@@ -782,13 +804,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        public async IAsyncEnumerable<ActivityResult> CutAsync(MacroContext activityContext)
+        public async Task<ActivityResult> Cut(MacroContext activityContext)
         {
             this.LogInfo($"Start Cut----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
             //生成每一刀的后处理
             List<Robim.Data.Process.Process> allScriptProces = new List<Robim.Data.Process.Process>();
-            for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
+            var startIndex = activityContext.HasParam("startIndex") ? activityContext.GetParam<int>("startIndex") : macroProcess.ProcessSequence.ProcessList.Count;
+            var endIndex = activityContext.HasParam("endIndex") ? activityContext.GetParam<int>("endIndex") : macroProcess.ProcessSequence.ProcessList.Count;
+
+            for (int cutIdx = startIndex; cutIdx < endIndex; cutIdx++)
             {
                 Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
                 scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
@@ -919,35 +944,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
                 //等待当前刀下发完成
                 ActionResult actionResult = await curtExecTask;
-                if (actionResult.Ret == RDP.ErrorCode.Ok)
+                if (actionResult.Ret != RDP.ErrorCode.Ok)
                 {
-                    //上传下一刀
-                    if (nextProcess != null)
-                    {
-                        this.LogInfo($"上传下一刀开始{nextProcess.ProcessSequence.Name}.");
-                        SrcFile srcFile = robot.GenerateRobotProgram(nextProcess);
-                        uploadOk = robot.UploadScript(srcFile);
-                        this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
-                    }
-
-                    //等待切割完成
-                    var waitResp = await robot.WaitForScriptFinish(CancellationToken);
-                    if (waitResp == Device.Robot.Robot.WaitResult.Ok)
-                    {
-                        yield return ActivityResult.Completed;
-                    }
-                    else
-                    {
-                        yield return ActivityResult.Failed;
-                    }
+                    return ActivityResult.Failed;
                 }
-                else
+                //上传下一刀
+                if (nextProcess != null)
                 {
-                    yield return ActivityResult.Failed;
+                    this.LogInfo($"上传下一刀开始{nextProcess.ProcessSequence.Name}.");
+                    SrcFile srcFile = robot.GenerateRobotProgram(nextProcess);
+                    uploadOk = robot.UploadScript(srcFile);
+                    this.LogInfo($"上传下一刀结束{nextProcess.ProcessSequence.Name} {uploadOk}.");
+                }
+                //等待切割完成
+                var waitResp = await robot.WaitForScriptFinish(CancellationToken);
+                if (waitResp != Device.Robot.Robot.WaitResult.Ok)
+                {
+                    return ActivityResult.Failed;
                 }
             }
             this.LogInfo($"End Cut.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            yield return ActivityResult.Completed;
+            return ActivityResult.Completed;
         }
     }
 }
