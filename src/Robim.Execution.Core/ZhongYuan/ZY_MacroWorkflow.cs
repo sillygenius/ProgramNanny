@@ -43,7 +43,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
             pushScriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             pushScriptProcess.ProcessSequence.Name = "RP_PUSH";
-            Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
+            Robim.Data.Process.Process macroProcess = GetWorkProcess(Macro);
             //
             RDP.Process pushPlanProcess = new Robim.Data.Process.Process()
             {
@@ -560,16 +560,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                 DumpMsg(adjustProcessParam, "LaserAdjustProcessParam.json", true);
                 DumpMsg(Macro.PlannedProcess, "BeforeLaserAdjustProcess.json", true);
-                Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.AdjustProcessAsync(adjustProcessParam);
+                //Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.AdjustProcessAsync(adjustProcessParam);
+                WorkProcess = await NestWorkflow.CuttingProcessClient.AdjustProcessAsync(adjustProcessParam);
             }
             else
             {
                 this.LogDebug($"六楞定位补偿方法：GetCompensationTransform");
                 adjustProcessParam.Position = Macro.Position;
-                Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
+                //Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
+                WorkProcess = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
             }
 
-            DumpMsg(Macro.PlannedProcess, "AfterLaserAdjustProcess.json", true);
+            //DumpMsg(Macro.PlannedProcess, "AfterLaserAdjustProcess.json", true);
+            DumpMsg(WorkProcess, "AfterLaserAdjustProcess.json", true);
 
             return ActivityResult.Completed;
         }
@@ -807,7 +810,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         public async Task<ActivityResult> Cut(MacroContext activityContext)
         {
             this.LogInfo($"Start Cut----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
+            //int startCutIndex = activityContext.GetParam("start_cut_index", 0);
+            //int endCutIndex = activityContext.GetParam("end_cut_index", -1);
+
+            //Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
+            Robim.Data.Process.Process macroProcess = WorkProcess;
+            //if (-1 == endCutIndex) endCutIndex = macroProcess.ProcessSequence.ProcessList.Count - 1;
+            //this.LogInfo($"startCutIndex={startCutIndex}, endCutIndex={endCutIndex}, 一共有{macroProcess.ProcessSequence.ProcessList.Count}刀。");
+            //if (endCutIndex < startCutIndex || endCutIndex < 0 || startCutIndex + 1 > macroProcess.ProcessSequence.ProcessList.Count)
+            //{
+            //    this.LogWarn($"切割起始索引可能设置不正确！");
+            //}
+
             //生成每一刀的后处理
             List<Robim.Data.Process.Process> allScriptProces = new List<Robim.Data.Process.Process>();
             var startIndex = activityContext.HasParam("startIndex") ? activityContext.GetParam<int>("startIndex") : macroProcess.ProcessSequence.ProcessList.Count;

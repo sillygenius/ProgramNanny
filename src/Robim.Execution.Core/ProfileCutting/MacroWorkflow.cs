@@ -114,18 +114,20 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 脱手宏推料阈值
         /// </summary>
-        // public static readonly double RELEASE_HAND_PUSH_VAL = 200;
+        //public static readonly double RELEASE_HAND_PUSH_VAL = 200;
         public virtual double RELEASE_HAND_PUSH_VAL => 200;
 
         /// <summary>
         /// 出料水平阈值
         /// </summary>
-        public static double[] OUT_ROLLER_HORIZONTAL_DIS_ARR = new double[] { 1014.808 - 80, 1014.808 };
+        //public static double[] OUT_ROLLER_HORIZONTAL_DIS_ARR = new double[] { 1014.808 - 80, 1014.808 };
+        public virtual double[] OUT_ROLLER_HORIZONTAL_DIS_ARR => new double[] { 1014.808 - 80, 1014.808 };
 
         /// <summary>
         /// 出料垂直阈值 
         /// </summary>
-        public static double[] OUT_ROLLER_VERTICAL_DIS_ARR = new double[] { 1150.311 - 80, 1150.311 };
+        //public static double[] OUT_ROLLER_VERTICAL_DIS_ARR = new double[] { 1150.311 - 80, 1150.311 };
+        public virtual double[] OUT_ROLLER_VERTICAL_DIS_ARR => new double[] { 1150.311 - 80, 1150.311 };
 
         /// <summary>
         /// 板链同步阈值
@@ -744,7 +746,7 @@ namespace Robim.Execution.ProfileCutting
                 }
             }
             //是否是脱手宏
-            rightUnclamped = IsReleaseHandMacro(macro.PlannedProcess, 0);
+            rightUnclamped = IsUnclamped();
             //第几个脱手宏
             int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, activityContext.Data, 0);
 
@@ -754,18 +756,6 @@ namespace Robim.Execution.ProfileCutting
 
             this.LogInfo("End UpPressureRoller.");
             return ret;
-        }
-
-        /// <summary>
-        /// 是否是脱手宏，取最大的推料值计算，可能是联动切割
-        /// </summary>
-        /// <param name="process"></param>
-        /// <param name="extIdx"></param>
-        /// <returns></returns>
-        private bool IsReleaseHandMacro(RDP.Process process, int extIdx)
-        {
-            float extVal = ExtractMacroMaxPushVal(process, extIdx);
-            return extVal >= RELEASE_HAND_PUSH_VAL;
         }
 
         /// <summary>
@@ -1108,7 +1098,7 @@ namespace Robim.Execution.ProfileCutting
                 outVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
             }
             //是否是脱手宏
-            bool isReleaseHandMacro = IsReleaseHandMacro(activityContext.Data.PlannedProcess, 0);
+            bool isReleaseHandMacro = IsUnclamped();
             if (isReleaseHandMacro)
             {
                 //脱手宏，开进料垂直、水平压辊
@@ -1327,7 +1317,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 profileMacros.AddRange(CollectPartMacros(NestWorkflow.Nest.Parts[pidx]));
             }
-            bool rightUnclamped = IsReleaseHandMacro(macroProcess, 0);
+            bool rightUnclamped = IsUnclamped();
             //第几个脱手宏
             int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, macro, 0);
             //推料轴动作范围
