@@ -279,17 +279,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return ActivityResult.Completed;
         }
 
-
-        /// <summary>
-        /// 点激光采样
-        /// </summary>
-        /// <param name="activityContext"></param>
-        /// <returns></returns>
-        protected async Task<ActivityResult> MeasureLaserPointV2(MacroContext activityContext)
-        {
-            return await Task.FromResult(ActivityResult.Completed);
-        }
-
         /// <summary>
         /// 点激光补偿
         /// </summary>
