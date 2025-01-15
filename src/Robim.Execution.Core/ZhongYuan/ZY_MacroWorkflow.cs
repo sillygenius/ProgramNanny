@@ -9,6 +9,8 @@ using PointLaser;
 using MathNet.Numerics.LinearAlgebra;
 using System.Diagnostics;
 using Robim.Device;
+using Robim.Data;
+using RP.Common.Json;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan
 {
@@ -279,17 +281,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return ActivityResult.Completed;
         }
 
-
-        /// <summary>
-        /// 点激光采样
-        /// </summary>
-        /// <param name="activityContext"></param>
-        /// <returns></returns>
-        protected async Task<ActivityResult> MeasureLaserPointV2(MacroContext activityContext)
-        {
-            return await Task.FromResult(ActivityResult.Completed);
-        }
-
         /// <summary>
         /// 点激光补偿
         /// </summary>
@@ -323,7 +314,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             leftPlane = BuildPlane(robot, process, process.ProcessSequence.Name);
                             break;
                         case "ProfileHMid":
-                            leftPlane = BuildPlane(robot, process, process.ProcessSequence.Name);
+                            middlePlane = BuildPlane(robot, process, process.ProcessSequence.Name);
                             break;
                         case "ProfileHRight":
                             rightPlane = BuildPlane(robot, process, process.ProcessSequence.Name);
@@ -339,7 +330,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 throw new Exception("三面的点激光数据不正确!");
             }
 
-            var refSys = laserProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].RefSys;
+            var refSys = laserProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
             var matrix4x4 = refSys.ToMatrix4x4();
 
             //理想坐标系
@@ -348,7 +339,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             // 遍历矩阵元素
             for (int i = 0; i < 4; i++)
             {
-                for (int j = 0; i < 4; j++)
+                for (int j = 0; j < 4; j++)
                 {
                     refFrame[i, j] = matrix4x4[i, j];
                 }
@@ -359,7 +350,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var leftMatrix4x4 = new System.Numerics.Matrix4x4();
             for (int i = 0; i < 4; i++)
             {
-                for (int j = 0; i < 4; j++)
+                for (int j = 0; j < 4; j++)
                 {
                     leftMatrix4x4[i, j] = (float)leftTransform[i, j];
                 }
@@ -386,7 +377,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var rightMatrix4x4 = new System.Numerics.Matrix4x4();
             for (int i = 0; i < 4; i++)
             {
-                for (int j = 0; i < 4; j++)
+                for (int j = 0; j < 4; j++)
                 {
                     rightMatrix4x4[i, j] = (float)rightTransform[i, j];
                 }
@@ -414,12 +405,26 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                 foreach (var p in process.ProcessSequence.ProcessList)
                 {
-                    foreach (var data in p.ArmExecutePlan.ArmExecutionData)
+                    switch (p.ProcessCase)
                     {
-                        data.RefSys = newPose;
+                        case RDP.Process.ProcessOneofCase.ArmExecutePlan:
+                            foreach (var data in p.ArmExecutePlan.ArmExecutionData)
+                            {
+                                switch (data.Type)
+                                {
+                                    case ArmExecutionData.Types.Type.Line:
+                                        data.RefSys = newPose;
+                                        break;
+                                    default:
+                                        break;
+                                }
+                            }
+                            break;
                     }
                 }
             }
+
+            var workProcessJosn = Utility.ToJson<RDP.Process>(workeProcess);
             WorkProcess = workeProcess;
 
             return await Task.FromResult(ActivityResult.Completed);
@@ -429,9 +434,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         {
             var plane = new Compensate.PlaneData
             {
-                Ext = process.ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].ExternalAxis[0]
+                Ext = process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].ExternalAxis[0],
+                PlanePoints = new List<Vector<double>>(),
             };
-            foreach (var data in process.ArmExecutePlan.ArmExecutionData)
+            foreach (var data in process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData)
             {
                 switch (data.Type)
                 {
@@ -439,56 +445,69 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         {
                             var topPoint = data.TargetPoint.Where(x =>
                                                 x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
-                                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Top")).FirstOrDefault();
+                                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Top")
+                                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
+                            if (topPoint!=null)
+                            {
+                                var topDistanceNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
+                                var topDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber1}]");
 
-                            var topDistanceNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
-                            var topDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber1}]");
+                                var topPositionNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
+                                var topPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber1}]");
+                                var topPose1 = topPosition1.MoveZ(-topDistance1);
+                                plane.UpperEdge = Vector<double>.Build.DenseOfArray([topPose1.Position.X, topPose1.Position.Y, topPose1.Position.Z]);
 
-                            var topPositionNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
-                            var topPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber1}]");
-                            var topPose1 = topPosition1.Multiply(new Pose() { Position = new Data.Geometry.Point() { X = 0, Y = 0, Z = topDistance1 } });
-                            plane.UpperEdge = Vector<double>.Build.DenseOfArray([topPose1.Position.X, topPose1.Position.Y, topPose1.Position.Z]);
+                                var topDistanceNumber2 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
+                                var topDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber2}]");
 
-                            var topDistanceNumber2 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
-                            var topDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber2}]");
-
-                            var topPositionNumber2 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
-                            var topPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber2}]");
-                            var topPose2 = topPosition2.Multiply(new Pose() { Position = new Data.Geometry.Point() { X = 0, Y = 0, Z = topDistance2 } });
-                            plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([topPose2.Position.X, topPose2.Position.Y, topPose2.Position.Z]));
+                                var topPositionNumber2 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
+                                var topPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber2}]");
+                                var topPose2 = topPosition2.MoveZ(-topDistance2);
+                                plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([topPose2.Position.X, topPose2.Position.Y, topPose2.Position.Z]));
+                            }
                         }
                         {
-                            var middlePoint = data.TargetPoint.Where(x =>
+                            var middlePointList = data.TargetPoint.Where(x =>
                                                 x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
-                                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Middle")).FirstOrDefault();
-                            var middleDistanceNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
-                            var middleDistance = robot.RpRobotInterface.ReadVarFloat($"R[{middleDistanceNumber}]");
+                                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Middle")
+                                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True"));
+                            foreach (var middlePoint in middlePointList)
+                            {
+                                if (middlePoint!=null)
+                                {
+                                    var middleDistanceNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
+                                    var middleDistance = robot.RpRobotInterface.ReadVarFloat($"R[{middleDistanceNumber}]");
 
-                            var middlePositionNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
-                            var middlePosition = robot.RpRobotInterface.ReadVarPose($"PR[{middlePositionNumber}]");
-                            var middlePose = middlePosition.Multiply(new Pose() { Position = new Data.Geometry.Point() { X = 0, Y = 0, Z = middleDistance } });
-                            plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([middlePose.Position.X, middlePose.Position.Y, middlePose.Position.Z]));
-
+                                    var middlePositionNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
+                                    var middlePosition = robot.RpRobotInterface.ReadVarPose($"PR[{middlePositionNumber}]");
+                                    var middlePose = middlePosition.MoveZ(-middleDistance);
+                                    plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([middlePose.Position.X, middlePose.Position.Y, middlePose.Position.Z]));
+                                }
+                            }
                         }
                         {
                             var bottomPoint = data.TargetPoint.Where(x =>
                                                 x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
-                                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Bottom")).FirstOrDefault();
-                            var bottomDistanceNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
-                            var bottomDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{bottomDistanceNumber1}]");
+                                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Bottom")
+                                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
+                            if (bottomPoint!=null)
+                            {
+                                var bottomDistanceNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
+                                var bottomDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{bottomDistanceNumber1}]");
 
-                            var bottomPositionNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
-                            var bottomPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{bottomPositionNumber1}]");
-                            var bottomPose1 = bottomPosition1.Multiply(new Pose() { Position = new Data.Geometry.Point() { X = 0, Y = 0, Z = bottomDistance1 } });
-                            plane.LowerEdge = Vector<double>.Build.DenseOfArray([bottomPose1.Position.X, bottomPose1.Position.Y, bottomPose1.Position.Z]);
+                                var bottomPositionNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
+                                var bottomPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{bottomPositionNumber1}]");
+                                var bottomPose1 = bottomPosition1.MoveZ(-bottomDistance1);
+                                plane.LowerEdge = Vector<double>.Build.DenseOfArray([bottomPose1.Position.X, bottomPose1.Position.Y, bottomPose1.Position.Z]);
 
-                            var bottomDistanceNumber2 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
-                            var bottomDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{bottomDistanceNumber2}]");
+                                var bottomDistanceNumber2 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
+                                var bottomDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{bottomDistanceNumber2}]");
 
-                            var bottomPositionNumber2 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
-                            var bottomPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{bottomPositionNumber2}]");
-                            var bottomPose2 = bottomPosition2.Multiply(new Pose() { Position = new Data.Geometry.Point() { X = 0, Y = 0, Z = bottomDistance2 } });
-                            plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([bottomPose2.Position.X, bottomPose2.Position.Y, bottomPose2.Position.Z]));
+                                var bottomPositionNumber2 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
+                                var bottomPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{bottomPositionNumber2}]");
+                                var bottomPose2 = bottomPosition2.MoveZ(-bottomDistance2);
+                                plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([bottomPose2.Position.X, bottomPose2.Position.Y, bottomPose2.Position.Z]));
+                            }
                         }
 
                         break;
@@ -720,7 +739,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[{addr}]=LPOS-LPOS" } });
                     }
                     //
-                    
+
                 }
                 //走过度点
                 for (int idx = 0; idx < ptpExecutionData.TargetPoint.Count; idx++)
@@ -762,7 +781,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     {
                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT3" } });
                     }
-                    else 
+                    else
                     {
                         string closePosition = targetPoint.Paramters.First(x => x.Name == "ClosePosition").Value;
                         //快速寻偏移量
@@ -803,7 +822,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT3" } });
                         }
                     }
-                    
+
                 }
             }
             //Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
