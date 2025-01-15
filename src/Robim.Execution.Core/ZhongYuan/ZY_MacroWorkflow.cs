@@ -11,6 +11,7 @@ using System.Diagnostics;
 using Robim.Device;
 using Robim.Data;
 using RP.Common.Json;
+using Newtonsoft.Json;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan
 {
@@ -341,7 +342,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 for (int j = 0; j < 4; j++)
                 {
-                    refFrame[i, j] = matrix4x4[i, j];
+                    refFrame[i, j] = matrix4x4[j, i];
                 }
             }
 
@@ -352,37 +353,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 for (int j = 0; j < 4; j++)
                 {
-                    leftMatrix4x4[i, j] = (float)leftTransform[i, j];
+                    leftMatrix4x4[i, j] = (float)leftTransform[j, i];
                 }
             }
             var leftPose = leftMatrix4x4.ToPose();
-            //var leftPose = new Pose()
-            //{
-            //    Position = new Data.Geometry.Point
-            //    {
-            //        X = leftMatrix4x4[1,2],
-            //        Y = leftMatrix4x4[1,3],
-            //        Z = leftMatrix4x4[1,4]
-            //    }
-            //};
-            //var quaternion = Quaternion.CreateFromRotationMatrix(leftMatrix4x4);
-            //leftPose.Orientation = new Data.Math.Quaternion()
-            //{
-            //    X = quaternion.X,
-            //    Y = quaternion.Y,
-            //    Z = quaternion.Z,
-            //    W = quaternion.W,
-            //};
 
             var rightMatrix4x4 = new System.Numerics.Matrix4x4();
             for (int i = 0; i < 4; i++)
             {
                 for (int j = 0; j < 4; j++)
                 {
-                    rightMatrix4x4[i, j] = (float)rightTransform[i, j];
+                    rightMatrix4x4[i, j] = (float)rightTransform[j, i];
                 }
             }
             var rightPose = rightMatrix4x4.ToPose();
+
+            var path = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "LaserLogs\\{DateTime.Now.ToString(\"yyyy-MM-ddHHmmssfff\")}.json");
+            System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), rightPlane.ToJson(), middlePlane.ToJson(), refFrame.ToJson(), leftPose.ToJson(), rightPose.ToJson(), height.ToString(), width.ToString()]);
 
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
 
@@ -402,6 +389,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     newPose = rightPose;
                 }
 
+                //var workProcessBeforeJosn = Utility.ToJson<RDP.Process>(WorkProcess);
 
                 foreach (var p in process.ProcessSequence.ProcessList)
                 {
@@ -424,7 +412,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
             }
 
-            var workProcessJosn = Utility.ToJson<RDP.Process>(workeProcess);
+            //var workProcessAfterJosn = Utility.ToJson<RDP.Process>(workeProcess);
             WorkProcess = workeProcess;
 
             return await Task.FromResult(ActivityResult.Completed);
@@ -454,7 +442,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                                 var topPositionNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
                                 var topPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber1}]");
-                                var topPose1 = topPosition1.MoveZ(-topDistance1);
+                                var topPose1 = topPosition1.MoveZ(topDistance1);
                                 plane.UpperEdge = Vector<double>.Build.DenseOfArray([topPose1.Position.X, topPose1.Position.Y, topPose1.Position.Z]);
 
                                 var topDistanceNumber2 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
@@ -462,7 +450,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                                 var topPositionNumber2 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
                                 var topPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber2}]");
-                                var topPose2 = topPosition2.MoveZ(-topDistance2);
+                                var topPose2 = topPosition2.MoveZ(topDistance2);
                                 plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([topPose2.Position.X, topPose2.Position.Y, topPose2.Position.Z]));
                             }
                         }
@@ -480,7 +468,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                                     var middlePositionNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
                                     var middlePosition = robot.RpRobotInterface.ReadVarPose($"PR[{middlePositionNumber}]");
-                                    var middlePose = middlePosition.MoveZ(-middleDistance);
+                                    var middlePose = middlePosition.MoveZ(middleDistance);
                                     plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([middlePose.Position.X, middlePose.Position.Y, middlePose.Position.Z]));
                                 }
                             }
@@ -497,7 +485,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                                 var bottomPositionNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
                                 var bottomPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{bottomPositionNumber1}]");
-                                var bottomPose1 = bottomPosition1.MoveZ(-bottomDistance1);
+                                var bottomPose1 = bottomPosition1.MoveZ(bottomDistance1);
                                 plane.LowerEdge = Vector<double>.Build.DenseOfArray([bottomPose1.Position.X, bottomPose1.Position.Y, bottomPose1.Position.Z]);
 
                                 var bottomDistanceNumber2 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
@@ -505,7 +493,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                                 var bottomPositionNumber2 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
                                 var bottomPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{bottomPositionNumber2}]");
-                                var bottomPose2 = bottomPosition2.MoveZ(-bottomDistance2);
+                                var bottomPose2 = bottomPosition2.MoveZ(bottomDistance2);
                                 plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([bottomPose2.Position.X, bottomPose2.Position.Y, bottomPose2.Position.Z]));
                             }
                         }
@@ -825,20 +813,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                 }
             }
-            //Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
-            //if (ret.Ret != RDP.ErrorCode.Ok)
-            //{
-            //    return ActivityResult.Failed;
-            //}
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
 
-            //// 等待后处理执行完成
-            //var robot = NestWorkflow.Executor.CutRobot;
-            //var waitResp = await robot.WaitForScriptFinish(CancellationToken);
+            // 等待后处理执行完成
+            var robot = NestWorkflow.Executor.CutRobot;
+            var waitResp = await robot.WaitForScriptFinish(CancellationToken);
 
-            //if (waitResp != Device.Robot.Robot.WaitResult.Ok)
-            //{
-            //    return ActivityResult.Failed;
-            //}
+            if (waitResp != Device.Robot.Robot.WaitResult.Ok)
+            {
+                return ActivityResult.Failed;
+            }
             try
             {
                 // 调用补偿计算
@@ -1243,6 +1231,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             //int endCutIndex = activityContext.GetParam("end_cut_index", -1);
 
             //Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
+
+            var workProcessJosn = Utility.ToJson<RDP.Process>(WorkProcess);
             Robim.Data.Process.Process macroProcess = WorkProcess;
             //if (-1 == endCutIndex) endCutIndex = macroProcess.ProcessSequence.ProcessList.Count - 1;
             //this.LogInfo($"startCutIndex={startCutIndex}, endCutIndex={endCutIndex}, 一共有{macroProcess.ProcessSequence.ProcessList.Count}刀。");
