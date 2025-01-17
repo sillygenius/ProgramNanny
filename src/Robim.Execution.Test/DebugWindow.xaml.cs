@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using System.Windows.Media;
 using Robim.Execution.Monitor;
 using System.Windows.Controls;
+using Robim.Device;
 
 namespace Robim.Execution.Test
 {
@@ -69,7 +70,7 @@ namespace Robim.Execution.Test
             get
             {
                 return NestWorkflow.Instance;
-                
+
             }
             //set
             //{
@@ -203,7 +204,7 @@ namespace Robim.Execution.Test
         Robim.Device.PLC.PLC plc = null;
         private async void OnButtonOPC_Test_Click(object sender, RoutedEventArgs e)
         {
- 
+
             var dm = NestWorkflow.Instance.DeviceManager;
             this.LogInfo($"{dm.Configuration.ProductionLineInfo.ToJson(true)}");
             return;
@@ -236,7 +237,7 @@ namespace Robim.Execution.Test
             this.LogInfo($"点击了按钮【{((Button)sender).Content}】");
             await NestWorkflow.SimPlcFullWorkflow();
             return;
-            
+
 
             var signal = NestWorkflow.Instance.GetSignal(1);
             if (null == signal || signal.State == NestWorkflow.SignalState.Off)
@@ -365,7 +366,7 @@ namespace Robim.Execution.Test
                     break;
                 case "自定义补偿":
                     //action = ProfileCutting.Actions.CustomCompensation;
-                    if(NestWorkflow.Config.CustomCompensationPose == null)
+                    if (NestWorkflow.Config.CustomCompensationPose == null)
                     {
                         NestWorkflow.Config.CustomCompensationPose = Robim.Data.Process.ProcessExtension.CreatePoseWithEuler(0, 0, 0, 0, 0, 0);
                     }
@@ -400,9 +401,9 @@ namespace Robim.Execution.Test
                     break;
             }
 
-            if(Actions.Unknown != action)
+            if (Actions.Unknown != action)
             {
-                if(MacroWorkflow.Macro.Tags.HasTag(action.ToString()))
+                if (MacroWorkflow.Macro.Tags.HasTag(action.ToString()))
                 {
                     if (MessageBox.Show($"当前宏已经执行过动作【{caption}】[{action}]，需要重执行吗？\n如果是补偿操作则会叠加补偿请慎用！\n也可以通过【复位】按钮复位后再进行重新补偿。",
                         "提示", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
@@ -850,7 +851,7 @@ namespace Robim.Execution.Test
         private async void OnButtonSimFeedCut(object sender, RoutedEventArgs e)
         {
             this.LogInfo($"点击[切割位从Web直接拉取工单]按钮。");
-            
+
             await NestWorkflow.OnProfileFeedAsync(true);
         }
 
@@ -987,7 +988,7 @@ namespace Robim.Execution.Test
             var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
             var i = cut_robot.RpRobotInterface.WriteOutput($"{RunFlagReg}", 1);
             this.LogInfo($"写入{RunFlagReg} = 1");
-            RunFlagReg ="10";
+            RunFlagReg = "10";
             i = cut_robot.RpRobotInterface.WriteOutput($"{RunFlagReg}", 0);
             this.LogInfo($"写入{RunFlagReg} = 0");
         }
@@ -1009,7 +1010,7 @@ namespace Robim.Execution.Test
             var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
             var i = cut_robot.RpRobotInterface.WriteOutput($"{RunFlagReg}", 1);
             this.LogInfo($"写入{RunFlagReg} = 1");
-            RunFlagReg ="24";
+            RunFlagReg = "24";
             i = cut_robot.RpRobotInterface.WriteOutput($"{RunFlagReg}", 0);
             this.LogInfo($"写入{RunFlagReg} = 0");
         }
@@ -1132,40 +1133,47 @@ namespace Robim.Execution.Test
 
         private void OnButtonOpenDir(object sender, RoutedEventArgs e)
         {
-            string currentPath = AppDomain.CurrentDomain.BaseDirectory;
-            var DumpDir = Path.Combine(currentPath, "Dump");
-            var cfgDir = Path.Combine(currentPath, "cfg");
-            var ResourceDir = Path.Combine(currentPath, "Resources");
-            var logsDir = Path.Combine(currentPath, "Logs");
-            string techDumpDir = "";
-            var techServiceProcArray = System.Diagnostics.Process.GetProcessesByName("Robim.Phd.Main.Console");
-            var techServiceProc = techServiceProcArray.FirstOrDefault();
-            if (!string.IsNullOrEmpty(techServiceProc?.MainModule?.FileName))
+            try
             {
-                techDumpDir = System.IO.Path.GetDirectoryName(techServiceProc.MainModule.FileName);
-                techDumpDir = Path.Combine(techDumpDir, "Dump");
+                string currentPath = AppDomain.CurrentDomain.BaseDirectory;
+                var DumpDir = Path.Combine(currentPath, "Dump");
+                var cfgDir = Path.Combine(currentPath, "cfg");
+                var ResourceDir = Path.Combine(currentPath, "Resources");
+                var logsDir = Path.Combine(currentPath, "Logs");
+                string techDumpDir = "";
+                var techServiceProcArray = System.Diagnostics.Process.GetProcessesByName("Robim.Phd.Main.Console");
+                var techServiceProc = techServiceProcArray.FirstOrDefault();
+                if (!string.IsNullOrEmpty(techServiceProc?.MainModule?.FileName))
+                {
+                    techDumpDir = System.IO.Path.GetDirectoryName(techServiceProc.MainModule.FileName);
+                    techDumpDir = Path.Combine(techDumpDir, "Dump");
+                }
+
+                Button btn = (Button)sender;
+                string caption = btn.Content as string;
+
+                switch (caption)
+                {
+                    case "cfg":
+                        System.Diagnostics.Process.Start("explorer.exe", cfgDir);
+                        break;
+                    case "Dump":
+                        System.Diagnostics.Process.Start("explorer.exe", DumpDir);
+                        break;
+                    case "Resources":
+                        System.Diagnostics.Process.Start("explorer.exe", ResourceDir);
+                        break;
+                    case "Logs":
+                        System.Diagnostics.Process.Start("explorer.exe", logsDir);
+                        break;
+                    case "工艺Dump":
+                        System.Diagnostics.Process.Start("explorer.exe", techDumpDir);
+                        break;
+                }
             }
-
-            Button btn = (Button)sender;
-            string caption = btn.Content as string;
-
-            switch (caption)
+            catch (Exception ex)
             {
-                case "cfg":
-                    System.Diagnostics.Process.Start("explorer.exe", cfgDir);
-                    break;
-                case "Dump":
-                    System.Diagnostics.Process.Start("explorer.exe", DumpDir);
-                    break;
-                case "Resources":
-                    System.Diagnostics.Process.Start("explorer.exe", ResourceDir);
-                    break;
-                case "Logs":
-                    System.Diagnostics.Process.Start("explorer.exe", logsDir);
-                    break;
-                case "工艺Dump":
-                    System.Diagnostics.Process.Start("explorer.exe", techDumpDir);
-                    break;
+                this.LogError($"打开文件夹错误：{ex.Message}");
             }
         }
 
@@ -1292,7 +1300,7 @@ namespace Robim.Execution.Test
                 this.LogInfo($"写切割信息功能【关】（不屏蔽PLC信号）。\n选中后，切割每个零件前，会把型材和零件信息写入PLC的切割信息部分。\n正常这个功能是由plc完成，手工调试的时候不从头走流程时选这个代替PLC写入机械臂执行必要的信息。");
             }
         }
-        
+
         private void On_cbSimulationMode(object sender, RoutedEventArgs e)
         {
             NestWorkflow.IsSimulationMode = cbSimulationMode.IsChecked.Value;
@@ -1340,7 +1348,7 @@ namespace Robim.Execution.Test
         Robim.Robot.Simulation.SimulationWindow SimulationWindow = null;
         private void OnButtonSimulation(object sender, RoutedEventArgs e)
         {
-            if(null == SimulationWindow)
+            if (null == SimulationWindow)
             {
                 SimulationWindow = new Robot.Simulation.SimulationWindow();
                 //SimulationWindow.SimulationControl.LoadRobotSystem(NestWorkflow.Executor.CutRobot.Planner.RobotSystem);
@@ -1365,8 +1373,8 @@ namespace Robim.Execution.Test
                 "ZhongYuan_b",
                 "xn_b_sim",
             };
-            
-            if ( e.ClickCount > 1)
+
+            if (e.ClickCount > 1)
             {
                 cmbConfigName.Visibility = System.Windows.Visibility.Visible;
                 txtConfigName.Visibility = System.Windows.Visibility.Collapsed;
@@ -1389,5 +1397,34 @@ namespace Robim.Execution.Test
 
         }
 
+        private void btnInkjetPrintTest_Click(object sender, RoutedEventArgs e)
+        {
+            var printer = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            if (null == printer)
+            {
+                this.LogError($"获取喷码机设备失败！");
+                return;
+            }
+
+            Button btn = (Button)sender;
+            string caption = btn.Content as string;
+            switch (caption)
+            {
+                case "启动打印":
+                    printer.StartPrint();
+                    break;
+                case "停止打印":
+                    printer.StopPrint();
+                    break;
+                case "内容发送":
+                    break;
+                case "状态获取":
+                    printer.GetStatus();
+                    break;
+                case "清空缓存":
+                    printer.ClearBuffer();
+                    break;
+            }
+        }
     }
 }

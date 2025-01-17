@@ -29,7 +29,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         //{
 
         //}
-        public PartWorkflow(PartContext partContext, NestWorkflow nestWorkflow)
+        public PartWorkflow(PartContext partContext, Robim.Execution.ProfileCutting.NestWorkflow nestWorkflow)
             : base(partContext, nestWorkflow)
         {
         }
