@@ -153,6 +153,19 @@
         "brand": "",
         "model": ""
       }
+    },
+    {
+      "id": 3,
+      "name": "Printer",
+      "connection_info": {
+        "type": "IPV4",
+        "address": "localhost",
+        "port": 8080,
+        "account": "",
+        "password": ""
+      },
+      "description": "",
+      "sub_type": "XinShanLianPUV"
     }
   ]
 }

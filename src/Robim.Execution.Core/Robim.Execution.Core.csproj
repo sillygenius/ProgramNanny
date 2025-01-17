@@ -72,6 +72,15 @@
 	  <None Update="cfg\xn_b\NestWorkflow.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
+	  <None Update="cfg\ZhongYuan_sim\DeviceManager.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\ZhongYuan_sim\NestWorkflow.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\ZhongYuan_sim\Planner.cfg">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
 	  <None Update="cfg\ZhongYuan\DeviceManager.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>

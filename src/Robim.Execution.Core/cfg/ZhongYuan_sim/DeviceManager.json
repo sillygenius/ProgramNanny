@@ -1,0 +1,175 @@
+{
+ "device_list": [
+  {
+    "id": 1,
+    "name": "robot",
+    "connection_info": {
+      "type": "IPV4",
+      "address": "192.168.10.102",
+      "port": 11002,
+      "account": "anonymous",
+      "password": ""
+    },
+    "description": "",
+    "sub_type": "SimRobot",
+    "robot": {
+      "brand": "fanuc",
+      "model": "ZhongYuan",
+      "joint_count": 6,
+      "ex_axis_count": 1,
+      "urdf_file": "cfg/xn_5301.pes",
+      "tool_file": "cfg/tool.json",
+      "origin_position": [
+        -50.4649,
+        -12.7926,
+        -18.1762,
+        65.0256,
+        86.2175,
+        -145.218,
+        -12000
+      ],
+      "start_position": [
+        -50.4649,
+        -12.7926,
+        -18.1762,
+        65.0256,
+        86.2175,
+        -145.218,
+        -12000
+      ],
+      "tool_num": 15,
+      "base_num": 15,
+      "control_mode": "OFFLINE_PROGRAMMING",
+      "plan_param_file": "",
+      "start_joint_state": {
+        "name": [],
+        "position": [
+          -50.4649,
+          -12.7926,
+          -18.1762,
+          65.0256,
+          86.2175,
+          -145.218,
+          -12000
+        ],
+        "velocity": [],
+        "effort": []
+      },
+      "laser_tcp": {
+        "position": {
+          "x": -100,
+          "y": -840,
+          "z": 402.029
+        },
+        "orientation": {
+          "x": -0.49974420666694641,
+          "y": -0.49261748790740967,
+          "z": -0.50015771389007568,
+          "w": 0.50737166404724121
+        },
+        "euler": {
+          "a": -0.75733326902537956,
+          "b": -1.5499221889410444,
+          "c": -0.8133757913069174
+        }
+      },
+      "laser_data_register": "R[112]",
+      "signal_table": [
+        {
+          "name": "cut_status",
+          "value": "DI15"
+        },
+        {
+          "name": "cut_power",
+          "value": "DO16"
+        },
+        {
+          "name": "cut_status",
+          "value": "DI15"
+        },
+        {
+          "name": "laser_dis",
+          "value": "laser_data_real"
+        },
+        {
+          "name": "laser_start_vision",
+          "value": "DO6"
+        },
+        {
+          "name": "laser_end_vision",
+          "value": "DO7"
+        }
+      ],
+      "UToolNum": "1",
+      "UFrameNum": "1",
+      "ToolPRAddr": 52,
+      "FramePRAddr": 51,
+      "joint_groups": [
+        {
+          "group_id": 1,
+          "unit": "deg",
+          "Joints": [
+            {
+              "name": "J1",
+              "type": 0,
+              "index": 0
+            },
+            {
+              "name": "J2",
+              "type": 0,
+              "index": 1
+            },
+            {
+              "name": "J3",
+              "type": 0,
+              "index": 2
+            },
+            {
+              "name": "J4",
+              "type": 0,
+              "index": 3
+            },
+            {
+              "name": "J5",
+              "type": 0,
+              "index": 4
+            },
+            {
+              "name": "J6",
+              "type": 0,
+              "index": 5
+            },
+            {
+              "name": "E1",
+              "type": 1,
+              "index": 0
+            }
+          ]
+        }
+      ],
+      "upload_protocal": "FTP",
+      "upload_port": 0,
+      "upload_dir": "md:\\",
+      "LinePosePrAddr": 0,
+      "GroupMask": "1,*,*,*,*"
+    }
+  },
+  {
+   "id": 2,
+   "name": "plc",
+   "connection_info": {
+    "type": "IPV4",
+    "address": "opc.tcp://192.168.5.10:4840/OPCUA/SimulationServer",
+    "port": 0,
+    "account": "",
+    "password": ""
+   },
+   "description": "",
+   "sub_type": "SimProfilePLC",
+   "plc": {
+    "brand": "",
+    "model": ""
+   }
+  }
+ ]
+}
