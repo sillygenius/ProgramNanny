@@ -12,6 +12,7 @@ using Robim.Device;
 using Robim.Data;
 using RP.Common.Json;
 using Newtonsoft.Json;
+using System.Text;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan
 {
@@ -368,7 +369,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             var rightPose = rightMatrix4x4.ToPose();
 
-            var path = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "LaserLogs\\{DateTime.Now.ToString(\"yyyy-MM-ddHHmmssfff\")}.json");
+            var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "LaserLogs");
+            if (!System.IO.Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, $"{DateTime.Now.ToString("yyyy-MM-ddHHmmssfff")}.json");
             System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), rightPlane.ToJson(), middlePlane.ToJson(), refFrame.ToJson(), leftPose.ToJson(), rightPose.ToJson(), height.ToString(), width.ToString()]);
 
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
@@ -827,15 +831,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 return ActivityResult.Failed;
             }
-            try
-            {
-                // 调用补偿计算
-                var ar = await PositionCompensaionByLaserV2(activityContext);
-            }
-            catch (Exception ex)
-            {
-                return ActivityResult.Failed;
-            }
+            // try
+            // {
+            //     // 调用补偿计算
+            //     var ar = await PositionCompensaionByLaserV2(activityContext);
+            // }
+            // catch (Exception ex)
+            // {
+            //     return ActivityResult.Failed;
+            // }
 
             this.LogInfo("End MeasureLaserPoint.");
             return ActivityResult.Completed;
@@ -888,6 +892,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     }
                 }
             }
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < poseList.Count; i++)
+            {
+                Pose pose = poseList[i];
+                float distance = distanceList[i];
+                Euler euler = pose.Orientation.ToEuler();
+                sb.Append($"{distance},{pose.Position.X},{pose.Position.Y},{pose.Position.Z},{euler.A},{euler.B},{euler.C}").Append("\n");
+            }
+            var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "LaserLogs");
+            if (!System.IO.Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, $"origin_data_{macro.SerialNumber}_{DateTime.Now.ToString("yyyy-MM-ddHHmmssfff")}.json");
+            //string json = JsonConvert.SerializeObject(new Dictionary<string, object>() { { "distance", distanceList }, { "poseList", poseList } });
+            System.IO.File.WriteAllText(path, sb.ToString());
             //TODO 调用补偿算法
 
             //TODO 调整加工数据
