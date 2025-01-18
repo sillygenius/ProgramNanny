@@ -56,8 +56,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             this.LogInfo($"R[50]型材面板投影={Nest.Profile.FlangeProjectionWidth}。");
             scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(51, Nest.Profile.WebProjectionWidth));
             this.LogInfo($"R[51]型材腹板投影={Nest.Profile.FlangeProjectionWidth}。");
-            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(53, Nest.Profile.FlangeProjectionWidth + Nest.Profile.WebProjectionWidth));
-            this.LogInfo($"R[50]型材总投影={Nest.Profile.FlangeProjectionWidth + Nest.Profile.WebProjectionWidth}。");
+            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(52, Nest.Profile.FlangeProjectionWidth + Nest.Profile.WebProjectionWidth));
+            this.LogInfo($"R[52]型材总投影={Nest.Profile.FlangeProjectionWidth + Nest.Profile.WebProjectionWidth}。");
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_END_FACE_CALCULATION_AUTO" } });
 
             Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "spray_robot", CancellationToken));
