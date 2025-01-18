@@ -60,7 +60,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             this.LogInfo($"R[50]型材总投影={Nest.Profile.FlangeProjectionWidth + Nest.Profile.WebProjectionWidth}。");
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_END_FACE_CALCULATION_AUTO" } });
 
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "", CancellationToken));
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "spray_robot", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
             {
                 this.LogError($"机械臂执行失败：{ret.Ret}");
