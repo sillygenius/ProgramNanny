@@ -235,6 +235,7 @@
             <Expander IsEnabled="True" ExpandDirection="Down" Background="Honeydew" BorderThickness="2" BorderBrush="Green">
                 <Expander.Header>喷码机测试</Expander.Header>
                 <StackPanel Margin="10">
+                    <Button Content="型材对比" Background="Orange" Click="btnInkjetPrintTest_Click"/>
                     <Button Content="启动打印" Background="LawnGreen" Click="btnInkjetPrintTest_Click"/>
                     <Button Content="停止打印" Background="IndianRed" Click="btnInkjetPrintTest_Click"/>
                     <Button Content="内容发送" Click="btnInkjetPrintTest_Click"/>

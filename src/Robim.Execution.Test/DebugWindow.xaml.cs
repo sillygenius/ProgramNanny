@@ -1397,8 +1397,18 @@ namespace Robim.Execution.Test
 
         }
 
-        private void btnInkjetPrintTest_Click(object sender, RoutedEventArgs e)
+        private async void btnInkjetPrintTest_Click(object sender, RoutedEventArgs e)
         {
+            Button btn = (Button)sender;
+            string caption = btn.Content as string;
+            this.LogInfo($"点击喷码测试按钮：{caption}");
+
+            Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow nestWorkflow = NestWorkflow.Instance as Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow;
+            if (null == nestWorkflow)
+            {
+                this.LogError($"这不是中远B的项目！");
+                return;
+            }
             var printer = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
             if (null == printer)
             {
@@ -1406,10 +1416,11 @@ namespace Robim.Execution.Test
                 return;
             }
 
-            Button btn = (Button)sender;
-            string caption = btn.Content as string;
             switch (caption)
             {
+                case "型材对比":
+                    await nestWorkflow.MeasurePrintProfileSize();
+                    break;
                 case "启动打印":
                     printer.StartPrint();
                     break;
