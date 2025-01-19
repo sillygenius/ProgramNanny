@@ -1421,6 +1421,10 @@ namespace Robim.Execution.Test
                 case "型材对比":
                     await nestWorkflow.MeasurePrintProfileSize();
                     break;
+                case "零件喷码":
+                    await nestWorkflow.PrintQRCode();
+                    break;
+
                 case "启动打印":
                     printer.StartPrint();
                     break;
