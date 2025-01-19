@@ -174,7 +174,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //R[51]:型材腹板投影
             //R[52]:型材总投影
             //R[54]:喷码X
-            //R[55]:喷码Y
+            //R[55]:喷码Y(取负值）
             //R[56]:喷码Z
             //R[57]:型材角度
             AddSetVar(scriptProcess, 53, (float)(460 + part.TagPose.Position.X + measureResult), "喷码位喷码轴值=460+喷码位置-R[101]");
@@ -182,7 +182,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             AddSetVar(scriptProcess,51, (float)nest.Profile.WebProjectionWidth, "型材腹板投影");
             AddSetVar(scriptProcess,52, (float)(nest.Profile.FlangeProjectionWidth + nest.Profile.WebProjectionWidth), "型材总投影");
             AddSetVar(scriptProcess,54, (float)part.TagPose.Position.X, "喷码X");
-            AddSetVar(scriptProcess,55, (float)part.TagPose.Position.Y, "喷码Y");
+            AddSetVar(scriptProcess,55, (float)-part.TagPose.Position.Y, "喷码Y(取负值）");
             AddSetVar(scriptProcess,56, (float)part.TagPose.Position.Z, "喷码Z");
             AddSetVar(scriptProcess,57, (float)60, "型材角度");
 

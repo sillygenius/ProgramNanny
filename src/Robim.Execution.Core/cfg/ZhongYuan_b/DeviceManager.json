@@ -312,7 +312,7 @@
 			"connection_info": {
 				"type": "IPV4",
 				"address": "localhost",
-				"port": 8080,
+				"port": 8045,
 				"account": "",
 				"password": ""
 			},
