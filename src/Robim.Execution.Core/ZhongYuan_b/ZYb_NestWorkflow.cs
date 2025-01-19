@@ -34,6 +34,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         #region EventHandler
 
+        void AddSetVar(RDP.Process prc, int regIndex, float value, string comment = "")
+        {
+            prc.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(regIndex, value));
+            this.LogInfo($"R[{regIndex}]{comment}={value:F2}。");
+        }
+
         public async Task<ActivityResult> MeasurePrintProfileSize()
         {
             this.LogInfo("开始型材对比。MeasurePrintProfileSize。");
@@ -43,6 +49,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 this.LogInfo("完成型材对比。MeasurePrintProfileSize。");
                 return ActivityResult.Failed;
             }
+            var nest = Nest;
             var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
@@ -52,12 +59,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             // R[52]:型材总投影
             // 数据输出
             // R[100]:宽度测量结果
-            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(50, Nest.Profile.FlangeProjectionWidth));
-            this.LogInfo($"R[50]型材面板投影={Nest.Profile.FlangeProjectionWidth}。");
-            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(51, Nest.Profile.WebProjectionWidth));
-            this.LogInfo($"R[51]型材腹板投影={Nest.Profile.FlangeProjectionWidth}。");
-            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(52, Nest.Profile.FlangeProjectionWidth + Nest.Profile.WebProjectionWidth));
-            this.LogInfo($"R[52]型材总投影={Nest.Profile.FlangeProjectionWidth + Nest.Profile.WebProjectionWidth}。");
+            AddSetVar(scriptProcess,50, (float)nest.Profile.FlangeProjectionWidth, "型材面板投影");
+            AddSetVar(scriptProcess, 51, (float)nest.Profile.WebProjectionWidth, "型材腹板投影");
+            AddSetVar(scriptProcess, 52, (float)(nest.Profile.FlangeProjectionWidth + nest.Profile.WebProjectionWidth), "型材总投影");
+
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_END_FACE_CALCULATION_AUTO" } });
 
             Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "spray_robot", CancellationToken));
@@ -87,6 +92,50 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ActivityResult.Completed;
         }
 
+        public async Task<ActivityResult> FindProfilePosition()
+        {
+            this.LogInfo("开始寻找端面。FindProfilePosition。");
+            if (null == Nest)
+            {
+                this.LogError("没加载喷码Nest");
+                this.LogInfo("完成寻找端面。FindProfilePosition。");
+                return ActivityResult.Failed;
+            }
+            var nest = Nest;
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_FIND_PROFILE_POS";
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_HEIGHT_CALCULATION_AUTO" } });
+
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "spray_robot", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                this.LogError($"机械臂执行失败：{ret.Ret}");
+                this.LogInfo("完成寻找端面。FindProfilePosition。");
+                return ActivityResult.Failed;
+            }
+
+            // 等待后处理执行完成
+            this.LogInfo("等待点喷码寻找端面后处理执行完成 ...");
+            var wr = await printRobot.WaitForScriptFinish(CancellationToken);
+            if (Device.Robot.Robot.WaitResult.Ok != wr)
+            {
+                this.LogError($"等待机械臂执行失败：{wr}");
+                this.LogInfo("完成寻找端面。FindProfilePosition。");
+                return ActivityResult.Failed;
+            }
+
+            this.LogDebug($"开始读取R[101]");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
+            this.LogDebug($"读取R[101]型材端面测量差={measureResult:F2}");
+
+            this.LogInfo("完成寻找端面。FindProfilePosition。");
+
+            return ActivityResult.Completed;
+        }
+
+
         public async Task<ActivityResult> PrintQRCode(int partIndex = -1)
         {
             if(partIndex < 0)
@@ -114,7 +163,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_PRINT_QRCODE";
-            //R[53]:喷码位喷码轴值
+            
+            this.LogDebug($"开始读取R[101]");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
+            this.LogDebug($"读取R[101]型材端面测量差={measureResult:F2}");
+
+
+            //R[53]:喷码位喷码轴值=460+喷码位置-R[101]
             //R[50]:型材面板投影
             //R[51]:型材腹板投影
             //R[52]:型材总投影
@@ -122,19 +177,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //R[55]:喷码Y
             //R[56]:喷码Z
             //R[57]:型材角度
-            var addSetVar = (int regIndex, int value, string comment = "")=>
-            {
-                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(regIndex, value));
-                this.LogInfo($"R[{regIndex}]{comment}={value}。");
-            };
-            addSetVar(53, (int)part.TagPose.Position.X, "喷码位喷码轴值");
-            addSetVar(50, (int)nest.Profile.FlangeProjectionWidth, "型材面板投影");
-            addSetVar(51, (int)nest.Profile.WebProjectionWidth, "型材腹板投影");
-            addSetVar(52, (int)(nest.Profile.FlangeProjectionWidth + nest.Profile.WebProjectionWidth), "型材总投影");
-            addSetVar(54, (int)part.TagPose.Position.X, "喷码X");
-            addSetVar(55, (int)part.TagPose.Position.Y, "喷码Y");
-            addSetVar(56, (int)part.TagPose.Position.Z, "喷码Z");
-            addSetVar(57, (int)60, "型材角度");
+            AddSetVar(scriptProcess, 53, (float)(460 + part.TagPose.Position.X + measureResult), "喷码位喷码轴值=460+喷码位置-R[101]");
+            AddSetVar(scriptProcess,50, (float)nest.Profile.FlangeProjectionWidth, "型材面板投影");
+            AddSetVar(scriptProcess,51, (float)nest.Profile.WebProjectionWidth, "型材腹板投影");
+            AddSetVar(scriptProcess,52, (float)(nest.Profile.FlangeProjectionWidth + nest.Profile.WebProjectionWidth), "型材总投影");
+            AddSetVar(scriptProcess,54, (float)part.TagPose.Position.X, "喷码X");
+            AddSetVar(scriptProcess,55, (float)part.TagPose.Position.Y, "喷码Y");
+            AddSetVar(scriptProcess,56, (float)part.TagPose.Position.Z, "喷码Z");
+            AddSetVar(scriptProcess,57, (float)60, "型材角度");
 
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_INKJET_AUTO" } });
 
