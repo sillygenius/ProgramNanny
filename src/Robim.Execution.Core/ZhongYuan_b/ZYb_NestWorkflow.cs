@@ -157,7 +157,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             var printer = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
             printer.ClearBuffer();
             printer.SendCmd(sprayStr);
-            printer.StartPrint();
+            //printer.StartPrint();
 
             var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
@@ -206,7 +206,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return ActivityResult.Failed;
             }
 
-            printer.StopPrint();
+            //printer.StopPrint();
 
             this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintQRCode。");
 
