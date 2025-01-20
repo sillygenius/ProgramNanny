@@ -34,6 +34,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         #region EventHandler
 
+
         void AddSetVar(RDP.Process prc, int regIndex, float value, string comment = "")
         {
             prc.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(regIndex, value));
@@ -153,7 +154,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             var part = CurPart;
 
             string timeString = DateTime.Now.ToString("yyMMddHHmm");
-            string sprayStr = $"@PrintData|1.zhl@TXT1|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},QR1|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},TXT2|Dest:{part.WorkingLacation},TXT3|Dev:QGJ01,TXT4|Time:{timeString}";
+            string sprayStr = $"@PrintData|1.zhl@TXT1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},QR1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},TXT2/|Dest:{part.WorkingLacation},TXT3/|Dev:QGJ01,TXT4|Time:{timeString}";
             var printer = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
             printer.ClearBuffer();
             printer.SendCmd(sprayStr);
