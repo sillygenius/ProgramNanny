@@ -347,7 +347,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
             }
 
-            (Matrix<double> leftTransform, Matrix<double> rightTransform, double height, double width) = compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame);
+            (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, double height, double width) = compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, this.Nest.Profile.IdealHeight, this.Nest.Profile.IdealWidth);
 
             var leftMatrix4x4 = new System.Numerics.Matrix4x4();
             for (int i = 0; i < 4; i++)
@@ -424,12 +424,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         private Compensate.PlaneData BuildPlane(Device.Robot.Robot robot, RDP.Process process, string faceType)
         {
-            var originExternalAxis = process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[0].Paramters.FirstOrDefault(x => x.Name=="ExternalAxis")?.Value;
+            var originExternalAxis = process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[0].Paramters.FirstOrDefault(x => x.Name == "ExternalAxis")?.Value;
             var originExt = JsonConvert.DeserializeObject<double[]>(originExternalAxis);
             var plane = new Compensate.PlaneData
             {
                 laserExt = process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[0].ExternalAxis[0],
-                cutExt =originExt[0],
+                cutExt = originExt[0],
                 PlanePoints = new List<Vector<double>>(),
             };
             foreach (var data in process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData)
@@ -442,7 +442,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                 x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
                                                 && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Top")
                                                 && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
-                            if (topPoint!=null)
+                            if (topPoint != null)
                             {
                                 var topDistanceNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
                                 var topDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber1}]");
@@ -468,7 +468,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                 && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True"));
                             foreach (var middlePoint in middlePointList)
                             {
-                                if (middlePoint!=null)
+                                if (middlePoint != null)
                                 {
                                     var middleDistanceNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
                                     var middleDistance = robot.RpRobotInterface.ReadVarFloat($"R[{middleDistanceNumber}]");
@@ -485,7 +485,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                 x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
                                                 && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Bottom")
                                                 && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
-                            if (bottomPoint!=null)
+                            if (bottomPoint != null)
                             {
                                 var bottomDistanceNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
                                 var bottomDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{bottomDistanceNumber1}]");
@@ -707,12 +707,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             for (int planeIdx = 0; planeIdx < laserPlanedProces.ProcessSequence.ProcessList.Count; planeIdx++)
             {
                 var oneSideProcess = laserPlanedProces.ProcessSequence.ProcessList[planeIdx];
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" !plane_{planeIdx+1}" } });
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" !plane_{planeIdx + 1}" } });
                 string sideName = oneSideProcess.ProcessSequence.Name;
                 Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneSideProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
 
                 ArmExecutionData? collectExecutionData = null;
-                if (armExecutionData.Count>1)
+                if (armExecutionData.Count > 1)
                 {
                     //采集点
                     collectExecutionData = armExecutionData[1];
@@ -757,7 +757,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() { ArmExecutionData = { ptpExecutionData } } });
 
-                if (collectExecutionData?.TargetPoint?.Count>1)
+                if (collectExecutionData?.TargetPoint?.Count > 1)
                     foreach (var targetPoint in collectExecutionData.TargetPoint)
                     {
                         targetPoint.Cnt = 0;
