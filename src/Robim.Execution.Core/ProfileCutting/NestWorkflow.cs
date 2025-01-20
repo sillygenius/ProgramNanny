@@ -523,7 +523,7 @@ namespace Robim.Execution.ProfileCutting
         private static readonly Lazy<NestWorkflow> instance_ = new Lazy<NestWorkflow>(() =>
         {
             WorkflowConfig config = GetCfgFromFile();
-            var ins = CreateObjByProjectNamespace<NestWorkflow>(config.ProjectNamespace, config);
+            var ins = CreateObjByProjectNamespace<NestWorkflow>(config.ProjectNamespace, true, config);
             if (null == ins)
             {
                 log.Warn($"创建项目专用NestWorkflow失败，使用通用NestWorkflow！");
@@ -609,7 +609,7 @@ namespace Robim.Execution.ProfileCutting
                 //Nest = Nest
             };
             //this.PartWorkflow = new PartWorkflow(partContext, this);
-            this.PartWorkflow = CreateObjByProjectNamespace<PartWorkflow>(partContext, this);
+            this.PartWorkflow = CreateObjByProjectNamespace<PartWorkflow>(true, partContext, this);
             PartWorkflow.Logger = Logger;
             PartWorkflow.StateChanged += PartWorkflow_StateChanged;
             PartWorkflow.CurMacroChanged += PartWorkflow_CurMacroChanged;
@@ -714,9 +714,9 @@ namespace Robim.Execution.ProfileCutting
         }
 
         
-        public T CreateObjByProjectNamespace<T>(params object?[]? args) where T : class 
+        public T? CreateObjByProjectNamespace<T>(bool useBaseClassIfNotFound, params object?[]? args) where T : class 
         {
-            return CreateObjByProjectNamespace<T>(Config.ProjectNamespace, args);
+            return CreateObjByProjectNamespace<T>(Config.ProjectNamespace, useBaseClassIfNotFound, args);
         }
 
         /// <summary>
@@ -726,16 +726,29 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="projectName">项目名称</param>
         /// <param name="args">构造函数的参数</param>
         /// <returns>成功返回对象实例，失败返回null</returns>
-        public static T? CreateObjByProjectNamespace<T>(string projectName, params object?[]? args) where T : class
+        public static T? CreateObjByProjectNamespace<T>(string projectName, bool useBaseClassIfNotFound, params object?[]? args) where T : class
         {
             string nsRoot = "Robim.Execution.ProfileCutting.";
+            string className = typeof(T).Name;
+            string baseClassName = nsRoot + className;
+            System.Type? baseClassWf = System.Type.GetType(baseClassName);
+
             nsRoot += projectName + ".";
-            string macroWfTypeName = nsRoot + typeof(T).Name;
+            string macroWfTypeName = nsRoot + className;
             System.Type? typeMacroWf = System.Type.GetType(macroWfTypeName);
             if (null == typeMacroWf)
             {
-                log.Error($"G了,找不到{macroWfTypeName}， 创建失败。");
-                return null;
+                if (useBaseClassIfNotFound)
+                {
+                    var objBase = (T?)Activator.CreateInstance(baseClassWf, args);
+                    log.Info($"未找到项目{projectName}专用类{className}，创建{baseClassName}完成。");
+                    return objBase;
+                }
+                else
+                {
+                    log.Error($"G了,找不到{macroWfTypeName}， 创建失败。");
+                    return null;
+                }
             }
             var obj = (T?)Activator.CreateInstance(typeMacroWf, args);
             log.Info($"创建{macroWfTypeName}完成。");
