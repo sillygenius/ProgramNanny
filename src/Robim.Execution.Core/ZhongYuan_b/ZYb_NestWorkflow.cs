@@ -215,7 +215,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
              
+        public async Task<ActivityResult> RobotGoHome() 
+        {
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_ROBOT_GO_HOME";
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_HOME_ALL" } });
 
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "spray_robot", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                this.LogError($"回Home失败：{ret.Ret}");
+                return ActivityResult.Failed;
+            }
+            var wr = await printRobot.WaitForScriptFinish(CancellationToken);
+            return ActivityResult.Completed;
+        }
         #endregion EventHandler
 
     }
