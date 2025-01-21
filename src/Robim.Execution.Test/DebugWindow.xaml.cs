@@ -341,6 +341,7 @@ namespace Robim.Execution.Test
             ProfileCutting.Actions action = Actions.Unknown;
             ActivityContext context = (ActivityContext)MacroWorkflow.Context.Clone();
 
+            Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow ZYbNestWorkflow = NestWorkflow.Instance as Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow;
             switch (caption)
             {
                 case "型材对比":
@@ -348,6 +349,22 @@ namespace Robim.Execution.Test
                     break;
                 case "型材长度补偿":
                     action = ProfileCutting.Actions.ProfileLenOffset;
+                    break;
+                case "小车抓取工件":
+                    if (null == ZYbNestWorkflow)
+                    {
+                        this.LogError($"这不是中远B的项目！");
+                        return;
+                    }
+                    activityResult = await ZYbNestWorkflow.PiceWorkpiece((NestContext)NestWorkflow.Context);
+                    break;
+                case "小车型材推料":
+                    if (null == ZYbNestWorkflow)
+                    {
+                        this.LogError($"这不是中远B的项目！");
+                        return;
+                    }
+                    activityResult = await ZYbNestWorkflow.PushWorkpiece((NestContext)NestWorkflow.Context);
                     break;
                 case "工艺生成":
                     activityResult = await NestWorkflow.ProcessGeneration((NestContext)NestWorkflow.Context);
@@ -1427,7 +1444,9 @@ namespace Robim.Execution.Test
                 case "零件喷码":
                     await nestWorkflow.PrintQRCode();
                     break;
-
+                case "小车回Home":
+                    await nestWorkflow.RobotGoHome();
+                    break;
                 case "启动打印":
                     printer.StartPrint();
                     break;

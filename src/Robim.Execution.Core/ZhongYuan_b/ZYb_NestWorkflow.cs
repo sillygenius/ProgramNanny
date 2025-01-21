@@ -8,6 +8,7 @@ using ILogger = Microsoft.Extensions.Logging.ILogger;
 using Robim.Logging;
 using RDP = Robim.Data.Process;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 {
@@ -64,7 +65,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             AddSetVar(scriptProcess, 51, (float)nest.Profile.WebProjectionWidth, "型材腹板投影");
             AddSetVar(scriptProcess, 52, (float)(nest.Profile.FlangeProjectionWidth + nest.Profile.WebProjectionWidth), "型材总投影");
 
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_END_FACE_CALCULATION_AUTO" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_HEIGHT_CALCULATION_AUTO" } });
 
             Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "spray_robot", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
@@ -85,8 +86,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
 
             this.LogDebug($"开始读取R[100]");
-            int measureResult = printRobot.RpRobotInterface.ReadVarInt($"R[100]");
-            this.LogDebug($"读取R[100]型材测量结果={measureResult}");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[100]");
+            this.LogDebug($"读取R[100]型材测量结果={measureResult:F2}");
 
             this.LogInfo("完成型材对比。MeasurePrintProfileSize。");
 
@@ -107,7 +108,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_FIND_PROFILE_POS";
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_HEIGHT_CALCULATION_AUTO" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_END_FACE_CALCULATION_AUTO" } });
 
             Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "spray_robot", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
@@ -137,6 +138,56 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
 
+        public async Task<ActivityResult> CallPostScript(
+            string taskName, string processName, string postScriptName,
+            [CallerMemberName] string memberName = ""
+            )
+        {
+            // A_AUTO_PICK_WORKPIECE
+            // A_AUTO_PUSH_WORK
+
+            this.LogInfo($"开始[{taskName}]。{memberName}。");
+
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = processName;
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL {postScriptName}" } });
+
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "spray_robot", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                this.LogError($"机械臂执行失败：{ret.Ret}");
+                this.LogInfo($"完成[{taskName}]。{memberName}。");
+                return ActivityResult.Failed;
+            }
+
+            // 等待后处理执行完成
+            this.LogInfo($"等待[{taskName}]后处理执行完成 ...");
+            var wr = await printRobot.WaitForScriptFinish(CancellationToken);
+            if (Device.Robot.Robot.WaitResult.Ok != wr)
+            {
+                this.LogError($"等待机械臂执行失败：{wr}");
+                this.LogInfo($"完成[{taskName}]。{memberName}。");
+                return ActivityResult.Failed;
+            }
+            this.LogInfo($"完成[{taskName}]。{memberName}。");
+
+            return ActivityResult.Completed;
+
+        }
+
+        public async Task<ActivityResult> PiceWorkpiece(NestContext activityContext)
+        {
+            return await CallPostScript("小车抓取工件", "RP_PICK_WORKPIECE", "A_AUTO_PICK_WORKPIECE");
+        }
+
+        public async Task<ActivityResult> PushWorkpiece(NestContext activityContext)
+        {
+            return await CallPostScript("小车型材推料", "RP_PUSH_WORKPIECE", "A_AUTO_PUSH_WORK");
+        }
+
+
         public async Task<ActivityResult> PrintQRCode(int partIndex = -1)
         {
             if(partIndex < 0)
@@ -152,9 +203,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             var nest = Nest;
             var part = CurPart;
+            this.LogDebug($"当前零件索引={partIndex+1}, serial_number={CurPart.SerialNumber}");
 
             string timeString = DateTime.Now.ToString("yyMMddHHmm");
-            string sprayStr = $"@PrintData|1.zhl@TXT1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},QR1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},TXT2/|Dest:{part.WorkingLacation},TXT3/|Dev:QGJ01,TXT4|Time:{timeString}";
+            string sprayStr = $"@PrintData|1.zhl@TXT1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},QR1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},TXT2/|Dest:{part.WorkingLacation},TXT3/|Dev:QGJ01,TXT4/|Time:{timeString}";
             var printer = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
             printer.ClearBuffer();
             printer.SendCmd(sprayStr);
@@ -178,7 +230,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //R[55]:喷码Y(取负值）
             //R[56]:喷码Z
             //R[57]:型材角度
-            AddSetVar(scriptProcess, 53, (float)(460 + part.TagPose.Position.X + measureResult), "喷码位喷码轴值=460+喷码位置-R[101]");
+            float originPos = Config.InjetPrinterExtAxisOrigin;
+            this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
+            AddSetVar(scriptProcess, 53, (float)(originPos + part.TagPose.Position.X + measureResult), "喷码位喷码轴值=460+喷码位置-R[101]");
             AddSetVar(scriptProcess,50, (float)nest.Profile.FlangeProjectionWidth, "型材面板投影");
             AddSetVar(scriptProcess,51, (float)nest.Profile.WebProjectionWidth, "型材腹板投影");
             AddSetVar(scriptProcess,52, (float)(nest.Profile.FlangeProjectionWidth + nest.Profile.WebProjectionWidth), "型材总投影");
@@ -214,8 +268,24 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ActivityResult.Completed;
         }
 
+             
+        public async Task<ActivityResult> RobotGoHome() 
+        {
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_ROBOT_GO_HOME";
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_HOME_ALL" } });
 
-
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "spray_robot", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                this.LogError($"回Home失败：{ret.Ret}");
+                return ActivityResult.Failed;
+            }
+            var wr = await printRobot.WaitForScriptFinish(CancellationToken);
+            return ActivityResult.Completed;
+        }
         #endregion EventHandler
 
     }

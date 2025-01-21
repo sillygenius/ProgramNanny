@@ -347,6 +347,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
             }
 
+            var name = DateTime.Now.ToString("yyyy-MM-ddHHmmssfff");
+            var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, $"LaserLogs/{name}");
+            if (!System.IO.Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, $"{name}_in.json");
             (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, Matrix<double> middleTransform, double height, double width) =
                 compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth, 
                 this.Nest.Profile.IdealHeight/2 + this.Nest.Profile.ParamD);
@@ -388,10 +393,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 midPose = m4x4.ToPose();
             }
 
-            var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "LaserLogs");
-            if (!System.IO.Directory.Exists(directory))
-                Directory.CreateDirectory(directory);
-            var path = Path.Combine(directory, $"{DateTime.Now.ToString("yyyy-MM-ddHHmmssfff")}.json");
+            path = Path.Combine(directory, $"{name}_out.json");
             System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), rightPlane.ToJson(), middlePlane.ToJson(), refFrame.ToJson(), leftPose.ToJson(), rightPose.ToJson(), height.ToString(), width.ToString()]);
 
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
@@ -424,8 +426,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                 switch (data.Type)
                                 {
                                     case ArmExecutionData.Types.Type.Line:
+                                        path = Path.Combine(directory, $"{name}_axis.json");
+                                        System.IO.File.AppendAllLines(path, [data.RefSys.ToJson(), newPose.ToJson()]);
                                         data.RefSys = newPose;
-                                        break;
+                                       break;
                                     default:
                                         break;
                                 }
