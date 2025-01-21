@@ -152,6 +152,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             var nest = Nest;
             var part = CurPart;
+            this.LogDebug($"当前零件索引={partIndex+1}, serial_number={CurPart.SerialNumber}");
 
             string timeString = DateTime.Now.ToString("yyMMddHHmm");
             string sprayStr = $"@PrintData|1.zhl@TXT1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},QR1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},TXT2/|Dest:{part.WorkingLacation},TXT3/|Dev:QGJ01,TXT4/|Time:{timeString}";

@@ -616,7 +616,8 @@ namespace Robim.Execution.ProfileCutting
             PartWorkflow.Init();
             this.CurPartChanged += NestWorkflow_CurPartChanged;
 
-            NestSprayWorkflow = new NestSprayWorkflow(this);
+            //NestSprayWorkflow = new NestSprayWorkflow(this);
+            NestSprayWorkflow = CreateObjByProjectNamespace<NestSprayWorkflow>(true, this);
             NestSprayWorkflow.Logger = Logger;
 
             NestLoadFileWorkflow = new NestLoadFileWorkflow(this);
@@ -973,25 +974,54 @@ namespace Robim.Execution.ProfileCutting
         public async Task<ActivityResult> ProcessGeneration(NestContext activityContext)
         {
             this.LogDebug("Start ProcessGeneration.");
+            var nest = Nest.Clone();
+            var dumpParts = (Robim.Data.Process.Cutting.Nest nestV) =>
+            {
+                for (int i = 0; i < nestV.Parts.Count; i++)
+                {
+                    this.LogDebug($"part[{i + 1}]={nestV.Parts[i].SerialNumber}");
+                }
+            };
+
+            var reverseParts = (Robim.Data.Process.Cutting.Nest nestV) =>
+            {
+                var parts = nestV.Parts.Clone();
+                nestV.Parts.Clear();
+                for (int i = parts.Count - 1; i >= 0; i--)
+                {
+                    nestV.Parts.Add(parts[i]);
+                }
+            };
+
+            dumpParts(nest);
+            this.LogDebug("工艺生成之前先要零件倒序.");
+            reverseParts(nest);
+            dumpParts(nest);
 
             this.LogDebug("Start GetNestGeomery.");
-            DumpMsg(Nest, "GetNestGeomery_in.json", true);
-            Nest = CuttingProcessClient.GetNestGeomery(Nest);
-            DumpMsg(Nest, "GetNestGeomery_out.json", true);
+            DumpMsg(nest, "GetNestGeomery_in.json", true);
+            nest = CuttingProcessClient.GetNestGeomery(nest);
+            DumpMsg(nest, "GetNestGeomery_out.json", true);
             this.LogDebug("End GetNestGeomery.");
 
             this.LogDebug("Start GenerateCuttingProcess_in.");
-            DumpMsg(Nest, "GenerateCuttingProcess_in.json", true);
-            Nest = CuttingProcessClient.GenerateCuttingProcess(Nest);
-            DumpMsg(Nest, "GenerateCuttingProcess_out.json", true);
+            DumpMsg(nest, "GenerateCuttingProcess_in.json", true);
+            nest = CuttingProcessClient.GenerateCuttingProcess(nest);
+            DumpMsg(nest, "GenerateCuttingProcess_out.json", true);
             this.LogDebug("End GenerateCuttingProcess_in.");
 
             this.LogDebug("Start GenerateCuttingPath.");
-            DumpMsg(Nest, "GenerateCuttingPath_in.json", true);
-            Nest = CuttingProcessClient.GenerateCuttingPath(Nest);
-            DumpMsg(Nest, "GenerateCuttingPath_out.json", true);
+            DumpMsg(nest, "GenerateCuttingPath_in.json", true);
+            nest = CuttingProcessClient.GenerateCuttingPath(nest);
+            DumpMsg(nest, "GenerateCuttingPath_out.json", true);
             this.LogDebug("End GenerateCuttingPath.");
 
+            dumpParts(nest);
+            this.LogDebug("工艺生成之后再零件倒序回来.");
+            reverseParts(nest);
+            dumpParts(Nest);
+            
+            Nest = nest;
             this.LogDebug("End ProcessGeneration.");
             return ActivityResult.Completed;
         }
