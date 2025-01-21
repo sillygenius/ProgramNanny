@@ -85,8 +85,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
 
             this.LogDebug($"开始读取R[100]");
-            int measureResult = printRobot.RpRobotInterface.ReadVarInt($"R[100]");
-            this.LogDebug($"读取R[100]型材测量结果={measureResult}");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[100]");
+            this.LogDebug($"读取R[100]型材测量结果={measureResult:F2}");
 
             this.LogInfo("完成型材对比。MeasurePrintProfileSize。");
 
