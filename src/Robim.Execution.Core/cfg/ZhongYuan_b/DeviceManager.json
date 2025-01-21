@@ -257,8 +257,8 @@
 						"value": "DO7"
 					}
 				],
-				"UToolNum": "1",
-				"UFrameNum": "1",
+				"UToolNum": "-1",
+				"UFrameNum": "-1",
 				"ToolPRAddr": 52,
 				"FramePRAddr": 51,
 				"joint_groups": [

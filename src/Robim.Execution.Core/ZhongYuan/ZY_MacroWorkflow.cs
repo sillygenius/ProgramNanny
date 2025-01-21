@@ -306,7 +306,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var leftPlane = new Compensate.PlaneData();
             var middlePlane = new Compensate.PlaneData();
             var rightPlane = new Compensate.PlaneData();
-            if (laserProcess.ProcessSequence.ProcessList.Count == 3)
+            if (laserProcess.ProcessSequence.ProcessList.Count == 4)
             {
                 foreach (var process in laserProcess.ProcessSequence.ProcessList)
                 {
@@ -347,7 +347,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
             }
 
-            (Matrix<double> leftTransform, Matrix<double> rightTransform, double height, double width) = compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame);
+            var name = DateTime.Now.ToString("yyyy-MM-ddHHmmssfff");
+            var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, $"LaserLogs/{name}");
+            if (!System.IO.Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, $"{name}_in.json");
+
+            System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), rightPlane.ToJson(), middlePlane.ToJson(), refFrame.ToJson(), this.Nest.Profile.IdealHeight.ToString(), this.Nest.Profile.IdealWidth.ToString()]);
+            (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, double height, double width) = compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, this.Nest.Profile.IdealHeight, this.Nest.Profile.IdealWidth);
 
             var leftMatrix4x4 = new System.Numerics.Matrix4x4();
             for (int i = 0; i < 4; i++)
@@ -369,10 +376,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             var rightPose = rightMatrix4x4.ToPose();
 
-            var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "LaserLogs");
-            if (!System.IO.Directory.Exists(directory))
-                Directory.CreateDirectory(directory);
-            var path = Path.Combine(directory, $"{DateTime.Now.ToString("yyyy-MM-ddHHmmssfff")}.json");
+            path = Path.Combine(directory, $"{name}_out.json");
             System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), rightPlane.ToJson(), middlePlane.ToJson(), refFrame.ToJson(), leftPose.ToJson(), rightPose.ToJson(), height.ToString(), width.ToString()]);
 
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
@@ -405,8 +409,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                 switch (data.Type)
                                 {
                                     case ArmExecutionData.Types.Type.Line:
+                                        path = Path.Combine(directory, $"{name}_axis.json");
+                                        System.IO.File.AppendAllLines(path, [data.RefSys.ToJson(), newPose.ToJson()]);
                                         data.RefSys = newPose;
-                                        break;
+                                       break;
                                     default:
                                         break;
                                 }
@@ -424,9 +430,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         private Compensate.PlaneData BuildPlane(Device.Robot.Robot robot, RDP.Process process, string faceType)
         {
+            var originExternalAxis = process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[0].Paramters.FirstOrDefault(x => x.Name == "ExternalAxis")?.Value;
+            var originExt = JsonConvert.DeserializeObject<double[]>(originExternalAxis);
             var plane = new Compensate.PlaneData
             {
-                Ext = process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].ExternalAxis[0],
+                laserExt = process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[0].ExternalAxis[0],
+                cutExt = originExt[0],
                 PlanePoints = new List<Vector<double>>(),
             };
             foreach (var data in process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData)
@@ -439,7 +448,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                 x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
                                                 && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Top")
                                                 && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
-                            if (topPoint!=null)
+                            if (topPoint != null)
                             {
                                 var topDistanceNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
                                 var topDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber1}]");
@@ -465,7 +474,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                 && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True"));
                             foreach (var middlePoint in middlePointList)
                             {
-                                if (middlePoint!=null)
+                                if (middlePoint != null)
                                 {
                                     var middleDistanceNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
                                     var middleDistance = robot.RpRobotInterface.ReadVarFloat($"R[{middleDistanceNumber}]");
@@ -482,7 +491,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                 x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
                                                 && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Bottom")
                                                 && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
-                            if (bottomPoint!=null)
+                            if (bottomPoint != null)
                             {
                                 var bottomDistanceNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
                                 var bottomDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{bottomDistanceNumber1}]");
@@ -704,35 +713,41 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             for (int planeIdx = 0; planeIdx < laserPlanedProces.ProcessSequence.ProcessList.Count; planeIdx++)
             {
                 var oneSideProcess = laserPlanedProces.ProcessSequence.ProcessList[planeIdx];
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" !plane_{planeIdx+1}" } });
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" !plane_{planeIdx + 1}" } });
                 string sideName = oneSideProcess.ProcessSequence.Name;
                 Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneSideProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+
+                ArmExecutionData? collectExecutionData = null;
+                if (armExecutionData.Count > 1)
+                {
+                    //采集点
+                    collectExecutionData = armExecutionData[1];
+                    //清除之前的数据
+                    foreach (var targetPoint in collectExecutionData.TargetPoint)
+                    {
+                        string isMeasurementPoint = targetPoint.Paramters.First(x => x.Name == "IsMeasurementPoint").Value;
+                        if (isMeasurementPoint == "False")
+                        {
+                            continue;
+                        }
+                        Pose pose = targetPoint.Pose;
+                        string[] distanceRNumber = targetPoint.Paramters.First(x => x.Name == "DistanceRNumber").Value.Split(",");
+                        string[] positionPRNumber = targetPoint.Paramters.First(x => x.Name == "PositionPRNumber").Value.Split(",");
+                        foreach (var addr in distanceRNumber)
+                        {
+                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{addr}]=0" } });
+                        }
+                        foreach (var addr in positionPRNumber)
+                        {
+                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[{addr}]=LPOS-LPOS" } });
+                        }
+                        //
+
+                    }
+                }
+
                 //过度点
                 ArmExecutionData ptpExecutionData = armExecutionData[0];
-                //采集点
-                ArmExecutionData collectExecutionData = armExecutionData[1];
-                //清除之前的数据
-                foreach (var targetPoint in collectExecutionData.TargetPoint)
-                {
-                    string isMeasurementPoint = targetPoint.Paramters.First(x => x.Name == "IsMeasurementPoint").Value;
-                    if (isMeasurementPoint == "False")
-                    {
-                        continue;
-                    }
-                    Pose pose = targetPoint.Pose;
-                    string[] distanceRNumber = targetPoint.Paramters.First(x => x.Name == "DistanceRNumber").Value.Split(",");
-                    string[] positionPRNumber = targetPoint.Paramters.First(x => x.Name == "PositionPRNumber").Value.Split(",");
-                    foreach (var addr in distanceRNumber)
-                    {
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{addr}]=0" } });
-                    }
-                    foreach (var addr in positionPRNumber)
-                    {
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[{addr}]=LPOS-LPOS" } });
-                    }
-                    //
-
-                }
                 //走过度点
                 for (int idx = 0; idx < ptpExecutionData.TargetPoint.Count; idx++)
                 {
@@ -747,75 +762,76 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     }
                 }
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() { ArmExecutionData = { ptpExecutionData } } });
-                //
-                foreach (var targetPoint in collectExecutionData.TargetPoint)
-                {
-                    targetPoint.Cnt = 0;
-                    Pose pose = targetPoint.Pose;
-                    string isMeasurementPoint = targetPoint.Paramters.First(x => x.Name == "IsMeasurementPoint").Value;
-                    string faceType = targetPoint.Paramters.First(x => x.Name == "FaceType").Value;
-                    //走到准备点
-                    ArmExecutionData singlePointArmexecutionData = collectExecutionData.Clone();
-                    singlePointArmexecutionData.TargetPoint.Clear();
-                    singlePointArmexecutionData.TargetPoint.Add(targetPoint);
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() { ArmExecutionData = { singlePointArmexecutionData } } });
-                    if (isMeasurementPoint == "False")
+
+                if (collectExecutionData?.TargetPoint?.Count > 1)
+                    foreach (var targetPoint in collectExecutionData.TargetPoint)
                     {
-                        continue;
-                    }
-                    //
-                    string[] distanceRNumber = targetPoint.Paramters.First(x => x.Name == "DistanceRNumber").Value.Split(",");
-                    string[] positionPRNumber = targetPoint.Paramters.First(x => x.Name == "PositionPRNumber").Value.Split(",");
-                    //设置数据寄存器地址
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{390}]={distanceRNumber[0]}" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{391}]={positionPRNumber[0]}" } });
-                    if (faceType == "ProfileHMid")
-                    {
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT3" } });
-                    }
-                    else
-                    {
-                        string closePosition = targetPoint.Paramters.First(x => x.Name == "ClosePosition").Value;
-                        //快速寻偏移量
-                        int fastSearchOffset = 0;
-                        if (closePosition == "Top")
+                        targetPoint.Cnt = 0;
+                        Pose pose = targetPoint.Pose;
+                        string isMeasurementPoint = targetPoint.Paramters.First(x => x.Name == "IsMeasurementPoint").Value;
+                        string faceType = targetPoint.Paramters.First(x => x.Name == "FaceType").Value;
+                        //走到准备点
+                        ArmExecutionData singlePointArmexecutionData = collectExecutionData.Clone();
+                        singlePointArmexecutionData.TargetPoint.Clear();
+                        singlePointArmexecutionData.TargetPoint.Add(targetPoint);
+                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() { ArmExecutionData = { singlePointArmexecutionData } } });
+                        if (isMeasurementPoint == "False")
                         {
-                            fastSearchOffset = 30;
+                            continue;
                         }
-                        else if (closePosition == "Bottom")
-                        {
-                            fastSearchOffset = -30;
-                        }
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{398}]={fastSearchOffset}" } });
-                        if (closePosition == "Top")
-                        {
-                            //采集边沿点
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{397}]=-50" } });
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT" } });
-                            //采集边沿偏移点
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{390}]={distanceRNumber[1]}" } });
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{391}]={positionPRNumber[1]}" } });
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{396}]=-5" } });
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT2" } });
-                        }
-                        else if (closePosition == "Bottom")
-                        {
-                            //采集边沿点
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{397}]=50" } });
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT" } });
-                            //采集边沿偏移点
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{390}]={distanceRNumber[1]}" } });
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{391}]={positionPRNumber[1]}" } });
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{396}]=5" } });
-                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT2" } });
-                        }
-                        else
+                        //
+                        string[] distanceRNumber = targetPoint.Paramters.First(x => x.Name == "DistanceRNumber").Value.Split(",");
+                        string[] positionPRNumber = targetPoint.Paramters.First(x => x.Name == "PositionPRNumber").Value.Split(",");
+                        //设置数据寄存器地址
+                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{390}]={distanceRNumber[0]}" } });
+                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{391}]={positionPRNumber[0]}" } });
+                        if (faceType == "ProfileHMid")
                         {
                             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT3" } });
                         }
-                    }
+                        else
+                        {
+                            string closePosition = targetPoint.Paramters.First(x => x.Name == "ClosePosition").Value;
+                            //快速寻偏移量
+                            int fastSearchOffset = 0;
+                            if (closePosition == "Top")
+                            {
+                                fastSearchOffset = 30;
+                            }
+                            else if (closePosition == "Bottom")
+                            {
+                                fastSearchOffset = -30;
+                            }
+                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{398}]={fastSearchOffset}" } });
+                            if (closePosition == "Top")
+                            {
+                                //采集边沿点
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{397}]=-50" } });
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT" } });
+                                //采集边沿偏移点
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{390}]={distanceRNumber[1]}" } });
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{391}]={positionPRNumber[1]}" } });
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{396}]=-5" } });
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT2" } });
+                            }
+                            else if (closePosition == "Bottom")
+                            {
+                                //采集边沿点
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{397}]=50" } });
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT" } });
+                                //采集边沿偏移点
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{390}]={distanceRNumber[1]}" } });
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{391}]={positionPRNumber[1]}" } });
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{396}]=5" } });
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT2" } });
+                            }
+                            else
+                            {
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT3" } });
+                            }
+                        }
 
-                }
+                    }
             }
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)

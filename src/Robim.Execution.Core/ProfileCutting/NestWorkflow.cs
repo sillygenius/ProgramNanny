@@ -523,7 +523,7 @@ namespace Robim.Execution.ProfileCutting
         private static readonly Lazy<NestWorkflow> instance_ = new Lazy<NestWorkflow>(() =>
         {
             WorkflowConfig config = GetCfgFromFile();
-            var ins = CreateObjByProjectNamespace<NestWorkflow>(config.ProjectNamespace, config);
+            var ins = CreateObjByProjectNamespace<NestWorkflow>(config.ProjectNamespace, true, config);
             if (null == ins)
             {
                 log.Warn($"创建项目专用NestWorkflow失败，使用通用NestWorkflow！");
@@ -609,14 +609,15 @@ namespace Robim.Execution.ProfileCutting
                 //Nest = Nest
             };
             //this.PartWorkflow = new PartWorkflow(partContext, this);
-            this.PartWorkflow = CreateObjByProjectNamespace<PartWorkflow>(partContext, this);
+            this.PartWorkflow = CreateObjByProjectNamespace<PartWorkflow>(true, partContext, this);
             PartWorkflow.Logger = Logger;
             PartWorkflow.StateChanged += PartWorkflow_StateChanged;
             PartWorkflow.CurMacroChanged += PartWorkflow_CurMacroChanged;
             PartWorkflow.Init();
             this.CurPartChanged += NestWorkflow_CurPartChanged;
 
-            NestSprayWorkflow = new NestSprayWorkflow(this);
+            //NestSprayWorkflow = new NestSprayWorkflow(this);
+            NestSprayWorkflow = CreateObjByProjectNamespace<NestSprayWorkflow>(true, this);
             NestSprayWorkflow.Logger = Logger;
 
             NestLoadFileWorkflow = new NestLoadFileWorkflow(this);
@@ -714,9 +715,9 @@ namespace Robim.Execution.ProfileCutting
         }
 
         
-        public T CreateObjByProjectNamespace<T>(params object?[]? args) where T : class 
+        public T? CreateObjByProjectNamespace<T>(bool useBaseClassIfNotFound, params object?[]? args) where T : class 
         {
-            return CreateObjByProjectNamespace<T>(Config.ProjectNamespace, args);
+            return CreateObjByProjectNamespace<T>(Config.ProjectNamespace, useBaseClassIfNotFound, args);
         }
 
         /// <summary>
@@ -726,16 +727,29 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="projectName">项目名称</param>
         /// <param name="args">构造函数的参数</param>
         /// <returns>成功返回对象实例，失败返回null</returns>
-        public static T? CreateObjByProjectNamespace<T>(string projectName, params object?[]? args) where T : class
+        public static T? CreateObjByProjectNamespace<T>(string projectName, bool useBaseClassIfNotFound, params object?[]? args) where T : class
         {
             string nsRoot = "Robim.Execution.ProfileCutting.";
+            string className = typeof(T).Name;
+            string baseClassName = nsRoot + className;
+            System.Type? baseClassWf = System.Type.GetType(baseClassName);
+
             nsRoot += projectName + ".";
-            string macroWfTypeName = nsRoot + typeof(T).Name;
+            string macroWfTypeName = nsRoot + className;
             System.Type? typeMacroWf = System.Type.GetType(macroWfTypeName);
             if (null == typeMacroWf)
             {
-                log.Error($"G了,找不到{macroWfTypeName}， 创建失败。");
-                return null;
+                if (useBaseClassIfNotFound)
+                {
+                    var objBase = (T?)Activator.CreateInstance(baseClassWf, args);
+                    log.Info($"未找到项目{projectName}专用类{className}，创建{baseClassName}完成。");
+                    return objBase;
+                }
+                else
+                {
+                    log.Error($"G了,找不到{macroWfTypeName}， 创建失败。");
+                    return null;
+                }
             }
             var obj = (T?)Activator.CreateInstance(typeMacroWf, args);
             log.Info($"创建{macroWfTypeName}完成。");
@@ -960,25 +974,54 @@ namespace Robim.Execution.ProfileCutting
         public async Task<ActivityResult> ProcessGeneration(NestContext activityContext)
         {
             this.LogDebug("Start ProcessGeneration.");
+            var nest = Nest.Clone();
+            var dumpParts = (Robim.Data.Process.Cutting.Nest nestV) =>
+            {
+                for (int i = 0; i < nestV.Parts.Count; i++)
+                {
+                    this.LogDebug($"part[{i + 1}]={nestV.Parts[i].SerialNumber}");
+                }
+            };
+
+            var reverseParts = (Robim.Data.Process.Cutting.Nest nestV) =>
+            {
+                var parts = nestV.Parts.Clone();
+                nestV.Parts.Clear();
+                for (int i = parts.Count - 1; i >= 0; i--)
+                {
+                    nestV.Parts.Add(parts[i]);
+                }
+            };
+
+            dumpParts(nest);
+            this.LogDebug("工艺生成之前先要零件倒序.");
+            reverseParts(nest);
+            dumpParts(nest);
 
             this.LogDebug("Start GetNestGeomery.");
-            DumpMsg(Nest, "GetNestGeomery_in.json", true);
-            Nest = CuttingProcessClient.GetNestGeomery(Nest);
-            DumpMsg(Nest, "GetNestGeomery_out.json", true);
+            DumpMsg(nest, "GetNestGeomery_in.json", true);
+            nest = CuttingProcessClient.GetNestGeomery(nest);
+            DumpMsg(nest, "GetNestGeomery_out.json", true);
             this.LogDebug("End GetNestGeomery.");
 
             this.LogDebug("Start GenerateCuttingProcess_in.");
-            DumpMsg(Nest, "GenerateCuttingProcess_in.json", true);
-            Nest = CuttingProcessClient.GenerateCuttingProcess(Nest);
-            DumpMsg(Nest, "GenerateCuttingProcess_out.json", true);
+            DumpMsg(nest, "GenerateCuttingProcess_in.json", true);
+            nest = CuttingProcessClient.GenerateCuttingProcess(nest);
+            DumpMsg(nest, "GenerateCuttingProcess_out.json", true);
             this.LogDebug("End GenerateCuttingProcess_in.");
 
             this.LogDebug("Start GenerateCuttingPath.");
-            DumpMsg(Nest, "GenerateCuttingPath_in.json", true);
-            Nest = CuttingProcessClient.GenerateCuttingPath(Nest);
-            DumpMsg(Nest, "GenerateCuttingPath_out.json", true);
+            DumpMsg(nest, "GenerateCuttingPath_in.json", true);
+            nest = CuttingProcessClient.GenerateCuttingPath(nest);
+            DumpMsg(nest, "GenerateCuttingPath_out.json", true);
             this.LogDebug("End GenerateCuttingPath.");
 
+            dumpParts(nest);
+            this.LogDebug("工艺生成之后再零件倒序回来.");
+            reverseParts(nest);
+            dumpParts(Nest);
+            
+            Nest = nest;
             this.LogDebug("End ProcessGeneration.");
             return ActivityResult.Completed;
         }

@@ -1427,7 +1427,9 @@ namespace Robim.Execution.Test
                 case "零件喷码":
                     await nestWorkflow.PrintQRCode();
                     break;
-
+                case "小车回Home":
+                    await nestWorkflow.RobotGoHome();
+                    break;
                 case "启动打印":
                     printer.StartPrint();
                     break;

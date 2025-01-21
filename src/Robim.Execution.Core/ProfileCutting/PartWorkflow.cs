@@ -290,7 +290,7 @@ namespace Robim.Execution.ProfileCutting
             //}
             //object[] args = { ChildContext, this };
             //var macroWorkflow = (MacroWorkflow)Activator.CreateInstance(typeMacroWf, args);
-            var macroWorkflow = NestWorkflow.CreateObjByProjectNamespace<MacroWorkflow>(ChildContext, this);
+            var macroWorkflow = NestWorkflow.CreateObjByProjectNamespace<MacroWorkflow>(true, ChildContext, this);
             if(null == macroWorkflow)
             {
                 this.LogError($"创建{NestWorkflow.Config.ProjectNamespace}.{typeof(MacroWorkflow)}失败， 无法继续。");
