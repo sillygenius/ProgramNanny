@@ -742,7 +742,7 @@ namespace Robim.Execution.ProfileCutting
                 prePushVal = ExtractMacroPreparePushVal(GetWorkProcess(preMacro), 0);
                 if (preMacro.Position == Macro.Types.Position.Mid)
                 {
-                    preHole = HOLE_MACRO.Contains(preMacro.SerialNumber) ? 1 : 2;
+                    preHole = HOLE_MACRO.Contains(preMacro.SerialNumber) ? 2 : 1;
                 }
             }
             //是否是脱手宏
