@@ -193,17 +193,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public async Task<ActivityResult> CallPostScript(
             string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
+            string robotName = "spray_robot",
             [CallerMemberName] string memberName = ""
         )
         {
             return await Task.Run(() =>
             {
-                return CallPostScript2(taskName, processName, postScriptName, procAction, memberName);
+                return CallPostScript2(taskName, processName, postScriptName, procAction, robotName, memberName);
             });
         }
 
         public async Task<ActivityResult> CallPostScript2(
             string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
+            string robotName = "spray_robot",
             [CallerMemberName] string memberName = ""
         )
         {
@@ -212,7 +214,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             this.LogInfo($"开始[{taskName}]。{memberName}。");
 
-            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>(robotName);
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = processName;
@@ -249,12 +251,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public async Task<ActivityResult> PiceWorkpiece(NestContext activityContext)
         {
-            return await CallPostScript("小车抓取工件", "RP_PICK_WORKPIECE", "A_AUTO_PICK_WORKPIECE");
+            return await CallPostScript("小车抓取工件", "RP_PICK_WORKPIECE", "A_AUTO_PICK_WORKPIECE", null, "robot");
         }
 
         public async Task<ActivityResult> PushWorkpiece(NestContext activityContext)
         {
-            return await CallPostScript("小车型材推料", "RP_PUSH_WORKPIECE", "A_AUTO_PUSH_WORK");
+            return await CallPostScript("小车型材推料", "RP_PUSH_WORKPIECE", "A_AUTO_PUSH_WORK", null, "robot");
         }
 
 
