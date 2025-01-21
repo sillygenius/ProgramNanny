@@ -1281,7 +1281,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var startIndex = activityContext.HasParam("startIndex") ? activityContext.GetParam<int>("startIndex") : allScriptProces.Count;
             var endIndex = activityContext.HasParam("endIndex") ? activityContext.GetParam<int>("endIndex") : allScriptProces.Count;
 
-            for (int cutIdx = 0; cutIdx < allScriptProces.Count; cutIdx++)
+            for (int cutIdx = startIndex; cutIdx < endIndex; cutIdx++)
             {
                 RDP.Process curtProcess = allScriptProces[cutIdx];
                 RDP.Process nextProcess = null;
@@ -1440,25 +1440,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         actionProcess.ArmExecutePlan.ArmExecutionData.Add(lineArmExecutionData);
                         cutProcess.ProcessSequence.ProcessList.Add(actionProcess);
                         allScriptProces.Add(cutProcess);
+
+                        //切割
+                        int cutStartIdx = 1;
+                        for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
+                        {
+                            Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
+                            cutProcess.ProcessSequence.ProcessList.Add(fabProcess);
+                        }
                     }
                 }
-                //切割
-                //var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
-                //
-                //int cutStartIdx = 1;
-                //if (cutIdx > 0)
-                //{
-                //    //第二刀不区分推料、靠近
-                //    cutStartIdx = 0;
-                //}
-                //for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
-                //{
-                //    Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
-                //    approchProcess.ProcessSequence.ProcessList.Add(fabProcess);
-                //}
                 //重置下一刀确认信号
                 //approchProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
-                //allScriptProces.Add(approchProcess);
             }
 
             return allScriptProces;
