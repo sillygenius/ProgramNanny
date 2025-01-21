@@ -348,7 +348,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
 
             (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, Matrix<double> middleTransform, double height, double width) =
-                compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth);
+                compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth, 
+                this.Nest.Profile.IdealHeight/2 + this.Nest.Profile.ParamD);
 
             Pose leftPose, rightPose, midPose;
             {
