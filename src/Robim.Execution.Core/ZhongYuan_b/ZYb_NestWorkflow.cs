@@ -260,6 +260,61 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public async Task<ActivityResult> PrintQRCode(int partIndex = -1)
         {
+            if (null == CurPart)
+            {
+                this.LogError("没加载喷码Nest");
+                this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintQRCode。");
+                return ActivityResult.Failed;
+            }
+
+            var nest = Nest;
+            var part = CurPart;
+            this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={CurPart.SerialNumber}");
+            string timeString = DateTime.Now.ToString("yyMMddHHmm");
+            string sprayStr = $"@PrintData|1.zhl@TXT1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},QR1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},TXT2/|Dest:{part.WorkingLacation},TXT3/|Dev:QGJ01,TXT4/|Time:{timeString}";
+            var printer = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            printer.ClearBuffer();
+            printer.SendCmd(sprayStr);
+
+            var aRet = await CallPostScript($"零件[{partIndex + 1}]喷码", "RP_PRINT_QRCODE", "A_INKJET_AUTO",
+            (Robim.Data.Process.Process scriptProcess) =>
+            {
+                this.LogDebug($"开始读取R[101]");
+                float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
+                this.LogDebug($"读取R[101]型材端面测量差={measureResult:F2}");
+
+
+                //R[53]:喷码位喷码轴值=460+喷码位置-R[101]
+                //R[50]:型材面板投影
+                //R[51]:型材腹板投影
+                //R[52]:型材总投影
+                //R[54]:喷码X
+                //R[55]:喷码Y(取负值）
+                //R[56]:喷码Z
+                //R[57]:型材角度
+                float originPos = Config.InjetPrinterExtAxisOrigin;
+                this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
+                AddSetVar(scriptProcess, 53, (float)(originPos + part.TagPose.Position.X + measureResult), "喷码位喷码轴值=460+喷码位置-R[101]");
+                AddSetVar(scriptProcess, 50, (float)nest.Profile.FlangeProjectionWidth, "型材面板投影");
+                AddSetVar(scriptProcess, 51, (float)nest.Profile.WebProjectionWidth, "型材腹板投影");
+                AddSetVar(scriptProcess, 52, (float)(nest.Profile.FlangeProjectionWidth + nest.Profile.WebProjectionWidth), "型材总投影");
+                AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X, "喷码X");
+                AddSetVar(scriptProcess, 55, (float)-part.TagPose.Position.Y, "喷码Y(取负值）");
+                AddSetVar(scriptProcess, 56, (float)part.TagPose.Position.Z, "喷码Z");
+                AddSetVar(scriptProcess, 57, (float)60, "型材角度");
+            });
+
+            if (!aRet.IsCompleted)
+            {
+                return aRet;
+            }
+
+            return ActivityResult.Completed;
+        }
+
+        public async Task<ActivityResult> PrintQRCode2(int partIndex = -1)
+        {
             if(partIndex < 0)
             {
                 partIndex = this.CurPartIndex;
@@ -338,8 +393,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ActivityResult.Completed;
         }
 
-             
-        public async Task<ActivityResult> RobotGoHome() 
+        public async Task<ActivityResult> RobotGoHome()
+        {
+            return await CallPostScript("喷码回Home", "RP_ROBOT_GO_HOME", "A_HOME_ALL");
+        }
+        
+
+        public async Task<ActivityResult> RobotGoHome2() 
         {
             var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
