@@ -347,28 +347,45 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
             }
 
-            (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, double height, double width) =
+            (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, Matrix<double> middleTransform, double height, double width) =
                 compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth);
 
-            var leftMatrix4x4 = new System.Numerics.Matrix4x4();
-            for (int i = 0; i < 4; i++)
+            Pose leftPose, rightPose, midPose;
             {
-                for (int j = 0; j < 4; j++)
+                var m4x4 = new System.Numerics.Matrix4x4();
+                for (int i = 0; i < 4; i++)
                 {
-                    leftMatrix4x4[i, j] = (float)leftTransform[j, i];
+                    for (int j = 0; j < 4; j++)
+                    {
+                        m4x4[i, j] = (float)leftTransform[j, i];
+                    }
                 }
+                leftPose = m4x4.ToPose();
             }
-            var leftPose = leftMatrix4x4.ToPose();
 
-            var rightMatrix4x4 = new System.Numerics.Matrix4x4();
-            for (int i = 0; i < 4; i++)
             {
-                for (int j = 0; j < 4; j++)
+                var m4x4 = new System.Numerics.Matrix4x4();
+                for (int i = 0; i < 4; i++)
                 {
-                    rightMatrix4x4[i, j] = (float)rightTransform[j, i];
+                    for (int j = 0; j < 4; j++)
+                    {
+                        m4x4[i, j] = (float)rightTransform[j, i];
+                    }
                 }
+                rightPose = m4x4.ToPose();
             }
-            var rightPose = rightMatrix4x4.ToPose();
+
+            {
+                var m4x4 = new System.Numerics.Matrix4x4();
+                for (int i = 0; i < 4; i++)
+                {
+                    for (int j = 0; j < 4; j++)
+                    {
+                        m4x4[i, j] = (float)middleTransform[j, i];
+                    }
+                }
+                midPose = m4x4.ToPose();
+            }
 
             var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "LaserLogs");
             if (!System.IO.Directory.Exists(directory))
@@ -387,7 +404,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
                 else if (process.HasTag("ProfileMid"))
                 {
-                    newPose = leftPose;
+                    newPose = midPose;
                 }
                 else if (process.HasTag("ProfileRight"))
                 {
