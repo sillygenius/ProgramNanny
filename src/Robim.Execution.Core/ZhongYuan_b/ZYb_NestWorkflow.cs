@@ -178,7 +178,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //R[55]:喷码Y(取负值）
             //R[56]:喷码Z
             //R[57]:型材角度
-            AddSetVar(scriptProcess, 53, (float)(460 + part.TagPose.Position.X + measureResult), "喷码位喷码轴值=460+喷码位置-R[101]");
+            float originPos = Config.InjetPrinterExtAxisOrigin;
+            this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
+            AddSetVar(scriptProcess, 53, (float)(originPos + part.TagPose.Position.X + measureResult), "喷码位喷码轴值=460+喷码位置-R[101]");
             AddSetVar(scriptProcess,50, (float)nest.Profile.FlangeProjectionWidth, "型材面板投影");
             AddSetVar(scriptProcess,51, (float)nest.Profile.WebProjectionWidth, "型材腹板投影");
             AddSetVar(scriptProcess,52, (float)(nest.Profile.FlangeProjectionWidth + nest.Profile.WebProjectionWidth), "型材总投影");
