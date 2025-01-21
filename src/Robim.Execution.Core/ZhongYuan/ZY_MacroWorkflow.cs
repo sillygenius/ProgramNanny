@@ -347,6 +347,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
             }
 
+            var name = DateTime.Now.ToString("yyyy-MM-ddHHmmssfff");
+            var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, $"LaserLogs/{name}");
+            if (!System.IO.Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, $"{name}_in.json");
+
+            System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), rightPlane.ToJson(), middlePlane.ToJson(), refFrame.ToJson(), this.Nest.Profile.IdealHeight.ToString(), this.Nest.Profile.IdealWidth.ToString()]);
             (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, double height, double width) = compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, this.Nest.Profile.IdealHeight, this.Nest.Profile.IdealWidth);
 
             var leftMatrix4x4 = new System.Numerics.Matrix4x4();
@@ -369,10 +376,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             var rightPose = rightMatrix4x4.ToPose();
 
-            var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "LaserLogs");
-            if (!System.IO.Directory.Exists(directory))
-                Directory.CreateDirectory(directory);
-            var path = Path.Combine(directory, $"{DateTime.Now.ToString("yyyy-MM-ddHHmmssfff")}.json");
+            path = Path.Combine(directory, $"{name}_out.json");
             System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), rightPlane.ToJson(), middlePlane.ToJson(), refFrame.ToJson(), leftPose.ToJson(), rightPose.ToJson(), height.ToString(), width.ToString()]);
 
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
@@ -405,8 +409,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                 switch (data.Type)
                                 {
                                     case ArmExecutionData.Types.Type.Line:
+                                        path = Path.Combine(directory, $"{name}_axis.json");
+                                        System.IO.File.AppendAllLines(path, [data.RefSys.ToJson(), newPose.ToJson()]);
                                         data.RefSys = newPose;
-                                        break;
+                                       break;
                                     default:
                                         break;
                                 }
