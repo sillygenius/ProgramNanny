@@ -44,6 +44,37 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public async Task<ActivityResult> MeasurePrintProfileSize()
         {
+            var aRet = await CallPostScript("型材对比", "RP_MEASURE_PRINT_PROFILE", "A_HEIGHT_CALCULATION_AUTO",
+                (Robim.Data.Process.Process scriptProcess) =>
+                {
+                    var nest = Nest;
+                    // R[50]:型材面板投影
+                    // R[51]:型材腹板投影
+                    // R[52]:型材总投影
+                    // 数据输出
+                    // R[100]:宽度测量结果
+                    AddSetVar(scriptProcess, 50, (float)nest.Profile.FlangeProjectionWidth, "型材面板投影");
+                    AddSetVar(scriptProcess, 51, (float)nest.Profile.WebProjectionWidth, "型材腹板投影");
+                    AddSetVar(scriptProcess, 52, (float)(nest.Profile.FlangeProjectionWidth + nest.Profile.WebProjectionWidth), "型材总投影");
+                });
+
+            if(!aRet.IsCompleted)
+            {
+                return aRet;
+            }
+
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            this.LogDebug($"开始读取R[100]");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[100]");
+            this.LogDebug($"读取R[100]型材测量结果={measureResult:F2}");
+
+            this.LogInfo("完成型材对比。MeasurePrintProfileSize。");
+
+            return ActivityResult.Completed;
+        }
+
+        public async Task<ActivityResult> MeasurePrintProfileSize2()
+        {
             this.LogInfo("开始型材对比。MeasurePrintProfileSize。");
             if(null == Nest)
             {
@@ -96,6 +127,29 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public async Task<ActivityResult> FindProfilePosition()
         {
+            var aRet = await CallPostScript("寻找端面", "RP_FIND_PROFILE_POS", "A_END_FACE_CALCULATION_AUTO",
+                (Robim.Data.Process.Process scriptProcess) =>
+                {
+                    var nest = Nest;
+                });
+
+            if (!aRet.IsCompleted)
+            {
+                return aRet;
+            }
+
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            this.LogDebug($"开始读取R[101]");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
+            this.LogDebug($"读取R[101]型材端面测量差={measureResult:F2}");
+
+            this.LogInfo("完成寻找端面。FindProfilePosition。");
+
+            return ActivityResult.Completed;
+        }
+
+        public async Task<ActivityResult> FindProfilePosition2()
+        {
             this.LogInfo("开始寻找端面。FindProfilePosition。");
             if (null == Nest)
             {
@@ -137,11 +191,21 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ActivityResult.Completed;
         }
 
-
         public async Task<ActivityResult> CallPostScript(
-            string taskName, string processName, string postScriptName,
+            string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
             [CallerMemberName] string memberName = ""
-            )
+        )
+        {
+            return await Task.Run(() =>
+            {
+                return CallPostScript2(taskName, processName, postScriptName, procAction, memberName);
+            });
+        }
+
+        public async Task<ActivityResult> CallPostScript2(
+            string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
+            [CallerMemberName] string memberName = ""
+        )
         {
             // A_AUTO_PICK_WORKPIECE
             // A_AUTO_PUSH_WORK
@@ -152,6 +216,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = processName;
+
+            if(procAction is not null)
+            {
+                procAction(scriptProcess);
+            }
+
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL {postScriptName}" } });
 
             Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "spray_robot", CancellationToken));
