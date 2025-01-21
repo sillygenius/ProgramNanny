@@ -8,6 +8,7 @@ using ILogger = Microsoft.Extensions.Logging.ILogger;
 using Robim.Logging;
 using RDP = Robim.Data.Process;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 {
@@ -134,6 +135,56 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             this.LogInfo("完成寻找端面。FindProfilePosition。");
 
             return ActivityResult.Completed;
+        }
+
+
+        public async Task<ActivityResult> CallPostScript(
+            string taskName, string processName, string postScriptName,
+            [CallerMemberName] string memberName = ""
+            )
+        {
+            // A_AUTO_PICK_WORKPIECE
+            // A_AUTO_PUSH_WORK
+
+            this.LogInfo($"开始[{taskName}]。{memberName}。");
+
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = processName;
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL {postScriptName}" } });
+
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "spray_robot", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                this.LogError($"机械臂执行失败：{ret.Ret}");
+                this.LogInfo($"完成[{taskName}]。{memberName}。");
+                return ActivityResult.Failed;
+            }
+
+            // 等待后处理执行完成
+            this.LogInfo($"等待[{taskName}]后处理执行完成 ...");
+            var wr = await printRobot.WaitForScriptFinish(CancellationToken);
+            if (Device.Robot.Robot.WaitResult.Ok != wr)
+            {
+                this.LogError($"等待机械臂执行失败：{wr}");
+                this.LogInfo($"完成[{taskName}]。{memberName}。");
+                return ActivityResult.Failed;
+            }
+            this.LogInfo($"完成[{taskName}]。{memberName}。");
+
+            return ActivityResult.Completed;
+
+        }
+
+        public async Task<ActivityResult> PiceWorkpiece(NestContext activityContext)
+        {
+            return await CallPostScript("小车抓取工件", "RP_PICK_WORKPIECE", "A_AUTO_PICK_WORKPIECE");
+        }
+
+        public async Task<ActivityResult> PushWorkpiece(NestContext activityContext)
+        {
+            return await CallPostScript("小车型材推料", "RP_PUSH_WORKPIECE", "A_AUTO_PUSH_WORK");
         }
 
 
