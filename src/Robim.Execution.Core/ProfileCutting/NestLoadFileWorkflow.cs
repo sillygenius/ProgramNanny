@@ -80,7 +80,7 @@ namespace Robim.Execution.ProfileCutting
 
                 NestChanged?.Invoke(this, EventArgs.Empty);
                 State = ActivityState.NotStarted;
-                this.LogDebug($"喷码New Nest: {Nest?.SerialNumber} (id={Nest?.Id}) data has been set.");
+                this.LogDebug($"调试窗口加载New Nest: {Nest?.SerialNumber} (id={Nest?.Id}) data has been set.");
 
             }
         }
@@ -187,20 +187,20 @@ namespace Robim.Execution.ProfileCutting
             if (plc != null)
             {
 
-                this.LogInfo($"零件切割完成，准备把零件信息手动写入PLC");
+                this.LogInfo($"调试窗口，准备把零件信息手动写入PLC");
                 retTemp = plc.WriteBlankPartDataToPlc(Nest, CurPartIndex, isLastNestAndPart);
                 if (retTemp == true)
                 {
-                    this.LogInfo($"零件切割完成，零件信息手动写入PLC完成");
+                    this.LogInfo($"调试窗口，零件信息手动写入PLC完成");
                 }
                 else
                 {
-                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件切割完成，零件信息手动写入PLC失败" };
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"调试窗口，零件信息手动写入PLC失败" };
                 }
             }
             else
             {
-                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件下料，plc设备为null" };
+                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"调试窗口，零件下料，plc设备为null" };
             }
             return retTemp;
         }
@@ -218,20 +218,20 @@ namespace Robim.Execution.ProfileCutting
             bool retTemp = false;
             if (plc != null)
             {
-                this.LogInfo($"型材下料完成，准备把型材下料信息手动写入PLC");
+                this.LogInfo($"调试窗口，准备把型材下料信息手动写入PLC");
                 retTemp = plc.WriteBlankProfileDataToPlc(NestWorkflow.Nest);
                 if (retTemp == true)
                 {
-                    this.LogInfo($"型材下料完成，型材下料信息手动写入PLC完成");
+                    this.LogInfo($"调试窗口，型材下料信息手动写入PLC完成");
                 }
                 else
                 {
-                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料完成，型材下料信息手动写入PLC失败" };
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"调试窗口，型材下料信息手动写入PLC失败" };
                 }
             }
             else
             {
-                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料，plc设备为null" };
+                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"调试窗口，型材下料，plc设备为null" };
             }
 
             return retTemp;
