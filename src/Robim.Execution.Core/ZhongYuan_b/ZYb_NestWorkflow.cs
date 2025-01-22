@@ -226,7 +226,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL {postScriptName}" } });
 
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "spray_robot", CancellationToken));
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, robotName, CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
             {
                 this.LogError($"机械臂执行失败：{ret.Ret}");
