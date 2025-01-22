@@ -87,6 +87,8 @@
                             <TextBlock x:Name="txtMacroSubState"  Margin="5,0,0,0" ></TextBlock>
                         </StackPanel>
                         <Button Click="Button_Macro_Reset_Click" Margin="2" Background="Orange">宏数据和状态复位</Button>
+                        <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">小车抓取工件</Button>
+                        <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">小车型材推料</Button>
                         <Button Click="Button_Macro_Test_Click" Margin="2">型材对比</Button>
                         <Button Click="Button_Macro_Test_Click" Margin="2">型材长度补偿</Button>
                         <Button Click="Button_Macro_Test_Click" Margin="2">推料前压辊</Button>
@@ -188,46 +190,64 @@
                 </StackPanel>
             </GroupBox>
             <GroupBox Header="规划测试">
-                <StackPanel Margin="10">
-                    <Button Click="OnButtonSimulation" Background="DarkCyan" >仿真</Button>
-                    <Button Click="OnButtonLoadUrdf">加载场景</Button>
-                    <Button Click="OnButtonPlan">规划</Button>
-                    <Button Click="OnButtonExecuteTest" Content="刷点测试"/>
-                    <Button Click="OnButtonGetJointState" Content="读当前轴值"/>
-                    <Button Click="OnButtonGetRobotTCP" Content="读当前TCP"/>
-                    <Button x:Name="btnSetRobotTCP" Content="TCP走点" Background="DarkCyan"  Click="btnSetRobotTCP_Click"/>
-                    <Popup x:Name="popupRobotTCP" IsOpen="False" StaysOpen="True" PlacementTarget="{Binding ElementName=btnSetRobotTCP}" >
-                        <Border Background="White" BorderBrush="DarkBlue" BorderThickness="1" Padding="20">
-                            <StackPanel>
-                                <TextBox x:Name="txtTcpStr" Width="400" Margin="0,0,0,5"/>
-                                <Button Content="识别" Click="btnParseSetRobotTCP_Click"  Margin="0 0 0 10"/>
+                <Expander IsEnabled="True" ExpandDirection="Down" Background="SandyBrown" BorderThickness="2" BorderBrush="Green">
+                    <Expander.Header>规划测试</Expander.Header>
+
+                    <StackPanel Margin="10">
+                        <Button Click="OnButtonSimulation" Background="DarkCyan" >仿真</Button>
+                        <Button Click="OnButtonLoadUrdf">加载场景</Button>
+                        <Button Click="OnButtonPlan">规划</Button>
+                        <Button Click="OnButtonExecuteTest" Content="刷点测试"/>
+                        <Button Click="OnButtonGetJointState" Content="读当前轴值"/>
+                        <Button Click="OnButtonGetRobotTCP" Content="读当前TCP"/>
+                        <Button x:Name="btnSetRobotTCP" Content="TCP走点" Background="DarkCyan"  Click="btnSetRobotTCP_Click"/>
+                        <Popup x:Name="popupRobotTCP" IsOpen="False" StaysOpen="True" PlacementTarget="{Binding ElementName=btnSetRobotTCP}" >
+                            <Border Background="White" BorderBrush="DarkBlue" BorderThickness="1" Padding="20">
                                 <StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="10 0 0 5">
-                                        <TextBlock>X:</TextBlock>
-                                        <TextBox x:Name="txtTcpX" Width="100" Margin="0 0 10 0"></TextBox>
-                                        <TextBlock>Y:</TextBlock>
-                                        <TextBox x:Name="txtTcpY" Width="100" Margin="0 0 10 0"></TextBox>
-                                        <TextBlock>Z:</TextBlock>
-                                        <TextBox x:Name="txtTcpZ" Width="100" Margin="0 0 10 0"></TextBox>
+                                    <TextBox x:Name="txtTcpStr" Width="400" Margin="0,0,0,5"/>
+                                    <Button Content="识别" Click="btnParseSetRobotTCP_Click"  Margin="0 0 0 10"/>
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="10 0 0 5">
+                                            <TextBlock>X:</TextBlock>
+                                            <TextBox x:Name="txtTcpX" Width="100" Margin="0 0 10 0"></TextBox>
+                                            <TextBlock>Y:</TextBlock>
+                                            <TextBox x:Name="txtTcpY" Width="100" Margin="0 0 10 0"></TextBox>
+                                            <TextBlock>Z:</TextBlock>
+                                            <TextBox x:Name="txtTcpZ" Width="100" Margin="0 0 10 0"></TextBox>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="10 0 0 5">
+                                            <TextBlock>W:</TextBlock>
+                                            <TextBox x:Name="txtTcpW" Width="100" Margin="0 0 10 0"></TextBox>
+                                            <TextBlock>P:</TextBlock>
+                                            <TextBox x:Name="txtTcpP" Width="100" Margin="0 0 10 0"></TextBox>
+                                            <TextBlock>R:</TextBlock>
+                                            <TextBox x:Name="txtTcpR" Width="100" Margin="0 0 10 0"></TextBox>
+                                        </StackPanel>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="10 0 0 5">
-                                        <TextBlock>W:</TextBlock>
-                                        <TextBox x:Name="txtTcpW" Width="100" Margin="0 0 10 0"></TextBox>
-                                        <TextBlock>P:</TextBlock>
-                                        <TextBox x:Name="txtTcpP" Width="100" Margin="0 0 10 0"></TextBox>
-                                        <TextBlock>R:</TextBlock>
-                                        <TextBox x:Name="txtTcpR" Width="100" Margin="0 0 10 0"></TextBox>
-                                    </StackPanel>
+                                    <Button Content="确认" Click="btnConfirmSetRobotTCP_Click"/>
+
                                 </StackPanel>
-                                <Button Content="确认" Click="btnConfirmSetRobotTCP_Click"/>
-
-                            </StackPanel>
-                        </Border>
-                    </Popup>
+                            </Border>
+                        </Popup>
 
 
-                </StackPanel>
+                    </StackPanel>
+                </Expander>
             </GroupBox>
+            <Expander IsEnabled="True" ExpandDirection="Down" Background="Honeydew" BorderThickness="2" BorderBrush="Green">
+                <Expander.Header>喷码机测试</Expander.Header>
+                <StackPanel Margin="10">
+                    <Button Content="型材对比" Background="Orange" Click="btnInkjetPrintTest_Click"/>
+                    <Button Content="端面测量" Background="LightPink" Click="btnInkjetPrintTest_Click"/>
+                    <Button Content="零件喷码" Background="LightBlue" Click="btnInkjetPrintTest_Click"/>
+                    <Button Content="小车回Home" Click="btnInkjetPrintTest_Click"/>
+                    <Button Content="启动打印" Margin="0 10 0 0" Background="LawnGreen" Click="btnInkjetPrintTest_Click"/>
+                    <Button Content="停止打印" Background="IndianRed" Click="btnInkjetPrintTest_Click"/>
+                    <Button Content="内容发送" Click="btnInkjetPrintTest_Click"/>
+                    <Button Content="状态获取" Click="btnInkjetPrintTest_Click"/>
+                    <Button Content="清空缓存" Background="LightGoldenrodYellow" Click="btnInkjetPrintTest_Click"/>
+                </StackPanel>
+            </Expander>
             <GroupBox Margin="5" Header="PLC">
                 <StackPanel>
                     <Button Click="OnButtonWritePlcNestInfo" Margin="2">下发工件信息</Button>

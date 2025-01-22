@@ -742,7 +742,7 @@ namespace Robim.Execution.ProfileCutting
                 prePushVal = ExtractMacroPreparePushVal(GetWorkProcess(preMacro), 0);
                 if (preMacro.Position == Macro.Types.Position.Mid)
                 {
-                    preHole = HOLE_MACRO.Contains(preMacro.SerialNumber) ? 1 : 2;
+                    preHole = HOLE_MACRO.Contains(preMacro.SerialNumber) ? 2 : 1;
                 }
             }
             //是否是脱手宏
@@ -1320,10 +1320,24 @@ namespace Robim.Execution.ProfileCutting
             bool rightUnclamped = IsUnclamped();
             //第几个脱手宏
             int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, macro, 0);
-            //推料轴动作范围
-            double[] extRange = MacroCutExtRange(macro, 0);
-            //是否联动切割
-            bool isCoordinateCut = Math.Abs(extRange[0] - extRange[1]) > 0.01;
+            //是否联动切割，没有分下发，任意一刀联动就算联动
+            bool isCoordinateCut = false;
+            for (int i = cutIdx; i < macroProcess.ProcessSequence.ProcessList.Count; i++)
+            {
+                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[i];
+                if (oneCutGroupProcess.ProcessSequence.Name.Contains("RP_GO_HOME"))
+                {
+                    continue;
+                }
+                //每一刀的推料范围
+                double[] extRange = MacroCutExtRange(macro, i, 0);
+                isCoordinateCut = Math.Abs(extRange[0] - extRange[1]) > 0.01;
+                if (isCoordinateCut)
+                {
+                    this.LogInfo($"联动切割推料轴范围:({extRange[0]}，{extRange[1]})，宏编号：{macro.SerialNumber},宏Id:{macro.Id}");
+                    break;
+                }
+            }
             //板链标零
             int planteChainAxis = 0;
             if (isCoordinateCut && macro.Position != Macro.Types.Position.Right)
@@ -2843,6 +2857,11 @@ namespace Robim.Execution.ProfileCutting
             for (int mIdx = 0; mIdx < partMacros.Count; mIdx++)
             {
                 Macro macroItem = partMacros[mIdx];
+                if (macroItem.Position == Macro.Types.Position.Mid && !HOLE_MACRO.Contains(macroItem.SerialNumber))
+                {
+                    //跳过非缺口中间宏
+                    continue;
+                }
                 if (macroItem.Id == macroItem.Id)
                 {
                     break;
@@ -2920,7 +2939,7 @@ namespace Robim.Execution.ProfileCutting
         private double[] MacroCutExtRange(Macro macro, int extIdx)
         {
             double[] extRange = new double[2] { int.MaxValue, int.MinValue };
-            RDP.Process plannedProcess = macro.PlannedProcess;
+            RDP.Process plannedProcess = GetWorkProcess(macro);
             for (int i = 0; i < plannedProcess.ProcessSequence.ProcessList.Count; i++)
             {
                 double[] oneCutExtRange = MacroCutExtRange(macro, i, extIdx);
@@ -2939,7 +2958,7 @@ namespace Robim.Execution.ProfileCutting
         private double[] MacroCutExtRange(Macro macro, int cutIdx, int extIdx)
         {
             double[] rangeArr = new double[2] { int.MaxValue, int.MinValue };
-            RDP.Process plannedProcess = macro.PlannedProcess;
+            RDP.Process plannedProcess = GetWorkProcess(macro);
             var oneCutProcess = plannedProcess.ProcessSequence.ProcessList[cutIdx];
             if (oneCutProcess.ProcessSequence.Name.Contains("RP_GO_HOME"))
             {

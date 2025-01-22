@@ -19,10 +19,9 @@ namespace Robim.Execution.ProfileCutting.JingHang
 
         #endregion  Properties
 
-
         #region Constructor
 
-        public PartWorkflow(PartContext partContext, NestWorkflow nestWorkflow)
+        public PartWorkflow(PartContext partContext, Robim.Execution.ProfileCutting.NestWorkflow nestWorkflow)
             : base(partContext, nestWorkflow)
         {
         }

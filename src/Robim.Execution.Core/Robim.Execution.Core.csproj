@@ -29,6 +29,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="log4net" Version="2.0.15" />
+		<PackageReference Include="PointLaser" Version="1.0.8" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -69,6 +70,15 @@
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
 	  <None Update="cfg\xn_b\NestWorkflow.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\ZhongYuan_sim\DeviceManager.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\ZhongYuan_sim\NestWorkflow.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\ZhongYuan_sim\Planner.cfg">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
 	  <None Update="cfg\ZhongYuan\DeviceManager.json">

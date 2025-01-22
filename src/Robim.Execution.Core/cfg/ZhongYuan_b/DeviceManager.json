@@ -257,8 +257,8 @@
 						"value": "DO7"
 					}
 				],
-				"UToolNum": "1",
-				"UFrameNum": "1",
+				"UToolNum": "-1",
+				"UFrameNum": "-1",
 				"ToolPRAddr": 52,
 				"FramePRAddr": 51,
 				"joint_groups": [
@@ -305,6 +305,19 @@
 				"LinePosePrAddr": 50,
 				"GroupMask": "1,*,*,*,*"
 			}
+		},
+		{
+			"id": 4,
+			"name": "Printer",
+			"connection_info": {
+				"type": "IPV4",
+				"address": "localhost",
+				"port": 8045,
+				"account": "",
+				"password": ""
+			},
+			"description": "",
+			"sub_type": "XinShanLianPUV"
 		}
 	]
 }
