@@ -5,6 +5,7 @@ using Robim.Logging;
 using Robim.Data.Math;
 using System.Xml.Linq;
 using Robim.Data.Process.Cutting;
+using Robim.Device.Robot.ArmScript.Act.Fanuc;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 {
@@ -29,6 +30,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
         }
 
+
+        protected override ProfileCutPushScript GeneratePushScriptProcess(MacroContext activityContext)
+        {
+            ProfileCutPushScript profileCutPushScript = base.GeneratePushScriptProcess(activityContext);
+            profileCutPushScript.WaitPartTrslateSignalDiCondition = profileCutPushScript.WaitPartTrslateSignal;
+            return profileCutPushScript;
+        }
 
         /// <summary>
         /// 靠近

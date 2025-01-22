@@ -839,11 +839,31 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> PushToCuttingPosition(MacroContext activityContext)
         {
             this.LogInfo($"Start PushToCuttingPosition.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            //Robim.Data.Process.ActionResult ret = activityContext.Executor.PushToCuttingPosition(WorkProcess);
-
             Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
             pushScriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             pushScriptProcess.ProcessSequence.Name = "RP_PUSH";
+            ProfileCutPushScript profileCutPushScript = GeneratePushScriptProcess(activityContext);
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
+            {
+                ExecuteSrc = new RDP.ProcExecuteSrc()
+                {
+                    Src = new RDP.SrcFile()
+                    {
+                        Name = pushScriptProcess.ProcessSequence.Name,
+                        Content = profileCutPushScript.Print().ToString()
+                    }
+                }
+            });
+
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(pushScriptProcess, "", CancellationToken));
+            Sleep();
+            this.LogInfo($"End PushToCuttingPosition. {ret}");
+
+            return ToActivityResult(ret);
+        }
+
+        protected virtual ProfileCutPushScript GeneratePushScriptProcess(MacroContext activityContext)
+        {
             Robim.Data.Process.Process macroProcess = GetWorkProcess(Macro);
             //零件索引
             int partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
@@ -896,35 +916,17 @@ namespace Robim.Execution.ProfileCutting
                     waitPartTrslateSignal = true;
                 }
             }
-            pushScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process()
+            ProfileCutPushScript profileCutPushScript = new ProfileCutPushScript()
             {
-                ExecuteSrc = new RDP.ProcExecuteSrc()
-                {
-                    Src = new RDP.SrcFile()
-                    {
-                        Name = pushScriptProcess.ProcessSequence.Name,
-                        Content = new ProfileCutPushScript()
-                        {
-                            ProgName = "RP_PUSH",
-                            PushVal = extVal,
-                            PlateChainMove = plateChainMove,
-                            WaitPartTrslateSignal = waitPartTrslateSignal,
-                            partIdx = partIdx,
-                        }.Print().ToString()
-                    }
-                }
-            });
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(pushScriptProcess, "", CancellationToken));
-
-            if (ret.Ret != RDP.ErrorCode.Ok)
-            {
-
-            }
-
-            Sleep();
-            this.LogInfo($"End PushToCuttingPosition. {ret}");
-
-            return ToActivityResult(ret);
+                ProgName = "RP_PUSH",
+                PushVal = extVal,
+                PlateChainMove = plateChainMove,
+                WaitPartTrslateSignal = waitPartTrslateSignal,
+                WaitPartTrslateSignalDiCondition = false,
+                partIdx = partIdx,
+            };
+            return profileCutPushScript;
+            
         }
 
         /// <summary>
