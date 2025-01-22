@@ -1547,12 +1547,22 @@ namespace Robim.Execution.ProfileCutting
             int macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
             Robim.Device.PLC.ProfilePLC.切割参数字节_Value cutParam = (Robim.Device.PLC.ProfilePLC.切割参数字节_Value)plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, true);
             this.LogInfo($"收到切割控制字节={e},partIdx={partIdx},macroIdx={macroIdx}, 切割参数字节={cutParam}({(int)cutParam})");
+            int controlByte = await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, true);
+            if (controlByte != e)
+            {
+                this.LogWarn($"读取实际控制字节为{controlByte},OPCUA库误报了吧？忽略本次PLC请求。");
+                ret = ActivityResult.Failed;
+            }
 
             if (3 == e || 7 == e || 30==e || 6==e)
             {
                 bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)100, true);
                 this.LogInfo($"写入上位机切割状态字节=100,表示上位机收到切割控制字节。并等待控制字节清零。。。");
-                int controlByte = e;
+                controlByte = e;
+                if ((CancellationToken.IsCancellationRequested))
+                {
+                    CancellationTokenSource = new CancellationTokenSource();
+                }
                 while (controlByte != 0 && !CancellationToken.IsCancellationRequested)
                 {
                     Thread.Sleep(100);
