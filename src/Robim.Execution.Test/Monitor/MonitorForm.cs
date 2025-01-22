@@ -204,12 +204,11 @@ namespace Robim.Execution.Monitor
 			this.LogInfo($"点击[写零件下料信息]按钮。写给:{devStr}");
 			if (cbWriteUnloadInfoToVisioncheckBox.Checked)
 			{
-
 				NestWorkflow.WriteBlankingPartData(dict);
 			}
 			else
 			{
-				await NestWorkflow.MacroWorkflow.RunAsync(Actions.WriteUnloardPartToPlc);
+				await NestWorkflow.NestLoadFileWorkflow.WriteUnloadPartToPlc();
 			}
 		}
 
@@ -229,7 +228,7 @@ namespace Robim.Execution.Monitor
 			}
 			else
 			{
-				await NestWorkflow.MacroWorkflow.RunAsync(Actions.WriteUnloadProfileToPlc);
+				await NestWorkflow.NestLoadFileWorkflow.WriteUnloadProfileToPlc();
 			}
 		}
 
