@@ -1642,7 +1642,8 @@ namespace Robim.Execution.ProfileCutting
             if (controlByte != e)
             {
                 this.LogWarn($"读取实际控制字节为{controlByte},OPCUA库误报了吧？忽略本次PLC请求。");
-                ret = ActivityResult.Failed;
+                //ret = ActivityResult.Failed;
+                return;
             }
 
             if (3 == e || 7 == e || 30==e || 6==e)
@@ -1683,7 +1684,7 @@ namespace Robim.Execution.ProfileCutting
 
             if(ret.IsCompleted == false)
             {
-                this.LogError($"获取plcNestID={plcNestID}失败，无法加工。");
+                this.LogError(message: $"获取plcNestID={plcNestID}失败，无法加工。");
                 bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
                 this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
                 return;
