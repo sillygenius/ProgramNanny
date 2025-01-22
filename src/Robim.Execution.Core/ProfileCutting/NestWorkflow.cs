@@ -1320,24 +1320,23 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"切换到第{macroIndex + 1}个宏。");
             }
 
-            // 判断这个零件是否已经加工过
-            bool isProcessed = await GetIsPartProcessed(CurPart.Id);
-            if (isProcessed)
-            {
-                if (IsCheckPartDuplicate)
-                {
-                    this.LogError($"零件id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}，不能继续加工。");
-                    return ActivityResult.Failed;
-                }
-                else
-                {
-                    this.LogWarn($"零件id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}。请注意是否重复加工！");
-                }
-            }
-
-            // 如果是跳点切割需要修改Macro的路径
             if (runProcess)
             {
+                // 判断这个零件是否已经加工过
+                bool isProcessed = await GetIsPartProcessed(CurPart.Id);
+                if (isProcessed)
+                {
+                    if (IsCheckPartDuplicate)
+                    {
+                        this.LogError($"零件id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}，不能继续加工。");
+                        return ActivityResult.Failed;
+                    }
+                    else
+                    {
+                        this.LogWarn($"零件id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}。请注意是否重复加工！");
+                    }
+                }
+
                 MacroWorkflow.Reset();
                 // 如果是第一个宏，则报告零件开始
                 //if(IsFirstMacro)
