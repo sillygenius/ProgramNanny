@@ -87,6 +87,8 @@
                             <TextBlock x:Name="txtMacroSubState"  Margin="5,0,0,0" ></TextBlock>
                         </StackPanel>
                         <Button Click="Button_Macro_Reset_Click" Margin="2" Background="Orange">宏数据和状态复位</Button>
+                        <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">小车抓取工件</Button>
+                        <Button Click="Button_Macro_Test_Click" Margin="2" Background="CornflowerBlue">小车型材推料</Button>
                         <Button Click="Button_Macro_Test_Click" Margin="2">型材对比</Button>
                         <Button Click="Button_Macro_Test_Click" Margin="2">型材长度补偿</Button>
                         <Button Click="Button_Macro_Test_Click" Margin="2">推料前压辊</Button>
