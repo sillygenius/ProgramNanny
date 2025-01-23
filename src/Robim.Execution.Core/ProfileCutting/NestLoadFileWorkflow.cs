@@ -6,11 +6,14 @@ using Robim.Execution.Workflow;
 using System.IO;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 using Robim.Logging;
+using Newtonsoft.Json;
+using System.Text.Json;
+using System.Text;
 
 namespace Robim.Execution.ProfileCutting
 {
     /// <summary>
-    /// Nest喷码加工流程
+    /// Nest文件加载发送数据给下料plc或下料视觉
     /// </summary>
     public class NestLoadFileWorkflow : Robim.Execution.Workflow.Sequence<NestContext, Actions, PartContext>
     {
@@ -77,7 +80,7 @@ namespace Robim.Execution.ProfileCutting
 
                 NestChanged?.Invoke(this, EventArgs.Empty);
                 State = ActivityState.NotStarted;
-                this.LogDebug($"喷码New Nest: {Nest?.SerialNumber} (id={Nest?.Id}) data has been set.");
+                this.LogDebug($"调试窗口加载New Nest: {Nest?.SerialNumber} (id={Nest?.Id}) data has been set.");
 
             }
         }
@@ -169,14 +172,79 @@ namespace Robim.Execution.ProfileCutting
 
         }
 
+        /// <summary>
+        /// 写零件下料信息到plc
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        public virtual async Task<bool> WriteUnloadPartToPlc()
+        {
+            ActionResult ret = new ActionResult { Ret = ErrorCode.Ok };
+            //当前Nest是否是工单最后一个Nest
+            var isLastNestAndPart = Nest.IsLastNest;
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            bool retTemp = false;
+            if (plc != null)
+            {
+
+                this.LogInfo($"调试窗口，准备把零件信息手动写入PLC");
+                retTemp = plc.WriteBlankPartDataToPlc(Nest, CurPartIndex, isLastNestAndPart);
+                if (retTemp == true)
+                {
+                    this.LogInfo($"调试窗口，零件信息手动写入PLC完成");
+                }
+                else
+                {
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"调试窗口，零件信息手动写入PLC失败" };
+                }
+            }
+            else
+            {
+                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"调试窗口，零件下料，plc设备为null" };
+            }
+            return retTemp;
+        }
+
+        /// <summary>
+        /// 这里给PLC写余料(废料)下料信息
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        public virtual async Task<bool> WriteUnloadProfileToPlc()
+        {
+            ActionResult ret = new ActionResult { Ret = ErrorCode.Ok };
+
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            bool retTemp = false;
+            if (plc != null)
+            {
+                this.LogInfo($"调试窗口，准备把型材下料信息手动写入PLC");
+                retTemp = plc.WriteBlankProfileDataToPlc(NestWorkflow.Nest);
+                if (retTemp == true)
+                {
+                    this.LogInfo($"调试窗口，型材下料信息手动写入PLC完成");
+                }
+                else
+                {
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"调试窗口，型材下料信息手动写入PLC失败" };
+                }
+            }
+            else
+            {
+                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"调试窗口，型材下料，plc设备为null" };
+            }
+
+            return retTemp;
+        }
+
         #endregion  Constructor
 
-       
-
-      
 
 
-       
+
+
+
+
 
 
 

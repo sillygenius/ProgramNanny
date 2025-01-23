@@ -133,11 +133,11 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                return Logger_;
+                return _logger;
             }
             set
             {
-                Logger_ = value;
+                _logger = value;
                 if(PartWorkflow != null)
                     PartWorkflow.Logger = value;
                 if(Executor != null)
@@ -1320,24 +1320,23 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"切换到第{macroIndex + 1}个宏。");
             }
 
-            // 判断这个零件是否已经加工过
-            bool isProcessed = await GetIsPartProcessed(CurPart.Id);
-            if (isProcessed)
-            {
-                if (IsCheckPartDuplicate)
-                {
-                    this.LogError($"零件id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}，不能继续加工。");
-                    return ActivityResult.Failed;
-                }
-                else
-                {
-                    this.LogWarn($"零件id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}。请注意是否重复加工！");
-                }
-            }
-
-            // 如果是跳点切割需要修改Macro的路径
             if (runProcess)
             {
+                // 判断这个零件是否已经加工过
+                bool isProcessed = await GetIsPartProcessed(CurPart.Id);
+                if (isProcessed)
+                {
+                    if (IsCheckPartDuplicate)
+                    {
+                        this.LogError($"零件id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}，不能继续加工。");
+                        return ActivityResult.Failed;
+                    }
+                    else
+                    {
+                        this.LogWarn($"零件id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}。请注意是否重复加工！");
+                    }
+                }
+
                 MacroWorkflow.Reset();
                 // 如果是第一个宏，则报告零件开始
                 //if(IsFirstMacro)
@@ -1638,12 +1637,23 @@ namespace Robim.Execution.ProfileCutting
             int macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
             Robim.Device.PLC.ProfilePLC.切割参数字节_Value cutParam = (Robim.Device.PLC.ProfilePLC.切割参数字节_Value)plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, true);
             this.LogInfo($"收到切割控制字节={e},partIdx={partIdx},macroIdx={macroIdx}, 切割参数字节={cutParam}({(int)cutParam})");
+            int controlByte = await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, true);
+            if (controlByte != e)
+            {
+                this.LogWarn($"读取实际控制字节为{controlByte},OPCUA库误报了吧？忽略本次PLC请求。");
+                //ret = ActivityResult.Failed;
+                return;
+            }
 
             if (3 == e || 7 == e || 30==e || 6==e)
             {
                 bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)100, true);
                 this.LogInfo($"写入上位机切割状态字节=100,表示上位机收到切割控制字节。并等待控制字节清零。。。");
-                int controlByte = e;
+                controlByte = e;
+                if ((CancellationToken.IsCancellationRequested))
+                {
+                    CancellationTokenSource = new CancellationTokenSource();
+                }
                 while (controlByte != 0 && !CancellationToken.IsCancellationRequested)
                 {
                     Thread.Sleep(100);
@@ -1673,7 +1683,7 @@ namespace Robim.Execution.ProfileCutting
 
             if(ret.IsCompleted == false)
             {
-                this.LogError($"获取plcNestID={plcNestID}失败，无法加工。");
+                this.LogError(message: $"获取plcNestID={plcNestID}失败，无法加工。");
                 bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
                 this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
                 return;

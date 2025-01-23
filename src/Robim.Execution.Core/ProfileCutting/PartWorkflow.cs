@@ -66,11 +66,11 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                return Logger_;
+                return _logger;
             }
             set
             {
-                Logger_ = value;
+                _logger = value;
                 if(MacroWorkflow != null)
                     MacroWorkflow.Logger = value;
             }
