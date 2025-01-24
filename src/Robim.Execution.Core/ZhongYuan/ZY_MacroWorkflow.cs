@@ -317,6 +317,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             break;
                         case "ProfileHMid":
                             middlePlane = BuildPlane(robot, process, process.ProcessSequence.Name);
+                            //middlePlane.PlanePoints.ForEach(x => x[2] -= 1.2);
                             break;
                         case "ProfileHRight":
                             rightPlane = BuildPlane(robot, process, process.ProcessSequence.Name);
@@ -352,32 +353,56 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             if (!System.IO.Directory.Exists(directory))
                 Directory.CreateDirectory(directory);
             var path = Path.Combine(directory, $"{name}_in.json");
+            (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, Matrix<double> middleTransform, double height, double width) =
+                compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth,
+                this.Nest.Profile.IdealHeight / 2 + this.Nest.Profile.ParamD / 2);
 
-            System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), rightPlane.ToJson(), middlePlane.ToJson(), refFrame.ToJson(), this.Nest.Profile.IdealHeight.ToString(), this.Nest.Profile.IdealWidth.ToString()]);
-            (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, double height, double width) = compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, this.Nest.Profile.IdealHeight, this.Nest.Profile.IdealWidth);
-
-            var leftMatrix4x4 = new System.Numerics.Matrix4x4();
-            for (int i = 0; i < 4; i++)
+            Pose leftPose, rightPose, midPose;
             {
-                for (int j = 0; j < 4; j++)
+                var m4x4 = new System.Numerics.Matrix4x4();
+                for (int i = 0; i < 4; i++)
                 {
-                    leftMatrix4x4[i, j] = (float)leftTransform[j, i];
+                    for (int j = 0; j < 4; j++)
+                    {
+                        m4x4[i, j] = (float)leftTransform[j, i];
+                    }
                 }
+                leftPose = m4x4.ToPose();
             }
-            var leftPose = leftMatrix4x4.ToPose();
 
-            var rightMatrix4x4 = new System.Numerics.Matrix4x4();
-            for (int i = 0; i < 4; i++)
             {
-                for (int j = 0; j < 4; j++)
+                var m4x4 = new System.Numerics.Matrix4x4();
+                for (int i = 0; i < 4; i++)
                 {
-                    rightMatrix4x4[i, j] = (float)rightTransform[j, i];
+                    for (int j = 0; j < 4; j++)
+                    {
+                        m4x4[i, j] = (float)rightTransform[j, i];
+                    }
                 }
+                rightPose = m4x4.ToPose();
             }
-            var rightPose = rightMatrix4x4.ToPose();
+
+            {
+                var m4x4 = new System.Numerics.Matrix4x4();
+                for (int i = 0; i < 4; i++)
+                {
+                    for (int j = 0; j < 4; j++)
+                    {
+                        m4x4[i, j] = (float)middleTransform[j, i];
+                    }
+                }
+                midPose = m4x4.ToPose();
+            }
 
             path = Path.Combine(directory, $"{name}_out.json");
-            System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), rightPlane.ToJson(), middlePlane.ToJson(), refFrame.ToJson(), leftPose.ToJson(), rightPose.ToJson(), height.ToString(), width.ToString()]);
+            System.IO.File.WriteAllLines(path, [leftPlane.ToJson(),
+                rightPlane.ToJson(), 
+                middlePlane.ToJson(), 
+                refFrame.ToJson(), 
+                leftPose.ToJson(),
+                rightPose.ToJson(),
+                midPose.ToJson(),
+                height.ToString(), width.ToString()]);
 
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
 
@@ -390,7 +415,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
                 else if (process.HasTag("ProfileMid"))
                 {
-                    newPose = leftPose;
+                    newPose = midPose;
                 }
                 else if (process.HasTag("ProfileRight"))
                 {
@@ -412,7 +437,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                         path = Path.Combine(directory, $"{name}_axis.json");
                                         System.IO.File.AppendAllLines(path, [data.RefSys.ToJson(), newPose.ToJson()]);
                                         data.RefSys = newPose;
-                                       break;
+                                        break;
                                     default:
                                         break;
                                 }
@@ -1275,117 +1300,24 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             //    this.LogWarn($"切割起始索引可能设置不正确！");
             //}
 
-            //生成每一刀的后处理
-            List<Robim.Data.Process.Process> allScriptProces = new List<Robim.Data.Process.Process>();
-            var startIndex = activityContext.HasParam("startIndex") ? activityContext.GetParam<int>("startIndex") : macroProcess.ProcessSequence.ProcessList.Count;
-            var endIndex = activityContext.HasParam("endIndex") ? activityContext.GetParam<int>("endIndex") : macroProcess.ProcessSequence.ProcessList.Count;
+            List<RDP.Process> allScriptProcess = BuildScriptProcess(macroProcess);
 
-            for (int cutIdx = startIndex; cutIdx < endIndex; cutIdx++)
-            {
-                Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
-                scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
-                scriptProcess.ProcessSequence.Name = $"RP_CUT{cutIdx}";
-                if (cutIdx == 0)
-                {
-                    //第一刀，复位信号
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
-                }
-                //等待靠近信号
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
-                //RP_GO_HOME
-                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
-                if (cutIdx >= macroProcess.ProcessSequence.ProcessList.Count - 1 && macroProcess.ProcessSequence.ProcessList.Count > 1
-                    && oneCutGroupProcess.ProcessSequence.Name == "RP_GO_HOME")
-                {
-                    scriptProcess.ProcessSequence.ProcessList.AddRange(oneCutGroupProcess.ProcessSequence.ProcessList);
-                    foreach (var process in oneCutGroupProcess.ProcessSequence.ProcessList)
-                    {
-                        foreach (var executigData in process.ArmExecutePlan.ArmExecutionData)
-                        {
-                            if (executigData.Type == ArmExecutionData.Types.Type.Ptp)
-                            {
-                                foreach (var targetPoint in executigData.TargetPoint)
-                                {
-                                    targetPoint.Cnt = 100;
-                                }
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    //靠近
-                    Google.Protobuf.Collections.RepeatedField<ArmExecutionData> firstArmExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
-                    RDP.ArmExecutionData pushArmExecutionData = firstArmExecutionData[0];
-                    if (pushArmExecutionData.Type != RDP.ArmExecutionData.Types.Type.Ptp)
-                    {
-                        throw new Exception($"未匹配到ptp规划数据，MacroId:{macroProcess.ProcessSequence.FabName},cutIdx:{cutIdx}");
-                    }
-                    double pushExtVal = pushArmExecutionData.TargetPoint.Last().ExternalAxis[1];
-                    RDP.Process approachProcess = new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() };
-                    if (firstArmExecutionData.Count < 2)
-                    {
-                        throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName},cutIdx:{cutIdx}");
-                    }
-                    //foreach (TargetPoint targetPoint in pushArmExecutionData.TargetPoint)
-                    for (int i = 0; i < pushArmExecutionData.TargetPoint.Count; i++)
-                    {
-                        TargetPoint targetPoint = pushArmExecutionData.TargetPoint[i];
-                        int cnt = 100;
-                        //if (pushArmExecutionData.TargetPoint.Count > 1 && i >= pushArmExecutionData.TargetPoint.Count - 1)
-                        //{
-                        //    cnt = 0;
-                        //}
-                        approachProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
-                        {
-                            Type = ArmExecutionData.Types.Type.Ptp,
-                            TargetPoint = {
-                            new TargetPoint()
-                            {
-                                //使用推料的轴值
-                                ExternalAxis = { targetPoint.ExternalAxis[0], pushExtVal },
-                                Positions = { targetPoint.Positions},
-                                Cnt = cnt
-                            }
-                        }
-                        });
-                    }
-                    ArmExecutionData lineArmExecutionData = firstArmExecutionData[1];
-                    approachProcess.ArmExecutePlan.ArmExecutionData.Add(lineArmExecutionData);
-                    scriptProcess.ProcessSequence.ProcessList.Add(approachProcess);
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
-                    //等待切割信号
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
-                }
-                //切割
-                //var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
-                //
-                int cutStartIdx = 1;
-                //if (cutIdx > 0)
-                //{
-                //    //第二刀不区分推料、靠近
-                //    cutStartIdx = 0;
-                //}
-                for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
-                {
-                    Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
-                    scriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
-                }
-                //重置下一刀确认信号
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
-                allScriptProces.Add(scriptProcess);
-            }
             //执行每一刀
             Task<ActionResult> curtExecTask = null;
             var robot = NestWorkflow.Executor.CutRobot;
             bool uploadOk = false;
-            for (int cutIdx = 0; cutIdx < allScriptProces.Count; cutIdx++)
+
+
+            var startIndex = activityContext.HasParam("startIndex") ? activityContext.GetParam<int>("startIndex") : allScriptProcess.Count;
+            var endIndex = activityContext.HasParam("endIndex") ? activityContext.GetParam<int>("endIndex") : allScriptProcess.Count;
+
+            for (int cutIdx = startIndex; cutIdx < endIndex; cutIdx++)
             {
-                RDP.Process curtProcess = allScriptProces[cutIdx];
+                RDP.Process curtProcess = allScriptProcess[cutIdx];
                 RDP.Process nextProcess = null;
-                if (cutIdx + 1 < allScriptProces.Count)
+                if (cutIdx + 1 < allScriptProcess.Count)
                 {
-                    nextProcess = allScriptProces[cutIdx + 1];
+                    nextProcess = allScriptProcess[cutIdx + 1];
                 }
                 //下发当前刀
                 if (cutIdx == 0)
@@ -1432,6 +1364,107 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             this.LogInfo($"End Cut.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             return ActivityResult.Completed;
+        }
+
+        private static List<RDP.Process> BuildScriptProcess(RDP.Process macroProcess)
+        {
+            //生成每一刀的后处理
+            List<Robim.Data.Process.Process> allScriptProces = new List<Robim.Data.Process.Process>();
+            for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
+            {
+                //RP_GO_HOME
+                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
+                if (cutIdx >= macroProcess.ProcessSequence.ProcessList.Count - 1 && macroProcess.ProcessSequence.ProcessList.Count > 1
+                    && oneCutGroupProcess.ProcessSequence.Name == "RP_GO_HOME")
+                {
+                    Robim.Data.Process.Process homeProcess = new Data.Process.Process();
+                    homeProcess.ProcessSequence = new Data.Process.ProcessSequence();
+                    homeProcess.ProcessSequence.Name = $"RP_HOME{cutIdx}";
+                    homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
+                    //等待靠近信号
+                    homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
+                    homeProcess.ProcessSequence.ProcessList.AddRange(oneCutGroupProcess.ProcessSequence.ProcessList);
+                    foreach (var process in oneCutGroupProcess.ProcessSequence.ProcessList)
+                    {
+                        foreach (var executigData in process.ArmExecutePlan.ArmExecutionData)
+                        {
+                            if (executigData.Type == ArmExecutionData.Types.Type.Ptp)
+                            {
+                                foreach (var targetPoint in executigData.TargetPoint)
+                                {
+                                    targetPoint.Cnt = 100;
+                                }
+                            }
+                        }
+                    }
+                    allScriptProces.Add(homeProcess);
+                }
+                else
+                {
+                    {
+                        {
+                            var approchProcess = new RDP.Process();
+                            approchProcess.ProcessSequence = new Data.Process.ProcessSequence();
+                            approchProcess.ProcessSequence.Name = $"RP_APPROCH{cutIdx}";
+                            //第一刀，复位信号
+                            approchProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
+                            //等待靠近信号
+                            approchProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
+
+                            //靠近
+                            Google.Protobuf.Collections.RepeatedField<ArmExecutionData> firstArmExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+                            RDP.ArmExecutionData pushArmExecutionData = firstArmExecutionData[0];
+                            double pushExtVal = pushArmExecutionData.TargetPoint.Last().ExternalAxis[1];
+                            RDP.Process actionProcess = new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() };
+                            for (int i = 0; i < pushArmExecutionData.TargetPoint.Count; i++)
+                            {
+                                TargetPoint targetPoint = pushArmExecutionData.TargetPoint[i];
+                                int cnt = 100;
+                                actionProcess.ArmExecutePlan.ArmExecutionData.Add(new ArmExecutionData()
+                                {
+                                    Type = ArmExecutionData.Types.Type.Ptp,
+                                    TargetPoint = {
+                                                new TargetPoint()
+                                                {
+                                                    //使用推料的轴值
+                                                    ExternalAxis = { targetPoint.ExternalAxis[0], pushExtVal },
+                                                    Positions = { targetPoint.Positions},
+                                                    Cnt = cnt
+                                                }
+                                            }
+                                });
+                            }
+
+                            ArmExecutionData lineArmExecutionData = firstArmExecutionData[1];
+                            actionProcess.ArmExecutePlan.ArmExecutionData.Add(lineArmExecutionData);
+
+                            approchProcess.ProcessSequence.ProcessList.Add(actionProcess);
+                            allScriptProces.Add(approchProcess);
+                        }
+                    }
+                    {
+
+                        Robim.Data.Process.Process cutProcess = new Data.Process.Process();
+                        cutProcess.ProcessSequence = new Data.Process.ProcessSequence();
+                        cutProcess.ProcessSequence.Name = $"RP_CUT{cutIdx}";
+                        cutProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
+                        //等待切割信号
+                        cutProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
+
+                        //切割
+                        int cutStartIdx = 1;
+                        for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
+                        {
+                            Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
+                            cutProcess.ProcessSequence.ProcessList.Add(fabProcess);
+                        }
+
+                        allScriptProces.Add(cutProcess);
+                    }
+                }
+            }
+
+            return allScriptProces;
         }
     }
 }
