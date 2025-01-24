@@ -170,14 +170,14 @@ namespace Robim.Execution.Workflow
         {
             get
             {
-                return Logger_;
+                return _logger;
             }
             set
             {
-                Logger_ = value;
+                _logger = value;
                 foreach (var child in activities_)
                 {
-                    child.Logger = Logger_;
+                    child.Logger = _logger;
                 }
             }
         }

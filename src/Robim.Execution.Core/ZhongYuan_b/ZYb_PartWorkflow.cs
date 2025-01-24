@@ -36,7 +36,24 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         #endregion  Constructor
 
         #region EventHandler
+        protected override async Task<bool> OnBeforeExecute(PartContext activityContext)
+        {
+            this.LogInfo($"开始加工零件: {Part.Id}。");
+            return await base.OnBeforeExecute(activityContext);
+        }
 
+        protected override async Task<bool> OnAfterExecute(PartContext activityContext)
+        {
+            this.LogInfo($"加工完了一个零件: {Part.Id}。");
+            //this.LogInfo($"加工完了一个零件: {Part.Id}，执行下料。");
+            //var ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+
+            if (NestWorkflow.IsLastPart)
+            {
+                this.LogInfo($"这是型材最后一个零件啦。");
+            }
+            return await base.OnAfterExecute(activityContext);
+        }
 
         #endregion EventHandler
 

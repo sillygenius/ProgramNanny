@@ -95,7 +95,7 @@ namespace Robim.Execution.ProfileCutting
         //public Nest Nest { get; set; }
         //public Part Part { get; set; }
 
-        public override object Clone()
+        public override ActivityContext Clone()
         {
             return new MacroContext(this);
         }

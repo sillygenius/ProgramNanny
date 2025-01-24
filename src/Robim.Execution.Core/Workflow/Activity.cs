@@ -66,12 +66,17 @@ namespace Robim.Execution.Workflow
     }
 
 
+    /// <summary>
+    /// Activity执行结果
+    /// </summary>
     public class ActivityResult : ICloneable
     {
         public ActivityState State;
         public int ErrorCode;
         public string Message;
         //public object Data;
+
+        #region Constructor
         public ActivityResult()
             : this(ActivityState.Unknown, 0, "")
         {
@@ -96,53 +101,101 @@ namespace Robim.Execution.Workflow
         {
             State = state; ErrorCode = errorCode; Message = message;
         }
+        #endregion  Constructor
 
+        #region Properties
+        /// <summary>
+        /// 是否是已经完成的状态
+        /// </summary>
         public bool IsCompleted => (this.State == ActivityState.AllCompleted || this.State == ActivityState.Completed);
 
+        /// <summary>
+        /// 获取一个完成状态的ActivityResult对象
+        /// </summary>
+        public static ActivityResult Completed => new ActivityResult { State = ActivityState.Completed, ErrorCode = 0 };
+
+        /// <summary>
+        /// 获取一个失败状态的ActivityResult对象
+        /// </summary>
+        public static ActivityResult Failed => new ActivityResult { State = ActivityState.Failed, ErrorCode = -1 };
+
+        /// <summary>
+        /// 状态支持Tag标签
+        /// </summary>
+        public HashSet<string> Tags => _tags;
+        private readonly HashSet<string> _tags = new HashSet<string>();
+
+        #endregion Properties
+
+        #region Methods
+        /// <summary>Returns a string that represents the current object.</summary>
+        /// <returns>A string that represents the current object.</returns>
         public override string ToString()
         {
-            return $"{State}, ErrorCode={ErrorCode}, Message={Message}, Tags=[{string.Join(",", Tags)}]";
+            string str = $"{State}, ErrorCode={ErrorCode}";
+            if(!string.IsNullOrEmpty(Message))
+            {
+                str += $", Message={Message}";
+            }
+            if(Tags.Count>0)
+            {
+                str += $", Tags=[{string.Join(",", Tags)}]";
+            }
+            return str;
         }
+
+        /// <summary>
+        /// Clone接口实现
+        /// </summary>
+        /// <returns>复制一份对象</returns>
 
         object ICloneable.Clone()
         {
             return Clone();
         }
 
+        /// <summary>
+        /// 复制一份对象
+        /// </summary>
+        /// <returns>复制一份对象</returns>
         public ActivityResult Clone()
         {
             return new ActivityResult(State, ErrorCode, Message);
         }
-
-        public static ActivityResult Completed => new ActivityResult { State = ActivityState.Completed, ErrorCode = 0 };
-
-        public static ActivityResult Failed => new ActivityResult { State = ActivityState.Failed, ErrorCode = -1 };
-
-        public HashSet<string> Tags => new HashSet<string>();
+        #endregion Methods
     }
 
+
+    /// <summary>
+    /// Activity为所以执行单位的基类
+    /// </summary>
     public class Activity : ILoggerHost
     {
-        protected ILogger Logger_ = null;
+        #region Properties
+        /// <summary>
+        /// ILogger接口的实现
+        /// </summary>
         public virtual ILogger Logger
         {
             get
             {
-                return Logger_;
+                return _logger;
             }
             set
             {
-                Logger_ = value;
+                _logger = value;
             }
         }
+        protected ILogger _logger = null;
 
         /// <summary>
         /// 状态改变事件
         /// </summary>
-        public event EventHandler StateChanged;
+        public event EventHandler? StateChanged;
 
-        protected CancellationTokenSource CancellationTokenSource = new CancellationTokenSource();
-
+        /// <summary>
+        /// 获取相关CancellationToken结构对象
+        /// </summary>
         protected CancellationToken CancellationToken
         {
             get
@@ -152,41 +205,39 @@ namespace Robim.Execution.Workflow
                 return this.Parent.CancellationToken;
             }
         }
+        protected CancellationTokenSource CancellationTokenSource = new CancellationTokenSource();
 
-        ActivityContext activityContext_;
+        /// <summary>
+        /// Activity内置默认上下文
+        /// </summary>
         public virtual ActivityContext Context
         {
-            get { return activityContext_; }
-            set { activityContext_ = value; }
+            get
+            {
+                if (null == _activityContext)
+                    _activityContext = new ActivityContext();
+                return _activityContext; 
+            }
+            set { _activityContext = value; }
         }
+        ActivityContext? _activityContext;
 
 
-
-        //Action action_;
-        Func<ActivityContext, Task<ActivityResult>> func_;
-        //public Action Action
-        //{
-        //    get
-        //    {
-        //        return action_;
-        //    }
-        //    protected set
-        //    {
-        //        action_ = value;
-        //    }
-        //}
-
+        /// <summary>
+        /// Activity执行体，参数是ActivityContext，结果是ActivityResult
+        /// </summary>
         public Func<ActivityContext, Task<ActivityResult>> Func
         {
             get
             {
-                return func_;
+                return _func;
             }
             protected set
             {
-                func_ = value;
+                _func = value;
             }
         }
+        Func<ActivityContext, Task<ActivityResult>>? _func;
 
         /// <summary>
         /// 是否有效，如果为true，表示可以在序列里自动执行
@@ -198,6 +249,9 @@ namespace Robim.Execution.Workflow
         /// </summary>
         public bool IsRepeatable { get; set; } = true;
 
+        /// <summary>
+        /// Activity当前状态
+        /// </summary>
         public ActivityState State
         {
             get
@@ -215,41 +269,62 @@ namespace Robim.Execution.Workflow
             }
         }
 
+        /// <summary>
+        /// 父Activity
+        /// </summary>
         public Activity Parent { get; set; } = null;
 
-        private ActivityResult Result_ = null;
+        /// <summary>
+        /// Activity执行结果
+        /// </summary>
         public ActivityResult Result
         {
             get
             {
-                if(null == Result_)
-                    Result_ = new ActivityResult() { State = ActivityState.NotStarted };
-                return Result_;
+                if(null == _result)
+                    _result = new ActivityResult() { State = ActivityState.NotStarted };
+                return _result;
             }
             set
             {
-                Result_ = value;
+                _result = value;
                 StateChanged?.Invoke(this, EventArgs.Empty);
             }
         }
+        private ActivityResult? _result = null;
 
-        static string DumpDir = @"Dump\Activity";
-        static string DumpErroDir = @"Dump\Activity\erro";
-        static Activity()
+        /// <summary>
+        /// DumpHelper对象，用于统一的Dump输出
+        /// </summary>
+        public static Robim.Data.DumpHelper DumpHelper => _dumpHelper;
+        static Robim.Data.DumpHelper _dumpHelper = new Data.DumpHelper(@"Dump\Activity");
+
+        /// <summary>
+        /// 返回是否正在运行
+        /// </summary>
+        public bool IsRunning
         {
-            string currentPath = AppDomain.CurrentDomain.BaseDirectory;
-            DumpDir = Path.Combine(currentPath, DumpDir);
-            DumpErroDir = Path.Combine(currentPath, DumpErroDir);
-            if (!Directory.Exists(DumpDir))
+            get
             {
-                Directory.CreateDirectory(DumpDir);
-            }
-            if (!Directory.Exists(DumpErroDir))
-            {
-                Directory.CreateDirectory(DumpErroDir);
+                lock (this)
+                {
+                    return (this.State == ActivityState.InProgress);
+                }
             }
         }
 
+        #endregion Properties
+
+        #region Constructor
+        static Activity()
+        {
+        }
+
+        /// <summary>
+        /// 使用Create而不是new来创建Activity，可以在创建后执行Initialize
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <returns></returns>
         public static T Create<T>() where T : Activity, new()
         {
             T activity = new T();
@@ -257,130 +332,47 @@ namespace Robim.Execution.Workflow
             return activity;
         }
 
+        /// <summary>
+        /// 构造函数
+        /// </summary>
         internal Activity()
         {
-            func_ = null;
+            _func = null;
         }
 
-        //public Activity(Action<ActivityContext> action)
-        //{
-        //    func_ =  action;
-        //}
-
+        /// <summary>
+        /// 构造函数
+        /// </summary>
+        /// <param name="func"></param>
         internal Activity(Func<ActivityContext, Task<ActivityResult>> func)
         {
-            func_ = func;
+            _func = func;
         }
 
+        /// <summary>
+        /// 初始化函数，由Create后自动调用
+        /// </summary>
         public virtual void Initialize()
         {
 
         }
+        #endregion Constructor
 
+        #region 异步方法
         /// <summary>
-        /// 把Process的执行结果转成ActivityResult
+        /// 使用默认上下文异步执行
         /// </summary>
-        /// <param name="actionResult"></param>
         /// <returns></returns>
-        public static ActivityResult ToActivityResult(Robim.Data.Process.ActionResult actionResult)
-        {
-            if (actionResult == null)
-            {
-                return ActivityResult.Failed;
-            }
-
-            return new ActivityResult()
-            {
-                State = actionResult.Ret == Data.Process.ErrorCode.Ok ? ActivityState.Completed : ActivityState.Failed,
-                ErrorCode = (int)actionResult.Ret,
-                Message = actionResult.Info,
-            };
-        }
-
-        public static Robim.Data.Process.ActionResult ToActionResult(ActivityResult activityResult)
-        {
-            if (activityResult == null)
-            {
-                return new Data.Process.ActionResult { Ret = Data.Process.ErrorCode.Error };
-            }
-
-            return new Data.Process.ActionResult()
-            {
-                Ret = activityResult.IsCompleted? Data.Process.ErrorCode.Ok : Data.Process.ErrorCode.Error,
-                Info = activityResult.Message
-            };
-        }
-
-#if false
-        protected void LogInfo(string message, params object[] args)
-        {
-            if (Logger != null)
-            {
-                StackTrace st = new StackTrace(true);
-                StackFrame sf = st.GetFrame(1);
-                string filePath = sf.GetFileName();
-                filePath = Path.GetFileName(filePath);
-                int lineNumber = sf.GetFileLineNumber();
-                Logger.LogWarning($"[{filePath}:{lineNumber}]{message}", args);
-            }
-        }
-
-        protected void LogWarn(string message, params object[] args)
-        {
-            if (Logger != null)
-            {
-                StackTrace st = new StackTrace(true);
-                StackFrame sf = st.GetFrame(1);
-                string filePath = sf.GetFileName();
-                filePath = Path.GetFileName(filePath);
-                int lineNumber = sf.GetFileLineNumber();
-                Logger.LogWarning($"[{filePath}:{lineNumber}]{message}", args);
-            }
-        }
-
-        protected void LogError(string message, params object[] args)
-        {
-            if (Logger != null)
-            {
-                StackTrace st = new StackTrace(true);
-                StackFrame sf = st.GetFrame(1);
-                string filePath = sf.GetFileName();
-                filePath = Path.GetFileName(filePath);
-                int lineNumber = sf.GetFileLineNumber();
-                Logger.LogError($"[{filePath}:{lineNumber}]{message}", args);
-            }
-        }
-
-        protected void LogDebug(string message, params object[] args)
-        {
-            if (Logger != null)
-            {
-                StackTrace st = new StackTrace(true);
-                StackFrame sf = st.GetFrame(1);
-                string filePath = sf.GetFileName();
-                filePath = Path.GetFileName(filePath);
-                int lineNumber = sf.GetFileLineNumber();
-                Logger.LogWarning($"[{filePath}:{lineNumber}]{message}", args);
-            }
-        }
-#endif
-
         public virtual async Task<ActivityResult> RunAsync()
         {
             return await RunAsync(Context);
         }
 
-        public bool IsRunning
-        {
-            get
-            {
-                 lock (this)
-                {
-                    return (this.State == ActivityState.InProgress);
-                }
-            }
-        }
-
+        /// <summary>
+        /// 异步执行，使用自定义上下文异步执行
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
         public virtual async Task<ActivityResult> RunAsync(ActivityContext activityContext)
         {
             this.LogDebug("Start RunAsync");
@@ -416,9 +408,9 @@ namespace Robim.Execution.Workflow
                 ActivityResult activityResult = null;
                 try
                 {
-                    //ActivityResult  activityResult = await Task.Run(() => func_(activityContext));
-                    activityResult = await Task.Run(() => func_(activityContext), this.CancellationToken);
-                    this.LogDebug($"执行完成{func_.Method.Name}。{activityResult}。");
+                    //ActivityResult  activityResult = await Task.Run(() => _func(activityContext));
+                    activityResult = await Task.Run(() => _func(activityContext), this.CancellationToken);
+                    this.LogDebug($"执行完成{_func.Method.Name}。{activityResult}。");
                 } catch (Exception ex)
                 {
                     this.LogError($"Execute Error., {ex.Message + ex.InnerException?.Message}.{ex.StackTrace}");
@@ -434,7 +426,7 @@ namespace Robim.Execution.Workflow
                 // 执行失败,不进行OnAfterExecute
                 if (Result.State != ActivityState.Completed)
                 {
-                    this.LogError($"执行{func_}失败。{Result}。");
+                    this.LogError($"执行{_func}失败。{Result}。");
                 }
                 else
                 {
@@ -470,59 +462,155 @@ namespace Robim.Execution.Workflow
         {
             //this.LogDebug($"[{GetType().Name}]Activity.StopAsync()");
             CancellationTokenSource.Cancel();
-            return ActivityResult.Completed;
+            return await Task.FromResult(ActivityResult.Completed);
         }
 
-
+        /// <summary>
+        /// 执行前调用，返回失败则阻止继续执行
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
         protected virtual async Task<bool> OnBeforeExecute(ActivityContext activityContext)
         {
-            return true;
+            return await Task.FromResult(true);
         }
 
+        /// <summary>
+        /// 执行后调用，返回失败会导致Activy执行结果返回错误
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
         protected virtual async Task<bool> OnAfterExecute(ActivityContext activityContext)
         {
-            return true;
+            return await Task.FromResult(true);
         }
 
+        /// <summary>
+        /// 调用Stop后执行
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
         protected virtual async Task<bool> OnStop(ActivityContext activityContext)
         {
-            return true;
+            return await Task.FromResult(true);
         }
 
-        public virtual void Reset()
+        /// <summary>
+        /// 异步复位，如果运行则会先停止
+        /// </summary>
+        public virtual async Task ResetAsync()
         {
-            StopAsync().Wait();
+            await StopAsync();
             //CancellationTokenSource = new CancellationTokenSource();
             Result = null;
         }
 
+        #endregion 异步方法
 
-        protected static string GetDumpFilePath(string fileName, bool addTimePostfix = false, string dumpDir = "")
+
+        #region 同步方法
+
+        /// <summary>
+        /// 同步执行，使用自定义上下步执行
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        public virtual ActivityResult Run(ActivityContext activityContext)
         {
-            if (string.IsNullOrEmpty(dumpDir))
-                dumpDir = DumpDir;
-            string currentPath = AppDomain.CurrentDomain.BaseDirectory;
-            string prefix = "";
-            string postfix = "";
-            if (addTimePostfix)
-            {
-                postfix = "_" + DateTime.Now.ToString("yyMMdd_HHmmss");
-            }
-            string ext = Path.GetExtension(fileName);
-            string name = Path.GetFileNameWithoutExtension(fileName);
-            return Path.Combine(dumpDir, prefix + name + postfix + ext);
+            return RunAsync(activityContext).Result;
         }
 
+        /// <summary>
+        /// 使用默认参数同步执行
+        /// </summary>
+        /// <returns>执行结果</returns>
+        public virtual ActivityResult Run()
+        {
+            return RunAsync().Result;
+        }
+
+        /// <summary>
+        /// 停止执行
+        /// </summary>
+        /// <returns></returns>
+        public virtual ActivityResult Stop()
+        {
+            return StopAsync().Result;
+        }
+
+        /// <summary>
+        /// 复位，如果运行则会先停止
+        /// </summary>
+        public virtual void Reset()
+        {
+            ResetAsync().Wait();
+        }
+
+        #endregion 同步方法
+
+        #region Methods
+        /// <summary>
+        /// DumpMsg到文件
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="msg"></param>
+        /// <param name="fileName"></param>
+        /// <param name="addTimePostfix"></param>
         protected static void DumpMsg<T>(Google.Protobuf.IMessage<T> msg, string fileName, bool addTimePostfix = false) where T : class, IMessage<T>, new()
         {
-            string filePathName = GetDumpFilePath(fileName, addTimePostfix);
-            Robim.Data.Utility.ToJsonFile<T>(msg, filePathName, true);
+            DumpHelper.DumpMsg(msg, fileName, addTimePostfix);
         }
 
+        /// <summary>
+        /// Dump Erro Msg 到文件
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="msg"></param>
+        /// <param name="fileName"></param>
+        /// <param name="addTimePostfix"></param>
         protected static void DumpErrorMsg<T>(Google.Protobuf.IMessage<T> msg, string fileName, bool addTimePostfix = false) where T : class, IMessage<T>, new()
         {
-            string filePathName = GetDumpFilePath(fileName, addTimePostfix, DumpErroDir);
-            Robim.Data.Utility.ToJsonFile<T>(msg, filePathName, true);
+            DumpHelper.DumpErrorMsg(msg, fileName, addTimePostfix);
         }
+
+        /// <summary>
+        /// 把Process的执行结果转成ActivityResult
+        /// </summary>
+        /// <param name="actionResult"></param>
+        /// <returns></returns>
+        public static ActivityResult ToActivityResult(Robim.Data.Process.ActionResult actionResult)
+        {
+            if (actionResult == null)
+            {
+                return ActivityResult.Failed;
+            }
+
+            return new ActivityResult()
+            {
+                State = actionResult.Ret == Data.Process.ErrorCode.Ok ? ActivityState.Completed : ActivityState.Failed,
+                ErrorCode = (int)actionResult.Ret,
+                Message = actionResult.Info,
+            };
+        }
+
+        /// <summary>
+        /// 把ActivityResult结果转成Robim.Data.Process.ActionResult
+        /// </summary>
+        /// <param name="activityResult"></param>
+        /// <returns></returns>
+        public static Robim.Data.Process.ActionResult ToActionResult(ActivityResult activityResult)
+        {
+            if (activityResult == null)
+            {
+                return new Data.Process.ActionResult { Ret = Data.Process.ErrorCode.Error };
+            }
+
+            return new Data.Process.ActionResult()
+            {
+                Ret = activityResult.IsCompleted ? Data.Process.ErrorCode.Ok : Data.Process.ErrorCode.Error,
+                Info = activityResult.Message
+            };
+        }
+        #endregion Methods
     }
 }

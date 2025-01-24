@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace Robim.Execution.Workflow
 {
     /// <summary>
-    /// 装体基工作流
+    /// 状态机工作流
     /// </summary>
     /// <typeparam name="TContext"></typeparam>
     /// <typeparam name="TChildAction"></typeparam>
