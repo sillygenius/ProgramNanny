@@ -219,7 +219,7 @@ namespace Robim.Execution.ProfileCutting
             if (plc != null)
             {
                 this.LogInfo($"调试窗口，准备把型材下料信息手动写入PLC");
-                retTemp = plc.WriteBlankProfileDataToPlc(NestWorkflow.Nest);
+                retTemp = plc.WriteBlankProfileDataToPlc(Nest);
                 if (retTemp == true)
                 {
                     this.LogInfo($"调试窗口，型材下料信息手动写入PLC完成");
