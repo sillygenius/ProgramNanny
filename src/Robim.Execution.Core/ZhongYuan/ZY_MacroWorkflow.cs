@@ -813,8 +813,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         //设置扫描范围
                         string distanceMinValue = targetPoint.Paramters.First(x => x.Name == "DistanceMinValue").Value;
                         string distanceMaxValue = targetPoint.Paramters.First(x => x.Name == "DistanceMaxValue").Value;
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[393]={distanceMinValue}" } });
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[394]={distanceMaxValue}" } });
+                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{393}]={distanceMinValue}" } });
+                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{394}]={distanceMaxValue}" } });
                         if (faceType == "ProfileHMid")
                         {
                             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT3" } });
