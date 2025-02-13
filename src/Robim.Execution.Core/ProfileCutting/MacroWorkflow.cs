@@ -2700,33 +2700,35 @@ namespace Robim.Execution.ProfileCutting
             var macro = null == context ? this.Macro : ((MacroContext)context).Data;
             if (null == macro)
             {
-                this.LogError($"Macro为空，无法执行{actionType}.");
-                return ActivityResult.Failed;
+                this.LogWarn($"Macro为空，可能无法执行{actionType}.");
+                //return ActivityResult.Failed;
             }
-
-            string runTag = actionType.ToString();
-            var activity = GetActivity(actionType);
-            if (null == activity)
+            else
             {
-                this.LogError($"找不到Activity{runTag}],无法执行!");
-                return ActivityResult.Failed;
-            }
-
-            if (macro.Tags.HasTag(runTag))
-            {
-
-                if (activity.IsRepeatable)
+                string runTag = actionType.ToString();
+                var activity = GetActivity(actionType);
+                if (null == activity)
                 {
-
-                    this.LogWarn($"[{runTag}] 已经执行过了，怎么又执行了一次？");
-                }
-                else
-                {
-                    this.LogWarn($"[{runTag}] 已经执行过了，不允许重复执行！");
+                    this.LogError($"找不到Activity{runTag}],无法执行!");
                     return ActivityResult.Failed;
                 }
+
+                if (macro.Tags.HasTag(runTag))
+                {
+
+                    if (activity.IsRepeatable)
+                    {
+
+                        this.LogWarn($"[{runTag}] 已经执行过了，怎么又执行了一次？");
+                    }
+                    else
+                    {
+                        this.LogWarn($"[{runTag}] 已经执行过了，不允许重复执行！");
+                        return ActivityResult.Failed;
+                    }
+                }
+                macro.Tags.AddTag(runTag);
             }
-            macro.Tags.AddTag(runTag);
             return await base.RunAsync(actionType, isInternalCall, context);
         }
 

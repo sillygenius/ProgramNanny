@@ -59,7 +59,9 @@ namespace Robim.Execution.ProfileCutting
                     if (newNest != null)
                     {
                         DumpHelper.DumpMsg(newNest, $"Nest_{newNest.SerialNumber}.json", true);
+                        NestWorkflow?.DumpNestDebugInfo("Spray_old", newNest);
                         newNest = CuttingProcessClient.GetNestGeomery(value);
+                        NestWorkflow?.DumpNestDebugInfo("Spray_new", newNest);
                         this.LogDebug("New nest GetNestGeomery done.");
                     }
                 }
