@@ -494,6 +494,7 @@ namespace Robim.Execution.ProfileCutting
             OffsetPushAxis(GetWorkProcess(context.Data), offsetLen);
             float pushAxisVal2 = ExtractMacroPreparePushVal(GetWorkProcess(context.Data), 0);
             this.LogInfo($"End ProfileLenOffset.旧推料值:{pushAxisVal},新推料值:{pushAxisVal2}");
+            DumpMsg(GetWorkProcess(context.Data), "ProfileLenOffset_out.json", true);
             return ActivityResult.Completed;
         }
 
@@ -666,6 +667,10 @@ namespace Robim.Execution.ProfileCutting
             float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(Macro), 0);
             //是否是脱手宏
             var rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
+            if (rightUnclamped)
+            {
+                DumpMsg(GetWorkProcess(Macro), "IsUnclamped_out.json", true);
+            }
             return rightUnclamped;
         }
 
@@ -776,9 +781,11 @@ namespace Robim.Execution.ProfileCutting
                 {
                     this.LogWarn($"计算脱手宏的需要，第[{i+1}]个宏进行了长度补偿。");
                 }
-                float extVal = ExtractMacroMaxPushVal(GetWorkProcess(macro), idx);
+                RDP.Process process = GetWorkProcess(macro);
+                float extVal = ExtractMacroMaxPushVal(process, idx);
                 if (extVal >= RELEASE_HAND_PUSH_VAL)
                 {
+                    DumpMsg(process, "CalcReleaseHandMacroNo_in.json", true);
                     this.LogDebug($"第[{i+1}]是个脱手宏，最大推料轴值为{extVal:F2}>阈值{RELEASE_HAND_PUSH_VAL:F2}");
                     no++;
                 }
