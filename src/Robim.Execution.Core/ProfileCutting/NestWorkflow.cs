@@ -112,8 +112,8 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 有新的型材到位，请求新Nest数据
         /// </summary>
-        Func<string, Task<Nest>> feedNestRequest_;
-        public Func<string, Task<Nest>> FeedNestRequest
+        Func<string,bool, Task<Nest>> feedNestRequest_;
+        public Func<string,bool, Task<Nest>> FeedNestRequest
         {
             get
             {
@@ -1448,7 +1448,7 @@ namespace Robim.Execution.ProfileCutting
                 if (simNestID)
                 {
                     this.LogWarn($"手工按键模拟上料，跳过喷码流程，直接取新工单切割");
-                    this.Nest = await FeedNestRequest.Invoke(null);
+                    this.Nest = await FeedNestRequest.Invoke(null,false);
                     this.LogInfo($"获取到切割工位型材ID为：{this.Nest?.Id}  工单NO为：{this.Nest?.No}  工单任务为:{this.Nest?.SerialNumber}");
                     if(null == this.Nest)
                     {
@@ -1495,7 +1495,7 @@ namespace Robim.Execution.ProfileCutting
                 }
                 else
                 {
-                    this.Nest = await FeedNestRequest.Invoke(nestID);
+                    this.Nest = await FeedNestRequest.Invoke(nestID,false);
                     this.LogInfo($"获取到切割工位型材ID为：{this.Nest?.Id}  工单NO为：{this.Nest?.No}  工单任务为:{this.Nest?.SerialNumber}");
 
                     // 只有当id相同的时候才清空喷码nest

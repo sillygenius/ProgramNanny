@@ -40,7 +40,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 请求Nest数据
         /// </summary>
-        public Func<string, Task<Nest>> FeedNestRequest { get; set; }
+        public Func<string,bool, Task<Nest>> FeedNestRequest { get; set; }
 
         /// <summary>
         /// 当前加工的Nest
@@ -194,7 +194,7 @@ namespace Robim.Execution.ProfileCutting
             }
             try
             {
-                var newNest = await FeedNestRequest.Invoke(null);
+                var newNest = await FeedNestRequest.Invoke(null,true);
                 if (null == newNest)
                 {
                     this.LogWarn($"FeedNestRequest得到Nest为null！");
