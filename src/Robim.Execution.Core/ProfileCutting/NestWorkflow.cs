@@ -215,7 +215,9 @@ namespace Robim.Execution.ProfileCutting
                             if (Config.ProjectNamespace.StartsWith("JingHang"))
                             {
                                 this.LogWarn($"Nest:{newNest.SerialNumber}.Profile.Planes.Count=0!,调用工艺重新计算型材平面。");
+                                DumpNestDebugInfo("Cut_old", value);
                                 newNest = CuttingProcessClient.GetNestGeomery(value);
+                                DumpNestDebugInfo("Cut_new", newNest);
                                 this.LogDebug("New Cut nest GetNestGeomery done.");
                             }
                         }
@@ -966,6 +968,26 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
+        public void DumpNestDebugInfo(string strInfo="", Nest? nest = null)
+        {
+            if(!string.IsNullOrEmpty(strInfo))
+            {
+                this.LogInfo($"{strInfo}-DumpNestDebugInfo:");
+            }
+            if(nest is null)
+            {
+                nest = Nest;
+            }
+            for (int i = 0; i < nest?.Parts?.Count; i++)
+            {
+                var part = nest.Parts[i];
+                if (part.TagPose is not null)
+                {
+                    this.LogInfo($"Part[{i}].TagPose.X={part.TagPose.Position.X:F2}, {part.SerialNumber}");
+                }
+            }
+        }
+
         /// <summary>
         /// 工艺生成
         /// </summary>
@@ -974,6 +996,8 @@ namespace Robim.Execution.ProfileCutting
         public async Task<ActivityResult> ProcessGeneration(NestContext activityContext)
         {
             this.LogDebug("Start ProcessGeneration.");
+            DumpNestDebugInfo("CutGen_old");
+
             var nest = Nest.Clone();
             var dumpParts = (Robim.Data.Process.Cutting.Nest nestV) =>
             {
@@ -1023,6 +1047,9 @@ namespace Robim.Execution.ProfileCutting
             
             Nest = nest;
             this.LogDebug("End ProcessGeneration.");
+
+            DumpNestDebugInfo("CutGen_new");
+
             return ActivityResult.Completed;
         }
 
