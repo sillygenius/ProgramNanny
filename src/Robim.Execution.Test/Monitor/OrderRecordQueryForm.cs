@@ -1,21 +1,12 @@
-﻿using Robim.Execution.ProfileCutting;
-using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Forms;
-using Robim.Logging;
+﻿using Microsoft.Extensions.Logging;
+using Robim.Execution.ProfileCutting;
+using RP.Log;
 using System.IO;
+using ILogger = RP.Log.ILogger;
 
 namespace Robim.Execution.Monitor
 {
-	public partial class OrderRecordQueryForm : Form, Robim.Logging.ILoggerHost
+	public partial class OrderRecordQueryForm : Form, RP.Log.ILoggerHost
 	{
 		public NestWorkflow NestWorkflow
 		{

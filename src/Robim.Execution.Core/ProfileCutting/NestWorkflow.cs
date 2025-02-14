@@ -1,28 +1,16 @@
-﻿using Assimp;
-using Google.Protobuf.WellKnownTypes;
+﻿using Google.Protobuf.WellKnownTypes;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using Opc.Ua;
-using Org.BouncyCastle.Asn1.Pkcs;
-using Org.BouncyCastle.Ocsp;
 using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
-using Robim.Logging;
-using RP.Common.Config;
-using System;
+using RP.Log;
 using System.Data;
-using System.IO;
-using System.Security.Policy;
-using System.ServiceModel.Channels;
 using System.Text;
 using System.Text.Json;
-using System.Xml.Linq;
-using ILogger = Microsoft.Extensions.Logging.ILogger;
-using RP.Log;
+using ILogger = RP.Log.ILogger;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -166,7 +154,7 @@ namespace Robim.Execution.ProfileCutting
         public bool TaskSequenceEnable { get; set; } = false;
 
         /// <summary>
-        /// 屏蔽向中控发送数据
+        /// 工单下切割任务按顺序排序
         /// </summary>
         public bool DataSentToCentralControllerIsBlocked { get; set; } = false;
 
@@ -1240,9 +1228,7 @@ namespace Robim.Execution.ProfileCutting
                     outFlag = GetStringValue(values, "是否外发"),
                     specialPurchaseTypeCode = GetStringValue(values, "自制外协"),
                     blockCode = GetStringValue(values, "流向代码"),
-                    partId,
-                    ProjectNumber = GetStringValue(values,"船号"),
-                    SegmentNumber = GetStringValue(values,"分段号")
+                    partId
                 };
 
                 using (var client = new HttpClient())

@@ -1,11 +1,5 @@
-﻿using Google.Protobuf.WellKnownTypes;
-using Robim.Data.Process;
-using Robim.Data.Process.Cutting;
-using Robim.Device;
-using Robim.Execution.Workflow;
-using System.IO;
-using ILogger = Microsoft.Extensions.Logging.ILogger;
-using Robim.Logging;
+﻿using Robim.Data.Process.Cutting;
+using RP.Log;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 {

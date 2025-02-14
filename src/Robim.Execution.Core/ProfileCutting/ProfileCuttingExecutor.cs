@@ -1,17 +1,9 @@
-﻿using Google.Protobuf;
+﻿using Google.Protobuf.WellKnownTypes;
 using Robim.Data;
 using Robim.Data.Process;
-using Robim.Device.Robot;
-using Robim.Device.Robot.ArmScript.Act.Fanuc;
-using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Robim.Logging;
-using Google.Protobuf.WellKnownTypes;
 using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
+using Robim.Device.Robot.ArmScript.Act.Fanuc;
+using RP.Log;
 
 namespace Robim.Execution.ProfileCutting
 {
