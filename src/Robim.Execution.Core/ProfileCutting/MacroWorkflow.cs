@@ -161,6 +161,7 @@ namespace Robim.Execution.ProfileCutting
                 {
                     this.LogError($"PlannedProcess为空，等下不能加工哦！！");
                 }
+                CuttingProcess = null;
                 MacroChanged?.Invoke(this, EventArgs.Empty);
                 //Reset();
             }
