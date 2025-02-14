@@ -1,11 +1,8 @@
 ﻿using Robim.Data.Process;
-using Robim.Execution.Workflow;
-using RDP = Robim.Data.Process;
-using Robim.Logging;
-using Robim.Data.Math;
-using System.Xml.Linq;
-using Robim.Data.Process.Cutting;
 using Robim.Device.Robot.ArmScript.Act.Fanuc;
+using Robim.Execution.Workflow;
+using RP.Log;
+using RDP = Robim.Data.Process;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 {

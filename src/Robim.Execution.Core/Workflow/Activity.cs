@@ -1,15 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using ILogger = Microsoft.Extensions.Logging.ILogger;
+﻿using Google.Protobuf;
 using Microsoft.Extensions.Logging;
-using Google.Protobuf;
-using System.IO;
-using System.Runtime.CompilerServices;
-using System.Diagnostics;
-using Robim.Logging;
+using RP.Log;
+//using ILogger = Microsoft.Extensions.Logging.ILogger;
+//using Robim.Logging;
+
+using ILogger = RP.Log.ILogger;
 
 namespace Robim.Execution.Workflow
 {
@@ -186,7 +181,7 @@ namespace Robim.Execution.Workflow
                 _logger = value;
             }
         }
-        protected ILogger _logger = null;
+        protected ILogger _logger = RP.Log.LogManager.GetLogger<Activity>();
 
         /// <summary>
         /// 状态改变事件

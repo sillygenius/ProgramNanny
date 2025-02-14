@@ -1,28 +1,16 @@
-﻿using Assimp;
-using Google.Protobuf.WellKnownTypes;
+﻿using Google.Protobuf.WellKnownTypes;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using Opc.Ua;
-using Org.BouncyCastle.Asn1.Pkcs;
-using Org.BouncyCastle.Ocsp;
 using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
-using Robim.Logging;
-using RP.Common.Config;
-using System;
+using RP.Log;
 using System.Data;
-using System.IO;
-using System.Security.Policy;
-using System.ServiceModel.Channels;
 using System.Text;
 using System.Text.Json;
-using System.Xml.Linq;
-using ILogger = Microsoft.Extensions.Logging.ILogger;
-using RP.Log;
+using ILogger = RP.Log.ILogger;
 
 namespace Robim.Execution.ProfileCutting
 {

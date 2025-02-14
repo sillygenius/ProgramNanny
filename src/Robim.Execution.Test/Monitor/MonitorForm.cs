@@ -1,25 +1,16 @@
-﻿using Robim.Execution.ProfileCutting;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
-using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
-using Robim.Logging;
-using Microsoft.Extensions.Logging;
-using System.IO;
-using System.Windows;
+﻿using Microsoft.Extensions.Logging;
 using Robim.Data.Process.Cutting;
 using Robim.Device.PLC;
-using System.Windows.Threading;
+using Robim.Execution.ProfileCutting;
+using RP.Log;
+using System.Data;
+using System.Windows;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
+using ILogger = RP.Log.ILogger;
 
 namespace Robim.Execution.Monitor
 {
-	public partial class MonitorForm : Form, Robim.Logging.ILoggerHost
+	public partial class MonitorForm : Form, RP.Log.ILoggerHost
 	{
 		private static volatile MonitorForm _instance; // 使用volatile确保多线程下的可见性
 		private static object syncRoot = new Object();

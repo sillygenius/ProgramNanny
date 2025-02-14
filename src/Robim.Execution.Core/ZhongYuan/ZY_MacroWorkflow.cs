@@ -1,18 +1,16 @@
-﻿using Robim.Data.Process;
-using Robim.Execution.Workflow;
-using RDP = Robim.Data.Process;
-using Robim.Logging;
-using Robim.Data.Math;
-using System.Xml.Linq;
-using Robim.Data.Process.Cutting;
-using PointLaser;
-using MathNet.Numerics.LinearAlgebra;
-using System.Diagnostics;
-using Robim.Device;
-using Robim.Data;
-using RP.Common.Json;
+﻿using MathNet.Numerics.LinearAlgebra;
 using Newtonsoft.Json;
+using PointLaser;
+using Robim.Data;
+using Robim.Data.Math;
+using Robim.Data.Process;
+using Robim.Data.Process.Cutting;
+using Robim.Device;
+using Robim.Execution.Workflow;
+using RP.Common.Json;
+using RP.Log;
 using System.Text;
+using RDP = Robim.Data.Process;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan
 {
