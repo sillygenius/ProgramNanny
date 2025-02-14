@@ -1,28 +1,25 @@
-﻿using log4net;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Robim.Data;
-using Robim.Data.Math;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
+using Robim.Device.PLC;
+using Robim.Execution.Monitor;
 using Robim.Execution.ProfileCutting;
 using Robim.Execution.Workflow;
-using Robim.Logging;
+using RP.Log;
 using System.IO;
 using System.Text;
 using System.Windows;
+using System.Windows.Controls;
 using Button = System.Windows.Controls.Button;
+using File = System.IO.File;
 using MessageBox = System.Windows.MessageBox;
 using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using RDP = Robim.Data.Process;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using TextBox = System.Windows.Controls.TextBox;
-using File = System.IO.File;
-using Robim.Device.PLC;
-using System.Collections.Generic;
-using System.Windows.Media;
-using Robim.Execution.Monitor;
-using System.Windows.Controls;
-using Robim.Device;
+using ILogger = RP.Log.ILogger;
+using ILoggerHost = RP.Log.ILoggerHost;
 
 namespace Robim.Execution.Test
 {
@@ -51,7 +48,7 @@ namespace Robim.Execution.Test
     /// <summary>
     /// Interaction logic for DebugWindow.xaml
     /// </summary>
-    public partial class DebugWindow : Window, Robim.Logging.ILoggerHost
+    public partial class DebugWindow : Window, ILoggerHost
     {
         Robim.Execution.Monitor.MonitorWindow MonitorWindow = new Robim.Execution.Monitor.MonitorWindow();
         public MonitorForm MonitorForm
@@ -109,12 +106,12 @@ namespace Robim.Execution.Test
                 //Logger = log4net.LogManager.GetLogger("");
 
                 logger.Info("Execution Test ....");
-                //Console.WriteLine("Execution Test ...");
-                ((ILoggerHost)this).Logger = new Robim.Logging.Log4NetLoggerAdapter(logger);
-                NestWorkflow.SetLogger(((ILoggerHost)this).Logger);
-                //NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
-                NestWorkflow.Logger = Logger;
-                NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
+                ////Console.WriteLine("Execution Test ...");
+                //((ILoggerHost)this).Logger = new Robim.Logging.Log4NetLoggerAdapter(logger);
+                //NestWorkflow.SetLogger(((ILoggerHost)this).Logger);
+                ////NestWorkflow.Logger = new Log4NetLoggerAdapter(Logger);
+                //NestWorkflow.Logger = Logger;
+                //NestWorkflow.Logger.LogInformation("NestWorkflow.Logger.LogInformation");
             }
 
             txtConfigName.Text = NestWorkflow.ConfigName;

@@ -1,27 +1,10 @@
-﻿using log4net;
-using Microsoft.Extensions.Logging;
-using Microsoft.Win32;
-using Robim.Data;
-using Robim.Data.Process.Cutting;
-using Robim.Device;
-using Robim.Execution.ProfileCutting;
-using Robim.Execution.Workflow;
-using Robim.Logging;
-using System.IO;
-using System.Runtime.CompilerServices;
+﻿using Microsoft.Extensions.Logging;
+using RP.Log;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Forms;
-using System.Windows.Forms.Integration;
 using System.Windows.Interop;
-using Button = System.Windows.Controls.Button;
 using MessageBox = System.Windows.MessageBox;
-using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
-using RDP = Robim.Data.Process;
-using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
-using TextBox = System.Windows.Controls.TextBox;
 
 
 namespace Robim.Execution.Test

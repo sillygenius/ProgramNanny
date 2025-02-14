@@ -1,24 +1,13 @@
-﻿using Google.Protobuf.WellKnownTypes;
-using RDP = Robim.Data.Process;
-using Robim.Data.Process.Cutting;
-using Robim.Data.Service;
-using Robim.Execution.Workflow;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Robim.Device;
-using Robim.Data;
-using Robim.Data.Math;
-using Robim.Device.Robot.ArmScript.Act.Fanuc;
+﻿using Robim.Data.Math;
 using Robim.Data.Process;
-using Robim.Logging;
+using Robim.Data.Process.Cutting;
+using Robim.Device;
 using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
-using Robim.Device.PLC;
+using Robim.Device.Robot.ArmScript.Act.Fanuc;
+using Robim.Execution.Workflow;
+using RP.Log;
 using static Robim.Device.Robot.Robot;
-using static Microsoft.AspNetCore.Hosting.Internal.HostingApplication;
-using Org.BouncyCastle.Ocsp;
+using RDP = Robim.Data.Process;
 
 namespace Robim.Execution.ProfileCutting
 {
