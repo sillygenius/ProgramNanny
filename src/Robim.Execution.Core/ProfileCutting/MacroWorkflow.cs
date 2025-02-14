@@ -8,6 +8,7 @@ using Robim.Execution.Workflow;
 using RP.Log;
 using static Robim.Device.Robot.Robot;
 using RDP = Robim.Data.Process;
+using RDC = Robim.Data.Common;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -1352,7 +1353,7 @@ namespace Robim.Execution.ProfileCutting
             if (!isCoordinateCut && rightUnclamped)
             {
                 //使用OFFSET附加动作指令
-                scriptProcess.Paramters.Add(new RDP.Parameter() { Name = "use_offset", Value = "0" });
+                scriptProcess.SetParam("use_offset", "0");
             }
             for (; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
@@ -1564,7 +1565,7 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             }
-            scriptProcess.Paramters.Add(new RDP.Parameter() { Name = "group_mask", Value = groupMask });
+            scriptProcess.SetParam("group_mask", groupMask);
             return scriptProcess;
         }
 
@@ -2902,8 +2903,8 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         private float[]? MacroCountorRange(Macro macro)
         {
-            RDP.Parameter? lowerParameter = macro.PlannedProcess.Paramters.FirstOrDefault(x => x.Name == "macro_contour_x_lower");
-            RDP.Parameter? upperParameter = macro.PlannedProcess.Paramters.FirstOrDefault(x => x.Name == "macro_contour_x_upper");
+            RDC.Parameter? lowerParameter = macro.PlannedProcess.Paramters.FirstOrDefault(x => x.Name == "macro_contour_x_lower");
+            RDC.Parameter? upperParameter = macro.PlannedProcess.Paramters.FirstOrDefault(x => x.Name == "macro_contour_x_upper");
             if (lowerParameter == null || upperParameter == null)
             {
                 return null;
@@ -2921,8 +2922,8 @@ namespace Robim.Execution.ProfileCutting
         {
             RDP.Process plannedProcess = macro.PlannedProcess;
             var oneCutProcess = plannedProcess.ProcessSequence.ProcessList[cutIdx];
-            RDP.Parameter? lowerParameter = oneCutProcess.Paramters.FirstOrDefault(x => x.Name == "macro_contour_x_lower");
-            RDP.Parameter? upperParameter = oneCutProcess.Paramters.FirstOrDefault(x => x.Name == "macro_contour_x_upper");
+            RDC.Parameter? lowerParameter = oneCutProcess.Paramters.FirstOrDefault(x => x.Name == "macro_contour_x_lower");
+            RDC.Parameter? upperParameter = oneCutProcess.Paramters.FirstOrDefault(x => x.Name == "macro_contour_x_upper");
             if (lowerParameter == null || upperParameter == null)
             {
                 return null;
