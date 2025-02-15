@@ -1354,7 +1354,8 @@ namespace Robim.Execution.ProfileCutting
             if (!isCoordinateCut && rightUnclamped)
             {
                 //使用OFFSET附加动作指令
-                scriptProcess.SetParam("use_offset", "0");
+                //scriptProcess.SetParam("use_offset", "0");
+                scriptProcess.Paramters.Add(new RDC.Parameter() { Name = "use_offset", Value = "0" });
             }
             for (; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
@@ -1566,7 +1567,8 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             }
-            scriptProcess.SetParam("group_mask", groupMask);
+            //scriptProcess.SetParam("group_mask", groupMask);
+            scriptProcess.Paramters.Add(new RDC.Parameter() { Name = "group_mask", Value = groupMask});
             return scriptProcess;
         }
 
