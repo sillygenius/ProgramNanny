@@ -134,30 +134,31 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     ret = await WritePlcNestInfoAsync((NestContext)Context);
                     bret = plc.WriteValue(NodeID_上位机喷码状态字节, (Byte)上位机喷码状态字节_Value.执行完成, true);
                     this.LogInfo($"写上位机喷码状态字节={(Byte)上位机喷码状态字节_Value.执行完成},信息发送完成");
+                    return;
                     break;
 
 
                 case 喷码参数字节_Value.寻找端面:
                     this.LogInfo($"{param} - 执行中");
                     ret = await FindProfilePosition();
-                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.状态正常 : 上位机喷码状态字节_Value.寻找端面失败;
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.寻找端面失败;
                     break;
                 case 喷码参数字节_Value.型材对比:
                     this.LogInfo($"{param} - 执行中");
                     ret = await MeasurePrintProfileSize();
-                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.状态正常 : 上位机喷码状态字节_Value.型材对比失败;
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.型材对比失败;
                     break;
                 case 喷码参数字节_Value.开始喷码:
                     this.LogInfo($"{param} - 执行中");
                     ret = await PrintQRCode(partIdx);
-                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.状态正常 : 上位机喷码状态字节_Value.喷码失败;
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.喷码失败;
                     break;
                 default:
                     break;
             }
 
             bret = plc.WriteValue(NodeID_上位机喷码状态字节, (Byte)status, true);
-            if (上位机喷码状态字节_Value.状态正常 == status)
+            if (上位机喷码状态字节_Value.执行完成 == status)
             {
                 this.LogInfo($"{param} - 执行完成，写入[上位机喷码状态字节]={status}({(Byte)status}),信息发送完成");
             }
