@@ -109,11 +109,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //}
 
             // Step4 根据控制字节执行喷码流程
-            if ((int)Robim.Device.PLC.ProfilePLC.喷码控制字节_Value.请求执行 != controlByte)
-            {
-                this.LogWarn($"控制字节={controlByte}不是请求执行({(int)喷码控制字节_Value.请求执行})，忽略。");
-                return;
-            }
+            //if ((int)Robim.Device.PLC.ProfilePLC.喷码控制字节_Value.请求执行 != controlByte)
+            //{
+            //    this.LogWarn($"控制字节={controlByte}不是请求执行({(int)喷码控制字节_Value.请求执行})，忽略。");
+            //    return;
+            //}
 
             上位机喷码状态字节_Value status = 上位机喷码状态字节_Value.状态正常;
             switch (param)
