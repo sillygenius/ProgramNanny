@@ -110,7 +110,7 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
-        public bool Init()
+        public virtual bool Init()
         {
             var plc0 = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
             Robim.Device.PLC.ProfilePLC plc = plc0 as Robim.Device.PLC.ProfilePLC;

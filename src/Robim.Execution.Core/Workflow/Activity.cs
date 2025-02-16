@@ -349,8 +349,22 @@ namespace Robim.Execution.Workflow
         /// </summary>
         public virtual void Initialize()
         {
-
         }
+
+        /// <summary>
+        /// 创建Activity并设置执行函数
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="func"></param>
+        /// <returns></returns>
+        public static T Create<T>(Func<ActivityContext, Task<ActivityResult>> func) where T : Activity, new()
+        {
+            T activity = new T();
+            activity.Func = func;
+            activity.Initialize();
+            return activity;
+        }
+
         #endregion Constructor
 
         #region 异步方法

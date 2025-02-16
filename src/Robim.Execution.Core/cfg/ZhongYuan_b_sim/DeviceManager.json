@@ -152,7 +152,14 @@
       "plc": {
         "brand": "",
         "model": ""
-      }
+      },
+      "parameters": [
+        {
+          "name": "is_zy_b",
+          "value": "true"
+        }
+      ]
+
     },
     {
       "id": 3,
