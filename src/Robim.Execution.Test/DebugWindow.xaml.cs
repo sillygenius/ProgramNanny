@@ -228,10 +228,32 @@ namespace Robim.Execution.Test
 
         private async void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
+
             //await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
             //return;
 
             this.LogInfo($"点击了按钮【{((Button)sender).Content}】");
+
+            SaveFileDialog sfd = new SaveFileDialog()
+            {
+                Title = "选择文件",
+                FileName = "DeviceManager.json",
+                FilterIndex = 1,
+                RestoreDirectory = true,
+                DefaultExt = "",
+                Filter = "JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
+                OverwritePrompt = true,
+            };
+            if (sfd.ShowDialog() != true)
+            {
+                return;
+            }
+            string cfgFile = sfd.FileName;
+            Robim.Device.DeviceManager.SaveExampleConfigFile(cfgFile);
+            MessageBox.Show($"{cfgFile} saved.");
+            return;
+
+
             await NestWorkflow.SimPlcFullWorkflow();
             return;
 
@@ -252,9 +274,7 @@ namespace Robim.Execution.Test
             return;
 
             //this.MouseEnter
-            //string cfgFile = @"cfg\DeviceManager.json";
-            //DeviceManager.SaveExampleConfigFile(cfgFile);
-            //MessageBox.Show($"{cfgFile} saved");
+
 
             var dm = NestWorkflow.Instance.DeviceManager;
             var plc = dm.GetDevice<Robim.Device.PLC.PLC>();

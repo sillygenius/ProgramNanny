@@ -156,10 +156,41 @@
       "parameters": [
         {
           "name": "is_zy_b",
-          "value": "true"
+          "value": "True"
+        },
+        {
+          "name": "NodeID_ROOT",
+          "value": "ns=3;s=\"DB720_OPC_UA_IF\""
+        },
+        {
+          "name": "NodeID_型材信息",
+          "value": "\"PLC-PC\".\"喷码型材信息\""
+        },
+        {
+          "name": "NodeID_零件信息",
+          "value": "\"PLC-PC\".\"喷码零件信息\""
+        },
+        {
+          "name": "NodeID_喷码工位型材ID",
+          "value": "\"PLC-PC\".\"喷码工位型材ID\""
+        },
+        {
+          "name": "NodeID_喷码工位零件索引",
+          "value": "\"PLC-PC\".\"喷码工位零件索引\""
+        },
+        {
+          "name": "NodeID_喷码控制字节",
+          "value": "\"PLC-PC\".\"喷码控制字节\""
+        },
+        {
+          "name": "NodeID_喷码参数字节",
+          "value": "\"PLC-PC\".\"喷码参数字节\""
+        },
+        {
+          "name": "NodeID_上位机喷码状态字节",
+          "value": "\"PLC-PC\".\"喷码上位机状态字节\""
         }
       ]
-
     },
     {
       "id": 3,
