@@ -1438,7 +1438,8 @@ namespace Robim.Execution.Test
             this.LogInfo($"点击喷码测试按钮：{caption}");
 
             Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow nestWorkflow = NestWorkflow.Instance as Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow;
-            if (null == nestWorkflow)
+            Robim.Execution.ProfileCutting.ZhongYuan_b.NestSprayWorkflow nestSprayWorkflow = nestWorkflow.NestSprayWorkflow as Robim.Execution.ProfileCutting.ZhongYuan_b.NestSprayWorkflow;
+            if (null == nestWorkflow || null == nestSprayWorkflow)
             {
                 this.LogError($"这不是中远B的项目！");
                 return;
@@ -1453,16 +1454,16 @@ namespace Robim.Execution.Test
             switch (caption)
             {
                 case "型材对比":
-                    await nestWorkflow.MeasurePrintProfileSize();
+                    await nestSprayWorkflow.MeasurePrintProfileSize();
                     break;
                 case "端面测量":
-                    await nestWorkflow.FindProfilePosition();
+                    await nestSprayWorkflow.FindProfilePosition();
                     break;
                 case "零件喷码":
-                    await nestWorkflow.PrintQRCode();
+                    await nestSprayWorkflow.PrintQRCode();
                     break;
                 case "小车回Home":
-                    await nestWorkflow.RobotGoHome();
+                    await nestSprayWorkflow.RobotGoHome();
                     break;
                 case "启动打印":
                     printer.StartPrint();
@@ -1471,6 +1472,7 @@ namespace Robim.Execution.Test
                     printer.StopPrint();
                     break;
                 case "内容发送":
+                    await nestSprayWorkflow.WritePrinterContent(nestWorkflow.CurPartIndex);
                     break;
                 case "状态获取":
                     printer.GetStatus();
