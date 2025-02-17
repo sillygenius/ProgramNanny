@@ -31,64 +31,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         #region EventHandler
 
-        public async Task<ActivityResult> CallPostScript(
-            string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
-            string robotName = "spray_robot",
-            [CallerMemberName] string memberName = ""
-         )
-        {
-            return await Task.Run(() =>
-            {
-                return CallPostScript2(taskName, processName, postScriptName, procAction, robotName, memberName);
-            });
-        }
-
-        public async Task<ActivityResult> CallPostScript2(
-            string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
-            string robotName = "spray_robot",
-            [CallerMemberName] string memberName = ""
-        )
-        {
-            // A_AUTO_PICK_WORKPIECE
-            // A_AUTO_PUSH_WORK
-
-            this.LogInfo($"开始[{taskName}]。{memberName}。");
-
-            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>(robotName);
-            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
-            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
-            scriptProcess.ProcessSequence.Name = processName;
-
-            if (procAction is not null)
-            {
-                procAction(scriptProcess);
-            }
-
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL {postScriptName}" } });
-
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, robotName, CancellationToken));
-            if (ret.Ret != RDP.ErrorCode.Ok)
-            {
-                this.LogError($"机械臂执行失败：{ret.Ret}");
-                this.LogInfo($"完成[{taskName}]。{memberName}。");
-                return ActivityResult.Failed;
-            }
-
-            // 等待后处理执行完成
-            this.LogInfo($"等待[{taskName}]后处理执行完成 ...");
-            var wr = await printRobot.WaitForScriptFinish(CancellationToken);
-            if (Device.Robot.Robot.WaitResult.Ok != wr)
-            {
-                this.LogError($"等待机械臂执行失败：{wr}");
-                this.LogInfo($"完成[{taskName}]。{memberName}。");
-                return ActivityResult.Failed;
-            }
-            this.LogInfo($"完成[{taskName}]。{memberName}。");
-
-            return ActivityResult.Completed;
-
-        }
-
         public async Task<ActivityResult> PiceWorkpiece(NestContext activityContext)
         {
             return await CallPostScript("小车抓取工件", "RP_PICK_WORKPIECE", "A_AUTO_PICK_WORKPIECE", null, "robot");
