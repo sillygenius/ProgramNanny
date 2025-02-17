@@ -394,9 +394,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             path = Path.Combine(directory, $"{name}_out.json");
             System.IO.File.WriteAllLines(path, [leftPlane.ToJson(),
-                rightPlane.ToJson(), 
-                middlePlane.ToJson(), 
-                refFrame.ToJson(), 
+                rightPlane.ToJson(),
+                middlePlane.ToJson(),
+                refFrame.ToJson(),
                 leftPose.ToJson(),
                 rightPose.ToJson(),
                 midPose.ToJson(),
@@ -445,11 +445,55 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
             }
 
-            //var workProcessAfterJosn = Utility.ToJson<RDP.Process>(workeProcess);
+            //对点激光补偿进行二次补偿
+            SinglePointCompensation(workeProcess);
+
             WorkProcess = workeProcess;
 
             return await Task.FromResult(ActivityResult.Completed);
         }
+
+        public void SinglePointCompensation(RDP.Process process)
+        {
+            switch (process.ProcessCase)
+            {
+                case RDP.Process.ProcessOneofCase.None:
+                    break;
+                case RDP.Process.ProcessOneofCase.ProcessSequence:
+                    foreach (var p in process.ProcessSequence.ProcessList)
+                    {
+                        SinglePointCompensation(p);
+                    }
+                    break;
+                case RDP.Process.ProcessOneofCase.ArmExecutePlan:
+                    {
+                        var dataList = process.ArmExecutePlan.ArmExecutionData;
+                        foreach (var data in dataList)
+                        {
+                            switch (data.Type)
+                            {
+                                case ArmExecutionData.Types.Type.Line:
+                                    {
+                                        foreach (var targetPoint in data.TargetPoint)
+                                        {
+                                            if (targetPoint.Pose != null)
+                                            {
+                                                targetPoint.Pose.Position.Y += 1.5;
+                                                targetPoint.Pose.Position.Z -= 1;
+                                            }
+                                        }
+                                    }
+                                    break;
+                                default:
+                                    break;
+                            }
+                        }
+                    }
+
+                    break;
+            }
+        }
+
 
         private Compensate.PlaneData BuildPlane(Device.Robot.Robot robot, RDP.Process process, string faceType)
         {
@@ -890,73 +934,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         }
 
-        protected async Task<ActivityResult> PositionCompensaionByLaserV2(MacroContext activityContext)
-        {
-            RDP.Cutting.Macro macro = activityContext.Data;
-            RDP.Process laserPlanedProces = macro.LaserMeasurementProcess;
-            var robot = activityContext.Executor.CutRobot;
-            List<float> distanceList = new List<float>();
-            List<Pose> poseList = new List<Pose>();
-            //每一面
-            for (int planeIdx = 0; planeIdx < laserPlanedProces.ProcessSequence.ProcessList.Count; planeIdx++)
-            {
-                var oneSideProcess = laserPlanedProces.ProcessSequence.ProcessList[planeIdx];
-                string sideName = oneSideProcess.ProcessSequence.Name;
-                Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneSideProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
-                //采集点
-                ArmExecutionData collectExecutionData = armExecutionData[1];
-                foreach (var targetPoint in collectExecutionData.TargetPoint)
-                {
-                    Pose pose = targetPoint.Pose;
-                    string[]? distanceRNumber = targetPoint.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value?.Split(",");
-                    string[]? positionPRNumber = targetPoint.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value?.Split(",");
-                    if (distanceRNumber != null)
-                    {
-                        foreach (var addr in distanceRNumber)
-                        {
-                            if (addr.IsNullOrWhiteSpace())
-                            {
-                                continue;
-                            }
-                            float distance = robot.RpRobotInterface.ReadVarFloat($"R[{addr}]");
-                            distanceList.Add(distance);
-                        }
-                    }
-                    if (positionPRNumber != null)
-                    {
-                        foreach (var addr in positionPRNumber)
-                        {
-                            if (addr.IsNullOrWhiteSpace())
-                            {
-                                continue;
-                            }
-                            Pose laserPose = robot.RpRobotInterface.ReadVarPose($"PR[{addr}]");
-                            poseList.Add(laserPose);
-                        }
-                    }
-                }
-            }
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < poseList.Count; i++)
-            {
-                Pose pose = poseList[i];
-                float distance = distanceList[i];
-                Euler euler = pose.Orientation.ToEuler();
-                sb.Append($"{distance},{pose.Position.X},{pose.Position.Y},{pose.Position.Z},{euler.A},{euler.B},{euler.C}").Append("\n");
-            }
-            var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "LaserLogs");
-            if (!System.IO.Directory.Exists(directory))
-                Directory.CreateDirectory(directory);
-            var path = Path.Combine(directory, $"origin_data_{macro.SerialNumber}_{DateTime.Now.ToString("yyyy-MM-ddHHmmssfff")}.json");
-            //string json = JsonConvert.SerializeObject(new Dictionary<string, object>() { { "distance", distanceList }, { "poseList", poseList } });
-            System.IO.File.WriteAllText(path, sb.ToString());
-            //TODO 调用补偿算法
-
-            //TODO 调整加工数据
-
-            return ActivityResult.Completed;
-        }
-
         /// <summary>
         /// 点激光修正工件位置
         /// </summary>
@@ -1286,7 +1263,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        public async Task<ActivityResult> Cut(MacroContext activityContext)
+        protected override async Task<ActivityResult> Cut(MacroContext activityContext)
         {
             this.LogInfo($"Start Cut----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             //int startCutIndex = activityContext.GetParam("start_cut_index", 0);
