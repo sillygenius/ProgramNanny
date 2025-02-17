@@ -52,6 +52,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         private async void Plc_SprayControlByteChanged(object? sender, int e)
         {
+            // 只处理 喷码控制字节 为 请求执行 的
+            if ((int)喷码控制字节_Value.请求执行 != e)
+            {
+                this.LogDebug($"喷码控制字节 = {e} 不等于 {喷码控制字节_Value.请求执行}({(int)喷码控制字节_Value.请求执行}), 忽略 。。。");
+                //ret = ActivityResult.Failed;
+                return;
+            }
+
             System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
             ActivityResult ret = ActivityResult.Completed;
             bool bret = false;
