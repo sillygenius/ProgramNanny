@@ -1,4 +1,5 @@
 ﻿using Robim.Data.Process;
+using Robim.Data.Process.Cutting;
 using Robim.Device.Robot.ArmScript.Act.Fanuc;
 using Robim.Execution.Workflow;
 using RP.Log;
@@ -22,16 +23,104 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// </summary>
         public override double[] OUT_ROLLER_VERTICAL_DIS_ARR => new double[] { 1277.345, 1277.345+80 };
 
+        /// <summary>
+        /// 小车超过进料压辊阈值
+        /// </summary>
+        public double CAR_OVER_IN_ROLLER_THRESHOD = 300;
+
+        /// <summary>
+        /// 小车和宏的安全距离阈值
+        /// </summary>
+        public double CAR_MACRO_SAFE_DISTANCE_THRESHOD = 500;
+
 
         public MacroWorkflow(MacroContext macroContext, PartWorkflow partWorkflow) : base(macroContext, partWorkflow)
         {
         }
 
+        /// <summary>
+        /// 小车是否超过进料垂直压辊
+        /// </summary>
+        /// <returns></returns>
+        protected override bool? CarOverInVerticalRoller(Macro macro)
+        {
+            //可能会联动，取最大推料值
+            var maxPushVaule = ExtractMacroMaxPushVal(GetWorkProcess(macro), 0);
+            return maxPushVaule >= CAR_OVER_IN_ROLLER_THRESHOD;
+        }
+
+        /// <summary>
+        /// 小车夹爪和宏的距离是否安全
+        /// </summary>
+        /// <returns></returns>
+        protected override bool? CarCutEdgeDistanceSafe(Macro macro)
+        {
+            //计算宏轮廓的X范围
+            float[]? countorRange = MacroCountorRange(macro, true);
+            if (countorRange == null)
+            {
+                this.LogInfo("提取的宏轮廓为空，默认小车和宏的距离安全");
+                return true;
+            }
+            if (countorRange[0] <= CAR_MACRO_SAFE_DISTANCE_THRESHOD)
+            {
+                this.LogInfo($"小车和宏的距离不安全,宏范围：{countorRange[0]},{countorRange[1]},宏:{Macro.SerialNumber},宏id:{Macro.Id}");
+                return false;
+            }
+            return true;
+        }
 
         protected override ProfileCutPushScript GeneratePushScriptProcess(MacroContext activityContext)
         {
+            Macro preMacro = PartWorkflow.GetMacro(PartWorkflow.CurMacroIndex - 1);
             ProfileCutPushScript profileCutPushScript = base.GeneratePushScriptProcess(activityContext);
+            //等待零件出料完成信号
             profileCutPushScript.WaitPartTrslateSignalDiCondition = profileCutPushScript.WaitPartTrslateSignal;
+            //小车是否超进料压辊
+            bool? carOverInVerticalRoller = CarOverInVerticalRoller(Macro);
+            //小车夹爪和宏的距离是否安全
+            bool? carSafe = null;
+            if (carOverInVerticalRoller != null && carOverInVerticalRoller == true)
+            {
+                carSafe = CarCutEdgeDistanceSafe(Macro);
+                profileCutPushScript.CarSafe = carSafe;
+                //存在上一个宏 & 当前宏的小车不安全
+                if (preMacro != null && carSafe == false)
+                {
+                    //上一个宏，小车是否超进料压辊
+                    bool? preCarOverInVerticalRoller = CarOverInVerticalRoller(preMacro);
+                    //上一个宏的切割方式
+                    CutType preCutType = CutType.CarClamp;
+                    if (preCarOverInVerticalRoller == false)
+                    {
+                        preCutType = CutType.CarClamp;
+                    }
+                    else
+                    {
+                        //上一个宏，小车夹爪和宏的距离是否安全
+                        bool? preCarSafe = CarCutEdgeDistanceSafe(preMacro);
+                        if (preCarSafe == true)
+                        {
+                            preCutType = CutType.CarClamp;
+                        }
+                        else
+                        {
+                            preCutType = CutType.CarUnClamp;
+                        }
+                    }
+                    profileCutPushScript.PreCutType = preCutType;
+                }
+            }
+            //当前推料轴值
+            float pushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(Macro), 0);
+            //上一个宏的推料轴值
+            float? prePushAxisVal;
+            if (preMacro != null)
+            {
+                prePushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(preMacro), 0);
+                profileCutPushScript.PrePushVal = prePushAxisVal;
+            }
+            
             return profileCutPushScript;
         }
 
