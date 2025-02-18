@@ -164,6 +164,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.喷码失败;
                     break;
                 default:
+                    this.LogWarn($"不支持的喷码参数:{param}({(int)param}).");
+                    status = 上位机喷码状态字节_Value.执行错误;
                     break;
             }
 

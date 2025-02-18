@@ -183,6 +183,11 @@ namespace Robim.Execution.ProfileCutting
         public async Task<Nest> OnProfileFeedAsync()
         {
             this.LogInfo("喷码型材到位ProfileFeed 信号触发.");
+
+            // 获取当前调用堆栈信息
+            var stackTrace = new System.Diagnostics.StackTrace(true);
+            this.LogDebug($"{stackTrace.ToString()}");
+
             if (FeedNestRequest == null)
             {
                 this.LogError("未设置FeedNestRequest！");
