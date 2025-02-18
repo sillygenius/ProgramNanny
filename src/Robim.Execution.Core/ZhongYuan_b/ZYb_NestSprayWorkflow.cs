@@ -160,7 +160,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     break;
                 case 喷码参数字节_Value.开始喷码:
                     this.LogInfo($"{param} - 执行中");
-                    ret = await PrintQRCode(partIdx);
+                    // PLC给的索引从1开始，这里从0开始要减1
+                    ret = await PrintQRCode(partIdx - 1);
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.喷码失败;
                     break;
                 default:
@@ -181,7 +182,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
 
-        public async Task OnPlcSprayControlByteChanged(object? sender, int e)
+        public async Task Plc_SprayStatusChanged(object? sender, int e)
         {
             ActivityResult ret = ActivityResult.Completed;
             bool bret = false;
@@ -191,20 +192,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             {
                 case 1:
                     this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
-                    //this.Nest = await FeedNestRequest.Invoke();
-                    var newNest = await OnProfileFeedAsync();
-                    if (null == newNest)
-                    {
-                        this.LogError($"获取Nest信息失败，无法发送喷码信息。");
-                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (Byte)99, true);
-                        this.LogInfo($"写喷码状态字节=99,信息发送完成");
-                        return;
-                    }
-                    NestWorkflow.TriggerNestWorkflowStateChanged(newNest, NestWorkflowEventType.Nest, ProductionLineEvent.StartLoading);
-
-                    ret = await WritePlcNestInfoAsync((NestContext)Context);
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (Byte)2, true);
-                    this.LogInfo($"写喷码状态字节=2,信息发送完成");
                     break;
                 case 2:
                     break;
@@ -400,6 +387,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return (ret == Device.InkjetPrinter.XinShanLianPUV.RetValue.Success) ? ActivityResult.Completed : ActivityResult.Failed;
         }
 
+        /// <summary>
+        /// 进行二维码喷码
+        /// </summary>
+        /// <param name="partIndex">索引从0开始，-1表示使用NestWorkflow当前零件索引</param>
+        /// <returns>返回执行结果</returns>
         public async Task<ActivityResult> PrintQRCode(int partIndex = -1)
         {
             if (null == Nest)
