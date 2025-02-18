@@ -79,38 +79,37 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //小车是否超进料压辊
             bool? carOverInVerticalRoller = CarOverInVerticalRoller(Macro);
             //小车夹爪和宏的距离是否安全
-            bool? carSafe = null;
-            if (carOverInVerticalRoller != null && carOverInVerticalRoller == true)
+            bool? carSafe = CarCutEdgeDistanceSafe(Macro);
+            profileCutPushScript.CarSafe = carSafe;
+            //上一个宏的切割方式
+            CutType preCutType = CutType.CarClamp;
+            //存在上一个宏 & 当前宏的小车不安全
+            if (preMacro != null)
             {
-                carSafe = CarCutEdgeDistanceSafe(Macro);
-                profileCutPushScript.CarSafe = carSafe;
-                //存在上一个宏 & 当前宏的小车不安全
-                if (preMacro != null && carSafe == false)
+                //上一个宏小车是否超压辊
+                bool? preCarOverInVerticalRoller = CarOverInVerticalRoller(preMacro);
+                if (preCarOverInVerticalRoller == true)
                 {
-                    //上一个宏，小车是否超进料压辊
-                    bool? preCarOverInVerticalRoller = CarOverInVerticalRoller(preMacro);
-                    //上一个宏的切割方式
-                    CutType preCutType = CutType.CarClamp;
-                    if (preCarOverInVerticalRoller == false)
+                    //上一个宏小车超压辊
+                    //上一个宏和小车的距离是否安全
+                    bool? preCarSafe = CarCutEdgeDistanceSafe(preMacro);
+                    if (preCarSafe == true)
                     {
                         preCutType = CutType.CarClamp;
                     }
                     else
                     {
-                        //上一个宏，小车夹爪和宏的距离是否安全
-                        bool? preCarSafe = CarCutEdgeDistanceSafe(preMacro);
-                        if (preCarSafe == true)
-                        {
-                            preCutType = CutType.CarClamp;
-                        }
-                        else
-                        {
-                            preCutType = CutType.CarUnClamp;
-                        }
+                        preCutType = CutType.CarUnClamp;
                     }
-                    profileCutPushScript.PreCutType = preCutType;
                 }
+                else
+                {
+                    //上一个宏小车不超压辊
+                    preCutType = CutType.CarClamp;
+                }
+                profileCutPushScript.PreCutType = preCutType;
             }
+            profileCutPushScript.PreCutType = preCutType;
             //当前推料轴值
             float pushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(Macro), 0);
             //上一个宏的推料轴值

@@ -1519,44 +1519,43 @@ namespace Robim.Execution.ProfileCutting
                                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[110] = {Math.Round(lastExtAxisVal, 2)}" } });
                                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[116] = {Math.Round(lastExtAxisVal, 2)}" } });
                                         //小车是否安全
-                                        bool? carSafe = null;
-                                        if (carOverInVerticalRoller != null && carOverInVerticalRoller == true)
+                                        bool? carSafe = CarCutEdgeDistanceSafe(macro);
+                                        if (carSafe != null)
                                         {
-                                            carSafe = CarCutEdgeDistanceSafe(macro);
-                                            if (carSafe != null)
-                                            {
-                                                //1:不安全(脱手) 2：安全
-                                                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(134, (bool)carSafe ? 2 : 1));
-                                            }
+                                            //1:不安全(脱手) 2：安全
+                                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(134, (bool)carSafe ? 2 : 1));
                                         }
                                         //上一个推料轴值
                                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(156, prePushVal));
-                                        //上一个宏宏的切割方式，1：小车夹持 2：小车脱手 3：板链输送
+                                        //上一个宏的切割方式，1：小车夹持 2：小车脱手 3：板链输送
                                         //存在上一个宏 & 当前宏的小车不安全
-                                        if (preMacro != null && carSafe != null && carSafe == false)
+                                        if (preMacro != null)
                                         {
                                             //上一个宏，小车是否超进料压辊
                                             bool? preCarOverInVerticalRoller = CarOverInVerticalRoller(preMacro);
+                                            //上一个宏，小车夹爪和宏的距离是否安全
+                                            bool? preCarSafe = CarCutEdgeDistanceSafe(preMacro);
                                             //上一个宏的切割方式
-                                            CutType preCutType = CutType.CarClamp;
-                                            if (preCarOverInVerticalRoller == false)
+                                            if (preCarOverInVerticalRoller != null && preCarSafe != null)
                                             {
-                                                preCutType = CutType.CarClamp;
-                                            }
-                                            else
-                                            {
-                                                //上一个宏，小车夹爪和宏的距离是否安全
-                                                bool? preCarSafe = CarCutEdgeDistanceSafe(preMacro);
-                                                if (preCarSafe == true)
+                                                CutType preCutType = CutType.CarClamp;
+                                                if (preCarOverInVerticalRoller == false)
                                                 {
                                                     preCutType = CutType.CarClamp;
                                                 }
                                                 else
                                                 {
-                                                    preCutType = CutType.CarUnClamp;
+                                                    if (preCarSafe == true)
+                                                    {
+                                                        preCutType = CutType.CarClamp;
+                                                    }
+                                                    else
+                                                    {
+                                                        preCutType = CutType.CarUnClamp;
+                                                    }
                                                 }
+                                                scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(157, (int)preCutType));
                                             }
-                                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(157, (int)preCutType));
                                         }
                                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
                                         //推料后压辊控制
