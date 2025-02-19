@@ -231,6 +231,18 @@
 				{
 					"name": "NodeID_切割工位状态",
 					"value": "\"PLC-PC\".\"切割工位状态\""
+				},
+				{
+					"name": "NodeID_切割工位宏索引",
+					"value": "\"PLC-PC\".\"切割工位宏索引\""
+				},
+				{
+					"name": "NodeID_切割工位零件索引",
+					"value": "\"PLC-PC\".\"切割工位零件索引\""
+				},
+				{
+					"name": "NodeID_切割工位型材ID",
+					"value": "\"PLC-PC\".\"切割工位型材ID\""
 				}
 			]
 		},
