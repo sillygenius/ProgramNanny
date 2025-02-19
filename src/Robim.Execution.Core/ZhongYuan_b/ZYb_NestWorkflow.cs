@@ -44,7 +44,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public async Task<ActivityResult> CartGoHome(NestContext activityContext)
         {
-            return await CallPostScript("小车型材推料", "RP_PUSH_WORKPIECE", "A_E3_GOHOME.LS", null, "robot");
+            return await CallPostScript("小车型材推料", "RP_CART_GO_HOME", "A_E3_GOHOME", null, "robot");
         }
 
         protected override async Task OnPlcCutControlByteChangedAsync(object? sender, int e)
