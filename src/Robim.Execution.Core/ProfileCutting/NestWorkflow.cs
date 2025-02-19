@@ -156,7 +156,7 @@ namespace Robim.Execution.ProfileCutting
         public bool TaskSequenceEnable { get; set; } = false;
 
         /// <summary>
-        /// 工单下切割任务按顺序排序
+        /// 屏蔽向中控发送数据
         /// </summary>
         public bool DataSentToCentralControllerIsBlocked { get; set; } = false;
 
@@ -1230,7 +1230,9 @@ namespace Robim.Execution.ProfileCutting
                     outFlag = GetStringValue(values, "是否外发"),
                     specialPurchaseTypeCode = GetStringValue(values, "自制外协"),
                     blockCode = GetStringValue(values, "流向代码"),
-                    partId
+                    partId,
+                    ProjectNumber = GetStringValue(values,"船号"),
+                    SegmentNumber = GetStringValue(values,"分段号")
                 };
 
                 using (var client = new HttpClient())
@@ -1643,7 +1645,13 @@ namespace Robim.Execution.ProfileCutting
             OnPlcCutControlByteChangedAsync(sender, e);
         }
 
-        private async Task OnPlcCutControlByteChangedAsync(object? sender, int e)
+        /// <summary>
+        /// 切割控制字节消息处理
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        /// <returns></returns>
+        protected virtual async Task OnPlcCutControlByteChangedAsync(object? sender, int e)
         {
             System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
             ActivityResult ret = ActivityResult.Completed;
@@ -1848,7 +1856,7 @@ namespace Robim.Execution.ProfileCutting
                     break;
 
                 case 7:
-                    // PLC获取点激光参数时,先切割到对应宏
+                    // PLC获取点激光参数时,先切换到对应宏
                     ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
                     // 小闯要求默认点激光先都启用
                     byte curParam2 = 1;// (IsFirstMacro || IsLastMacro) ? (byte)1 : (byte)0;
