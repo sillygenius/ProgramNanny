@@ -125,7 +125,7 @@
                             <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsChecked,ElementName=cbLaserEnable}">
                             <StackPanel>
                                 <Button Click="Button_Macro_Test_Click" Margin="2" Background="OrangeRed">点激光测量</Button>
-                                <CheckBox x:Name="cbLaserUseScript">使用示教</CheckBox>
+                                <CheckBox x:Name="cbLaserUseScript" IsChecked="True">使用示教</CheckBox>
                             </StackPanel>
                             <StackPanel>
                                 <CheckBox x:Name="cbLaserNoArmAction">无动作</CheckBox>
