@@ -201,15 +201,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         bret = await WaitForRobotFinish(ret, false);
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.型材对比失败;
                         break;
-                    case ZY_切割参数字节_Value.夹料:
-                        this.LogInfo($"执行夹料。");
+                    case ZY_切割参数字节_Value.小车寻料夹料:
+                        this.LogInfo($"执行小车寻料夹料。");
                         ret = await PickWorkpiece((NestContext)Context);
-                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.夹料失败;
+                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.小车寻料夹料失败;
                         break;
-                    case ZY_切割参数字节_Value.寻料:
-                        this.LogInfo($"执行寻料。");
+                    case ZY_切割参数字节_Value.小车推料:
+                        this.LogInfo($"执行小车推料。");
                         ret = await PushWorkpiece((NestContext)Context);
-                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.寻料失败;
+                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.小车推料失败;
                         break;
                     case ZY_切割参数字节_Value.夹料小车回原点:
                         this.LogInfo($"执行夹料小车回原点。");
