@@ -12,7 +12,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <summary>
         /// 脱手宏推料阈值
         /// </summary>
-        public override double RELEASE_HAND_PUSH_VAL => 1000;
+        public override double RELEASE_HAND_PUSH_VAL => 300;
 
         /// <summary>
         /// 出料水平阈值

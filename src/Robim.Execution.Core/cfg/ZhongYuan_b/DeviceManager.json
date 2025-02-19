@@ -211,6 +211,26 @@
 				{
 					"name": "NodeID_上位机喷码状态字节",
 					"value": "\"PLC-PC\".\"喷码上位机状态字节\""
+				},
+				{
+					"name": "NodeID_切割控制字节",
+					"value": "\"PLC-PC\".\"切割控制字节\""
+				},
+				{
+					"name": "NodeID_上位机切割状态字节",
+					"value": "\"PLC-PC\".\"上位机切割状态字节\""
+				},
+				{
+					"name": "NodeID_切割参数字节1",
+					"value": "\"PLC-PC\".\"切割参数字节1\""
+				},
+				{
+					"name": "NodeID_切割参数字节2",
+					"value": "\"PLC-PC\".\"切割参数字节2\""
+				},
+				{
+					"name": "NodeID_切割工位状态",
+					"value": "\"PLC-PC\".\"切割工位状态\""
 				}
 			]
 		},
