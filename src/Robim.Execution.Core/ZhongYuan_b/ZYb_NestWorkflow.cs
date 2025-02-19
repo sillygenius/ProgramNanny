@@ -65,8 +65,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             // Step1 读取切割控制字节和参数
             int partIdx = plc.ReadValue<Int16>(NodeID_切割工位零件索引, true);
             int macroIdx = plc.ReadValue<Int16>(NodeID_切割工位宏索引, true);
-            ZY_切割参数字节_Value param = (Robim.Device.PLC.ProfilePLC.ZY_切割参数字节_Value)plc.ReadValue<Byte>(NodeID_切割参数字节1, true);
-            this.LogInfo($"收到切割控制字节={e},partIdx={partIdx}, 切割参数字节={param}({(int)param})");
+            ZY_切割参数字节_Value param = (ZY_切割参数字节_Value)plc.ReadValue<Byte>(NodeID_切割参数字节1, true);
+            this.LogInfo($"收到切割控制字节={e},partIdx={partIdx}, macroId={macroIdx},切割参数字节 ={param}({(int)param})");
             int controlByte = await plc.ReadValueAsync<Byte>(NodeID_切割控制字节, true);
             if (controlByte != e)
             {
