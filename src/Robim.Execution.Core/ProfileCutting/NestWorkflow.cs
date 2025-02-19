@@ -8,9 +8,11 @@ using Robim.Device;
 using Robim.Execution.Workflow;
 using RP.Log;
 using System.Data;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using ILogger = RP.Log.ILogger;
+using RDP = Robim.Data.Process;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -2441,6 +2443,75 @@ namespace Robim.Execution.ProfileCutting
 
         }
         #endregion HTTP请求
+
+
+        /// <summary>
+        /// 通用后处理请求
+        /// </summary>
+        /// <param name="taskName">任务名称（对任务的描述）</param>
+        /// <param name="processName">process名称（生成后处理的名称）</param>
+        /// <param name="postScriptName">调用后处理的名称</param>
+        /// <param name="procAction">对生成的process进行处理的Action</param>
+        /// <param name="robotName">执行后处理的机器人名称</param>
+        /// <param name="memberName">调用函数名称（调试用）</param>
+        /// <returns>返回后处理执行结果</returns>
+        public async Task<ActivityResult> CallPostScript(
+            string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
+            string robotName = "spray_robot",
+            [CallerMemberName] string memberName = ""
+         )
+        {
+            return await Task.Run(() =>
+            {
+                return CallPostScript2(taskName, processName, postScriptName, procAction, robotName, memberName);
+            });
+        }
+
+        public async Task<ActivityResult> CallPostScript2(
+            string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
+            string robotName = "spray_robot",
+            [CallerMemberName] string memberName = ""
+        )
+        {
+            // A_AUTO_PICK_WORKPIECE
+            // A_AUTO_PUSH_WORK
+
+            this.LogInfo($"开始[{taskName}]。{memberName}。");
+
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>(robotName);
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = processName;
+
+            if (procAction is not null)
+            {
+                procAction(scriptProcess);
+            }
+
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL {postScriptName}" } });
+
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, robotName, CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                this.LogError($"机械臂执行失败：{ret.Ret}");
+                this.LogInfo($"完成[{taskName}]。{memberName}。");
+                return ActivityResult.Failed;
+            }
+
+            // 等待后处理执行完成
+            this.LogInfo($"等待[{taskName}]后处理执行完成 ...");
+            var wr = await printRobot.WaitForScriptFinish(CancellationToken);
+            if (Device.Robot.Robot.WaitResult.Ok != wr)
+            {
+                this.LogError($"等待机械臂执行失败：{wr}");
+                this.LogInfo($"完成[{taskName}]。{memberName}。");
+                return ActivityResult.Failed;
+            }
+            this.LogInfo($"完成[{taskName}]。{memberName}。");
+
+            return ActivityResult.Completed;
+
+        }
 
 
         public void test()
