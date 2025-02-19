@@ -373,7 +373,7 @@ namespace Robim.Execution.Test
                         this.LogError($"这不是中远B的项目！");
                         return;
                     }
-                    activityResult = await ZYbNestWorkflow.PiceWorkpiece((NestContext)NestWorkflow.Context);
+                    activityResult = await ZYbNestWorkflow.PickWorkpiece((NestContext)NestWorkflow.Context);
                     break;
                 case "小车型材推料":
                     if (null == ZYbNestWorkflow)
@@ -414,6 +414,7 @@ namespace Robim.Execution.Test
                     context.SetParam("use_test_data", cbLaserUseTestData.IsChecked);
                     context.SetParam("use_AdjustProcess", cbLaserUseAdjustProcess.IsChecked);
                     context.SetParam("use_laser_script", cbLaserUseScript.IsChecked);
+                    context.SetParam("use_plan_mode", !cbLaserUseScript.IsChecked);
                     break;
                 case "靠近":
                     action = ProfileCutting.Actions.ApproachArm;

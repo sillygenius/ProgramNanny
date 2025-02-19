@@ -32,7 +32,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         #region EventHandler
 
-        public async Task<ActivityResult> PiceWorkpiece(NestContext activityContext)
+        public async Task<ActivityResult> PickWorkpiece(NestContext activityContext)
         {
             return await CallPostScript("小车抓取工件", "RP_PICK_WORKPIECE", "A_AUTO_PICK_WORKPIECE", null, "robot");
         }
@@ -42,6 +42,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return await CallPostScript("小车型材推料", "RP_PUSH_WORKPIECE", "A_AUTO_PUSH_WORK", null, "robot");
         }
 
+        public async Task<ActivityResult> CartGoHome(NestContext activityContext)
+        {
+            return await CallPostScript("小车型材推料", "RP_PUSH_WORKPIECE", "A_E3_GOHOME.LS", null, "robot");
+        }
 
         protected override async Task OnPlcCutControlByteChangedAsync(object? sender, int e)
         {
@@ -197,8 +201,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         bret = await WaitForRobotFinish(ret, false);
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.型材对比失败;
                         break;
+                    case ZY_切割参数字节_Value.夹料:
+                        this.LogInfo($"执行夹料。");
+                        ret = await PickWorkpiece((NestContext)Context);
+                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.夹料失败;
+                        break;
+                    case ZY_切割参数字节_Value.寻料:
+                        this.LogInfo($"执行寻料。");
+                        ret = await PushWorkpiece((NestContext)Context);
+                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.寻料失败;
+                        break;
+                    case ZY_切割参数字节_Value.夹料小车回原点:
+                        this.LogInfo($"执行夹料小车回原点。");
+                        ret = await CartGoHome((NestContext)Context);
+                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.夹料小车回原点失败;
+                        break;
                     default:
-                        this.LogWarn($"不支持的切割参数:{param}({(int)param}).");
+                        this.LogWarn($"不支持的切割命令参数:{param}({(int)param}).");
                         status = 上位机切割状态字节_Value.参数不支持;
                         break;
                 }
