@@ -1150,6 +1150,14 @@ namespace Robim.Execution.ProfileCutting
                 inVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
                 inHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
             }
+            //中远B，小车是否超进料压辊
+            bool? carOverInRoller = CarOverInVerticalRoller(Macro);
+            if (carOverInRoller != null)
+            {
+                inVerticalSignal = carOverInRoller == true ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+                inHorizontalSignal = inVerticalSignal;
+                this.LogInfo($"推料后压辊控制，小车超进料压辊, MacroId:{activityContext.Data.Id}");
+            }
             var ret = await PressureRollerOp("RP_Down_Roller", activityContext, inVerticalSignal, inHorizontalSignal, outVerticalSignal, outHorizontalSignal);
             this.LogInfo($"End DownPressureRoller. {ret}");
             return ret;
@@ -1592,6 +1600,13 @@ namespace Robim.Execution.ProfileCutting
                                         //脱手宏，开进料垂直、水平压辊
                                         inVerticalSignal = rightUnclamped ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
                                         inHorizontalSignal = rightUnclamped ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+                                        //中远B，小车是否超进料压辊
+                                        bool? carOverInRoller = CarOverInVerticalRoller(Macro);
+                                        if (carOverInRoller != null)
+                                        {
+                                            inVerticalSignal = carOverInRoller == true ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+                                            inHorizontalSignal = inVerticalSignal;
+                                        }
                                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[8] = 2" } });
                                         // 进料口垂直压辊  1：打开、2：关闭
                                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(6, inVerticalSignal));

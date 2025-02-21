@@ -224,11 +224,11 @@
         },
         {
           "name": "NodeID_长零件下料",
-          "value": "\"PLC-PC\".\"长零件下料\""
+          "value": "\"PC-PLC\".\"长零件下料\""
         },
         {
           "name": "ZYB_NodeID_短零件下料",
-          "value": "\"PLC-PC\".\"短零件下料\""
+          "value": "\"PC-PLC\".\"短零件下料\""
         }
       ]
     },
