@@ -32,11 +32,76 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPointV2, false);
             AddChildActivity(Actions.LaserPointCompensation, LaserPointCompensationV2, false);
             AddChildActivity(Actions.Cut, Cut);
-            AddChildActivity(Actions.MoveToHomePosition, CartHome, false);
+            AddChildActivity(Actions.MoveToHomePosition, ArmHome, false);
+            AddChildActivity(Actions.CartMoveToHomePosition, CartHome, false);
             AddChildActivity(Actions.PushToCuttingPosition, PushCoarsePositioning, false);
             AddChildActivity(Actions.DownPressureRoller, PushFinePositioning, false);
             AddChildActivity(Actions.UnloadProfile, Blanking, false);
         }
+
+        protected async Task<ActivityResult> ArmHome(MacroContext activityContext)
+        {
+            var homeJoints = new JointState();
+            homeJoints.Position.AddRange(Robim.Device.Core.Robot.RobotPlannerCfg.StartJointState.Position);
+
+            var p2p = new ProcArmP2P();
+            p2p.Positions.AddRange(homeJoints.Position);
+
+            RDP.Process proc = new RDP.Process
+            {
+                ProcessSequence = new ProcessSequence
+                {
+                    Name = "RP_GO_HOME",
+                    ProcessList =
+                    {
+                        new RDP.Process()
+                        {
+                            ArmP2P = p2p,
+                        }
+                    }
+                }
+            };
+
+            // 取当前机械臂位置
+            var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            var cutJoints = cut_robot.RpRobotInterface.GetJointState();
+
+
+           var curJoints = new JointState();
+            // RpRobotInterface.GetJointState取到的第一个值是外部轴，所以从>0的开始
+            curJoints.Position.AddRange(cutJoints.Position.Where((x, i) => i > 0));
+            curJoints.Position.Add(cutJoints.Position.FirstOrDefault());
+
+            RDP.Workpiece? workpiece = NestWorkflow.Nest?.Workpiece.Clone();
+            var workpiecePose = workpiece?.OriginPose.Clone();
+            //调整工件位置
+            if (workpiecePose?.Orientation.W == -1)
+            {
+                workpiecePose.Position.Y = -workpiecePose.Position.Y;
+                workpiecePose.Position.Z = -workpiecePose.Position.Z;
+                workpiecePose.Orientation.W = 1;
+            }
+            workpiece.OriginPose = workpiecePose;
+            RDP.Project project = new()
+            {
+                Workpiece = workpiece,
+                Process = proc,
+            };
+
+
+            var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project);
+
+            if (null == proc_planned)
+            {
+                this.LogError($"回Home规划失败！");
+                return ActivityResult.Failed;
+            }
+
+            var ar = NestWorkflow.Executor.DoProcess(proc_planned.Process, "", CancellationToken);
+            return Activity.ToActivityResult(ar);
+
+        }
+
 
         /// <summary>
         /// 推料

@@ -60,6 +60,7 @@ namespace Robim.Execution.ProfileCutting
         WriteUnloardPartToPlc = 22, // 写零件下料信息到PLC
         WriteUnloadProfileToPlc = 23,   // 写型材余料信息到PLC
         MoveToStartPoint = 24,      // 从当前位置移动到该宏路径的起始点
+        CartMoveToHomePosition = 25,
     };
 
 
@@ -435,7 +436,7 @@ namespace Robim.Execution.ProfileCutting
         {
             this.LogInfo("Start ProfileLenOffset.");
             // 如果是第一个宏则触发一条开始零件切割的消息
-            if(PartWorkflow.IsFirstMacro)
+            if (PartWorkflow.IsFirstMacro)
             {
                 // 如果型材NestWorkflow没开始，则设置型材加工状态为进行中
                 if (NestWorkflow.State != ActivityState.InProgress || NestWorkflow.State != ActivityState.Paused)
@@ -809,7 +810,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 var macro = profileMacros[i];
                 // 计算之需要前保证已经型材长度补偿过了
-                if(RunOnceAsync(Actions.ProfileLenOffset, true, ((MacroContext)Context).Clone(macro)).Result.IsCompleted)
+                if (RunOnceAsync(Actions.ProfileLenOffset, true, ((MacroContext)Context).Clone(macro)).Result.IsCompleted)
                 {
                     this.LogWarn($"计算脱手宏的需要，第[{i+1}]个宏进行了长度补偿。");
                 }
@@ -1835,7 +1836,7 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> UnloadPart(MacroContext activityContext)
         {
             this.LogInfo($"start -----------------零件下料..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            if(PartWorkflow.IsLastMacro)
+            if (PartWorkflow.IsLastMacro)
             {
                 // 触发零件线体节拍切割完成消息
                 NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.EndCutting);
@@ -2572,7 +2573,7 @@ namespace Robim.Execution.ProfileCutting
 
             var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, curJoints);
 
-            if(null == proc_planned)
+            if (null == proc_planned)
             {
                 this.LogError($"回Home规划失败！");
                 return ActivityResult.Failed;
@@ -2643,7 +2644,7 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                if( cutProcess_ == null )
+                if (cutProcess_ == null)
                     cutProcess_ = GetCuttingProcess(Nest, Macro, CurStartArcIndex);
                 return cutProcess_;
             }
@@ -2711,7 +2712,8 @@ namespace Robim.Execution.ProfileCutting
             // 把移位点之前的ArmExecutePlan项目去掉
             var oldSequence = processSequence.ProcessList.Clone();
             processSequence.ProcessList.Clear();
-            processSequence.ProcessList.AddRange(oldSequence.Where((x, i) => {
+            processSequence.ProcessList.AddRange(oldSequence.Where((x, i) =>
+            {
                 return (i >= preMoveIndex) || (x.ProcessCase != RDP.Process.ProcessOneofCase.ArmExecutePlan);
             }));
 
@@ -2732,7 +2734,7 @@ namespace Robim.Execution.ProfileCutting
             int arcNum = robot.RpRobotInterface.ReadVarInt("R[151]");
             this.LogInfo($"R[151]={arcNum},表示第{arcNum}刀开弧。");
             // 如果当前暂存的切割路径起始刀索引和获取的不一样，则设置
-            if(CurStartArcIndex != arcNum)
+            if (CurStartArcIndex != arcNum)
             {
                 this.LogInfo($"当前切割路径起始刀为第[{CurStartArcIndex}], 设置成第[{arcNum}]刀。");
                 CurStartArcIndex = arcNum;
@@ -2866,7 +2868,7 @@ namespace Robim.Execution.ProfileCutting
                 //    Macro.Tags.RemoveTag(action.ToString());
                 //}
 
-                foreach(var childActivity in activities_)
+                foreach (var childActivity in activities_)
                 {
                     // 不能重复执行的不清除
                     //if(childActivity.IsRepeatable)
