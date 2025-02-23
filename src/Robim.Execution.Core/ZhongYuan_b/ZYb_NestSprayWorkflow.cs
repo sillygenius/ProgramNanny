@@ -458,7 +458,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X, "喷码X");
                 AddSetVar(scriptProcess, 55, (float)-part.TagPose.Position.Y, "喷码Y(取负值）");
                 AddSetVar(scriptProcess, 56, (float)part.TagPose.Position.Z, "喷码Z");
-                AddSetVar(scriptProcess, 57, (float)60, "型材角度");
+
+                // 角度为面板和水平面的夹角
+                //
+                //                  \  面板
+                //                   \
+                //  ------------------
+                //      水平面
+                float webLen = nest.Profile.ParamB;
+                float webThick = nest.Profile.ParamD;
+                float flangeLen = nest.Profile.ParamA;
+                double adjacentLeg = flangeLen;
+                double oppositeLeg =  Math.Sqrt(webLen * webLen + webThick * webThick);
+                double angleFlange = Math.Atan(oppositeLeg / adjacentLeg) / Math.PI * 180;
+                AddSetVar(scriptProcess, 57, (float)angleFlange, "型材角度(Degree)");
             });
 
             if (!aRet.IsCompleted)
