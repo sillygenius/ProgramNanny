@@ -92,19 +92,37 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
 
             // Step3 进行nest id校验
-            string plcNestID = plc.ReadValue<string>(NodeID_切割工位型材ID, true);
-            if (null == Nest)
+            ret = ActivityResult.Completed;
+            bool needVerifyNest = true;
+            HashSet<ZY_切割参数字节_Value > noNeedVerifyNest = new HashSet<ZY_切割参数字节_Value>()
             {
-                this.LogWarn($"上位机切割Nest为空，从WebCam获取Nest。plcNestID={plcNestID}");
-                if (null == await OnProfileFeedAsync())
-                    ret = ActivityResult.Failed;
+                //ZY_切割参数字节_Value.小车寻料夹料,
+                //ZY_切割参数字节_Value.小车推料,
+                ZY_切割参数字节_Value.夹料小车回原点,
+                ZY_切割参数字节_Value.机器人无料回HOME,
+            };
+
+            if (noNeedVerifyNest.Contains(param))
+            {
+                needVerifyNest = false;
             }
-            else if (Nest.Id != plcNestID)
+
+            string plcNestID = plc.ReadValue<string>(NodeID_切割工位型材ID, true);
+            if (needVerifyNest)
             {
-                this.LogWarn($"plcNestID={plcNestID},但是上位机切割位NestId={Nest.Id}, No={Nest.No}. 以plc为准从WebCam获取Nest。");
-                if (null == await OnProfileFeedAsync())
+                if (null == Nest)
                 {
-                    ret = ActivityResult.Failed;
+                    this.LogWarn($"上位机切割Nest为空，从WebCam获取Nest。plcNestID={plcNestID}");
+                    if (null == await OnProfileFeedAsync())
+                        ret = ActivityResult.Failed;
+                }
+                else if (Nest.Id != plcNestID)
+                {
+                    this.LogWarn($"plcNestID={plcNestID},但是上位机切割位NestId={Nest.Id}, No={Nest.No}. 以plc为准从WebCam获取Nest。");
+                    if (null == await OnProfileFeedAsync())
+                    {
+                        ret = ActivityResult.Failed;
+                    }
                 }
             }
 
@@ -216,6 +234,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         ret = await CartGoHome((NestContext)Context);
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.夹料小车回原点失败;
                         break;
+                    case ZY_切割参数字节_Value.机器人无料回HOME:
+                        this.LogInfo($"执行机器人无料回HOME。");
+                        ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
+                        await WaitForRobotFinish(ret, false);
+                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.机器人无料回HOME失败;
+                        break;
+
                     default:
                         this.LogWarn($"不支持的切割命令参数:{param}({(int)param}).");
                         status = 上位机切割状态字节_Value.参数不支持;
