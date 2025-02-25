@@ -658,7 +658,7 @@ namespace Robim.Execution.ProfileCutting
             Config = config ?? GetCfgFromFile();
 
             // 加载规划
-            Device.Core.Robot.RobotPlannerCfg.LoadCfg();
+            Device.Robot.RobotPlannerCfg.LoadCfg();
 
             // 加载设备
             DeviceManager.LoadConfigFile(Path.Combine(ConfigDir, "DeviceManager.json"));

@@ -2689,7 +2689,7 @@ namespace Robim.Execution.ProfileCutting
             //scriptProcess.AddProc(procLevel2);
 
             var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
-            var startJoint = Robim.Device.Core.Robot.RobotPlannerCfg.StartJointState.Clone();
+            var startJoint = Robim.Device.Robot.RobotPlannerCfg.StartJointState.Clone();
             startJoint.Position[6] = exVaule;
 
             RDP.ProcArmMoveLine moveLine = new RDP.ProcArmMoveLine();
@@ -2830,7 +2830,7 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> GoArmHome(MacroContext activityContext)
         {
             RDP.JointState homeJoints = new JointState();
-            homeJoints.Position.AddRange(Robim.Device.Core.Robot.RobotPlannerCfg.StartJointState.Position);
+            homeJoints.Position.AddRange(Robim.Device.Robot.RobotPlannerCfg.StartJointState.Position);
             return await GoCustomPose(activityContext, homeJoints, "RP_GO_HOME");
 #if false
             // 取当前机械臂位置

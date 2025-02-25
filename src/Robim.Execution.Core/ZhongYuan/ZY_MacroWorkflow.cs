@@ -42,7 +42,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         protected async Task<ActivityResult> ArmHome(MacroContext activityContext)
         {
             var homeJoints = new JointState();
-            homeJoints.Position.AddRange(Robim.Device.Core.Robot.RobotPlannerCfg.StartJointState.Position);
+            homeJoints.Position.AddRange(Robim.Device.Robot.RobotPlannerCfg.StartJointState.Position);
 
             var p2p = new ProcArmP2P();
             p2p.Positions.AddRange(homeJoints.Position);
