@@ -128,6 +128,28 @@
                 "index": 5
               }
             ]
+          },
+          {
+            "group_id": 2,
+            "unit": "mm",
+            "Joints": [
+              {
+                "name": "J1",
+                "type": 1,
+                "index": 1
+              }
+            ]
+          },
+          {
+            "group_id": 3,
+            "unit": "mm",
+            "Joints": [
+              {
+                "name": "J1",
+                "type": 1,
+                "index": 0
+              }
+            ]
           }
         ],
         "upload_protocal": "FTP",

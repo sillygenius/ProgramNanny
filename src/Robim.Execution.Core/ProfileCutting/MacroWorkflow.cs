@@ -533,8 +533,9 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="inH">进料口水平压辊  1：打开、2：关闭</param>
         /// <param name="outV">出料口垂直压辊  1：打开、2：关闭</param>
         /// <param name="outH">出料口水平压辊  1：打开、2：关闭</param>
+        /// <param name="outH">是否联动 1：联动 2：不联动</param>
         /// <returns></returns>
-        protected async Task<ActivityResult> PressureRollerOp(string scriptName, MacroContext activityContext, int inV, int inH, int outV, int outH)
+        protected async Task<ActivityResult> PressureRollerOp(string scriptName, MacroContext activityContext, int inV, int inH, int outV, int outH, bool? isCoordCut)
         {
             this.LogDebug("Start PressureRollerOp.");
 
@@ -563,14 +564,22 @@ namespace Robim.Execution.ProfileCutting
                         // 出料口水平压辊
                         RDP.ProcessExtension.CreateProcSetVar(9, outH),
                         // 执行后处理
-                        new RDP.Process
-                        {
-                            ExecuteSrc = procSrc,
-                        }
+                        //new RDP.Process
+                        //{
+                        //    ExecuteSrc = procSrc,
+                        //}
                     }
                 }
             };
-
+            //是否联动 1：联动 2：不联动
+            if (isCoordCut != null)
+            {
+                process.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1 : 2));
+            }
+            process.ProcessSequence.ProcessList.Add(new RDP.Process
+            {
+                ExecuteSrc = procSrc,
+            });
             DumpMsg(process, "PressureRollerOp_out.json", true);
 
             Robim.Data.Process.ActionResult ret =
@@ -797,6 +806,17 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
+        /// 是否联动切割
+        /// </summary>
+        /// <param name="macro"></param>
+        /// <param name="extIdx"></param>
+        /// <returns></returns>
+        protected virtual bool? IsCoordCut(Macro macro, int extIdx)
+        {
+            return null;
+        }
+
+        /// <summary>
         /// 计算当前是第几个脱手宏
         /// </summary>
         /// <param name="profileMacros"></param>
@@ -924,17 +944,19 @@ namespace Robim.Execution.ProfileCutting
             var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[0];
             //第1段
             Google.Protobuf.Collections.RepeatedField<RDP.ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
-            //第一个ptp
-            RDP.ArmExecutionData pushArmExecutionData = armExecutionData[0];
-            if (pushArmExecutionData.Type != RDP.ArmExecutionData.Types.Type.Ptp)
-            {
-                throw new Exception($"未匹配到推料对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
-            }
-            //提取最后一个外部轴
-            //TODO 每一刀推料可能会不同，存在前后、后退的情况
-            RDP.TargetPoint lastPushPoint = pushArmExecutionData.TargetPoint.Last();
-            //TODO 可能有多个外部轴
-            double extVal = lastPushPoint.ExternalAxis[0];
+            ////第一个ptp
+            //RDP.ArmExecutionData pushArmExecutionData = armExecutionData[0];
+            //if (pushArmExecutionData.Type != RDP.ArmExecutionData.Types.Type.Ptp)
+            //{
+            //    throw new Exception($"未匹配到推料对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
+            //}
+            ////提取最后一个外部轴
+            ////TODO 每一刀推料可能会不同，存在前后、后退的情况
+            //RDP.TargetPoint lastPushPoint = pushArmExecutionData.TargetPoint.Last();
+            ////TODO 可能有多个外部轴
+            //double extVal = lastPushPoint.ExternalAxis[0];
+            //第一个ptp后的line中外部轴也会动
+            double extVal = ExtractMacroPreparePushVal(macroProcess, 0);
             string extValStr = Math.Round(extVal, 3).ToString("F3");
             this.LogDebug($"推料外部轴位置：{extVal:F3}");
 
@@ -1158,7 +1180,9 @@ namespace Robim.Execution.ProfileCutting
                 inHorizontalSignal = inVerticalSignal;
                 this.LogInfo($"推料后压辊控制，小车超进料压辊, MacroId:{activityContext.Data.Id}");
             }
-            var ret = await PressureRollerOp("RP_Down_Roller", activityContext, inVerticalSignal, inHorizontalSignal, outVerticalSignal, outHorizontalSignal);
+            //是否联动
+            bool? isCoordCut = IsCoordCut(Macro, 0);
+            var ret = await PressureRollerOp("RP_Down_Roller", activityContext, inVerticalSignal, inHorizontalSignal, outVerticalSignal, outHorizontalSignal, isCoordCut);
             this.LogInfo($"End DownPressureRoller. {ret}");
             return ret;
         }
@@ -1616,6 +1640,13 @@ namespace Robim.Execution.ProfileCutting
                                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(8, outVerticalSignal));
                                         // 出料口水平压辊
                                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(9, outHorizontalSignal));
+                                        scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(9, outHorizontalSignal));
+                                        //1：联动 2：不联动
+                                        bool? isCoordCut = IsCoordCut(Macro, 0);
+                                        if (isCoordCut != null)
+                                        {
+                                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1 : 2));
+                                        }
                                         // 执行后处理
                                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" CALL a_air_cylider_judgment_q" } });
                                     }
@@ -2952,66 +2983,21 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
-        /// 计算当前零件的宏是否和水平压辊干涉，当前宏、切过的宏都有可能干涉
+        /// 计算当前零件的宏是否和压辊干涉，当前宏、切过的宏都有可能干涉
         /// </summary>
-        /// <param name="activityContext"></param>
+        /// <param name="macro"></param>
+        /// <param name="rollerRange"></param>
+        /// <param name="extIdx"></param>
         /// <returns></returns>
-        private bool OutHorizontalRollerIntersectMacro(Macro macro, int extIdx = 0)
+        /// <exception cref="Exception"></exception>
+        protected bool RollerIntersectMacro(Macro macro, double[] rollerRange, int extIdx = 0)
         {
+            //当前宏的初始推料位置
+            float firstPushVal = ExtractMacroPreparePushVal(GetWorkProcess(macro), 0);
             //当前宏的推料值
             double[] curtMacroExtRange = MacroCutExtRange(macro, 0);
-            //当前宏是否联动切割
-            bool curtMacroCoordinateCut = Math.Abs(curtMacroExtRange[0] - curtMacroExtRange[0]) > 0.01;
-            //查询当前宏、切割的宏
-            List<Macro> preMacros = new List<Macro>();
-            int curtPartIdx = CalcPartIndex(NestWorkflow.Nest, macro);
-            Part part = NestWorkflow.Nest.Parts[curtPartIdx];
-            List<Macro> partMacros = CollectPartMacros(part);
-            for (int mIdx = 0; mIdx < partMacros.Count; mIdx++)
-            {
-                Macro macroItem = partMacros[mIdx];
-                if (macroItem.Position == Macro.Types.Position.Mid && !HOLE_MACRO.Contains(macroItem.SerialNumber))
-                {
-                    //跳过非缺口中间宏
-                    continue;
-                }
-                if (macroItem.Id == macroItem.Id)
-                {
-                    break;
-                }
-                preMacros.Add(partMacros[mIdx]);
-            }
-            preMacros.Add(macro);
-            //计算每个宏的轮廓范围是否干涉
-            for (int midx = 0; midx < preMacros.Count; midx++)
-            {
-                Macro macroItem = preMacros[midx];
-                float[]? countorRange = MacroCountorRange(macroItem, true);
-                double[] extRange = MacroCutExtRange(macroItem, 0);
-                if (countorRange == null)
-                {
-                    this.LogInfo($"宏轮廓范围为空，宏：{macroItem.SerialNumber},宏id：{macroItem.Id}");
-                    if (Math.Abs(extRange[0] - curtMacroExtRange[0]) <= 600 || Math.Abs(extRange[1] - curtMacroExtRange[1]) <= 600)
-                    {
-                        this.LogInfo("宏和出料水平压辊干涉,老数据没有轮廓范围，用推料值的变化估算,宏名称：{macroItem.SerialNumber}，宏索引：{midx}，宏id:{macroItem.Id}");
-                        return true;
-                    }
-                    continue;
-                }
-                double[] dynCountorRange = new double[2] { countorRange[0] + curtMacroExtRange[0], countorRange[1] + curtMacroExtRange[1] };
-                if (dynCountorRange[0] <= OUT_ROLLER_HORIZONTAL_DIS_ARR[1] && dynCountorRange[1] >= OUT_ROLLER_HORIZONTAL_DIS_ARR[0])
-                {
-                    this.LogInfo($"宏和出料水平压辊干涉，干涉范围：{dynCountorRange[0]},{dynCountorRange[1]}，宏名称：{macroItem.SerialNumber}，宏索引：{midx}，宏id:{macroItem.Id}");
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private bool RollerIntersectMacro(Macro macro, double[] rollerRange, int extIdx = 0)
-        {
-            //当前宏的推料值
-            double[] curtMacroExtRange = MacroCutExtRange(macro, 0);
+            //小车前后运动的幅度
+            double[] extValOffset = [curtMacroExtRange[0] - firstPushVal, curtMacroExtRange[1] - firstPushVal];
             //当前宏是否联动切割
             //bool curtMacroCoordinateCut = Math.Abs(curtMacroExtRange[0] - curtMacroExtRange[0]) > 0.01;
             //查询当前宏、切割的宏
@@ -3039,18 +3025,19 @@ namespace Robim.Execution.ProfileCutting
             {
                 Macro macroItem = preMacros[midx];
                 float[]? countorRange = MacroCountorRange(macroItem, true);
-                double[] extRange = MacroCutExtRange(macroItem, 0);
                 if (countorRange == null)
                 {
-                    this.LogInfo($"宏轮廓范围为空，宏：{macroItem.SerialNumber},宏id：{macroItem.Id}");
-                    if (Math.Abs(extRange[0] - curtMacroExtRange[0]) <= 600 || Math.Abs(extRange[1] - curtMacroExtRange[1]) <= 600)
-                    {
-                        this.LogInfo("宏和压辊干涉,老数据没有轮廓范围，用推料值的变化估算,宏名称：{macroItem.SerialNumber}，宏索引：{midx}，宏id:{macroItem.Id}");
-                        return true;
-                    }
-                    continue;
+                    //double[] extRange = MacroCutExtRange(macroItem, 0);
+                    //this.LogInfo($"宏轮廓范围为空，宏：{macroItem.SerialNumber},宏id：{macroItem.Id}");
+                    //if (Math.Abs(extRange[0] - curtMacroExtRange[0]) <= 600 || Math.Abs(extRange[1] - curtMacroExtRange[1]) <= 600)
+                    //{
+                    //    this.LogInfo("宏和压辊干涉,老数据没有轮廓范围，用推料值的变化估算,宏名称：{macroItem.SerialNumber}，宏索引：{midx}，宏id:{macroItem.Id}");
+                    //    return true;
+                    //}
+                    //continue;
+                    throw new Exception($"宏轮廓范围为空,宏名称：{macroItem.SerialNumber}，宏索引：{midx}，宏id:{macroItem.Id}");
                 }
-                double[] dynCountorRange = new double[2] { countorRange[0] + curtMacroExtRange[0], countorRange[1] + curtMacroExtRange[1] };
+                double[] dynCountorRange = new double[2] { countorRange[0] + extValOffset[0], countorRange[1] + extValOffset[1] };
                 if (dynCountorRange[0] <= rollerRange[1] && dynCountorRange[1] >= rollerRange[0])
                 {
                     this.LogInfo($"宏和压辊干涉，干涉范围：{dynCountorRange[0]},{dynCountorRange[1]}，宏名称：{macroItem.SerialNumber}，宏索引：{midx}，宏id:{macroItem.Id}");
@@ -3148,7 +3135,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="macro"></param>
         /// <param name="cutIdx"></param>
         /// <returns></returns>
-        private float[]? OneCutCountorRange(Macro macro, int cutIdx)
+        protected float[]? OneCutCountorRange(Macro macro, int cutIdx)
         {
             RDP.Process plannedProcess = macro.PlannedProcess;
             var oneCutProcess = plannedProcess.ProcessSequence.ProcessList[cutIdx];
@@ -3167,7 +3154,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="macro"></param>
         /// <param name="extIdx"></param>
         /// <returns></returns>
-        private double[] MacroCutExtRange(Macro macro, int extIdx)
+        protected double[] MacroCutExtRange(Macro macro, int extIdx)
         {
             double[] extRange = new double[2] { int.MaxValue, int.MinValue };
             RDP.Process plannedProcess = GetWorkProcess(macro);
@@ -3186,7 +3173,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="macro"></param>
         /// <returns></returns>
-        private double[] MacroCutExtRange(Macro macro, int cutIdx, int extIdx)
+        protected double[] MacroCutExtRange(Macro macro, int cutIdx, int extIdx)
         {
             double[] rangeArr = new double[2] { int.MaxValue, int.MinValue };
             RDP.Process plannedProcess = GetWorkProcess(macro);
@@ -3237,5 +3224,6 @@ namespace Robim.Execution.ProfileCutting
             return rangeArr;
         }
 
+        
     }
 }
