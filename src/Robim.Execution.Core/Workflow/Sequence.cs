@@ -457,7 +457,7 @@ namespace Robim.Execution.Workflow
         /// <returns>返回子程序执行结果</returns>
         public virtual async Task<ActivityResult> NextAsync()
         {
-            this.LogDebug(message: $"Start NextAsync.");
+            this.LogDebug(message: $"{this.GetType().Name}  Start NextAsync.");
             if ((CancellationToken.IsCancellationRequested))
             {
                 CancellationTokenSource = new CancellationTokenSource();
@@ -471,7 +471,7 @@ namespace Robim.Execution.Workflow
                 if (this.SubState == ActivityState.InProgress)
                 {
                     this.LogWarn($"Can't Start Next[{NextAction}]. [{CurrentActivity.ActionType}] is in progress.");
-                    this.LogDebug($"End NextAsync.");
+                    this.LogDebug($"{this.GetType().Name}  End NextAsync.");
                     return new ActivityResult(this.SubState);
                 }
             }
@@ -507,8 +507,8 @@ namespace Robim.Execution.Workflow
             else
             {
                 Result = new ActivityResult(ActivityState.AllCompleted);
-                this.LogWarn($"Can't Start. All activties in sequence are completed.");
-                this.LogDebug($"End NextAsync.");
+                this.LogWarn($"{this.GetType().Name} Can't Start. All activties in sequence are completed.");
+                this.LogDebug($"{this.GetType().Name} End NextAsync.");
                 return Result;
             }
 
@@ -556,7 +556,7 @@ namespace Robim.Execution.Workflow
                 }
                 this.LogDebug($"Set State={State}, NexAction={NextAction}");
             }
-            this.LogDebug($"End NextAsync {CurrentActivity.ActionType}. Used time = {sw}, threadId={Thread.CurrentThread.ManagedThreadId}. {r}");
+            this.LogDebug($"{this.GetType().Name} End NextAsync {CurrentActivity.ActionType}. Used time = {sw}, threadId={Thread.CurrentThread.ManagedThreadId}. {r}");
             return r;
         }
 
