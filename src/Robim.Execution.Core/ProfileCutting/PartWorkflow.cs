@@ -372,6 +372,7 @@ namespace Robim.Execution.ProfileCutting
                 if (hasNext)
                 {
                     //MacroWorkflow.Macro = CurMacro;
+                    MacroWorkflow.Reset();
                     ar = await MacroWorkflow.NextAsync();
                     SubResult = ar;
                     if (MacroWorkflow.State == ActivityState.AllCompleted && IsLastMacro)
