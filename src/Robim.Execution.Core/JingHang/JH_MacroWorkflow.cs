@@ -200,12 +200,12 @@ namespace Robim.Execution.ProfileCutting.JingHang
             {
                 this.LogInfo($"使用规划程序进行点激光测量。");
 
-                var aRet = await GenLaserProcess(activityContext);
-                if(!aRet.IsCompleted)
-                {
-                    return aRet;
-                }
-                scriptProcess = Macro.LaserMeasurementProcess;
+                //var aRet = await GenLaserProcess(Macro);
+                //if(!aRet.IsCompleted)
+                //{
+                //    return aRet;
+                //}
+                //scriptProcess = Macro.LaserMeasurementProcess;
             }
 
 

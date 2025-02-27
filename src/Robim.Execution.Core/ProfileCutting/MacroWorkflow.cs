@@ -2517,14 +2517,19 @@ namespace Robim.Execution.ProfileCutting
             {
                 this.LogInfo($"使用规划程序进行点激光测量。");
 
-                var aRet = await GenLaserProcess(activityContext);
-                if (!aRet.IsCompleted)
-                {
-                    return aRet;
-                }
+                //var aRet = await GenLaserProcess(Macro);
+                //if (!aRet.IsCompleted)
+                //{
+                //    return aRet;
+                //}
                 scriptProcess = Macro.LaserMeasurementProcess;
             }
 
+            if(scriptProcess is null)
+            {
+                this.LogError("点激光Process未空，无法执行.");
+                return ActivityResult.Failed;
+            }
 
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
@@ -2657,36 +2662,33 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
-
-        protected async Task<ActivityResult> GenLaserProcess(MacroContext activityContext)
+        /// <summary>
+        /// 根据LaserWayPoint规划点激光测量路径，并把结果写到LaserMeasurementProcess
+        /// </summary>
+        /// <param name="macro"></param>
+        /// <param name="workpiece"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> GenLaserProcess(RDP.Cutting.Macro macro, RDP.Workpiece workpiece = null)
         {
-            if (Macro.LaserWayPoint is null)
+            if (macro.LaserWayPoint is null)
             {
                 this.LogError("点激光测量点为空");
                 return ActivityResult.Failed;
             }
 
-            if (Macro.LaserWayPoint.Items.Count < 3)
+            if (macro.LaserWayPoint.Items.Count < 3)
             {
                 this.LogError($"点激光测量点数量不足，应该为3个，实际为{Macro.LaserWayPoint.Items.Count}");
                 return ActivityResult.Failed;
             }
             // 得到推料外部轴的位置
-            float exVaule = ExtractMacroPreparePushVal(WorkProcess, 0);
+            float exVaule = ExtractMacroPreparePushVal(macro.PlannedProcess, 0);
 
             this.LogDebug($"推料外部轴的位置={exVaule:F2}");
 
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_LASER_MEASURE";
-            //var processSeqLevel1 = new Robim.Data.Process.ProcessSequence();
-            //var processSeqLevel2 = new Robim.Data.Process.ProcessSequence();
-            //var processSeqLevel3 = new Robim.Data.Process.ProcessSequence();
-            //processSeqLevel1.Add(processSeqLevel2.Add(processSeqLevel3));
-            //scriptProcess.AddProc(processSeqLevel1);
-            //var procLevel3 = new RDP.Process();
-            //var procLevel2 = new RDP.Process().AddProc(procLevel3);
-            //scriptProcess.AddProc(procLevel2);
 
             var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
             var startJoint = Robim.Device.Robot.RobotPlannerCfg.StartJointState.Clone();
@@ -2697,9 +2699,9 @@ namespace Robim.Execution.ProfileCutting
             moveLine.StartJointState.Positions.AddRange(startJoint.Position);
             scriptProcess.AddProc(new RDP.Process().AddProc(moveLine));
             this.LogDebug($"从机械臂PR[242-247],R[242-247]读取激光测量数据");
-            for (int i = 0; i < Macro.LaserWayPoint.Items.Count; i++)
+            for (int i = 0; i < macro.LaserWayPoint.Items.Count; i++)
             {
-                var wp = Macro.LaserWayPoint.Items[i];
+                var wp = macro.LaserWayPoint.Items[i];
                 if (wp == null)
                 {
                     this.LogError($"点激光测量点p[{i + 1}]为空");
@@ -2710,14 +2712,9 @@ namespace Robim.Execution.ProfileCutting
                 p2p.Target.ExternalAxis.Add(exVaule);
 
                 moveLine.WaypointList.Add(new Waypoint { Pose = wp.Pose });
-
-                //scriptProcess.AddProc(p2p);
-                //procLevel3.AddProc(new RDP.Process().AddProc(p2p));
-                //procLevel3.AddProc(new RDP.Process().AddProc(RDP.ProcSetVar.Create(242 + i, $"R21")));
             }
 
-            RDP.Workpiece workpiece = null;
-            if (NestWorkflow.Nest != null)
+            if (workpiece == null && NestWorkflow.Nest != null)
             {
                 workpiece = NestWorkflow.Nest?.Workpiece.Clone();
                 var workpiecePose = workpiece.OriginPose.Clone();
@@ -2728,11 +2725,6 @@ namespace Robim.Execution.ProfileCutting
                     workpiecePose.Position.Z = -workpiecePose.Position.Z;
                     workpiecePose.Orientation.W = 1;
                 }
-                //// 把两个位置叠加
-                //var tf1 = Robim.Data.Math.MathExtension.ToMatrix4x4(workpiecePoseGlobal);
-                //var tf2 = Robim.Data.Math.MathExtension.ToMatrix4x4(workpiecePose);
-                //var tf12 = tf1 * tf2;
-                //workpiecePose = Robim.Data.Math.MathExtension.ToPose(tf12);
                 workpiece.OriginPose = workpiecePose;
             }
 
@@ -2742,14 +2734,6 @@ namespace Robim.Execution.ProfileCutting
                 Process = scriptProcess,
                 //Process = Macro.Process,
             };
-
-            //var cutJoints = cut_robot.RpRobotInterface.GetJointState();
-            //var exJointState = double.Parse(cut_robot?.RpRobotInterface.ReadVar("R[63]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
-            //RDP.JointState curJoints = new JointState();
-            //// RpRobotInterface.GetJointState取到的第一个值是外部轴，所以从>0的开始
-            //curJoints.Position.AddRange(cutJoints.Position.Where((x, i) => i > 0));
-            //curJoints.Position.Add(exJointState);
-            //this.LogInfo($"切割机器人轴值: {curJoints.Position}");
 
             DumpMsg(project.Process, "laser_process_before_plan.json", true);
             var projectPlanned = await cut_robot.Planner.PlanAndGetResultAsync(project, startJoint);
@@ -2762,19 +2746,27 @@ namespace Robim.Execution.ProfileCutting
             DumpMsg(projectPlanned.Process, "laser_process_after_plan.json", true);
 
             // 得到规划后的点，然后插入点激光测量指令
-            var armExecutionData = projectPlanned.Process.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+            var armExecutePlanOrg = projectPlanned.Process.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan;
+            var armExecutionDataOrg = armExecutePlanOrg.ArmExecutionData;
             // 第一个执行是ptp的
-            var exePTP = armExecutionData[0];
+            var exePTP = armExecutionDataOrg[0];
             // 后面是要给line
-            var exeLine = armExecutionData[1];
+            var exeLine = armExecutionDataOrg[1];
             var laserProcess = new RDP.Process();
-            for(int i = 0; i < exeLine.TargetPoint.Count; i ++)
+            var laserProcessLevel3 = new RDP.Process().AddProc(laserProcess);
+            var laserProcessLevel2 = new RDP.Process().AddProc(laserProcessLevel3);
+            var laserProcessRoot = new RDP.Process().AddProc(laserProcessLevel2);
+            for (int i = 0; i < exeLine.TargetPoint.Count; i ++)
             {
                 var armExecutePlan = new Robim.Data.Process.ProcArmExecutePlan();
                 var exeData = new RDP.ArmExecutionData();
                 // 第一个点要加上起始ptp
                 if (0 == i)
+                {
                     armExecutePlan.ArmExecutionData.Add(exePTP.Clone());
+                    // 第一个点把仿真数据也加上吧
+                    armExecutePlan.ArmPlanData.AddRange(armExecutePlanOrg.ArmPlanData);
+                }
 
                 // MoveLine到第n个点
                 var nPoint = exeLine.TargetPoint[i];
@@ -2789,10 +2781,10 @@ namespace Robim.Execution.ProfileCutting
                 laserProcess.AddProc(new RDP.Process().AddProc(RDP.ProcSetVar.Create(242 + i, "R[21]")));
             }
 
-            laserProcess.ProcessSequence.Name = "RP_LASER_MEASURE";
-            DumpMsg(laserProcess, "laser_process.json", true);
+            laserProcessRoot.ProcessSequence.Name = "RP_LASER_MEASURE";
+            DumpMsg(laserProcessRoot, "laser_process.json", true);
 
-            Macro.LaserMeasurementProcess = laserProcess;
+            macro.LaserMeasurementProcess = laserProcessRoot;
 
             return ActivityResult.Completed;
         }
