@@ -2668,7 +2668,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="macro"></param>
         /// <param name="workpiece"></param>
         /// <returns></returns>
-        public virtual async Task<ActivityResult> GenLaserProcess(RDP.Cutting.Macro macro, RDP.Workpiece workpiece = null)
+        public virtual async Task<ActivityResult> GenLaserProcess(RDP.Cutting.Macro macro, RDP.Workpiece workpiece = null, RDP.Pose laserToCutPose = null)
         {
             if (macro.LaserWayPoint is null)
             {
@@ -2708,10 +2708,23 @@ namespace Robim.Execution.ProfileCutting
                     continue;
                 }
                 this.LogInfo($"点激光测量点p[{i + 1}][{wp.FaceType}]={wp.Pose.ToStr()}");
-                var p2p = RDP.ProcArmP2P.Create(wp.Pose);
-                p2p.Target.ExternalAxis.Add(exVaule);
-
-                moveLine.WaypointList.Add(new Waypoint { Pose = wp.Pose });
+                var pose = wp.Pose.Clone();
+                if(laserToCutPose != null)
+                {
+                    pose = pose.Multiply(laserToCutPose);
+                }
+                //var p2p = RDP.ProcArmP2P.Create(pose);
+                //p2p.Target.ExternalAxis.Add(exVaule);
+                moveLine.WaypointList.Add(new Waypoint 
+                { Pose = pose, 
+                    Constraint=new PoseConstraint
+                    {
+                        Orientation = new ConstraintXYZ()
+                        {
+                            Z = new Limitation { Min = -180, Max = 180 }
+                        }
+                    }
+                });
             }
 
             if (workpiece == null && NestWorkflow.Nest != null)
