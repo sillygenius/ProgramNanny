@@ -468,6 +468,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 midPose.ToJson(),
                 height.ToString(), width.ToString()]);
 
+            Console.WriteLine($"IdealHeight:{this.Nest.Profile.IdealHeight}({height})");
+            Console.WriteLine($"IdealWidth:{this.Nest.Profile.IdealWidth}({width})");
+
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
 
             foreach (var process in workeProcess.ProcessSequence.ProcessList)
@@ -540,12 +543,34 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             {
                                 case ArmExecutionData.Types.Type.Line:
                                     {
+                                        FaceType loc;
+
+                                        if (data.TargetPoint[1].Pose.Position.Y < this.Nest.Profile.IdealWidth &&
+                                            data.TargetPoint[1].Pose.Position.Y > 0)
+                                            loc = FaceType.ProfileHMid;
+                                        else if (data.TargetPoint[1].Pose.Position.Y < 0)
+                                            loc = FaceType.ProfileHRight;
+                                        else
+                                            loc = FaceType.ProfileHLeft;
+
                                         foreach (var targetPoint in data.TargetPoint)
                                         {
                                             if (targetPoint.Pose != null)
                                             {
-                                                targetPoint.Pose.Position.Y += 1.5;
-                                                targetPoint.Pose.Position.Z -= 1;
+                                                switch (loc)
+                                                {
+                                                    case FaceType.ProfileHRight:
+                                                        targetPoint.Pose.Position.Z -= 1.5;
+                                                        break;
+                                                    case FaceType.ProfileHLeft:
+                                                        break;
+                                                    case FaceType.ProfileHMid:
+                                                        break;
+                                                    default:
+                                                        break;
+                                                }
+
+                                                targetPoint.Pose.Position.Y += 1;
                                             }
                                         }
                                     }
