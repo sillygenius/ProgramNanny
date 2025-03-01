@@ -2668,7 +2668,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="macro"></param>
         /// <param name="workpiece"></param>
         /// <returns></returns>
-        public virtual async Task<ActivityResult> GenLaserProcess(RDP.Cutting.Macro macro, RDP.Workpiece workpiece = null, RDP.Pose laserToCutPose = null)
+        public virtual async Task<ActivityResult> GenLaserProcess(RDP.Cutting.Macro macro, RDP.Workpiece workpiece = null, RDP.Tool? laserTool = null)
         {
             if (macro.LaserWayPoint is null)
             {
@@ -2709,10 +2709,10 @@ namespace Robim.Execution.ProfileCutting
                 }
                 this.LogInfo($"点激光测量点p[{i + 1}][{wp.FaceType}]={wp.Pose.ToStr()}");
                 var pose = wp.Pose.Clone();
-                if(laserToCutPose != null)
-                {
-                    pose = pose.Multiply(laserToCutPose);
-                }
+                //if(laserToCutPose != null)
+                //{
+                //    pose = pose.Multiply(laserToCutPose);
+                //}
                 //var p2p = RDP.ProcArmP2P.Create(pose);
                 //p2p.Target.ExternalAxis.Add(exVaule);
                 moveLine.WaypointList.Add(new Waypoint 
@@ -2749,7 +2749,7 @@ namespace Robim.Execution.ProfileCutting
             };
 
             DumpMsg(project.Process, "laser_process_before_plan.json", true);
-            var projectPlanned = await cut_robot.Planner.PlanAndGetResultAsync(project, startJoint);
+            var projectPlanned = await cut_robot.Planner.PlanAndGetResultAsync(project, startJoint, laserTool);
 
             if (null == projectPlanned || projectPlanned?.Process?.ProcessSequence?.ProcessList.Count < 1)
             {
