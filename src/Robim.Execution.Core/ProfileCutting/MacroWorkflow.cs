@@ -2531,6 +2531,7 @@ namespace Robim.Execution.ProfileCutting
                 return ActivityResult.Failed;
             }
 
+            DumpMsg(scriptProcess, "MeasureLaserPoint.json", true);
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
             {
@@ -2792,6 +2793,7 @@ namespace Robim.Execution.ProfileCutting
                 // 加入测量指令
                 laserProcess.AddProc(new RDP.Process().AddProc(new RDP.ProcDelay { Millisecond = 100 }));
                 laserProcess.AddProc(new RDP.Process().AddProc(RDP.ProcSetVar.Create(242 + i, "R[21]")));
+                laserProcess.AddProc(new RDP.Process().AddProc(RDP.ProcSetVar.Create(242 + i, "LPOS", VariableType.Pr)));
             }
 
             laserProcessRoot.ProcessSequence.Name = "RP_LASER_MEASURE";
