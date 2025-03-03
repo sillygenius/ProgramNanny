@@ -151,7 +151,8 @@
                 </GroupBox>
             </StackPanel>
         </ScrollViewer>
-        <StackPanel  Grid.Column="1">
+        <ScrollViewer  Grid.Column="1">
+        <StackPanel>
             <GroupBox Header="当前配置" Background="Orchid">
                 <StackPanel>
                     <ComboBox x:Name="cmbConfigName" IsReadOnly="True" IsEditable="True" IsEnabled="True"  Visibility="Collapsed"
@@ -298,6 +299,7 @@
                 </Expander>
             </StackPanel>
         </StackPanel>
+        </ScrollViewer>
         <!--<TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>-->
         <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right"  Orientation="Horizontal">
             <Button x:Name="btnFindConsole"  Height="20" Click="OnButtonFindConsole" Margin="0 0 10 0">F</Button>
