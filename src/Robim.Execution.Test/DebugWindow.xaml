@@ -10,7 +10,7 @@
     <Grid x:Name="gridMain">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="170"/>
-            <ColumnDefinition Width="110"/>
+            <ColumnDefinition Width="145"/>
             <ColumnDefinition Width="29*"/>
         </Grid.ColumnDefinitions>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -123,15 +123,15 @@
                         <StackPanel Orientation="Vertical" Background="LightPink">
                             <CheckBox x:Name="cbLaserEnable" Checked="OnLaserEnable_Checked" Unchecked="OnLaserEnable_Checked">点激光有效</CheckBox>
                             <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsChecked,ElementName=cbLaserEnable}">
-                            <StackPanel>
-                                <Button Click="Button_Macro_Test_Click" Margin="2" Background="OrangeRed">点激光测量</Button>
-                                <CheckBox x:Name="cbLaserUseScript" IsChecked="True">使用示教</CheckBox>
-                            </StackPanel>
-                            <StackPanel>
-                                <CheckBox x:Name="cbLaserNoArmAction">无动作</CheckBox>
-                                <CheckBox x:Name="cbLaserUseTestData">文件数据</CheckBox>
-                                <CheckBox x:Name="cbLaserUseAdjustProcess">方法2</CheckBox>
-                            </StackPanel>
+                                <StackPanel>
+                                    <Button Click="Button_Macro_Test_Click" Margin="2" Background="OrangeRed">点激光测量</Button>
+                                    <CheckBox x:Name="cbLaserUseScript" IsChecked="True">使用示教</CheckBox>
+                                </StackPanel>
+                                <StackPanel>
+                                    <CheckBox x:Name="cbLaserNoArmAction">无动作</CheckBox>
+                                    <CheckBox x:Name="cbLaserUseTestData">文件数据</CheckBox>
+                                    <CheckBox x:Name="cbLaserUseAdjustProcess">方法2</CheckBox>
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
                         <Button Click="Button_Macro_Test_Click" Margin="2"  Background="CornflowerBlue">靠近</Button>
@@ -152,153 +152,153 @@
             </StackPanel>
         </ScrollViewer>
         <ScrollViewer  Grid.Column="1">
-        <StackPanel>
-            <GroupBox Header="当前配置" Background="Orchid">
-                <StackPanel>
-                    <ComboBox x:Name="cmbConfigName" IsReadOnly="True" IsEditable="True" IsEnabled="True"  Visibility="Collapsed"
+            <StackPanel>
+                <GroupBox Header="当前配置" Background="Orchid">
+                    <StackPanel>
+                        <ComboBox x:Name="cmbConfigName" IsReadOnly="True" IsEditable="True" IsEnabled="True"  Visibility="Collapsed"
                               HorizontalAlignment="Center" FontSize="15" FontWeight="ExtraBold"  Foreground="Blue" Background="Transparent" SelectionChanged="ComboBox_SelectionChanged">
-                        <ComboBox.FocusVisualStyle>
-                            <Style TargetType="TextBox">
-                                <Setter Property="Background" Value="GreenYellow"/>
-                                <Setter Property="Foreground" Value="Cyan"/>
-                            </Style>
-                        </ComboBox.FocusVisualStyle>
-                        <ComboBoxItem>Unknown</ComboBoxItem>
-                        <ComboBoxItem>xn_a</ComboBoxItem>
-                        <ComboBoxItem>xn_b</ComboBoxItem>
-                        <ComboBoxItem>xn_b_sim</ComboBoxItem>
-                        <ComboBoxItem>ZhongYuan</ComboBoxItem>
-                        <ComboBoxItem>ZhongYuan_b</ComboBoxItem>
-                        <ComboBoxItem>ZhongYuan_b_sim</ComboBoxItem>
-                    </ComboBox>
-                    <TextBlock x:Name="txtConfigName" FontSize="15" FontWeight="ExtraBold" HorizontalAlignment="Center" Foreground="Blue" 
+                            <ComboBox.FocusVisualStyle>
+                                <Style TargetType="TextBox">
+                                    <Setter Property="Background" Value="GreenYellow"/>
+                                    <Setter Property="Foreground" Value="Cyan"/>
+                                </Style>
+                            </ComboBox.FocusVisualStyle>
+                            <ComboBoxItem>Unknown</ComboBoxItem>
+                            <ComboBoxItem>xn_a</ComboBoxItem>
+                            <ComboBoxItem>xn_b</ComboBoxItem>
+                            <ComboBoxItem>xn_b_sim</ComboBoxItem>
+                            <ComboBoxItem>ZhongYuan</ComboBoxItem>
+                            <ComboBoxItem>ZhongYuan_b</ComboBoxItem>
+                            <ComboBoxItem>ZhongYuan_b_sim</ComboBoxItem>
+                        </ComboBox>
+                        <TextBlock x:Name="txtConfigName" FontSize="15" FontWeight="ExtraBold" HorizontalAlignment="Center" Foreground="Blue" 
                                ToolTip="如果需要修改，请使用右下方打开文件夹功能打开cfg下的config.json修改成对应的配置目录。"
                                MouseLeftButtonDown="txtConfigName_MouseLeftButtonDown"
                                >
                                Unknown
-                    </TextBlock>
-                </StackPanel>
-            </GroupBox>
-            <GroupBox Header="杂项测试">
-                <StackPanel>
-                    <CheckBox x:Name="cbSimulationMode" Click="On_cbSimulationMode">仿真模式</CheckBox>
-                    <CheckBox x:Name="cbShowMonitorWindow" Click="On_ShowMonitorWindow">状态监视窗口</CheckBox>
-                    <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>
-                    <TextBlock x:Name="TextValue"></TextBlock>
-                    <Button Click="OnButtonTest_Click" Margin="2">临时测试</Button>
-                    <Button Click="OnButtonTestService_Click" Margin="2">TestService</Button>
-                    <Button Click="OnButtonAssymbleNest_Click" Margin="2">拼个Nest</Button>
-                </StackPanel>
-            </GroupBox>
-            <GroupBox Header="规划测试">
-                <Expander IsEnabled="True" ExpandDirection="Down" Background="SandyBrown" BorderThickness="2" BorderBrush="Green">
-                    <Expander.Header>规划测试</Expander.Header>
-
-                    <StackPanel Margin="10">
-                        <Button Click="OnButtonSimulation" Background="DarkCyan" >仿真</Button>
-                        <Button Click="OnButtonLoadUrdf">加载场景</Button>
-                        <Button Click="OnButtonPlan">规划</Button>
-                        <Button Click="OnButtonExecuteTest" Content="刷点测试"/>
-                        <Button Click="OnButtonGetJointState" Content="读当前轴值"/>
-                        <Button Click="OnButtonGetRobotTCP" Content="读当前TCP"/>
-                        <Button x:Name="btnSetRobotTCP" Content="TCP走点" Background="DarkCyan"  Click="btnSetRobotTCP_Click"/>
-                        <Popup x:Name="popupRobotTCP" IsOpen="False" StaysOpen="True" PlacementTarget="{Binding ElementName=btnSetRobotTCP}" >
-                            <Border Background="White" BorderBrush="DarkBlue" BorderThickness="1" Padding="20">
-                                <StackPanel>
-                                    <TextBox x:Name="txtTcpStr" Width="400" Margin="0,0,0,5"/>
-                                    <Button Content="识别" Click="btnParseSetRobotTCP_Click"  Margin="0 0 0 10"/>
-                                    <StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="10 0 0 5">
-                                            <TextBlock>X:</TextBlock>
-                                            <TextBox x:Name="txtTcpX" Width="100" Margin="0 0 10 0"></TextBox>
-                                            <TextBlock>Y:</TextBlock>
-                                            <TextBox x:Name="txtTcpY" Width="100" Margin="0 0 10 0"></TextBox>
-                                            <TextBlock>Z:</TextBlock>
-                                            <TextBox x:Name="txtTcpZ" Width="100" Margin="0 0 10 0"></TextBox>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="10 0 0 5">
-                                            <TextBlock>W:</TextBlock>
-                                            <TextBox x:Name="txtTcpW" Width="100" Margin="0 0 10 0"></TextBox>
-                                            <TextBlock>P:</TextBlock>
-                                            <TextBox x:Name="txtTcpP" Width="100" Margin="0 0 10 0"></TextBox>
-                                            <TextBlock>R:</TextBlock>
-                                            <TextBox x:Name="txtTcpR" Width="100" Margin="0 0 10 0"></TextBox>
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <Button Content="确认" Click="btnConfirmSetRobotTCP_Click"/>
-
-                                </StackPanel>
-                            </Border>
-                        </Popup>
-
-
+                        </TextBlock>
                     </StackPanel>
-                </Expander>
-            </GroupBox>
-            <Expander IsEnabled="True" ExpandDirection="Down" Background="Honeydew" BorderThickness="2" BorderBrush="Green">
-                <Expander.Header>喷码机测试</Expander.Header>
-                <StackPanel Margin="10">
-                    <Button Content="型材对比" Background="Orange" Click="btnInkjetPrintTest_Click"/>
-                    <Button Content="端面测量" Background="LightPink" Click="btnInkjetPrintTest_Click"/>
-                    <Button Content="零件喷码" Background="LightBlue" Click="btnInkjetPrintTest_Click"/>
-                    <Button Content="小车回Home" Click="btnInkjetPrintTest_Click"/>
-                    <Button Content="启动打印" Margin="0 10 0 0" Background="LawnGreen" Click="btnInkjetPrintTest_Click"/>
-                    <Button Content="停止打印" Background="IndianRed" Click="btnInkjetPrintTest_Click"/>
-                    <Button Content="内容发送" Click="btnInkjetPrintTest_Click"/>
-                    <Button Content="状态获取" Click="btnInkjetPrintTest_Click"/>
-                    <Button Content="清空缓存" Background="LightGoldenrodYellow" Click="btnInkjetPrintTest_Click"/>
-                </StackPanel>
-            </Expander>
-            <GroupBox Margin="5" Header="PLC">
-                <StackPanel>
-                    <Button Click="OnButtonWritePlcNestInfo" Margin="2">下发工件信息</Button>
+                </GroupBox>
+                <GroupBox Header="杂项测试">
+                    <StackPanel>
+                        <CheckBox x:Name="cbSimulationMode" Click="On_cbSimulationMode">仿真模式</CheckBox>
+                        <CheckBox x:Name="cbShowMonitorWindow" Click="On_ShowMonitorWindow">状态监视窗口</CheckBox>
+                        <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>
+                        <TextBlock x:Name="TextValue"></TextBlock>
+                        <Button Click="OnButtonTest_Click" Margin="2">临时测试</Button>
+                        <Button Click="OnButtonTestService_Click" Margin="2">TestService</Button>
+                        <Button Click="OnButtonAssymbleNest_Click" Margin="2">拼个Nest</Button>
+                    </StackPanel>
+                </GroupBox>
+                <GroupBox Header="规划测试">
                     <Expander IsEnabled="True" ExpandDirection="Down" Background="SandyBrown" BorderThickness="2" BorderBrush="Green">
-                        <Expander.Header>写下料信息</Expander.Header>
-                        <StackPanel>
-                            <StackPanel Background="DarkCyan">
-                            <CheckBox x:Name="cbWriteUnloadInfoToVision" Tag="如果选中表示直接写到视觉服务器，否则写给PLC">直接写视觉</CheckBox>
-                            </StackPanel>
-                            <Button Click="OnButtonWritePlcUnloadPartInfo" Background="HotPink" Margin="2">零件下料</Button>
-                            <Button Click="OnButtonWritePlcUnloadProfileInfo" Background="CornflowerBlue" Margin="2">余料下料</Button>
-                            <StackPanel Background="Fuchsia">
-                                <CheckBox x:Name="cbDisablePlcBlankingSignal" Click="On_cbDisablePlcBlankingSignal_Click" Tag="如果选中表示屏蔽PLC桁架下料信号，只记录log不发送给视觉。">屏蔽下料信号</CheckBox>
-                            </StackPanel>
+                        <Expander.Header>规划测试</Expander.Header>
+
+                        <StackPanel Margin="10">
+                            <Button Click="OnButtonSimulation" Background="DarkCyan" >仿真</Button>
+                            <Button Click="OnButtonLoadUrdf">加载场景</Button>
+                            <Button Click="OnButtonPlan">规划</Button>
+                            <Button Click="OnButtonExecuteTest" Content="刷点测试"/>
+                            <Button Click="OnButtonGetJointState" Content="读当前轴值"/>
+                            <Button Click="OnButtonGetRobotTCP" Content="读当前TCP"/>
+                            <Button x:Name="btnSetRobotTCP" Content="TCP走点" Background="DarkCyan"  Click="btnSetRobotTCP_Click"/>
+                            <Popup x:Name="popupRobotTCP" IsOpen="False" StaysOpen="True" PlacementTarget="{Binding ElementName=btnSetRobotTCP}" >
+                                <Border Background="White" BorderBrush="DarkBlue" BorderThickness="1" Padding="20">
+                                    <StackPanel>
+                                        <TextBox x:Name="txtTcpStr" Width="400" Margin="0,0,0,5"/>
+                                        <Button Content="识别" Click="btnParseSetRobotTCP_Click"  Margin="0 0 0 10"/>
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="10 0 0 5">
+                                                <TextBlock>X:</TextBlock>
+                                                <TextBox x:Name="txtTcpX" Width="100" Margin="0 0 10 0"></TextBox>
+                                                <TextBlock>Y:</TextBlock>
+                                                <TextBox x:Name="txtTcpY" Width="100" Margin="0 0 10 0"></TextBox>
+                                                <TextBlock>Z:</TextBlock>
+                                                <TextBox x:Name="txtTcpZ" Width="100" Margin="0 0 10 0"></TextBox>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="10 0 0 5">
+                                                <TextBlock>W:</TextBlock>
+                                                <TextBox x:Name="txtTcpW" Width="100" Margin="0 0 10 0"></TextBox>
+                                                <TextBlock>P:</TextBlock>
+                                                <TextBox x:Name="txtTcpP" Width="100" Margin="0 0 10 0"></TextBox>
+                                                <TextBlock>R:</TextBlock>
+                                                <TextBox x:Name="txtTcpR" Width="100" Margin="0 0 10 0"></TextBox>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <Button Content="确认" Click="btnConfirmSetRobotTCP_Click"/>
+
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+
+
                         </StackPanel>
                     </Expander>
-                    <Button Click="OnButtonProcessCurrentMacro" Margin="2">切割当前宏</Button>
-                    <Button Click="OnButtonProcessCurrentPart" Margin="2">切割当前零件</Button>
-                    <Button Click="OnButtonRun" Margin="2" Background="DodgerBlue">切割当前型材</Button>
-                    <Button Click="OnButtonStop" Margin="2" Background="Red">停止</Button>
-                </StackPanel>
-            </GroupBox>
-            <GroupBox Margin="5" Header="WebCam" Background="MediumPurple">
-                <StackPanel>
-                    <Button Click="OnButtonSimFeedSpray" Margin="3" Background="Coral">
-                        <Button.Content>
-                            <TextBlock TextWrapping="Wrap" TextAlignment="Center">模拟型材到喷码位信号</TextBlock>
-                        </Button.Content>
-                    </Button>
-                    <Button Click="OnButtonSimFeedCut" Margin="3" Background="LawnGreen">
-                        <Button.Content>
-                            <TextBlock TextWrapping="Wrap" TextAlignment="Center">切割位从Web直接拉取工单</TextBlock>
-                        </Button.Content>
-                    </Button>
-                    <CheckBox x:Name="cbWriteCutInfo" Margin="5" ToolTip="选中后，切割每个零件前，会把型材和零件信息写入PLC的切割信息部分。\n正常这个功能是由plc完成，手工调试的时候不从头走流程时选这个代替PLC写入机械臂执行必要的信息。" Checked="cbWriteCutInfoChanged" Unchecked="cbWriteCutInfoChanged">写切信息</CheckBox>
-                </StackPanel>
-            </GroupBox>
-            <StackPanel>
-                <Expander IsEnabled="True" ExpandDirection="Down" Background="CornflowerBlue" BorderThickness="2" BorderBrush="Green">
-                    <Expander.Header>打开文件夹</Expander.Header>
-                    <StackPanel>
-                        <Button Click="OnButtonOpenDir">Dump</Button>
-                        <Button Click="OnButtonOpenDir">工艺Dump</Button>
-                        <Button Click="OnButtonOpenDir">cfg</Button>
-                        <Button Click="OnButtonOpenDir">Resources</Button>
-                        <Button Click="OnButtonOpenDir">Logs</Button>
+                </GroupBox>
+                <Expander IsEnabled="True" ExpandDirection="Down" Background="Honeydew" BorderThickness="2" BorderBrush="Green">
+                    <Expander.Header>喷码机测试</Expander.Header>
+                    <StackPanel Margin="10">
+                        <Button Content="型材对比" Background="Orange" Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="端面测量" Background="LightPink" Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="零件喷码" Background="LightBlue" Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="小车回Home" Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="启动打印" Margin="0 10 0 0" Background="LawnGreen" Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="停止打印" Background="IndianRed" Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="内容发送" Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="状态获取" Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="清空缓存" Background="LightGoldenrodYellow" Click="btnInkjetPrintTest_Click"/>
                     </StackPanel>
                 </Expander>
+                <GroupBox Margin="5" Header="PLC">
+                    <StackPanel>
+                        <Button Click="OnButtonWritePlcNestInfo" Margin="2">下发工件信息</Button>
+                        <Expander IsEnabled="True" ExpandDirection="Down" Background="SandyBrown" BorderThickness="2" BorderBrush="Green">
+                            <Expander.Header>写下料信息</Expander.Header>
+                            <StackPanel>
+                                <StackPanel Background="DarkCyan">
+                                    <CheckBox x:Name="cbWriteUnloadInfoToVision" Tag="如果选中表示直接写到视觉服务器，否则写给PLC">直接写视觉</CheckBox>
+                                </StackPanel>
+                                <Button Click="OnButtonWritePlcUnloadPartInfo" Background="HotPink" Margin="2">零件下料</Button>
+                                <Button Click="OnButtonWritePlcUnloadProfileInfo" Background="CornflowerBlue" Margin="2">余料下料</Button>
+                                <StackPanel Background="Fuchsia">
+                                    <CheckBox x:Name="cbDisablePlcBlankingSignal" Click="On_cbDisablePlcBlankingSignal_Click" Tag="如果选中表示屏蔽PLC桁架下料信号，只记录log不发送给视觉。">屏蔽下料信号</CheckBox>
+                                </StackPanel>
+                            </StackPanel>
+                        </Expander>
+                        <Button Click="OnButtonProcessCurrentMacro" Margin="2">切割当前宏</Button>
+                        <Button Click="OnButtonProcessCurrentPart" Margin="2">切割当前零件</Button>
+                        <Button Click="OnButtonRun" Margin="2" Background="DodgerBlue">切割当前型材</Button>
+                        <Button Click="OnButtonStop" Margin="2" Background="Red">停止</Button>
+                    </StackPanel>
+                </GroupBox>
+                <GroupBox Margin="5" Header="WebCam" Background="MediumPurple">
+                    <StackPanel>
+                        <Button Click="OnButtonSimFeedSpray" Margin="3" Background="Coral">
+                            <Button.Content>
+                                <TextBlock TextWrapping="Wrap" TextAlignment="Center">模拟型材到喷码位信号</TextBlock>
+                            </Button.Content>
+                        </Button>
+                        <Button Click="OnButtonSimFeedCut" Margin="3" Background="LawnGreen">
+                            <Button.Content>
+                                <TextBlock TextWrapping="Wrap" TextAlignment="Center">切割位从Web直接拉取工单</TextBlock>
+                            </Button.Content>
+                        </Button>
+                        <CheckBox x:Name="cbWriteCutInfo" Margin="5" ToolTip="选中后，切割每个零件前，会把型材和零件信息写入PLC的切割信息部分。\n正常这个功能是由plc完成，手工调试的时候不从头走流程时选这个代替PLC写入机械臂执行必要的信息。" Checked="cbWriteCutInfoChanged" Unchecked="cbWriteCutInfoChanged">写切信息</CheckBox>
+                    </StackPanel>
+                </GroupBox>
+                <StackPanel>
+                    <Expander IsEnabled="True" ExpandDirection="Down" Background="CornflowerBlue" BorderThickness="2" BorderBrush="Green">
+                        <Expander.Header>打开文件夹</Expander.Header>
+                        <StackPanel>
+                            <Button Click="OnButtonOpenDir">Dump</Button>
+                            <Button Click="OnButtonOpenDir">工艺Dump</Button>
+                            <Button Click="OnButtonOpenDir">cfg</Button>
+                            <Button Click="OnButtonOpenDir">Resources</Button>
+                            <Button Click="OnButtonOpenDir">Logs</Button>
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
         </ScrollViewer>
         <!--<TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>-->
         <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right"  Orientation="Horizontal">
