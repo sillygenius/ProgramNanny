@@ -129,6 +129,21 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
         /// <summary>
+        /// 是否联动
+        /// </summary>
+        /// <param name="macro"></param>
+        /// <param name="extIdx"></param>
+        /// <returns></returns>
+        protected override bool? IsCoordCut(Macro macro, int extIdx)
+        {
+            //当前宏的推料值
+            double[] curtMacroExtRange = MacroCutExtRange(macro, 0);
+            //推料值变了就认为是联动
+            bool coordCut = Math.Abs(curtMacroExtRange[0] - curtMacroExtRange[1]) > 0.01;
+            return coordCut;
+        }
+
+        /// <summary>
         /// 靠近
         /// </summary>
         /// <param name="activityContext"></param>

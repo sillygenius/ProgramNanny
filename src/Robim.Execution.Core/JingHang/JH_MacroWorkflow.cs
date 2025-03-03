@@ -51,7 +51,8 @@ namespace Robim.Execution.ProfileCutting.JingHang
         protected override async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
             this.LogInfo($"Start MeasureLaserPoint.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            if(!NestWorkflow.IsLaserEnable)
+            
+            if (!NestWorkflow.IsLaserEnable)
             {
                 this.LogInfo("点激光已经禁止。NestWorkflow.IsLaserEnable=false");
                 this.LogInfo("End MeasureLaserPoint.");
@@ -98,7 +99,8 @@ namespace Robim.Execution.ProfileCutting.JingHang
             var cruExJointState = double.Parse(robot?.RpRobotInterface.ReadVar("R[63]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
 
             Robim.Device.Robot.Robot.WaitResult wr = Device.Robot.Robot.WaitResult.Ok;
-            //if (!activityContext.GetParam<bool>("use_laser_script") == true)
+            // 默认使用机械臂示教程序进行点激光测量
+            if (!activityContext.GetParam("use_plan_mode", false))
             {
                 if (!NestWorkflow.IsFirstMacro)
                 {
@@ -193,6 +195,20 @@ namespace Robim.Execution.ProfileCutting.JingHang
                 this.LogInfo($"R[237]腹板打点位置Z（上位机-机器人）- 左右 = {(int)firstPose.Position.Z}");
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL F_POINT_LASER_MEASUREMENT" } });
             }
+            // 使用规划程序进行点激光测量
+            else
+            {
+                this.LogInfo($"使用规划程序进行点激光测量。");
+
+                //var aRet = await GenLaserProcess(Macro);
+                //if(!aRet.IsCompleted)
+                //{
+                //    return aRet;
+                //}
+                //scriptProcess = Macro.LaserMeasurementProcess;
+            }
+
+
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
             {
@@ -234,13 +250,12 @@ namespace Robim.Execution.ProfileCutting.JingHang
 
         }
 
-
         /// <summary>
         /// 点激光修正工件位置
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> PositionCompensaionByLaser(MacroContext activityContext)
+        protected override async Task<ActivityResult> PositionCompensaionByLaser(MacroContext activityContext)
         {
             var robot = activityContext.Executor.CutRobot;
             //string p1 = robot.RpRobotInterface.ReadVar("PR[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
@@ -324,33 +339,6 @@ namespace Robim.Execution.ProfileCutting.JingHang
 
             return ActivityResult.Completed;
         }
-
-        RDP.Pose GetWorkpieceOriginPose()
-        {
-            var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
-            var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
-            // 球扁钢工艺的工件原点和规划的工件原点不一致，并且要取反
-            originPose.Position.X = -originPose.Position.X;
-            originPose.Position.Y = -originPose.Position.Y;
-            originPose.Position.Z = -originPose.Position.Z;
-            DumpPose("工件位置为:", originPose);
-            // 得到推料外部轴的位置
-            var exVaule = ExtractMacroMaxPushVal(WorkProcess, 0);
-            this.LogDebug($"推料位置为:{exVaule}");
-
-            var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.GetLaserCapPose(
-                new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
-                originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
-                                    // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
-                identityPose.Clone(),
-                exVaule, // ex就是外部轴值
-                true // 如果你想最后获得的是机器人坐标系下的，就给TRUE
-                );
-            worldOriginPoseList[0].Euler = worldOriginPoseList[0].Orientation.ToEuler();
-            DumpPose("工件原点世界坐标为:", worldOriginPoseList[0]);
-            return worldOriginPoseList[0];
-        }
-
 
         protected async Task<ActivityResult> MoveToStartPoint(MacroContext activityContext)
         {

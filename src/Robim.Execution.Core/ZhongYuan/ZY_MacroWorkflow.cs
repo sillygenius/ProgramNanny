@@ -23,6 +23,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         public MacroWorkflow(MacroContext macroContext, PartWorkflow partWorkflow) : base(macroContext, partWorkflow)
         {
+
         }
 
         public override void Initialize()
@@ -42,7 +43,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         protected async Task<ActivityResult> ArmHome(MacroContext activityContext)
         {
             var homeJoints = new JointState();
-            homeJoints.Position.AddRange(Robim.Device.Core.Robot.RobotPlannerCfg.StartJointState.Position);
+            homeJoints.Position.AddRange(Robim.Device.Robot.RobotPlannerCfg.StartJointState.Position);
 
             var p2p = new ProcArmP2P();
             p2p.Positions.AddRange(homeJoints.Position);
@@ -67,7 +68,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var cutJoints = cut_robot.RpRobotInterface.GetJointState();
 
 
-           var curJoints = new JointState();
+            var curJoints = new JointState();
             // RpRobotInterface.GetJointState取到的第一个值是外部轴，所以从>0的开始
             curJoints.Position.AddRange(cutJoints.Position.Where((x, i) => i > 0));
             curJoints.Position.Add(cutJoints.Position.FirstOrDefault());
@@ -467,6 +468,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 midPose.ToJson(),
                 height.ToString(), width.ToString()]);
 
+            Console.WriteLine($"IdealHeight:{this.Nest.Profile.IdealHeight}({height})");
+            Console.WriteLine($"IdealWidth:{this.Nest.Profile.IdealWidth}({width})");
+
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
 
             foreach (var process in workeProcess.ProcessSequence.ProcessList)
@@ -539,12 +543,34 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             {
                                 case ArmExecutionData.Types.Type.Line:
                                     {
+                                        FaceType loc;
+
+                                        if (data.TargetPoint[1].Pose.Position.Y < this.Nest.Profile.IdealWidth &&
+                                            data.TargetPoint[1].Pose.Position.Y > 0)
+                                            loc = FaceType.ProfileHMid;
+                                        else if (data.TargetPoint[1].Pose.Position.Y < 0)
+                                            loc = FaceType.ProfileHRight;
+                                        else
+                                            loc = FaceType.ProfileHLeft;
+
                                         foreach (var targetPoint in data.TargetPoint)
                                         {
                                             if (targetPoint.Pose != null)
                                             {
-                                                targetPoint.Pose.Position.Y += 1.5;
-                                                targetPoint.Pose.Position.Z -= 1;
+                                                switch (loc)
+                                                {
+                                                    case FaceType.ProfileHRight:
+                                                        targetPoint.Pose.Position.Z -= 1.5;
+                                                        break;
+                                                    case FaceType.ProfileHLeft:
+                                                        break;
+                                                    case FaceType.ProfileHMid:
+                                                        break;
+                                                    default:
+                                                        break;
+                                                }
+
+                                                targetPoint.Pose.Position.Y += 1;
                                             }
                                         }
                                     }
@@ -582,8 +608,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                 && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
                             if (topPoint != null)
                             {
+                                float.TryParse(topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
+                                float.TryParse(topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMinValue")?.Value, out float minVlaue);
                                 var topDistanceNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
                                 var topDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber1}]");
+                                if (topDistance1 < minVlaue || topDistance1 > maxVlaue)
+                                    throw new Exception($"点激光测量距离异常{topDistance1}({minVlaue}-{maxVlaue})");
 
                                 var topPositionNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
                                 var topPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber1}]");
@@ -592,6 +622,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                                 var topDistanceNumber2 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
                                 var topDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber2}]");
+
+                                if (topDistance2 < minVlaue || topDistance2 > maxVlaue)
+                                    throw new Exception($"{faceType}点激光测量距离异常{topDistance2}({minVlaue}-{maxVlaue})");
 
                                 var topPositionNumber2 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
                                 var topPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber2}]");
@@ -608,8 +641,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             {
                                 if (middlePoint != null)
                                 {
+                                    float.TryParse(middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
+                                    float.TryParse(middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMinValue")?.Value, out float minVlaue);
+
                                     var middleDistanceNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
                                     var middleDistance = robot.RpRobotInterface.ReadVarFloat($"R[{middleDistanceNumber}]");
+                                    //if (middleDistance < minVlaue || middleDistance > maxVlaue)
+                                    //    throw new Exception($"{faceType}点激光测量距离异常{middleDistance}({minVlaue}-{maxVlaue})");
 
                                     var middlePositionNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
                                     var middlePosition = robot.RpRobotInterface.ReadVarPose($"PR[{middlePositionNumber}]");
@@ -625,8 +663,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                 && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
                             if (bottomPoint != null)
                             {
+                                float.TryParse(bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
+                                float.TryParse(bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMinValue")?.Value, out float minVlaue);
+
                                 var bottomDistanceNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
                                 var bottomDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{bottomDistanceNumber1}]");
+
+                                if (bottomDistance1 < minVlaue || bottomDistance1 > maxVlaue)
+                                    throw new Exception($"{faceType}点激光测量距离异常{bottomDistance1}({minVlaue}-{maxVlaue})");
 
                                 var bottomPositionNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
                                 var bottomPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{bottomPositionNumber1}]");
@@ -635,6 +679,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                                 var bottomDistanceNumber2 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
                                 var bottomDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{bottomDistanceNumber2}]");
+                                if (bottomDistance2 < minVlaue || bottomDistance2 > maxVlaue)
+                                    throw new Exception($"点激光测量距离异常{bottomDistance2}({minVlaue}-{maxVlaue})");
 
                                 var bottomPositionNumber2 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
                                 var bottomPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{bottomPositionNumber2}]");

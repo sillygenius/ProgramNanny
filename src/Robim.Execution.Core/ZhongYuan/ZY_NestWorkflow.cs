@@ -27,5 +27,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         #endregion EventHandler
 
+        #region Method
+        public CancellationToken GetCancellationToken()
+        {
+            return base.CancellationToken;
+        }
+        #endregion
     }
 }
