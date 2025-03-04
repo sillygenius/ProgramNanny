@@ -953,15 +953,15 @@ namespace Robim.Execution.ProfileCutting
             {
                 if (bevelType == BevelType.None)
                 {
-                    offsetLen = compensation.LeftStraight;
+                    offsetLen = -compensation.LeftStraight;
                 }
                 else if (bevelType == BevelType.TopBevel)
                 {
-                    offsetLen = compensation.LeftPositiveBevel;
+                    offsetLen = -compensation.LeftPositiveBevel;
                 }
                 else if (bevelType == BevelType.BottomBevel)
                 {
-                    offsetLen = compensation.LeftNegativeBevel;
+                    offsetLen = -compensation.LeftNegativeBevel;
                 }
             }
             int partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
