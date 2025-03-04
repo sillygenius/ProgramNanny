@@ -515,14 +515,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
 
             //对点激光补偿进行二次补偿
-            SinglePointCompensation(workeProcess);
+            SinglePointCompensation(workeProcess, this.Macro.Position);
 
             WorkProcess = workeProcess;
 
             return await Task.FromResult(ActivityResult.Completed);
         }
 
-        public void SinglePointCompensation(RDP.Process process)
+        public void SinglePointCompensation(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
         {
             switch (process.ProcessCase)
             {
@@ -531,7 +531,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case RDP.Process.ProcessOneofCase.ProcessSequence:
                     foreach (var p in process.ProcessSequence.ProcessList)
                     {
-                        SinglePointCompensation(p);
+                        SinglePointCompensation(p, position);
                     }
                     break;
                 case RDP.Process.ProcessOneofCase.ArmExecutePlan:
@@ -557,15 +557,41 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                         {
                                             if (targetPoint.Pose != null)
                                             {
-                                                switch (loc)
+                                                switch (position)
                                                 {
-                                                    case FaceType.ProfileHRight:
-                                                        targetPoint.Pose.Position.Z -= 1.5;
-                                                        targetPoint.Pose.Position.X += 2;
+                                                    case Macro.Types.Position.Left:
+                                                        switch (loc)
+                                                        {
+                                                            case FaceType.ProfileHRight:
+                                                                targetPoint.Pose.Position.X += 2;
+                                                                targetPoint.Pose.Position.Z -= 2;
+                                                                break;
+                                                            case FaceType.ProfileHLeft:
+                                                                targetPoint.Pose.Position.Z -= 2;
+                                                                break;
+                                                            case FaceType.ProfileHMid:
+                                                                break;
+                                                            default:
+                                                                break;
+                                                        }
                                                         break;
-                                                    case FaceType.ProfileHLeft:
+                                                    case Macro.Types.Position.Mid:
                                                         break;
-                                                    case FaceType.ProfileHMid:
+                                                    case Macro.Types.Position.Right:
+                                                        switch (loc)
+                                                        {
+                                                            case FaceType.ProfileHRight:
+                                                                targetPoint.Pose.Position.Z -= 1.5;
+                                                                targetPoint.Pose.Position.X += 2;
+                                                                break;
+                                                            case FaceType.ProfileHLeft:
+                                                                break;
+                                                            case FaceType.ProfileHMid:
+                                                                targetPoint.Pose.Position.X += 5;
+                                                                break;
+                                                            default:
+                                                                break;
+                                                        }
                                                         break;
                                                     default:
                                                         break;
