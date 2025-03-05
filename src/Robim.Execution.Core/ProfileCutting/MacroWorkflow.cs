@@ -1823,6 +1823,8 @@ namespace Robim.Execution.ProfileCutting
             {
                 scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " R[109]=1" } });
             }
+            //开弧检测
+            OpenCutMonitor(scriptProcess);
             //组掩码
             string groupMask = "1,*,*,*,*";
             if (isCoordinateCut)
@@ -1849,6 +1851,15 @@ namespace Robim.Execution.ProfileCutting
             //scriptProcess.SetParam("group_mask", groupMask);
             scriptProcess.Paramters.Add(new RDC.Parameter() { Name = "group_mask", Value = groupMask });
             return scriptProcess;
+        }
+
+        /// <summary>
+        /// 添加开弧检测指令
+        /// </summary>
+        /// <param name="scriptProcess"></param>
+        protected virtual void OpenCutMonitor(RDP.Process scriptProcess)
+        {
+            
         }
 
         private void CalcPlateChainAxis(RDP.Process scriptProcess, double planChainInitVal)
