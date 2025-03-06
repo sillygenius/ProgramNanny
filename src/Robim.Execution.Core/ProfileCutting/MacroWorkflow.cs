@@ -9,6 +9,8 @@ using RP.Log;
 using static Robim.Device.Robot.Robot;
 using RDP = Robim.Data.Process;
 using RDC = Robim.Data.Common;
+using System.Text.Json;
+using Robim.Data;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -61,6 +63,7 @@ namespace Robim.Execution.ProfileCutting
         WriteUnloadProfileToPlc = 23,   // 写型材余料信息到PLC
         MoveToStartPoint = 24,      // 从当前位置移动到该宏路径的起始点
         CartMoveToHomePosition = 25,
+        PartLengthCompensation = 26, //零件长度补偿
     };
 
 
@@ -219,11 +222,6 @@ namespace Robim.Execution.ProfileCutting
 
         //}
 
-        /// <summary>
-        /// 型材实际长度
-        /// </summary>
-        public float? ProfileActualLength { get; set; }
-
 
         internal MacroWorkflow(MacroContext macroContext, PartWorkflow partWorkflow)
             : base()
@@ -244,6 +242,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure, false);  // 切割工位状态字节为=0,型材归零位，的时候触发，不放到宏切割流程
             AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset, true, false);
             AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
+            AddChildActivity(Actions.PartLengthCompensation, PartLengthCompensation, true, false);//零件长度补偿
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
             AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation, false);
@@ -493,7 +492,7 @@ namespace Robim.Execution.ProfileCutting
             float pushAxisVal2 = ExtractMacroPreparePushVal(GetWorkProcess(context.Data), 0);
             this.LogInfo($"End ProfileLenOffset.旧推料值:{pushAxisVal},新推料值:{pushAxisVal2}");
             //记录型材实际长度
-            ProfileActualLength = realProfileLen;
+            NestWorkflow.Nest.Profile.ActualLength = realProfileLen;
             DumpMsg(GetWorkProcess(context.Data), "ProfileLenOffset_out.json", true);
             return ActivityResult.Completed;
         }
@@ -889,6 +888,147 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// 零件长度补偿，通过调整推料值来实现
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected virtual async Task<ActivityResult> PartLengthCompensation(MacroContext activityContext)
+        {
+            this.LogInfo($"Start零件长度补偿.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            if (Macro.Position == Macro.Types.Position.Mid)
+            {
+                this.LogInfo($"不是端宏，不执行零件长度补偿，宏：{Macro.SerialNumber}，MacroId:{Macro.Id}");
+                return ActivityResult.Completed;
+            }
+            //补偿值
+            float offsetLen = 0;
+            //获取补偿配置
+            CompensationPartLength compensation = await GetPartLengthCompensationAsync();
+            //腹板坡口类型
+            BevelType bevelType = Macro.WebBevelType;
+            if (bevelType == RDP.Cutting.BevelType.None)
+            {
+                //兼容老数据，重新算一遍
+                bevelType = CalcBevelType("BEVW");
+            }
+            //匹配补偿值
+            if (Macro.Position == Macro.Types.Position.Left)
+            {
+                //是否是脱手宏
+                if (IsUnclamped())
+                {
+                    if (bevelType == BevelType.None)
+                    {
+                        offsetLen = compensation.UnclampStraight;
+                    }
+                    else if (bevelType == BevelType.TopBevel)
+                    {
+                        offsetLen = compensation.UnclampPositiveBevel;
+                    }
+                    else if (bevelType == BevelType.BottomBevel)
+                    {
+                        offsetLen = compensation.UnclampNegativeBevel;
+                    }
+                }
+                else
+                {
+                    if (bevelType == BevelType.None)
+                    {
+                        offsetLen = compensation.RightStraight;
+                    }
+                    else if (bevelType == BevelType.TopBevel)
+                    {
+                        offsetLen = compensation.RightPositiveBevel;
+                    }
+                    else if (bevelType == BevelType.BottomBevel)
+                    {
+                        offsetLen = compensation.RightNegativeBevel;
+                    }
+                }
+            }
+            else if (Macro.Position == Macro.Types.Position.Right)
+            {
+                if (bevelType == BevelType.None)
+                {
+                    offsetLen = -compensation.LeftStraight;
+                }
+                else if (bevelType == BevelType.TopBevel)
+                {
+                    offsetLen = -compensation.LeftPositiveBevel;
+                }
+                else if (bevelType == BevelType.BottomBevel)
+                {
+                    offsetLen = -compensation.LeftNegativeBevel;
+                }
+            }
+            int partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
+            //TODO 校验余料是否够用
+            //偏移推料值
+            float oldPushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(Macro), 0);
+            OffsetPushAxis(GetWorkProcess(Macro), offsetLen);
+            float curtPushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(Macro), 0);
+            this.LogInfo($"End零件长度补偿.补偿值：{offsetLen}, 旧推料值:{oldPushAxisVal}, 新推料值:{curtPushAxisVal}");
+
+            return ActivityResult.Completed;
+        }
+
+        public async Task<CompensationPartLength> GetPartLengthCompensationAsync()
+        {
+            CompensationPartLength compensation = new CompensationPartLength();
+            using var httpClient = new HttpClient();
+            try
+            {
+                string url = "http://localhost:8081/web-cam/api/compensation/getCompensation";
+                HttpResponseMessage response = await httpClient.GetAsync(url);
+                response.EnsureSuccessStatusCode();
+                string responseBody = await response.Content.ReadAsStringAsync();
+                this.LogDebug(responseBody);
+                using JsonDocument jsonDoc = JsonDocument.Parse(responseBody);
+                if (jsonDoc.RootElement.TryGetProperty("code", out JsonElement codeElement))
+                {
+                    int code = codeElement.GetInt32();
+                    if (code != 0)
+                    {
+                        throw new Exception($"获取零件长度补偿配置失败,{responseBody}");
+                    }
+                    if (jsonDoc.RootElement.TryGetProperty("data", out JsonElement dataElement))
+                    {
+                        if (dataElement.TryGetProperty("compensationPartLength", out JsonElement compensationPartLengthElement))
+                        {
+                            string rawText = compensationPartLengthElement.GetRawText();
+                            compensation = Utility.FromJson<CompensationPartLength>(rawText);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"获取零件长度补偿配置异常: {ex.Message} {ex.StackTrace}");
+                throw ex;
+            }
+            return compensation;
+        }
+
+        /// <summary>
+        /// 坡口类型
+        /// </summary>
+        /// <param name="paramName">BEVF, BEVW</param>
+        /// <returns></returns>
+        private BevelType CalcBevelType(string paramName)
+        {
+            Macro.Types.Parameter? parameter = Macro.Parameters?.FirstOrDefault(x => x.Name.Equals(paramName, StringComparison.OrdinalIgnoreCase));
+            if (parameter == null || parameter.Value == 0)
+            {
+                return BevelType.None;
+            }
+            if (parameter.Value > 0)
+            {
+                return BevelType.TopBevel;
+            }
+            return BevelType.BottomBevel;
         }
 
         /// <summary>
@@ -1683,6 +1823,8 @@ namespace Robim.Execution.ProfileCutting
             {
                 scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " R[109]=1" } });
             }
+            //开弧检测
+            OpenCutMonitor(scriptProcess);
             //组掩码
             string groupMask = "1,*,*,*,*";
             if (isCoordinateCut)
@@ -1709,6 +1851,15 @@ namespace Robim.Execution.ProfileCutting
             //scriptProcess.SetParam("group_mask", groupMask);
             scriptProcess.Paramters.Add(new RDC.Parameter() { Name = "group_mask", Value = groupMask });
             return scriptProcess;
+        }
+
+        /// <summary>
+        /// 添加开弧检测指令
+        /// </summary>
+        /// <param name="scriptProcess"></param>
+        protected virtual void OpenCutMonitor(RDP.Process scriptProcess)
+        {
+            
         }
 
         private void CalcPlateChainAxis(RDP.Process scriptProcess, double planChainInitVal)
@@ -3608,9 +3759,9 @@ namespace Robim.Execution.ProfileCutting
             {
                 //考虑实际型材长度
                 float offset = 0;
-                if (ProfileActualLength != null)
+                if (NestWorkflow.Nest.Profile.ActualLength != null)
                 {
-                    offset = (float)ProfileActualLength - NestWorkflow.Nest.Profile.RawLength;
+                    offset = (float)NestWorkflow.Nest.Profile.ActualLength - NestWorkflow.Nest.Profile.RawLength;
                 }
                 xlower = xlower + offset;
                 xupper = xupper + offset;

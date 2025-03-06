@@ -144,114 +144,24 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
         /// <summary>
-        /// 靠近
+        /// 添加开弧检测指令
         /// </summary>
-        /// <param name="activityContext"></param>
-        /// <returns></returns>
-        //protected override async Task<ActivityResult> ApproachArm(MacroContext activityContext)
-        //{
-        //    this.LogInfo($"Start ApproachArm..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-
-        //    var ApproachProcess = GetApproachArmProcess(activityContext.Data.PlannedProcess);
-        //    Robim.Data.Process.ActionResult ret = activityContext.Executor.DoProcess(ApproachProcess, "", CancellationToken);
-        //    if (ret.Ret != RDP.ErrorCode.Ok)
-        //    {
-        //        return ActivityResult.Failed;
-        //    }
-        //    if (ret.Ret == ErrorCode.Ok)
-        //    {
-        //        // 一边靠近一边上传切割后处理
-        //        RDP.Process cutProcess = CuttingProcess;
-        //        var cutSrc = NestWorkflow.Executor.CutRobot.GenerateRobotProgram(cutProcess);
-        //        this.LogInfo($"生成切割后处理{cutSrc.Name},开始上传...");
-        //        var bret = NestWorkflow.Executor.CutRobot.UploadScript(cutSrc);
-        //        if (!bret)
-        //        {
-        //            this.LogError($"切割后处理{cutSrc.Name}上传失败！停止切割。");
-        //            ret.Ret = ErrorCode.Error;
-        //        }
-        //        else
-        //        {
-        //            this.LogInfo($"切割后处理{cutSrc.Name},上传成功。");
-        //        }
-        //    }
-
-        //    this.LogInfo($"End ApproachArm. {ret}");
-        //    return ToActivityResult(ret);
-        //}
-
-        //public Robim.Data.Process.Process GetApproachArmProcess(Robim.Data.Process.Process process)
-        //{
-        //    Robim.Data.Process.Process approachScriptProcess = new Data.Process.Process();
-        //    approachScriptProcess.ProcessSequence = new ProcessSequence();
-        //    approachScriptProcess.ProcessSequence.Name = $"RP_ApproachArm";
-        //    Robim.Data.Process.Process macroProcess = process;
-        //    for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
-        //    {
-        //        //每一刀
-        //        var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
-        //        //第1段
-        //        Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
-        //        //第二个索引是靠近
-        //        if (armExecutionData.Count < 2)
-        //        {
-        //            throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
-        //        }
-        //        //推料,第1段的第一个ptp
-        //        ArmExecutionData pushArmExecutionData = armExecutionData[0];
-        //        //靠近，第1段的第2个line
-        //        ArmExecutionData approchArmExecutionData = armExecutionData[1];
-        //        if (approchArmExecutionData.Type == ArmExecutionData.Types.Type.Line)
-        //        {
-        //            //靠近的规划数据
-        //            Robim.Data.Process.Process approchDataProcess = new Robim.Data.Process.Process();
-        //            approchDataProcess.ArmExecutePlan = new ProcArmExecutePlan();
-        //            if (pushArmExecutionData != null)
-        //            {
-        //                //把推料中机械臂运动延迟到靠近
-        //                approchDataProcess.ArmExecutePlan.ArmExecutionData.Add(pushArmExecutionData);
-        //            }
-        //            approchDataProcess.ArmExecutePlan.ArmExecutionData.Add(approchArmExecutionData);
-        //            //使用推料的外部轴
-        //            //提取最后一个外部轴
-        //            TargetPoint lastPushPoint = pushArmExecutionData.TargetPoint.Last();
-        //            //TODO 可能有多个外部轴
-        //            double curtExtVal = lastPushPoint.ExternalAxis[0];
-        //            foreach (ArmExecutionData approchData in approchDataProcess.ArmExecutePlan.ArmExecutionData)
-        //            {
-        //                if (approchData.Type == ArmExecutionData.Types.Type.Ptp)
-        //                {
-        //                    foreach (var tp in approchData.TargetPoint)
-        //                    {
-        //                        tp.ExternalAxis[0] = curtExtVal;
-        //                    }
-        //                }
-        //            }
-        //            //靠近的后处理
-        //            Robim.Data.Process.Process approchScriptProcess = new Robim.Data.Process.Process();
-        //            approchScriptProcess.ProcessSequence = new ProcessSequence();
-        //            approchScriptProcess.ProcessSequence.Name = $"RP_ApproachArm";
-        //            approchScriptProcess.ProcessSequence.ProcessList.Add(ProfileCuttingExecutor.BuildResetStepCmdProces());
-        //            //小车松夹爪
-        //            approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " IF(R[113]=1 AND R[143]=1) THEN " } });
-        //            approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " CALL A_CAR_RELEASE " } });
-        //            //小车回零位
-        //            //approchScriptProcess.ProcessSequence.ProcessList.Add(new Process() { CustomCommand = new ProcCustomCommand(){CustomCommand = " --ch:RUN A_E3_GOHOME " } });
-        //            approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " RUN A_E3_GOHOME " } });
-        //            approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " ENDIF " } });
-        //            //板链拖动型材到切割位
-        //            approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " IF(R[113]=1) THEN" } });
-        //            approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " CALL  D_PLATE_CHAIN_TRANSMISSION" } });
-        //            approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " ENDIF " } });
-        //            approchScriptProcess.ProcessSequence.ProcessList.Add(approchDataProcess);
-        //            //approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (DI[25]=OFF)" } });
-        //            approachScriptProcess.ProcessSequence.ProcessList.Add(approchScriptProcess);
-        //        }
-        //        break;
-        //    }
-
-        //    return approachScriptProcess;
-        //}
+        /// <param name="scriptProcess"></param>
+        protected override void OpenCutMonitor(RDP.Process scriptProcess)
+        {
+            for (int i = 0; i < scriptProcess.ProcessSequence.ProcessList.Count; i++)
+            {
+                var process = scriptProcess.ProcessSequence.ProcessList[i];
+                if (process.ProcessCase == RDP.Process.ProcessOneofCase.ToolOperation && process.ToolOperation.Name == "Open_Cutting")
+                {
+                    scriptProcess.ProcessSequence.ProcessList.Insert(i + 1, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "IF (R[129]=1) THEN" } });
+                    scriptProcess.ProcessSequence.ProcessList.Insert(i + 2, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "  R[160]=10" } });
+                    scriptProcess.ProcessSequence.ProcessList.Insert(i + 3, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "  JMP LBL[1]" } });
+                    scriptProcess.ProcessSequence.ProcessList.Insert(i + 4, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "ENDIF" } });
+                }
+            }
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " LBL[1]" } });
+        }
 
 
 
