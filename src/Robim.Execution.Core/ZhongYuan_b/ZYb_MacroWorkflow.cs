@@ -154,7 +154,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 var process = scriptProcess.ProcessSequence.ProcessList[i];
                 if (process.ProcessCase == RDP.Process.ProcessOneofCase.ToolOperation && process.ToolOperation.Name == "Open_Cutting")
                 {
-                    scriptProcess.ProcessSequence.ProcessList.Insert(i + 1, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "IF (R[129])=1 THEN" } });
+                    scriptProcess.ProcessSequence.ProcessList.Insert(i + 1, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "IF (R[129]=1) THEN" } });
                     scriptProcess.ProcessSequence.ProcessList.Insert(i + 2, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "  R[160]=10" } });
                     scriptProcess.ProcessSequence.ProcessList.Insert(i + 3, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "  JMP LBL[1]" } });
                     scriptProcess.ProcessSequence.ProcessList.Insert(i + 4, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "ENDIF" } });
