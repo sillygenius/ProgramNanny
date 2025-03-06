@@ -200,7 +200,7 @@ namespace Robim.Execution.ProfileCutting
                         {
                             this.LogWarn($"Nest:{newNest.SerialNumber}.CutParamList.Count=0!");
                         }
-                        if (newNest.Profile.Planes.Count < 1)
+                        if (newNest.Profile.Planes.Count < 1 )
                         {
                             if (Config.ProjectNamespace.StartsWith("JingHang"))
                             {
@@ -220,6 +220,12 @@ namespace Robim.Execution.ProfileCutting
                 }
 
                 ((NestContext)Context).Data = newNest;
+                // 工艺路径数据检测
+                if (newNest?.Parts.Count > 1 && newNest?.Parts[0]?.LeftMacro?.Process is null)
+                {
+                    this.LogWarn($"Nest:{newNest.SerialNumber}.工艺路径为空!,调用工艺重新计算工艺路径。");
+                    ProcessGeneration(((NestContext)Context)).GetAwaiter().GetResult();
+                }
 
                 NestChanged?.Invoke(this, EventArgs.Empty);
 
