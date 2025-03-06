@@ -3349,8 +3349,9 @@ namespace Robim.Execution.ProfileCutting
         public RDP.Process GetNextPointArcProcess(RDP.Process proc)
         {
             proc = proc.Clone();
-            // 找到开弧点
+            //proc = Robim.Data.Utility.FromJsonFile<RDP.Process>(@"H:\Downloads\CuttingProcess[0]_before.json");
             //process.ToJsonFile(@"D:\Download\process.json", true);
+            // 找到开弧点
             (var toolOp, var processSequence, var toolIndex) = proc.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Name == "Open_Cutting" && x.Value == 1); });
             if (null == toolOp)
             {
@@ -3361,8 +3362,12 @@ namespace Robim.Execution.ProfileCutting
             int preMoveIndex = toolIndex - 2;
             // toolIndex-1是set_var(151)设置第几刀
             var preMove = processSequence.ProcessList[preMoveIndex];
-            var cutList = processSequence.ProcessList[toolIndex + 1];
-            var cutMoveLine = cutList.ArmExecutePlan.ArmExecutionData[0];
+            //var cutList = processSequence.ProcessList[toolIndex + 1];
+            //var cutMoveLine = cutList.ArmExecutePlan.ArmExecutionData[0];
+
+            // 由于会在加工前插入其他后处理，这里改用ProcArmExecutePlan类型定位（后期使用Tag定位更精准）
+            var cutArmExecutePlan = proc.FindFirst<Robim.Data.Process.ProcArmExecutePlan>();
+            var cutMoveLine = cutArmExecutePlan.ArmExecutionData[0];
 
             //把第一个点重新成成一个Line的proc
             var newApproach = cutMoveLine.Clone();
