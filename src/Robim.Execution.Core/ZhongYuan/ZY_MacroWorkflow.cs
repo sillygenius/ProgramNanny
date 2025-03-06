@@ -42,13 +42,24 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         protected async Task<ActivityResult> ArmHome(MacroContext activityContext)
         {
-            var homeJoints = new JointState();
-            homeJoints.Position.AddRange(Robim.Device.Robot.RobotPlannerCfg.StartJointState.Position);
+            var homeJointState = new JointState();
+            homeJointState.Position.AddRange(Robim.Device.Robot.RobotPlannerCfg.StartJointState.Position);
 
-            var p2p = new ProcArmP2P();
-            p2p.Positions.AddRange(homeJoints.Position);
+            var homeJoint = new ProcArmP2P();
+            homeJoint.Positions.AddRange(homeJointState.Position);
 
-            RDP.Process proc = new RDP.Process
+
+            // 取当前机械臂位置
+            var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            var cutJointState = cut_robot.RpRobotInterface.GetJointState();
+            var curJointState = new JointState();
+            curJointState.Position.AddRange(cutJointState.Position.Where((x, i) => i > 0));
+            curJointState.Position.Add(cutJointState.Position.FirstOrDefault());
+
+            var startJoint = new ProcArmP2P();
+            startJoint.Positions.AddRange(curJointState.Position);
+
+            var proc = new RDP.Process
             {
                 ProcessSequence = new ProcessSequence
                 {
@@ -57,23 +68,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     {
                         new RDP.Process()
                         {
-                            ArmP2P = p2p,
+                            ArmP2P = startJoint,
+                        },
+                        new RDP.Process()
+                        {
+                            ArmP2P = homeJoint,
                         }
                     }
                 }
             };
 
-            // 取当前机械臂位置
-            var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
-            var cutJoints = cut_robot.RpRobotInterface.GetJointState();
+            if (NestWorkflow.Nest==null)
+                throw new Exception("没有当前任务!");
 
-
-            var curJoints = new JointState();
-            // RpRobotInterface.GetJointState取到的第一个值是外部轴，所以从>0的开始
-            curJoints.Position.AddRange(cutJoints.Position.Where((x, i) => i > 0));
-            curJoints.Position.Add(cutJoints.Position.FirstOrDefault());
-
-            RDP.Workpiece? workpiece = NestWorkflow.Nest?.Workpiece.Clone();
+            var workpiece = NestWorkflow.Nest?.Workpiece.Clone();
             var workpiecePose = workpiece?.OriginPose.Clone();
             //调整工件位置
             if (workpiecePose?.Orientation.W == -1)
@@ -570,6 +578,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                                 targetPoint.Pose.Position.Z -= 2;
                                                                 break;
                                                             case FaceType.ProfileHMid:
+                                                                targetPoint.Pose.Position.X -= 2;
                                                                 break;
                                                             default:
                                                                 break;
@@ -581,8 +590,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                         switch (loc)
                                                         {
                                                             case FaceType.ProfileHRight:
-                                                                targetPoint.Pose.Position.Z -= 1.5;
                                                                 targetPoint.Pose.Position.X += 2;
+                                                                targetPoint.Pose.Position.Z -= 2;
                                                                 break;
                                                             case FaceType.ProfileHLeft:
                                                                 break;
@@ -915,6 +924,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             RDP.Cutting.Macro macro = activityContext.Data;
             RDP.Process laserPlanedProces = macro.LaserMeasurementProcess.Clone();
             //每一面
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" DO[27]=ON" } });
             for (int planeIdx = 0; planeIdx < laserPlanedProces.ProcessSequence.ProcessList.Count; planeIdx++)
             {
                 var oneSideProcess = laserPlanedProces.ProcessSequence.ProcessList[planeIdx];
@@ -950,7 +960,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                     }
                 }
-
                 //过度点
                 ArmExecutionData ptpExecutionData = armExecutionData[0];
                 //走过度点
@@ -966,7 +975,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         ptpPoint.Cnt = 100;
                     }
                 }
+
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() { ArmExecutionData = { ptpExecutionData } } });
+                if (planeIdx==0)
+                {
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" DO[27]=OFF" } });
+                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" DO[29]=ON" } });
+                }
 
                 if (collectExecutionData?.TargetPoint?.Count > 1)
                     foreach (var targetPoint in collectExecutionData.TargetPoint)
@@ -1042,7 +1057,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         }
 
                     }
+
             }
+
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" DO[29]=OFF" } });
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)
             {
@@ -1498,6 +1516,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     Robim.Data.Process.Process homeProcess = new Data.Process.Process();
                     homeProcess.ProcessSequence = new Data.Process.ProcessSequence();
                     homeProcess.ProcessSequence.Name = $"RP_HOME{cutIdx}";
+                    homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[22]=ON" } });
                     homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
                     //等待靠近信号
                     homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
