@@ -1,4 +1,5 @@
-﻿using Google.Protobuf.WellKnownTypes;
+﻿using Google.Protobuf;
+using Google.Protobuf.WellKnownTypes;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Robim.Data;
@@ -40,6 +41,25 @@ namespace Robim.Execution.ProfileCutting
         /// Nest工作流配置文件
         /// </summary>
         public Robim.Data.Process.Cutting.WorkflowConfig Config { get; protected set; }
+
+        /// <summary>
+        /// 本地工序配置
+        /// </summary>
+        public Robim.Data.Process.Cutting.WorkflowLocalConfig LocalConfig
+        {
+            get
+            {
+                if(Config.LocalConfig is null)
+                {
+                    Config.LocalConfig = new Robim.Data.Process.Cutting.WorkflowLocalConfig();
+                }
+                return Config.LocalConfig;
+            }
+            set
+            {
+                Config.LocalConfig = value;
+            }
+        }
 
         /// <summary>
         /// 设备管理器
@@ -512,7 +532,6 @@ namespace Robim.Execution.ProfileCutting
 
         #endregion  Properties
 
-
         #region Constructor
 
         /// <summary>
@@ -628,29 +647,61 @@ namespace Robim.Execution.ProfileCutting
             LoadConfig();
         }
 
-
-        public static WorkflowConfig GetCfgFromFile()
+        /// <summary>
+        /// 从配置目录读取配置文件
+        /// </summary>
+        /// <param name="fileName"></param>
+        /// <param name="saveDefaultFile"></param>
+        /// <returns></returns>
+        public static T? GetCfgFromFile<T>(string fileName = "NestWorkflow.json") where T : class, IMessage<T>, new ()
         {
             var cfg = RP.Common.Config.CfgRoot.GetInstance("xn_b_sim");
 
             log.Info($"项目配置名称为：{cfg.ConfigName}");
             log.Info($"配置文件目录为：{cfg.ConfigDir}");
             // 加载配置文件
-            string configFile = Path.Combine(cfg.ConfigDir, "NestWorkflow.json");
-            WorkflowConfig config = null;
+            string configFile = Path.Combine(cfg.ConfigDir, fileName);
+            T? config = null;
             if (System.IO.File.Exists(configFile))
             {
-                config = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Cutting.WorkflowConfig>(configFile);
+                config = Robim.Data.Utility.FromJsonFile<T>(configFile);
                 log.Info($"NestWorkflow读取配置:{configFile}");
             }
-            else
+            return config;
+        }
+
+        public static WorkflowConfig? GetCfgFromFile(string fileName = "NestWorkflow.json", bool saveDefaultFile = true)
+        {
+            WorkflowConfig? config = GetCfgFromFile<WorkflowConfig>(fileName);
+            if (config is null && saveDefaultFile)
             {
                 config = new WorkflowConfig();
                 config.ProjectNamespace = "JingHang";
-                config.ToJsonFile(configFile, true);
-                log.Info($"NestWorkflow无配置文件，生成默认配置文件:{configFile}");
+                config.ToJsonFile(fileName, true);
+                log.Info($"NestWorkflow无配置文件，生成默认配置文件:{fileName}");
             }
             return config;
+        }
+
+
+        /// <summary>
+        /// 保存配置到文件
+        /// </summary>
+        /// <param name="config"></param>
+        /// <param name="fileName"></param>
+        /// <returns></returns>
+        public static bool SaveCfgToFile<T>(T config, string fileName) where T : class, IMessage<T>, new()
+        {
+            var cfg = RP.Common.Config.CfgRoot.GetInstance("xn_b_sim");
+            string configFile = Path.Combine(cfg.ConfigDir, fileName);
+            config.ToJsonFile(configFile, true);
+            log.Info($"NestWorkflow保存配置:{configFile}");
+            return true;
+        }
+
+        public bool SaveLocalCfgToFile(string fileName = "NestWorkflow.Local.json")
+        {
+            return SaveCfgToFile(this.Config.LocalConfig, fileName);
         }
 
         /// <summary>
@@ -660,8 +711,14 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         bool LoadConfig(WorkflowConfig? config = null)
         {
-            // 读取配置
-            Config = config ?? GetCfgFromFile();
+            // 读取配置(目前是从git里拉的，不能修改)
+            Config = config ?? GetCfgFromFile()!;
+            // 本地自定义的，可以覆盖git里的配置
+            var localConfig = GetCfgFromFile<WorkflowLocalConfig>("NestWorkflow.Local.json");
+            if(null != localConfig)
+            {
+                Config.LocalConfig = localConfig;
+            }
 
             // 加载规划
             Device.Robot.RobotPlannerCfg.LoadCfg();
