@@ -530,6 +530,25 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        /// <summary>
+        /// 型材余料长度
+        /// </summary>
+        public float ProfileRestLength
+        {
+            get
+            {
+                float profileLength = Nest.Profile.ActualLength;
+                if (profileLength <= 0)
+                {
+                    //型材测量前取理论长度
+                    profileLength = Nest.Profile.RawLength;
+                }
+                float restLength = profileLength - Nest.Profile.UsedLength;
+                restLength = restLength > 0 ? restLength : 0;
+                return restLength;
+            }
+        }
+
         #endregion  Properties
 
         #region Constructor
