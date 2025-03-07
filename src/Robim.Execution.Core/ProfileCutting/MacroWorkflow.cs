@@ -3451,8 +3451,8 @@ namespace Robim.Execution.ProfileCutting
             else
             {
                 this.LogInfo($"切割后处理{cutSrc.Name},上传成功。执行跳点起弧切割。");
-                //ar = await MacroWorkflow.RunAsync(Actions.Cut);
-                ar = await Cut(activityContext);
+                //ar = await Cut(activityContext);
+                ar = await RunAsync(Actions.Cut, true);
             }
 
             this.LogInfo("End NextPointArc. ");

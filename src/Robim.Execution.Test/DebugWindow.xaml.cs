@@ -228,7 +228,8 @@ namespace Robim.Execution.Test
 
         private async void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
-
+            var ret = await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
+            return;
             //await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
             //return;
 
@@ -249,7 +250,12 @@ namespace Robim.Execution.Test
                 return;
             }
             string cfgFile = sfd.FileName;
-            Robim.Device.DeviceManager.SaveExampleConfigFile(cfgFile);
+            //Robim.Device.DeviceManager.SaveExampleConfigFile(cfgFile);
+            NestWorkflow.Config.LocalConfig ??= new WorkflowLocalConfig();
+            NestWorkflow.Config.LocalConfig.LaserMaxError = 123456;
+            NestWorkflow.Config.LocalConfig.LaserEnableMacroPosition = WorkflowConfig.Types.MacroPosition.Left | WorkflowConfig.Types.MacroPosition.Right;
+            NestWorkflow.SaveCfgToFile(NestWorkflow.Config, cfgFile);
+
             MessageBox.Show($"{cfgFile} saved.");
             return;
 
