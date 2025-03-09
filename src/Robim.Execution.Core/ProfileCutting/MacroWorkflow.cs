@@ -3343,6 +3343,11 @@ namespace Robim.Execution.ProfileCutting
         /// 当前起弧点索引，从第几到开始
         /// </summary>
         int CurStartArcIndex = 0;
+        ///// <summary>
+        ///// 已经跳点多少次了
+        ///// </summary>
+        //int HasJumpedPointsCount = 0;
+
         RDP.Process cutProcess_ = null;
         /// <summary>
         /// 当前切割Process
@@ -3365,9 +3370,9 @@ namespace Robim.Execution.ProfileCutting
         /// 切割路径跳点起弧
         /// </summary>
         /// <param name="proc">纯切割路径，不带接近</param>
-        /// <param name="arcNum">从第几刀开始</param>
+        /// <param name="hasJumpedPointsCount">已经跳过点的次数</param>
         /// <returns></returns>
-        public RDP.Process GetNextPointArcProcess(RDP.Process proc)
+        public RDP.Process GetNextPointArcProcess(RDP.Process proc, int hasJumpedPointsCount = 0)
         {
             proc = proc.Clone();
             //proc = Robim.Data.Utility.FromJsonFile<RDP.Process>(@"H:\Downloads\CuttingProcess[0]_before.json");
@@ -3379,16 +3384,23 @@ namespace Robim.Execution.ProfileCutting
                 //this.LogError($"查找开弧点失败！无法跳点切割，停止切割！");
                 return null;
             }
+            //DumpMsg(processSequence, "processSequence_before.json");
 
             int preMoveIndex = toolIndex - 2;
             // toolIndex-1是set_var(151)设置第几刀
             var preMove = processSequence.ProcessList[preMoveIndex];
+            //DumpMsg(preMove, "preMove.json");
             //var cutList = processSequence.ProcessList[toolIndex + 1];
             //var cutMoveLine = cutList.ArmExecutePlan.ArmExecutionData[0];
 
             // 由于会在加工前插入其他后处理，这里改用ProcArmExecutePlan类型定位（后期使用Tag定位更精准）
-            var cutArmExecutePlan = proc.FindFirst<Robim.Data.Process.ProcArmExecutePlan>();
+            //(var cutProcess, var processSequence2, var cutIndex) = proc.Find((x) => x.HasTag("CUT"));
+            //var cutArmExecutePlan = proc.FindFirst<Robim.Data.Process.ProcArmExecutePlan>();
+            // 从toolIndex之后开始查找ProcArmExecutePlan，前面可能还有移动的ShiftArcStart
+            (var cutArmExecutePlan, var processSequence2, var cutIndex) = proc.Find<Robim.Data.Process.ProcArmExecutePlan>(null, toolIndex);
+            //var cutArmExecutePlan = cutProcess.ArmExecutePlan;
             var cutMoveLine = cutArmExecutePlan.ArmExecutionData[0];
+            //DumpMsg(cutMoveLine, "cutMoveLine_before.json");
 
             //把第一个点重新成成一个Line的proc
             var newApproach = cutMoveLine.Clone();
@@ -3406,10 +3418,12 @@ namespace Robim.Execution.ProfileCutting
                 },
                 Tags = { "ShiftArcStart" }
             };
+            //DumpMsg(newApproach, "newApproach_after.json");
 
             // 如果已经移位过一次了，则替换上次的移位Process
             if (preMove.Tags.HasTag("ShiftArcStart"))
             {
+                //DumpMsg(processSequence.ProcessList[preMoveIndex], "newApproach_before.json");
                 processSequence.ProcessList[preMoveIndex] = newApproachProc;
             }
             else
@@ -3420,6 +3434,7 @@ namespace Robim.Execution.ProfileCutting
 
             // 把切割第一个点给删除了
             cutMoveLine.TargetPoint.RemoveAt(0);
+            //DumpMsg(cutMoveLine, "cutMoveLine_after.json");
 
             // 把移位点之前的ArmExecutePlan项目去掉
             var oldSequence = processSequence.ProcessList.Clone();
@@ -3428,6 +3443,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 return (i >= preMoveIndex) || (x.ProcessCase != RDP.Process.ProcessOneofCase.ArmExecutePlan);
             }));
+            //DumpMsg(processSequence, "processSequence_after.json");
 
             return proc;
         }
@@ -3570,6 +3586,7 @@ namespace Robim.Execution.ProfileCutting
             base.Reset();
             CuttingProcess = null;
             CurStartArcIndex = 0;
+            //HasJumpedPointsCount = 0;
             WorkProcess = null;     // 重置补偿结果
 
             // 把所有action相关的tag清除
