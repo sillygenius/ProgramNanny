@@ -18,9 +18,9 @@ namespace Robim.Execution.ProfileCutting.JingHang
             //AddChildActivity()
             AddChildActivity(Actions.ProfileLenMeasure, ProfileLenMeasure, false);  // 切割工位状态字节为=0,型材归零位，的时候触发，不放到宏切割流程
             AddChildActivity(Actions.ProfileLenOffset, ProfileLenOffset, true, false);
-            AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
+            //AddChildActivity(Actions.UpPressureRoller, UpPressureRoller);
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
-            AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
+            //AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
             AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation, false);
             AddChildActivity(Actions.CustomCompensation, CustomCompensation, false);
             // enable=fasle代表不会在流程中执行，只能手动执行

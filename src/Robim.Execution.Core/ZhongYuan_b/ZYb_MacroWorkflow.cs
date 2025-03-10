@@ -75,10 +75,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return true;
         }
 
-        protected override ProfileCutPushScript GeneratePushScriptProcess(MacroContext activityContext)
+        protected override ProfileCutPushScript GeneratePushScript(MacroContext activityContext)
         {
             Macro preMacro = PartWorkflow.GetMacro(PartWorkflow.CurMacroIndex - 1);
-            ProfileCutPushScript profileCutPushScript = base.GeneratePushScriptProcess(activityContext);
+            ProfileCutPushScript profileCutPushScript = base.GeneratePushScript(activityContext);
             //等待零件出料完成信号
             profileCutPushScript.WaitPartTrslateSignalDiCondition = profileCutPushScript.WaitPartTrslateSignal;
             //小车是否超进料压辊
