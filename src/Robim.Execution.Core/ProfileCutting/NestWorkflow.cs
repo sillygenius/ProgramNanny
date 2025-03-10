@@ -1885,7 +1885,7 @@ namespace Robim.Execution.ProfileCutting
                         // 这里放在一个线程里写4是因为PLC收到4后有可能会立刻发送下一条指令
                         // 如果此消息函数不及时退出，会导致丢失后续指令消息
                         int waitSec = 2000 - (int)sw.Elapsed.TotalMilliseconds;
-                        Task.Run(() =>
+                        _ = Task.Run(() =>
                         {
                             if (waitSec > 0)
                             {

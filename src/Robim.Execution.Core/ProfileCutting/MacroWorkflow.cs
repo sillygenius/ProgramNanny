@@ -3703,6 +3703,8 @@ namespace Robim.Execution.ProfileCutting
             //把第一个点重新成成一个Line的proc
             var newApproach = cutMoveLine.Clone();
             var newAppoachPoint = newApproach.TargetPoint.First();
+            newAppoachPoint.Pose.Euler = newAppoachPoint.Pose.Orientation.ToEuler();
+            this.LogInfo($"跳点下一个点为：{newAppoachPoint.Pose.ToStr()}");
             newApproach.TargetPoint.Clear();
             newApproach.TargetPoint.Add(newAppoachPoint);
             var newApproachProc = new RDP.Process()
