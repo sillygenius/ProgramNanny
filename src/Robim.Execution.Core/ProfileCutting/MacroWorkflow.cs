@@ -1250,7 +1250,6 @@ namespace Robim.Execution.ProfileCutting
             {
                 pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(157, (int)pushScript.PreCutType));
             }
-            pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(157, (int)pushScript.PreCutType));
             pushScriptProcess.ProcessSequence.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
             return pushScriptProcess;
         }
