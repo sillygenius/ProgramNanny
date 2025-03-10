@@ -181,6 +181,10 @@
           "value": "True"
         },
         {
+          "name": "enable_heartbeat",
+          "value": "True"
+        },
+        {
           "name": "NodeID_ROOT",
           "value": "ns=3;s=\"DB720_OPC_UA_IF\""
         },
