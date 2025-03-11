@@ -156,7 +156,9 @@
 				"upload_port": 21,
 				"upload_dir": "md:\\",
 				"LinePosePrAddr": 50,
-				"GroupMask": "1,*,*,*,*"
+				"GroupMask": "1,*,*,*,*",
+				"ptp_speed": 10,
+				"independent_speed": 20
 			}
 		},
 		{
