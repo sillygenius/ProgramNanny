@@ -643,7 +643,8 @@ namespace Robim.Execution.ProfileCutting
         protected NestWorkflow(WorkflowConfig? config = null)
             : base()
         {
-            if(slogger_ != null)
+            TaktLogStart($"NestWorkflow初始化。");
+            if (slogger_ != null)
                 Logger = slogger_;
 
             Cfg.ConfigChanged += CfgRoot_ConfigChanged;
@@ -684,6 +685,8 @@ namespace Robim.Execution.ProfileCutting
             NestLoadFileWorkflow = new NestLoadFileWorkflow(this);
             NestLoadFileWorkflow.Logger = Logger;
             //ShowDebugWindow();
+            TaktLogEnd($"NestWorkflow初始化。");
+
         }
 
         private void CfgRoot_ConfigChanged(object? sender, EventArgs e)
@@ -1707,31 +1710,56 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="msg"></param>
         public void TaktLog(string name, string msg, bool startOrEnd)
         {
-            if(startOrEnd)
+            string formattedTime = "";
+            if (taktStopwatch_ != null)
             {
-                taktStopwatch_ = Stopwatch.StartNew();
-                taktLog.Info($"{name}开始:{msg}");
-                currentTaktName_ = name;
-            }
-            else
-            {
-                taktStopwatch_.Stop();
+                taktStopwatch_?.Stop();
                 // 获取计时结果
                 TimeSpan elapsedTime = taktStopwatch_.Elapsed;
                 // 格式化输出为 小时:分钟:秒.毫秒 的形式
-                string formattedTime = string.Format("{0:D2}:{1:D2}:{2:D2}.{3:D3}",
+                formattedTime = string.Format("{0:D2}:{1:D2}:{2:D2}.{3:D3}",
                     elapsedTime.Hours,
                     elapsedTime.Minutes,
                     elapsedTime.Seconds,
                     elapsedTime.Milliseconds);
+            }
+
+            if (startOrEnd)
+            {
+                taktLog.Info($"{name}开始[距上次统计间隔时间{formattedTime}]:{msg}");
+                currentTaktName_ = name;
+                taktStopwatch_ = Stopwatch.StartNew();
+            }
+            else
+            {
 
                 if (currentTaktName_ != name)
                 {
                     taktLog.Warn($"节拍记录不匹配，当前节拍为:{currentTaktName_},当前结束节拍为:{name}");
                 }
                 taktLog.Info($"{name}结束[耗时{formattedTime}]:{msg}");
+                taktStopwatch_ = Stopwatch.StartNew();
             }
         }
+
+        /// <summary>
+        /// 记录一个节拍开始
+        /// </summary>
+        /// <param name="name"></param>
+        public void TaktLogStart(string name)
+        {
+            TaktLog(name, "", true);
+        }
+
+        /// <summary>
+        /// 记录一个节拍结束
+        /// </summary>
+        /// <param name="name"></param>
+        public void TaktLogEnd(string name)
+        {
+            TaktLog(name, "", false);
+        }
+
 
         private async Task OnPlcCutStatusChangedAsync(object? sender, int e)
         {
@@ -1747,6 +1775,7 @@ namespace Robim.Execution.ProfileCutting
                 {
                     case 1:
                         this.LogInfo($"切割工位状态字节为={e},型材归零位，准备切割。（切割位型材到位信号触发）");
+                        TaktLogStart("型材到切割位");
                         string nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
                         if (preloadNest?.Id == nestID)
                         {
@@ -1768,6 +1797,7 @@ namespace Robim.Execution.ProfileCutting
                                 this.LogError($"获取切割上料Nest信息失败！不会发送切割工位状态字节为=2。");
                             }
                         }
+                        TaktLogEnd("型材到切割位");
                         //this.LogInfo($"开始自动执行({this.Nest.SerialNumber}).");
 
                         ////await RunAsync();
@@ -1791,6 +1821,7 @@ namespace Robim.Execution.ProfileCutting
                         //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
                         break;
                     case 3: // 型材到夹爪了
+                        TaktLogStart("工单预加载");
                         this.LogInfo($"收到工位状态字节为={e}, 型材到夹爪了。准备预加载工单");
                         preloadNest = await GetNewNestOrderAsync();
                         if (preloadNest != null)
@@ -1802,6 +1833,7 @@ namespace Robim.Execution.ProfileCutting
                         {
                             this.LogError($"预加载工单失败。");
                         }
+                        TaktLogEnd("工单预加载");
                         break;
 
                     default:
@@ -1902,6 +1934,7 @@ namespace Robim.Execution.ProfileCutting
             switch (e)
             {
                 case 3:
+                    TaktLogStart($"切割-{cutParam}");
                     switch (cutParam)
                     {
                         case Device.PLC.ProfilePLC.切割参数字节_Value.正常切割:
@@ -2009,7 +2042,7 @@ namespace Robim.Execution.ProfileCutting
 
                     ////await RunAsync();
                     //this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
-
+                    TaktLogEnd($"切割-{cutParam}");
                     break;
 
                 case 10:
@@ -2046,6 +2079,7 @@ namespace Robim.Execution.ProfileCutting
                 // 执行型材对比
                 case 30:
                     this.LogInfo($"执行型材对比。");
+                    TaktLogStart($"型材对比");
                     //nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.Started);
                     //this.LogInfo($"PLC 触发NestWorkflowStateChanged事件.{nwe}");
                     //TriggerNestWorkflowStateChanged(nwe);
@@ -2055,6 +2089,7 @@ namespace Robim.Execution.ProfileCutting
                     bret = await WaitForRobotFinish(ret, false);
                     this.LogInfo($"执行型材完成。ret={ret.ToString()}。写入[切割控制字节]=31。");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)31, true);
+                    TaktLogEnd($"型材对比");
                     break;
                 case 100:
                     this.LogInfo($"PLC请求，写入上位机切割状态字节=100.");
