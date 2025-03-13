@@ -1980,11 +1980,11 @@ namespace Robim.Execution.ProfileCutting
                         int waitSec = 2000 - (int)sw.Elapsed.TotalMilliseconds;
                         _ = Task.Run(() =>
                         {
-                            if (waitSec > 0)
-                            {
-                                this.LogInfo($"Sleep({waitSec})");
-                                Thread.Sleep(waitSec);
-                            }
+                            //if (waitSec > 0)
+                            //{
+                            //    this.LogInfo($"Sleep({waitSec})");
+                            //    Thread.Sleep(waitSec);
+                            //}
                             int ctrlByte = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, true);
                             this.LogInfo($"写入上位机切割状态字节=4,PC执行宏切割完成。此时切割控制字节={ctrlByte}");
                             bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)4, true);
