@@ -271,6 +271,22 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             });
         }
 
+        public async Task<ActivityResult> WriteNestInfoToPLC(NestContext nest) 
+        {
+            Robim.Device.PLC.ProfilePLC profilePLC = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+
+            try
+            {
+                var res = profilePLC.WriteCutNestInfo(this.Nest, CurPartIndex);
+                if (res)
+                    return ActivityResult.Completed;
+            }
+            catch (Exception e)
+            {
+                return ActivityResult.Failed;
+            }
+            return ActivityResult.Failed;
+        }
         #endregion EventHandler
 
     }

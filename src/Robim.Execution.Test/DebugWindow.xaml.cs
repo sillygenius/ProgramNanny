@@ -396,6 +396,12 @@ namespace Robim.Execution.Test
                     action = ProfileCutting.Actions.UpPressureRoller;
                     break;
                 case "推料":
+                    if (null == ZYbNestWorkflow)
+                    {
+                        this.LogError($"这不是中远B的项目！");
+                        return;
+                    }
+                    activityResult = await ZYbNestWorkflow.WriteNestInfoToPLC((NestContext)NestWorkflow.Context);
                     action = ProfileCutting.Actions.PushToCuttingPosition;
                     break;
                 case "推料后压辊":
