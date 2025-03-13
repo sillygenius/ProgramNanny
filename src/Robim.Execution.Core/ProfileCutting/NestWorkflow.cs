@@ -1795,6 +1795,7 @@ namespace Robim.Execution.ProfileCutting
                         preloadNest = await GetNewNestOrderAsync();
                         if (preloadNest != null)
                         {
+                            PrepareNest(preloadNest);
                             this.LogInfo($"预加载工单成功，型材ID={preloadNest.Id}");
                         }
                         else
