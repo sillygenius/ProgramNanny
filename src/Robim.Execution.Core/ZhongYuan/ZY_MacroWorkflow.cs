@@ -1519,7 +1519,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " DO[22]=ON" } });
                     homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
                     //等待靠近信号
-                    homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
+
+                    homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2 OR R[170]=3)" } });
+                    homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " IF (R[170]=3) THEN" } });
+                    homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " JMP LBL[1]" } });
+                    homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " ENDIF" } });
+
                     homeProcess.ProcessSequence.ProcessList.AddRange(oneCutGroupProcess.ProcessSequence.ProcessList);
                     foreach (var process in oneCutGroupProcess.ProcessSequence.ProcessList)
                     {
@@ -1534,6 +1539,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             }
                         }
                     }
+                    homeProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = "  LBL[1]" } });
                     allScriptProces.Add(homeProcess);
                 }
                 else
@@ -1546,7 +1552,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             //第一刀，复位信号
                             approchProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
                             //等待靠近信号
-                            approchProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
+                            approchProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2 OR R[170]=3)" } });
+                            approchProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " IF (R[170]=3) THEN" } });
+                            approchProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " JMP LBL[1]" } });
+                            approchProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " ENDIF" } });
 
                             //靠近
                             Google.Protobuf.Collections.RepeatedField<ArmExecutionData> firstArmExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
@@ -1576,6 +1585,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             actionProcess.ArmExecutePlan.ArmExecutionData.Add(lineArmExecutionData);
 
                             approchProcess.ProcessSequence.ProcessList.Add(actionProcess);
+                            approchProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = "  LBL[1]" } });
                             allScriptProces.Add(approchProcess);
                         }
                     }
@@ -1586,7 +1596,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         cutProcess.ProcessSequence.Name = $"RP_CUT{cutIdx}";
                         cutProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " R[170]=0" } });
                         //等待切割信号
-                        cutProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2)" } });
+
+                        cutProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (R[170]=1 OR R[170]=2 OR R[170]=3)" } });
+                        cutProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " IF (R[170]=3) THEN" } });
+                        cutProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " JMP LBL[1]" } });
+                        cutProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " ENDIF" } });
 
                         //切割
                         int cutStartIdx = 1;
@@ -1596,6 +1610,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             cutProcess.ProcessSequence.ProcessList.Add(fabProcess);
                         }
 
+                        cutProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = "  LBL[1]" } });
                         allScriptProces.Add(cutProcess);
                     }
                 }
