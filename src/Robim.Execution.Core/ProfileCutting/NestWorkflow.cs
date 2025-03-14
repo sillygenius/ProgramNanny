@@ -1774,13 +1774,15 @@ namespace Robim.Execution.ProfileCutting
                 switch (e)
                 {
                     case 1:
-                        this.LogInfo($"切割工位状态字节为={e},型材归零位，准备切割。（切割位型材到位信号触发）");
+                        this.LogInfo($"收到[切割工位状态字节]为={e},型材归零位，准备切割。（切割位型材到位信号触发）");
                         TaktLogStart("型材到切割位");
                         string nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
                         if (preloadNest?.Id == nestID)
                         {
                             this.LogInfo($"预加载Nest工单匹配，使用预加载工单。");
                             Nest = preloadNest;
+                            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
+                            this.LogInfo($"写切割工位状态字节为=2,信息发送完成");
                         }
                         else
                         {
@@ -1809,20 +1811,20 @@ namespace Robim.Execution.ProfileCutting
                         break;
 
                     case 20:    // 起弧失败
-                        this.LogWarn($"收到工位状态字节为={e}, 起弧失败. 停止继续执行.");
+                        this.LogWarn($"收到[切割工位状态字节]为={e}, 起弧失败. 停止继续执行.");
                         await StopAsync();
                         //this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
                         //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
                         break;
                     case 30:    // 断弧
-                        this.LogWarn($"收到工位状态字节为={e}, 断弧失败. 停止继续执行.");
+                        this.LogWarn($"收到[切割工位状态字节]为={e}, 断弧失败. 停止继续执行.");
                         await StopAsync();
                         //this.LogInfo($"停止完成，入切割控制字节=20,PC执行宏切割停止。");
                         //bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
                         break;
                     case 3: // 型材到夹爪了
                         TaktLogStart("工单预加载");
-                        this.LogInfo($"收到工位状态字节为={e}, 型材到夹爪了。准备预加载工单");
+                        this.LogInfo($"收到[切割工位状态字节]为={e}, 型材到夹爪了。准备预加载工单");
                         preloadNest = await GetNewNestOrderAsync();
                         if (preloadNest != null)
                         {
@@ -1837,7 +1839,7 @@ namespace Robim.Execution.ProfileCutting
                         break;
 
                     default:
-                        this.LogWarn($"收到工位状态字节为={e}.");
+                        this.LogWarn($"收到[切割工位状态字节]为={e}.(不支持的操作）");
                         break;
                 }
             }
