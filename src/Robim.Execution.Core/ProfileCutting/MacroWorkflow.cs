@@ -3810,13 +3810,23 @@ namespace Robim.Execution.ProfileCutting
             return null;// ActivityResult.Failed;
         }
 
+        /// <summary>
+        /// 不需要Macro数据的Action
+        /// </summary>
+        static HashSet<Actions> actionsDoNotRequireMacroData_ = new HashSet<Actions>
+        {
+            Actions.CartMoveToHomePosition,
+            Actions.MoveToHomePosition,
+        };
         protected override async Task<ActivityResult> RunAsync(Actions actionType, bool isInternalCall, Workflow.ActivityContext context = null)
         {
             var macro = null == context ? this.Macro : ((MacroContext)context).Data;
             if (null == macro)
             {
                 this.LogWarn($"Macro为空，可能无法执行{actionType}.");
-                //return ActivityResult.Failed;
+                // 如果需要Macro数据这里直接返回失败，避免后面实现中没判断引发异常
+                if (!actionsDoNotRequireMacroData_.Contains(actionType))
+                    return ActivityResult.Failed;
             }
             else
             {

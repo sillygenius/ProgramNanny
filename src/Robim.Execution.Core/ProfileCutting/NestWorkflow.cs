@@ -1726,7 +1726,7 @@ namespace Robim.Execution.ProfileCutting
 
             if (startOrEnd)
             {
-                taktLog.Info($"{name}开始[距上次统计间隔时间{formattedTime}]:{msg}");
+                taktLog.Info($"[{formattedTime}]{name}:开始:{msg}");
                 currentTaktName_ = name;
                 taktStopwatch_ = Stopwatch.StartNew();
             }
@@ -1737,7 +1737,7 @@ namespace Robim.Execution.ProfileCutting
                 {
                     taktLog.Warn($"节拍记录不匹配，当前节拍为:{currentTaktName_},当前结束节拍为:{name}");
                 }
-                taktLog.Info($"{name}结束[耗时{formattedTime}]:{msg}");
+                taktLog.Info($"[{formattedTime}]{name}:结束:{msg}");
                 taktStopwatch_ = Stopwatch.StartNew();
             }
         }
