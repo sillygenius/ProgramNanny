@@ -1936,7 +1936,7 @@ namespace Robim.Execution.ProfileCutting
             switch (e)
             {
                 case 3:
-                    TaktLogStart($"切割-{cutParam}");
+                    TaktLogStart($"切割-{cutParam}:零件[{partIdx}]宏[{macroIdx}]");
                     switch (cutParam)
                     {
                         case Device.PLC.ProfilePLC.切割参数字节_Value.正常切割:
@@ -2044,7 +2044,7 @@ namespace Robim.Execution.ProfileCutting
 
                     ////await RunAsync();
                     //this.LogInfo($"开始自动执行完成({this.Nest.SerialNumber}).");
-                    TaktLogEnd($"切割-{cutParam}");
+                    TaktLogEnd($"切割-{cutParam}:零件[{partIdx}]宏[{macroIdx}]");
                     break;
 
                 case 10:
