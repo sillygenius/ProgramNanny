@@ -447,7 +447,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //R[55]:喷码Y(取负值）
                 //R[56]:喷码Z
                 //R[57]:型材角度
-                float tagLen = 260f;    // 喷码长度
+                float tagLen = 125;    // 喷码长度
                 float originPos = NestWorkflow.Config.InjetPrinterExtAxisOrigin;
                 this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
                 float extAxisValue = (float)(originPos + part.TagPose.Position.X - measureResult);
