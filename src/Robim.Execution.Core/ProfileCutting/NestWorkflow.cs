@@ -12,6 +12,7 @@ using System.Data;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using static Microsoft.AspNetCore.Hosting.Internal.HostingApplication;
 using ILogger = RP.Log.ILogger;
 using RDP = Robim.Data.Process;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -273,7 +274,10 @@ namespace Robim.Execution.ProfileCutting
             if (newNest?.Parts.Count > 0 && newNest?.Parts[0]?.LeftMacro?.Process is null)
             {
                 this.LogWarn($"Nest:{newNest.SerialNumber}.工艺路径为空!,调用工艺重新计算工艺路径。");
-                ProcessGeneration(((NestContext)Context)).GetAwaiter().GetResult();
+                //ProcessGeneration(((NestContext)Context)).GetAwaiter().GetResult();
+                var ct = (NestContext)Context.Clone();
+                ct.Data = newNest;
+                ProcessGeneration(ct).GetAwaiter().GetResult();
             }
 
         }
@@ -1078,6 +1082,8 @@ namespace Robim.Execution.ProfileCutting
             {
                 nest = Nest;
             }
+            if (nest is null)
+                return;
             for (int i = 0; i < nest?.Parts?.Count; i++)
             {
                 var part = nest.Parts[i];
@@ -1098,7 +1104,16 @@ namespace Robim.Execution.ProfileCutting
             this.LogDebug("Start ProcessGeneration.");
             DumpNestDebugInfo("CutGen_old");
 
-            var nest = Nest.Clone();
+            //var nest = Nest.Clone();
+            var inNest = activityContext?.Data;
+            if (inNest is null)
+            {
+                this.LogError($"nest为空，无法工艺生成");
+                this.LogDebug("End ProcessGeneration.");
+                return ActivityResult.Failed;
+            }
+            var nest = inNest?.Clone();
+
             var dumpParts = (Robim.Data.Process.Cutting.Nest nestV) =>
             {
                 for (int i = 0; i < nestV.Parts.Count; i++)
@@ -1145,7 +1160,9 @@ namespace Robim.Execution.ProfileCutting
             reverseParts(nest);
             dumpParts(Nest);
             
-            Nest = nest;
+            //Nest = nest;
+            inNest!.MergeFrom(nest);
+
             this.LogDebug("End ProcessGeneration.");
 
             DumpNestDebugInfo("CutGen_new");
