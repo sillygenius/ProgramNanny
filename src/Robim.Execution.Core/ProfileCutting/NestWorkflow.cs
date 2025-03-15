@@ -1584,7 +1584,7 @@ namespace Robim.Execution.ProfileCutting
                     {
                         plc.WriteCutNestInfo(newNest, CurPartIndex);
                     }
-                    return this.Nest;
+                    return newNest;
                 }
 
                 // 仿真模式直接从喷码取
