@@ -1920,7 +1920,7 @@ namespace Robim.Execution.ProfileCutting
             if(null == Nest)
             {
                 this.LogWarn($"上位机切割Nest为空，从WebCam获取Nest。plcNestID={plcNestID}");
-                if (null == await GetNewNestOrderAsync())
+                if (null == await OnProfileFeedAsync())
                     ret = ActivityResult.Failed;
 
             }
