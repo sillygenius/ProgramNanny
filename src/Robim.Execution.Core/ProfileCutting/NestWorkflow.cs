@@ -1890,6 +1890,11 @@ namespace Robim.Execution.ProfileCutting
             int macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
             Robim.Device.PLC.ProfilePLC.切割参数字节_Value cutParam = (Robim.Device.PLC.ProfilePLC.切割参数字节_Value)plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, true);
             this.LogInfo($"收到切割控制字节={e},partIdx={partIdx},macroIdx={macroIdx}, 切割参数字节={cutParam}({(int)cutParam})");
+            if(0 == e)
+            {
+                this.LogDebug($"0为握手确认信号，忽略不处理。");
+                return;
+            }
             int controlByte = await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节, true);
             if (controlByte != e)
             {
