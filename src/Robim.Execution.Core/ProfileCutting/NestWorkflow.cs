@@ -212,10 +212,10 @@ namespace Robim.Execution.ProfileCutting
             }
             set
             {
-                Nest newNest = null;
+                Nest? newNest = null;
                 if(null != value) newNest = value.Clone();
 
-                PrepareNest(newNest);
+                newNest = PrepareNest(newNest);
 
                 ((NestContext)Context).Data = newNest;
 
@@ -234,10 +234,10 @@ namespace Robim.Execution.ProfileCutting
         /// Nest数据准备
         /// </summary>
         /// <param name="newNest"></param>
-        public void PrepareNest(Nest? newNest)
+        public Nest? PrepareNest(Nest? newNest)
         {
             if (null == newNest)
-                return;
+                return null;
             try
             {
                 DumpHelper.DumpMsg(newNest, $"Nest_{newNest.SerialNumber}.json", true);
@@ -274,12 +274,10 @@ namespace Robim.Execution.ProfileCutting
             if (newNest?.Parts.Count > 0 && newNest?.Parts[0]?.LeftMacro?.Process is null)
             {
                 this.LogWarn($"Nest:{newNest.SerialNumber}.工艺路径为空!,调用工艺重新计算工艺路径。");
-                //ProcessGeneration(((NestContext)Context)).GetAwaiter().GetResult();
-                //var ct = (NestContext)Context.Clone();
-                var ct = new NestContext(newNest);
-                ProcessGeneration(ct).GetAwaiter().GetResult();
+                newNest = ProcessGeneration(newNest).GetAwaiter().GetResult();
             }
 
+            return newNest;
         }
 
         /// <summary>
@@ -1094,23 +1092,18 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
-        /// <summary>
-        /// 工艺生成
-        /// </summary>
-        /// <param name="activityContext"></param>
-        /// <returns>执行结果</returns>
-        public async Task<ActivityResult> ProcessGeneration(NestContext activityContext)
+        public async Task<Nest?> ProcessGeneration(Nest? inNest)
         {
             this.LogDebug("Start ProcessGeneration.");
             DumpNestDebugInfo("CutGen_old");
 
             //var nest = Nest.Clone();
-            var inNest = activityContext?.Data;
+            //var inNest = activityContext?.Data;
             if (inNest is null)
             {
                 this.LogError($"nest为空，无法工艺生成");
                 this.LogDebug("End ProcessGeneration.");
-                return ActivityResult.Failed;
+                return null;
             }
             var nest = inNest?.Clone();
 
@@ -1160,14 +1153,36 @@ namespace Robim.Execution.ProfileCutting
             dumpParts(nest);
             this.LogDebug("工艺生成之后再零件倒序回来.");
             reverseParts(nest);
-            dumpParts(Nest);
-            
+            dumpParts(nest);
+
             //Nest = nest;
-            inNest!.MergeFrom(nest);
+            //inNest!.MergeFrom(nest);
 
             this.LogDebug("End ProcessGeneration.");
 
             DumpNestDebugInfo("CutGen_new");
+
+            return nest;
+        }
+
+        /// <summary>
+        /// 工艺生成
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns>执行结果</returns>
+        public async Task<ActivityResult> ProcessGeneration(NestContext activityContext)
+        {
+            //var nest = Nest.Clone();
+            if (activityContext is null)
+                activityContext = (NestContext)Context;
+            var inNest = activityContext?.Data;
+
+            var outNest = await ProcessGeneration(inNest);
+            if (null == outNest)
+                return ActivityResult.Failed;
+
+            //inNest!.MergeFrom(outNest);
+            Nest = outNest;
 
             return ActivityResult.Completed;
         }
@@ -1847,7 +1862,7 @@ namespace Robim.Execution.ProfileCutting
                         preloadNest = await GetNewNestOrderAsync();
                         if (preloadNest != null)
                         {
-                            PrepareNest(preloadNest);
+                            preloadNest = PrepareNest(preloadNest);
                             this.LogInfo($"预加载工单成功，型材ID={preloadNest.Id}");
                         }
                         else
