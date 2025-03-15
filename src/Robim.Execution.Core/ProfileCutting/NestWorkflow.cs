@@ -275,8 +275,8 @@ namespace Robim.Execution.ProfileCutting
             {
                 this.LogWarn($"Nest:{newNest.SerialNumber}.工艺路径为空!,调用工艺重新计算工艺路径。");
                 //ProcessGeneration(((NestContext)Context)).GetAwaiter().GetResult();
-                var ct = (NestContext)Context.Clone();
-                ct.Data = newNest;
+                //var ct = (NestContext)Context.Clone();
+                var ct = new NestContext(newNest);
                 ProcessGeneration(ct).GetAwaiter().GetResult();
             }
 
@@ -1116,6 +1116,8 @@ namespace Robim.Execution.ProfileCutting
 
             var dumpParts = (Robim.Data.Process.Cutting.Nest nestV) =>
             {
+                if (nestV is null)
+                    return;
                 for (int i = 0; i < nestV.Parts.Count; i++)
                 {
                     this.LogDebug($"part[{i + 1}]={nestV.Parts[i].SerialNumber}");
