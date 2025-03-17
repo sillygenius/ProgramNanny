@@ -384,8 +384,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             // 分段号先不要了
             // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ9efiGmqgAI%3D
             string txt1 = $"{part.ProjectNumber}-{part.SerialNumber}";
-            string txt2 = $"{part.WorkingLacation}-DNV/A36";
-            string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.Length}";
+            string txt2 = $"{part.WorkingLacation}-DNV/{part.Quantity}";
+            string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
             string txt4 = $"2503B0058";
             string sprayStr = $"@PrintData|2.zhl@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
             return sprayStr;
