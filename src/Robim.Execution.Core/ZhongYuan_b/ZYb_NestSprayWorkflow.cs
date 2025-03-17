@@ -380,7 +380,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             // 流向-船级社-材质
             // 型材尺寸x零件长度
             // 钢号
-            string txt1 = $"{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber}";
+
+            // 分段号先不要了
+            // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ9efiGmqgAI%3D
+            string txt1 = $"{part.ProjectNumber}-{part.SerialNumber}";
             string txt2 = $"{part.WorkingLacation}-DNV/A36";
             string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.Length}";
             string txt4 = $"2503B0058";
