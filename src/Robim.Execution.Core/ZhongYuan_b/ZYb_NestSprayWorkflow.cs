@@ -373,7 +373,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             var nest = Nest;
             var part = Nest.Parts[partIndex];
             string timeString = DateTime.Now.ToString("yyMMddHHmm");
-            string sprayStr = $"@PrintData|1.zhl@TXT1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},QR1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},TXT2/|Dest:{part.WorkingLacation},TXT3/|Dev:QGJ01,TXT4/|Time:{timeString}";
+            //string sprayStr = $"@PrintData|1.zhl@TXT1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},QR1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},TXT2/|Dest:{part.WorkingLacation},TXT3/|Dev:QGJ01,TXT4/|Time:{timeString}";
+            // @PrintData|2.zhl@TXT1/|N1131-DH2P-LB37B-S3,QR1/|0-0-123,TXT2/|U-DNV/A36,TXT3/|250x9x14x16x12000,TXT4/|2503B0058\r\n
+            // 项目号-分段号-零件编号
+            // 二维码
+            // 流向-船级社-材质
+            // 型材尺寸x零件长度
+            // 钢号
+            string txt1 = $"{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber}";
+            string txt2 = $"{part.WorkingLacation}-DNV/A36";
+            string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.Length}";
+            string txt4 = $"2503B0058";
+            string sprayStr = $"@PrintData|2.zhl@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
             return sprayStr;
         }
 
