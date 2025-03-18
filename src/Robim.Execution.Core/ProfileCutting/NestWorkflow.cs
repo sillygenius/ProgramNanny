@@ -1486,17 +1486,17 @@ namespace Robim.Execution.ProfileCutting
             if (runProcess)
             {
                 // 判断这个零件是否已经加工过
-                bool isProcessed = await GetIsPartProcessed(CurPart.Id);
+                bool isProcessed = await GetIsPartProcessed(partIndex);
                 if (isProcessed)
                 {
                     if (IsCheckPartDuplicate)
                     {
-                        this.LogError($"零件id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}，不能继续加工。");
+                        this.LogError($"零件[{partIndex}]id ={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}，不能继续加工。");
                         return ActivityResult.Failed;
                     }
                     else
                     {
-                        this.LogWarn($"零件id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}。请注意是否重复加工！");
+                        this.LogWarn($"零件[{partIndex}]id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}。请注意是否重复加工！");
                     }
                 }
 
@@ -1864,6 +1864,8 @@ namespace Robim.Execution.ProfileCutting
                         {
                             preloadNest = PrepareNest(preloadNest);
                             this.LogInfo($"预加载工单成功，型材ID={preloadNest.Id}");
+                            // 后台更新零件信息
+                            UpdatePartInfo();
                         }
                         else
                         {
@@ -2699,6 +2701,53 @@ namespace Robim.Execution.ProfileCutting
             return await Task.FromResult(false);
 
         }
+
+        /// <summary>
+        /// 查询是否零件已经加工过
+        /// </summary>
+        /// <param name="partIndex">orderPart的索引</param>
+        /// <returns>返回是否零件已经加工过</returns>
+        public virtual async Task<bool> GetIsPartProcessed(int partIndex)
+        {
+            if (Nest == null || partIndex < 0 || partIndex >= Nest.Parts.Count)
+            {
+                return false;
+            }
+
+            var part = Nest.Parts[partIndex];
+            bool isPartProcessed = false;
+            if (part.HasParam("IsPartProcessed"))
+            {
+                isPartProcessed = part.GetParam<bool>("IsPartProcessed");
+                log.Debug($"从参数标签获取GetIsPartProcessed({partIndex})=isPartProcessed");
+            }
+            else
+            {
+                isPartProcessed = await GetIsPartProcessed(part.Id);
+                part.SetParam("IsPartProcessed", isPartProcessed);
+                log.Debug($"设置标签参数GetIsPartProcessed({partIndex})=isPartProcessed");
+            }
+            return isPartProcessed;
+        }
+
+        /// <summary>
+        /// 在新的线程里更新所有零件信息（是否已经加工过）
+        /// </summary>
+        /// <returns></returns>
+        public void UpdatePartInfo()
+        {
+            if (Nest is null)
+                return;
+            Task.Run(async () =>
+            {
+                for(int i = 0; i < Nest.Parts.Count; i++)
+                {
+                    bool isPartProcessed = await GetIsPartProcessed(i);
+                }
+                return true;
+            });
+        }
+
         #endregion HTTP请求
 
 
