@@ -78,7 +78,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
             };
 
-            if (NestWorkflow.Nest==null)
+            if (NestWorkflow.Nest == null)
                 throw new Exception("没有当前任务!");
 
             var workpiece = NestWorkflow.Nest?.Workpiece.Clone();
@@ -234,7 +234,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         protected async Task<ActivityResult> PushCoarsePositioning(MacroContext activityContext)
         {
             var m = activityContext.Data as Macro;
-            var pos200 = m.PlannedProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.Last().ExternalAxis[1];
+            var cutIndex = activityContext.HasParam("cutIndex") ? activityContext.GetParam<int>("cutIndex") : 0;
+            var pos200 = m.PlannedProcess.ProcessSequence.ProcessList[cutIndex].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.Last().ExternalAxis[1];
             var scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_PUSH_MACRO";
@@ -268,7 +269,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         protected async Task<ActivityResult> PushFinePositioning(MacroContext activityContext)
         {
             var m = activityContext.Data as Macro;
-            var pos200 = m.PlannedProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.Last().ExternalAxis[1];
+            var cutIndex = activityContext.HasParam("cutIndex") ? activityContext.GetParam<int>("cutIndex") : 0;
+            var pos200 = m.PlannedProcess.ProcessSequence.ProcessList[cutIndex].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.Last().ExternalAxis[1];
             var scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_PUSH_ADJUST";
@@ -781,7 +783,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     {
                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" --ch:transition" } });
                     }
-                };
+                }
+                ;
             }
             else
             {
@@ -977,7 +980,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
 
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() { ArmExecutionData = { ptpExecutionData } } });
-                if (planeIdx==0)
+                if (planeIdx == 0)
                 {
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" DO[27]=OFF" } });
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" DO[29]=ON" } });
@@ -1439,7 +1442,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             List<RDP.Process> allScriptProcess = BuildScriptProcess(macroProcess);
 
             //执行每一刀
-            Task<ActionResult> curtExecTask = null;
+            Task<ActionResult>? curtExecTask = null;
             var robot = NestWorkflow.Executor.CutRobot;
             bool uploadOk = false;
 
@@ -1450,7 +1453,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             for (int cutIdx = startIndex; cutIdx < endIndex; cutIdx++)
             {
                 RDP.Process curtProcess = allScriptProcess[cutIdx];
-                RDP.Process nextProcess = null;
+                RDP.Process? nextProcess = null;
                 if (cutIdx + 1 < allScriptProcess.Count)
                 {
                     nextProcess = allScriptProcess[cutIdx + 1];
