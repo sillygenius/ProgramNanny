@@ -1,4 +1,5 @@
 ﻿using Robim.Data.Process.Cutting;
+using RP.Log;
 
 namespace Robim.Execution.ProfileCutting.JingHang
 {
@@ -21,6 +22,23 @@ namespace Robim.Execution.ProfileCutting.JingHang
 
         }
         #endregion  Constructor
+
+
+        /// <summary>
+        /// 查询是否零件已经加工过
+        /// </summary>
+        /// <param name="orderPartIdStr">orderPart的id</param>
+        /// <returns>返回是否零件已经加工过</returns>
+        public override async Task<bool> GetIsPartProcessed(string orderPartIdStr)
+        {
+            log.Debug($"Start GetIsPartProcessed({orderPartIdStr})");
+            // 构建请求 URL
+            string url = $"http://localhost:8081/web-cam/api/xn/notice/isPartProcessed?orderPartIdStr={orderPartIdStr}";
+            bool result = await HttpRequest<bool>(url, null);
+            log.Debug($"End GetIsPartProcessed({orderPartIdStr}) = {result}");
+            return result;
+
+        }
 
         #region EventHandler
 

@@ -2694,12 +2694,9 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="orderPartIdStr">orderPart的id</param>
         /// <returns>返回是否零件已经加工过</returns>
-        public async Task<bool> GetIsPartProcessed(string orderPartIdStr)
+        public virtual async Task<bool> GetIsPartProcessed(string orderPartIdStr)
         {
-            // 构建请求 URL
-            string url = $"http://localhost:8081/web-cam/api/xn/notice/isPartProcessed?orderPartIdStr={orderPartIdStr}";
-            bool result = await HttpRequest<bool>(url, null);
-            return result;
+            return await Task.FromResult(false);
 
         }
         #endregion HTTP请求
