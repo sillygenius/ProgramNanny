@@ -1503,5 +1503,18 @@ namespace Robim.Execution.Test
                     break;
             }
         }
+        
+        #region 重连
+        private async void btnReconn_click(object obj, RoutedEventArgs e)
+        {
+            this.LogInfo("设备重连");
+            var device = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            var device_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>();
+            var res = await device_robot.ConnectAsync();
+            this.LogInfo("机器人重连：" + res);
+            res = await device.reconnect();
+            this.LogInfo("喷码机重连：" + res);
+        }
+        #endregion
     }
 }
