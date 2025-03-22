@@ -241,6 +241,10 @@ namespace Robim.Execution.ProfileCutting
             try
             {
                 DumpHelper.DumpMsg(newNest, $"Nest_{newNest.SerialNumber}.json", true);
+
+                bool needRecalculateGeomery = false;
+                bool needRecalculateProcess = false;
+
                 if (null == newNest.Profile)
                 {
                     this.LogWarn($"Nest:{newNest.SerialNumber}.Profile 为空！");
@@ -255,27 +259,48 @@ namespace Robim.Execution.ProfileCutting
                 }
                 if (newNest.Profile.Planes.Count < 1)
                 {
-                    if (Config.ProjectNamespace.StartsWith("JingHang"))
+                    //if (Config.ProjectNamespace.StartsWith("JingHang"))
                     {
                         this.LogWarn($"Nest:{newNest.SerialNumber}.Profile.Planes.Count=0!,调用工艺重新计算型材平面。");
-                        //DumpNestDebugInfo("Cut_old", newNest);
-                        newNest = CuttingProcessClient.GetNestGeomery(newNest);
-                        //DumpNestDebugInfo("Cut_new", newNest);
-                        this.LogDebug("New Cut nest GetNestGeomery done.");
+                        needRecalculateGeomery = true;
                     }
                 }
+                if (newNest.Profile.FlangeProjectionWidth  < 0.01 || newNest.Profile.WebProjectionWidth < 0.01)
+                {
+                    //if (Config.ProjectNamespace.StartsWith("JingHang"))
+                    {
+                        this.LogWarn($"Nest:{newNest.SerialNumber}.Profile.FlangeProjectionWidth={newNest.Profile.FlangeProjectionWidth}, Profile.WebProjectionWidth={newNest.Profile.WebProjectionWidth}!,调用工艺重新计算型材平面。");
+                        needRecalculateGeomery = true;
+                    }
+                }
+
+                // 工艺路径数据检测
+                if (newNest?.Parts.Count > 0 && newNest?.Parts[0]?.LeftMacro?.Process is null)
+                {
+                    this.LogWarn($"Nest:{newNest.SerialNumber}.工艺路径为空!,调用工艺重新计算工艺路径。");
+                    needRecalculateProcess = true;
+
+                }
+
+                if (needRecalculateProcess)
+                {
+                    newNest = ProcessGeneration(newNest).GetAwaiter().GetResult();
+                }
+                else if(needRecalculateGeomery)
+                {
+                    //DumpNestDebugInfo("Cut_old", newNest);
+                    newNest = CuttingProcessClient.GetNestGeomery(newNest);
+                    //DumpNestDebugInfo("Cut_new", newNest);
+                    this.LogDebug("New Cut nest GetNestGeomery done.");
+                }
+
             }
             catch (Exception ex)
             {
                 this.LogError($"CuttingProcessClient.GetNestGeomery Error.{ex.Message + ex.InnerException?.Message}");
             }
 
-            // 工艺路径数据检测
-            if (newNest?.Parts.Count > 0 && newNest?.Parts[0]?.LeftMacro?.Process is null)
-            {
-                this.LogWarn($"Nest:{newNest.SerialNumber}.工艺路径为空!,调用工艺重新计算工艺路径。");
-                newNest = ProcessGeneration(newNest).GetAwaiter().GetResult();
-            }
+
 
             return newNest;
         }
