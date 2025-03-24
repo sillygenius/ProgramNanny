@@ -270,7 +270,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         {
             var m = activityContext.Data as Macro;
             var cutIndex = activityContext.HasParam("cutIndex") ? activityContext.GetParam<int>("cutIndex") : 0;
-            var pos200 = m.PlannedProcess.ProcessSequence.ProcessList[cutIndex].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.Last().ExternalAxis[1];
+            var pos200 = 0d;
+            if (m.PlannedProcess.ProcessSequence.ProcessList.Count> cutIndex + 1)
+                pos200 = m.PlannedProcess.ProcessSequence.ProcessList[cutIndex].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.Last().ExternalAxis[1];
+            else
+                pos200 = m.PlannedProcess.ProcessSequence.ProcessList[cutIndex].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.First().ExternalAxis[1];
             var scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_PUSH_ADJUST";
