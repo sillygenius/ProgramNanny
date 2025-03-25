@@ -275,6 +275,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 pos200 = m.PlannedProcess.ProcessSequence.ProcessList[cutIndex].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.Last().ExternalAxis[1];
             else
                 pos200 = m.PlannedProcess.ProcessSequence.ProcessList[cutIndex].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.First().ExternalAxis[1];
+
+            //检查当前推料是否和上一刀推料数据一致
+            if (cutIndex > 0)
+            {
+                var lastCutPos200 = m.PlannedProcess.ProcessSequence.ProcessList[cutIndex-1].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.Last().ExternalAxis[1];
+                if (pos200 == lastCutPos200)
+                    return ActivityResult.Completed;
+            }
+
             var scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_PUSH_ADJUST";
