@@ -201,6 +201,15 @@ namespace Robim.Execution.Test
         Robim.Device.PLC.PLC plc = null;
         private async void OnButtonOPC_Test_Click(object sender, RoutedEventArgs e)
         {
+            //var t = async () =>
+            //{
+            //    var dm = NestWorkflow.Instance.DeviceManager;
+            //    var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
+
+            //    await plc.SimTriggerEventAsync("CutStatusChanged", 1);
+            //};
+            //await t();
+            //return;
 
             var dm = NestWorkflow.Instance.DeviceManager;
             this.LogInfo($"{dm.Configuration.ProductionLineInfo.ToJson(true)}");
@@ -228,8 +237,16 @@ namespace Robim.Execution.Test
 
         private async void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
-            var ret = await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
-            return;
+            ////var ret = await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
+            //var t = async () =>
+            //{
+            //    var dm = NestWorkflow.Instance.DeviceManager;
+            //    var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
+
+            //    await plc.SimTriggerEventAsync("CutStatusChanged", 3);
+            //};
+            //await t();
+            //return;
             //await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
             //return;
 

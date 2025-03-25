@@ -208,7 +208,7 @@ namespace Robim.Execution.ProfileCutting
             }
             catch (Exception ex)
             {
-                this.LogError($"获取型材信息异常:{ex.Message}");
+                this.LogError($"获取型材信息异常:{ex.Message}，{ex.StackTrace},InnerException={ex.InnerException}");
                 this.Nest = null;
                 return null;
             }
