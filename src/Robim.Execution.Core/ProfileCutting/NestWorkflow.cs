@@ -12,6 +12,7 @@ using System.Data;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using static Microsoft.AspNetCore.Hosting.Internal.HostingApplication;
 using ILogger = RP.Log.ILogger;
 using RDP = Robim.Data.Process;
@@ -174,7 +175,7 @@ namespace Robim.Execution.ProfileCutting
         protected static RP.Log.ILogger taktLog = RP.Log.LogManager.GetLogger("taktLog", $"Logs/Execution/节拍_{DateTime.Now.ToString("yyyyMMdd_HHmm")}.log");
         // 当前统计节拍的名称
         string currentTaktName_ = "";
-        Stopwatch taktStopwatch_ = new Stopwatch();
+        Stopwatch _taktStopwatch = new Stopwatch();
 
 
         public bool IsSimulationMode { get; set; } = false;
@@ -215,7 +216,7 @@ namespace Robim.Execution.ProfileCutting
                 Nest? newNest = null;
                 if(null != value) newNest = value.Clone();
 
-                newNest = PrepareNest(newNest);
+                newNest = PrepareNest(newNest).GetAwaiter().GetResult();
 
                 ((NestContext)Context).Data = newNest;
 
@@ -230,19 +231,39 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        private readonly SemaphoreSlim _prepareNestSemaphore = new SemaphoreSlim(1, 1);
         /// <summary>
         /// Nest数据准备
         /// </summary>
         /// <param name="newNest"></param>
-        public Nest? PrepareNest(Nest? newNest)
+        public async Task<Nest?> PrepareNest(Nest? newNest, bool reset = false)
         {
+            if (reset)
+            {
+                //_prepareNestSemaphore.Release();
+            }
+
             if (null == newNest)
                 return null;
             try
             {
+                log.Info($"开始Nest数据检查:{newNest.SerialNumber}[{newNest.No}] ...");
                 DumpHelper.DumpMsg(newNest, $"Nest_{newNest.SerialNumber}.json", true);
 
-                bool needRecalculateGeomery = false;
+                // 尝试立即获取信号量，若失败则提示并等待
+                if (!_prepareNestSemaphore.Wait(0))
+                {
+                    log.Warn("上一个PrepareNest正在执行，等待其完成...");
+                    await _prepareNestSemaphore.WaitAsync().ConfigureAwait(false);
+                    log.Warn("等待上一个PrepareNest已经完成，继续执行.");
+                }
+                else
+                {
+                    // 调试用延时
+                    //Thread.Sleep(1000 * 20);
+                }
+
+                    bool needRecalculateGeomery = false;
                 bool needRecalculateProcess = false;
 
                 if (null == newNest.Profile)
@@ -284,12 +305,12 @@ namespace Robim.Execution.ProfileCutting
 
                 if (needRecalculateProcess)
                 {
-                    newNest = ProcessGeneration(newNest).GetAwaiter().GetResult();
+                    newNest = await ProcessGenerationAsync(newNest);
                 }
                 else if(needRecalculateGeomery)
                 {
                     //DumpNestDebugInfo("Cut_old", newNest);
-                    newNest = CuttingProcessClient.GetNestGeomery(newNest);
+                    newNest = await CuttingProcessClient.GetNestGeomeryAsync(newNest);
                     //DumpNestDebugInfo("Cut_new", newNest);
                     this.LogDebug("New Cut nest GetNestGeomery done.");
                 }
@@ -299,8 +320,12 @@ namespace Robim.Execution.ProfileCutting
             {
                 this.LogError($"CuttingProcessClient.GetNestGeomery Error.{ex.Message + ex.InnerException?.Message}");
             }
+            finally
+            {
+                _prepareNestSemaphore.Release();
+            }
 
-
+            log.Info($"完成Nest数据检查:{newNest.SerialNumber}[{newNest.No}].");
 
             return newNest;
         }
@@ -308,7 +333,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 预加载的Nest
         /// </summary>
-        protected Nest? preloadNest = null;
+        protected Nest? _preloadNest = null;
 
 		int curPartIndex_ = 0;
         /// <summary>
@@ -1117,7 +1142,7 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
-        public async Task<Nest?> ProcessGeneration(Nest? inNest)
+        public async Task<Nest?> ProcessGenerationAsync(Nest? inNest)
         {
             this.LogDebug("Start ProcessGeneration.");
             DumpNestDebugInfo("CutGen_old");
@@ -1202,7 +1227,7 @@ namespace Robim.Execution.ProfileCutting
                 activityContext = (NestContext)Context;
             var inNest = activityContext?.Data;
 
-            var outNest = await ProcessGeneration(inNest);
+            var outNest = await ProcessGenerationAsync(inNest);
             if (null == outNest)
                 return ActivityResult.Failed;
 
@@ -1649,7 +1674,7 @@ namespace Robim.Execution.ProfileCutting
                 // 仿真模式直接从喷码取
                 if (IsSimulationMode)
                 {
-                    nestID = NestSprayWorkflow.Nest.Id;
+                    nestID = NestSprayWorkflow?.Nest?.Id;
                 }
                 else
                 {
@@ -1770,11 +1795,11 @@ namespace Robim.Execution.ProfileCutting
         public void TaktLog(string name, string msg, bool startOrEnd)
         {
             string formattedTime = "";
-            if (taktStopwatch_ != null)
+            if (_taktStopwatch != null)
             {
-                taktStopwatch_?.Stop();
+                _taktStopwatch?.Stop();
                 // 获取计时结果
-                TimeSpan elapsedTime = taktStopwatch_.Elapsed;
+                TimeSpan elapsedTime = _taktStopwatch.Elapsed;
                 // 格式化输出为 小时:分钟:秒.毫秒 的形式
                 formattedTime = string.Format("{0:D2}:{1:D2}:{2:D2}.{3:D3}",
                     elapsedTime.Hours,
@@ -1787,7 +1812,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 taktLog.Info($"[{formattedTime}]{name}:开始:{msg}");
                 currentTaktName_ = name;
-                taktStopwatch_ = Stopwatch.StartNew();
+                _taktStopwatch = Stopwatch.StartNew();
             }
             else
             {
@@ -1797,7 +1822,7 @@ namespace Robim.Execution.ProfileCutting
                     taktLog.Warn($"节拍记录不匹配，当前节拍为:{currentTaktName_},当前结束节拍为:{name}");
                 }
                 taktLog.Info($"[{formattedTime}]{name}:结束:{msg}");
-                taktStopwatch_ = Stopwatch.StartNew();
+                _taktStopwatch = Stopwatch.StartNew();
             }
         }
 
@@ -1835,11 +1860,13 @@ namespace Robim.Execution.ProfileCutting
                     case 1:
                         this.LogInfo($"收到[切割工位状态字节]为={e},型材归零位，准备切割。（切割位型材到位信号触发）");
                         TaktLogStart("型材到切割位");
-                        string nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
-                        if (preloadNest?.Id == nestID)
+                        string? nestID = IsSimulationMode ?
+                            NestSprayWorkflow?.Nest?.Id :   // 仿真模式下从喷码Nest获取id，真实执行从PLC读取id
+                            plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                        if (_preloadNest?.Id == nestID)
                         {
                             this.LogInfo($"预加载Nest工单匹配，使用预加载工单。");
-                            Nest = preloadNest;
+                            Nest = _preloadNest;
                             bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
                             this.LogInfo($"写切割工位状态字节为=2,信息发送完成");
                         }
@@ -1884,13 +1911,13 @@ namespace Robim.Execution.ProfileCutting
                     case 3: // 型材到夹爪了
                         TaktLogStart("工单预加载");
                         this.LogInfo($"收到[切割工位状态字节]为={e}, 型材到夹爪了。准备预加载工单");
-                        preloadNest = await GetNewNestOrderAsync();
-                        if (preloadNest != null)
+                        _preloadNest = await GetNewNestOrderAsync();
+                        if (_preloadNest != null)
                         {
-                            preloadNest = PrepareNest(preloadNest);
-                            this.LogInfo($"预加载工单成功，型材ID={preloadNest.Id}");
+                            _preloadNest = await PrepareNest(_preloadNest, true);
+                            this.LogInfo($"预加载工单成功，型材ID={_preloadNest.Id}");
                             // 后台更新零件信息
-                            UpdatePartInfo();
+                            UpdatePartInfo(_preloadNest);
                         }
                         else
                         {
@@ -2732,25 +2759,25 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="partIndex">orderPart的索引</param>
         /// <returns>返回是否零件已经加工过</returns>
-        public virtual async Task<bool> GetIsPartProcessed(int partIndex)
+        public virtual async Task<bool> GetIsPartProcessed(int partIndex, Nest? nest = null)
         {
-            if (Nest == null || partIndex < 0 || partIndex >= Nest.Parts.Count)
+            if (nest == null || partIndex < 0 || partIndex >= Nest.Parts.Count)
             {
                 return false;
             }
 
-            var part = Nest.Parts[partIndex];
+            var part = nest.Parts[partIndex];
             bool isPartProcessed = false;
             if (part.HasParam("IsPartProcessed"))
             {
                 isPartProcessed = part.GetParam<bool>("IsPartProcessed");
-                log.Debug($"从参数标签获取GetIsPartProcessed({partIndex})=isPartProcessed");
+                log.Debug($"从参数标签获取GetIsPartProcessed({partIndex})={isPartProcessed}");
             }
             else
             {
                 isPartProcessed = await GetIsPartProcessed(part.Id);
                 part.SetParam("IsPartProcessed", isPartProcessed);
-                log.Debug($"设置标签参数GetIsPartProcessed({partIndex})=isPartProcessed");
+                log.Debug($"设置标签参数GetIsPartProcessed({partIndex})={isPartProcessed}");
             }
             return isPartProcessed;
         }
@@ -2759,16 +2786,18 @@ namespace Robim.Execution.ProfileCutting
         /// 在新的线程里更新所有零件信息（是否已经加工过）
         /// </summary>
         /// <returns></returns>
-        public void UpdatePartInfo()
+        public void UpdatePartInfo(Nest nest)
         {
-            if (Nest is null)
+            if (nest is null)
                 return;
             Task.Run(async () =>
             {
-                for(int i = 0; i < Nest.Parts.Count; i++)
+                log.Info($"开始更新零件信息共（{nest.Parts.Count}）个。");
+                for (int i = 0; i < nest.Parts.Count; i++)
                 {
                     bool isPartProcessed = await GetIsPartProcessed(i);
                 }
+                log.Info($"完成更新零件信息共（{nest.Parts.Count}）个。");
                 return true;
             });
         }
