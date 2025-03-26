@@ -183,10 +183,6 @@
           "value": "True"
         },
         {
-          "name": "enable_heartbeat",
-          "value": "True"
-        },
-        {
           "name": "NodeID_ROOT",
           "value": "ns=3;s=\"DB720_OPC_UA_IF\""
         },
@@ -255,8 +251,28 @@
           "value": "\"PC-PLC\".\"长零件下料\""
         },
         {
-          "name": "ZYB_NodeID_短零件下料",
+          "name": "NodeID_短零件下料",
           "value": "\"PC-PLC\".\"短零件下料\""
+        },
+        {
+          "name": "NodeID_切割房气压表",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"气压\""
+        },
+        {
+          "name": "NodeID_正向有功总电能",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"正向有功电能\""
+        },
+        {
+          "name": "NodeID_起弧运行时长",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"涡流帽起弧时间记忆\""
+        },
+        {
+          "name": "NodeID_切割机器人开机运行时长",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"切割机器人运行时间_Second\""
+        },
+        {
+          "name": "NodeID_开弧次数",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"涡流帽起弧次数记忆\""
         }
       ]
     },

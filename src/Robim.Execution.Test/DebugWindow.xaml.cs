@@ -237,24 +237,24 @@ namespace Robim.Execution.Test
 
         private async void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
-            foreach (var item in Robim.Device.PLC.ProfilePLC.nameValueDict_)
-            {
-                //this.LogDebug($"{item.Key}: {item.Value}");
-                Console.WriteLine($"{item.Key, -15}: {item.Value}");
-            }
-            
-            //var ret = await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
-            //var t = async () =>
+            //foreach (var item in Robim.Device.PLC.ProfilePLC.nameValueDict_)
             //{
-            //    var dm = NestWorkflow.Instance.DeviceManager;
-            //    var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
+            //    //this.LogDebug($"{item.Key}: {item.Value}");
+            //    Console.WriteLine($"{item.Key, -15}: {item.Value}");
+            //}
+            
+            ////var ret = await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
+            ////var t = async () =>
+            ////{
+            ////    var dm = NestWorkflow.Instance.DeviceManager;
+            ////    var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
 
-            //    //await plc.SimTriggerEventAsync("CutStatusChanged", 1);
-            //};
-            //await t();
-            return;
-            //await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
+            ////    //await plc.SimTriggerEventAsync("CutStatusChanged", 1);
+            ////};
+            ////await t();
             //return;
+            ////await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
+            ////return;
 
             this.LogInfo($"点击了按钮【{((Button)sender).Content}】");
 
@@ -273,11 +273,11 @@ namespace Robim.Execution.Test
                 return;
             }
             string cfgFile = sfd.FileName;
-            //Robim.Device.DeviceManager.SaveExampleConfigFile(cfgFile);
-            NestWorkflow.Config.LocalConfig ??= new WorkflowLocalConfig();
-            NestWorkflow.Config.LocalConfig.LaserMaxError = 123456;
-            NestWorkflow.Config.LocalConfig.LaserEnableMacroPosition = WorkflowConfig.Types.MacroPosition.Left | WorkflowConfig.Types.MacroPosition.Right;
-            NestWorkflow.SaveCfgToFile(NestWorkflow.Config, cfgFile);
+            Robim.Device.DeviceManager.SaveExampleConfigFile(cfgFile);
+            //NestWorkflow.Config.LocalConfig ??= new WorkflowLocalConfig();
+            //NestWorkflow.Config.LocalConfig.LaserMaxError = 123456;
+            //NestWorkflow.Config.LocalConfig.LaserEnableMacroPosition = WorkflowConfig.Types.MacroPosition.Left | WorkflowConfig.Types.MacroPosition.Right;
+            //NestWorkflow.SaveCfgToFile(NestWorkflow.Config, cfgFile);
 
             MessageBox.Show($"{cfgFile} saved.");
             return;
