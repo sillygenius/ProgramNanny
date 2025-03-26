@@ -237,16 +237,22 @@ namespace Robim.Execution.Test
 
         private async void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
-            ////var ret = await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
+            foreach (var item in Robim.Device.PLC.ProfilePLC.nameValueDict_)
+            {
+                //this.LogDebug($"{item.Key}: {item.Value}");
+                Console.WriteLine($"{item.Key, -15}: {item.Value}");
+            }
+            
+            //var ret = await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
             //var t = async () =>
             //{
             //    var dm = NestWorkflow.Instance.DeviceManager;
             //    var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
 
-            //    await plc.SimTriggerEventAsync("CutStatusChanged", 3);
+            //    //await plc.SimTriggerEventAsync("CutStatusChanged", 1);
             //};
             //await t();
-            //return;
+            return;
             //await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
             //return;
 
@@ -442,8 +448,8 @@ namespace Robim.Execution.Test
                     context.SetParam("laser_no_arm_action", cbLaserNoArmAction.IsChecked);
                     context.SetParam("use_test_data", cbLaserUseTestData.IsChecked);
                     context.SetParam("use_AdjustProcess", cbLaserUseAdjustProcess.IsChecked);
-                    context.SetParam("use_laser_script", cbLaserUseScript.IsChecked);
-                    context.SetParam("use_plan_mode", !cbLaserUseScript.IsChecked);
+                    context.SetParam("use_laser_script", cbLaserIsTeachingMode.IsChecked);
+                    context.SetParam("use_plan_mode", !cbLaserIsTeachingMode.IsChecked);
                     break;
                 case "靠近":
                     action = ProfileCutting.Actions.ApproachArm;
@@ -505,6 +511,23 @@ namespace Robim.Execution.Test
             this.LogInfo($"点击了加载Nest按钮[{txtNestFile.Text}]");
 
             Nest nest = Robim.Data.Utility.FromJsonFile<Nest>(txtNestFile.Text);
+            if(null == nest)
+            {
+                if (MessageBox.Show($"解析[{txtNestFile.Text}]文件失败。忽略掉未知字段再试一次？", "错误", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                {
+                    nest = Robim.Data.Utility.FromJsonFile<Nest>(txtNestFile.Text, true);
+                    nest.ToJsonFile($"{txtNestFile.Text}.json", true);
+                    if (null == nest)
+                    {
+                        this.LogError($"解析文件[{txtNestFile.Text}]还是不行，尽力了！");
+                        return;
+                    }
+                }
+                else
+                {
+                    return;
+                }
+            }
             NestWorkflow.Nest = nest;
             NestWorkflow.NestSprayWorkflow.Nest = nest;
             //Robim.Data.Process.Process proc1 = Robim.Data.Utility.FromJsonFile<Robim.Data.Process.Process>(@"D:\Download\macroL.json");
@@ -1533,5 +1556,11 @@ namespace Robim.Execution.Test
             this.LogInfo("喷码机重连：" + res);
         }
         #endregion
+
+        private void On_cbLaserIsTeachingMode(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.LocalConfig.LaserExeMode = cbLaserIsTeachingMode.IsChecked.Value ? ExecutionMode.TeachingMode : ExecutionMode.PlanningMode;
+
+        }
     }
 }

@@ -2887,7 +2887,12 @@ namespace Robim.Execution.ProfileCutting
 
             Robim.Device.Robot.Robot.WaitResult wr = Device.Robot.Robot.WaitResult.Ok;
             // 默认使用机械臂示教程序进行点激光测量
-            if (!activityContext.GetParam("use_plan_mode", false))
+
+
+            //if (!activityContext.GetParam("use_plan_mode", false))
+            //if (ExecutionMode.TeachingMode == NestWorkflow.LocalConfig.LaserExeMode)
+            // 是否使用示教程序
+            if (ExecutionMode.PlanningMode != NestWorkflow.LocalConfig.LaserExeMode)
             {
                 if (!NestWorkflow.IsFirstMacro)
                 {
@@ -2997,7 +3002,7 @@ namespace Robim.Execution.ProfileCutting
 
             if(scriptProcess is null)
             {
-                this.LogError("点激光Process未空，无法执行.");
+                this.LogError("LaserMeasurementProcess点激光Process为空，无法执行.");
                 return ActivityResult.Failed;
             }
 
@@ -3028,15 +3033,15 @@ namespace Robim.Execution.ProfileCutting
                 return ActivityResult.Failed;
             }
 
-            //try
-            //{
-            //    // 调用补偿计算
-            //    var ar = await PositionCompensaionByLaser(activityContext);
-            //}
-            //catch (Exception ex)
-            //{
-            //    return ActivityResult.Failed;
-            //}
+            try
+            {
+                // 调用补偿计算
+                var ar = await PositionCompensaionByLaser(activityContext);
+            }
+            catch (Exception ex)
+            {
+                return ActivityResult.Failed;
+            }
 
             this.LogInfo("End MeasureLaserPoint.");
             return ActivityResult.Completed;
@@ -3100,7 +3105,12 @@ namespace Robim.Execution.ProfileCutting
                         this.LogDebug($"开始读取R[{242 + i}]");
                         float mData = robot.RpRobotInterface.ReadVarFloat($"R[{242 + i}]");
                         this.LogDebug($"读取R[{242 + i}]={mData:F2}");
-                        //adjustProcessParam.MeasurementData.Add(mData);
+                        // 示教的程序PR直接帮换算成点激光测量点了,测量值就写0
+                        if (ExecutionMode.PlanningMode != NestWorkflow.LocalConfig.LaserExeMode)
+                            adjustProcessParam.MeasurementData.Add(0);
+                        else
+                            adjustProcessParam.MeasurementData.Add(mData);  // 规划的程序PR[242+i]为点激光tcp的pose
+
                         adjustProcessParam.MeasurementData.Add(0);
                         this.LogDebug($"开始读取PR[{242 + i}]");
                         RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{242 + i}]");
@@ -3261,8 +3271,11 @@ namespace Robim.Execution.ProfileCutting
                 laserProcess.AddProc(armExecutePlan);
 
                 // 加入测量指令
+                // 延时100ms
                 laserProcess.AddProc(new RDP.Process().AddProc(new RDP.ProcDelay { Millisecond = 100 }));
+                // 读点激光测量值到R[242+i]
                 laserProcess.AddProc(new RDP.Process().AddProc(RDP.ProcSetVar.Create(242 + i, "R[21]")));
+                // 读点激光测量点到PR[242+i]
                 laserProcess.AddProc(new RDP.Process().AddProc(RDP.ProcSetVar.Create(242 + i, "LPOS", VariableType.Pr)));
             }
 

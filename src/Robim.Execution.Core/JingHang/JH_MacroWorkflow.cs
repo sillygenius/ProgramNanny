@@ -48,6 +48,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
         }
 
 
+#if false
         protected override async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
         {
             this.LogInfo($"Start MeasureLaserPoint.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
@@ -339,7 +340,13 @@ namespace Robim.Execution.ProfileCutting.JingHang
 
             return ActivityResult.Completed;
         }
+#endif
 
+        /// <summary>
+        /// 回到切割的起始点
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
         protected async Task<ActivityResult> MoveToStartPoint(MacroContext activityContext)
         {
             //RDP.Pose firstPose = null;
