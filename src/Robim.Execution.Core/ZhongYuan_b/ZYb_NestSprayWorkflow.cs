@@ -388,7 +388,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             string projectNumber = part.ProjectNumber;
             projectNumber = "N1131";
             string txt1 = $"{projectNumber}-{part.SerialNumber}";
-            string txt2 = $"{part.WorkingLacation}-DNV/{part.Quantity}";
+            string txt2 = $"{part.WorkingLacation}-DNV/{part.Quality}";
             string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
             string txt4 = $"000";
             string sprayStr = $"@PrintData|2.zhl@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";

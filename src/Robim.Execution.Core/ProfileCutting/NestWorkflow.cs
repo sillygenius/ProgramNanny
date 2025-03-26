@@ -216,7 +216,7 @@ namespace Robim.Execution.ProfileCutting
                 Nest? newNest = null;
                 if(null != value) newNest = value.Clone();
 
-                newNest = PrepareNest(newNest).GetAwaiter().GetResult();
+                newNest = PrepareNest(newNest);
 
                 ((NestContext)Context).Data = newNest;
 
@@ -232,11 +232,17 @@ namespace Robim.Execution.ProfileCutting
         }
 
         private readonly SemaphoreSlim _prepareNestSemaphore = new SemaphoreSlim(1, 1);
+
+        public Nest? PrepareNest(Nest? newNest, bool reset = false)
+        {
+            return  Task.Run(() => PrepareNestAsync(newNest, reset)).Result;
+        }
+
         /// <summary>
         /// Nest数据准备
         /// </summary>
         /// <param name="newNest"></param>
-        public async Task<Nest?> PrepareNest(Nest? newNest, bool reset = false)
+        public async Task<Nest?> PrepareNestAsync(Nest? newNest, bool reset = false)
         {
             if (reset)
             {
@@ -1914,7 +1920,7 @@ namespace Robim.Execution.ProfileCutting
                         _preloadNest = await GetNewNestOrderAsync();
                         if (_preloadNest != null)
                         {
-                            _preloadNest = await PrepareNest(_preloadNest, true);
+                            _preloadNest = await PrepareNestAsync(_preloadNest, true);
                             this.LogInfo($"预加载工单成功，型材ID={_preloadNest.Id}");
                             // 后台更新零件信息
                             UpdatePartInfo(_preloadNest);
