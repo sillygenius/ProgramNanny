@@ -263,7 +263,7 @@ namespace Robim.Execution.ProfileCutting
                 else
                 {
                     // 调试用延时
-                    //Thread.Sleep(1000 * 20);
+                    Thread.Sleep(1000 * 20);
                 }
 
                     bool needRecalculateGeomery = false;
@@ -337,6 +337,7 @@ namespace Robim.Execution.ProfileCutting
         /// 预加载的Nest
         /// </summary>
         protected Nest? _preloadNest = null;
+        protected ManualResetEventSlim _preloadEvent = new ManualResetEventSlim(true);
 
 		int curPartIndex_ = 0;
         /// <summary>
@@ -1870,7 +1871,11 @@ namespace Robim.Execution.ProfileCutting
                         {
                             this.LogInfo($"预加载Nest工单匹配，使用预加载工单。");
                             // 等待预处理完成
-                            await PrepareNestAsync(_preloadNest, true);
+                            if(!_preloadEvent.Wait(1000 * 60))
+                            {
+                                log.Error($"等待预处理失败！等了1分钟还没完！");
+                            }
+                            //await PrepareNestAsync(_preloadNest, true);
                             Nest = _preloadNest;
                             bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
                             this.LogInfo($"写切割工位状态字节为=2,信息发送完成");
@@ -1916,6 +1921,7 @@ namespace Robim.Execution.ProfileCutting
                     case 3: // 型材到夹爪了
                         TaktLogStart("工单预加载");
                         this.LogInfo($"收到[切割工位状态字节]为={e}, 型材到夹爪了。准备预加载工单");
+                        _preloadEvent.Reset();
                         _preloadNest = await GetNewNestOrderAsync();
                         if (_preloadNest != null)
                         {
@@ -1928,6 +1934,7 @@ namespace Robim.Execution.ProfileCutting
                         {
                             this.LogError($"预加载工单失败。");
                         }
+                        _preloadEvent.Set();
                         TaktLogEnd("工单预加载");
                         break;
 
