@@ -2,6 +2,7 @@
 using Google.Protobuf.WellKnownTypes;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
+using Org.BouncyCastle.Ocsp;
 using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
@@ -1595,11 +1596,40 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"切换到第{partIndex + 1}个零件。");
             }
 
+#if false
             return await PartWorkflow.RunAsync();
+
+#else
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+
+            for (int macroIdx = 0; macroIdx < CurPartMacroCount; macroIdx++)
+            {
+                TaktLogStart($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
+                var bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)partIndex, true);
+                bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)macroIdx, true);
+
+                var ret = await ProcessMacro(partIndex, macroIdx, true);
+                TaktLogEnd($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
+                if (ret.State != ActivityState.AllCompleted)
+                {
+                    return ret;
+                }
+            }
+
+            TaktLogStart($"切割-零件出料:零件[{partIndex + 1}]");
+            var aret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+            TaktLogEnd($"切割-零件出料:零件[{partIndex + 1}]");
+
+            return aret;
+#endif
+
+
+
         }
 
         public override async Task<ActivityResult> RunAsync()
         {
+#if false
             var task =  new Task<ActivityResult>( () =>
             {
                 var r = base.RunAsync();
@@ -1610,6 +1640,35 @@ namespace Robim.Execution.ProfileCutting
             });
             task.Start();
             return await task;
+#else
+
+            return await Task.Run(async ()=>
+            {
+
+                this.LogInfo($"执行型材对比。");
+                TaktLogStart($"型材对比");
+                Reset();
+                var ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
+                var bret = await WaitForRobotFinish(ret, false);
+                TaktLogEnd($"型材对比");
+
+                for (int partIdx = 0; partIdx < PartCount; partIdx++)
+                {
+
+                    //TaktLogStart($"切割-正常切割:零件[{partIdx}]");
+                    ret = await ProcessPart(partIdx);
+                    //TaktLogEnd($"切割-正常切割:零件[{partIdx}]");
+                    if (!ret.IsCompleted)
+                    {
+                        return ret;
+                    }
+                }
+                TaktLogStart($"切割-余料出料");
+                var aret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
+                TaktLogEnd($"切割-余料出料");
+                return aret;
+            });
+#endif
         }
 
         /// <summary>
@@ -2168,6 +2227,8 @@ namespace Robim.Execution.ProfileCutting
                     ret = await RunAsync();
 
                     WaitForRobotFinish(ret, true);
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)9, true);
+                    this.LogInfo($"写入[上位机切割状态字节]=9，整根型材切割结束。");
 
                     break;
 
@@ -2390,7 +2451,7 @@ namespace Robim.Execution.ProfileCutting
         }
 #endif
 
-        #endregion  PLC
+#endregion  PLC
 
 
         //Robim.Execution.Test.DebugWindow debugWindow_ = null;
