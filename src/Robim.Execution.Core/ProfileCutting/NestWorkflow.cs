@@ -1542,7 +1542,7 @@ namespace Robim.Execution.ProfileCutting
             if (runProcess)
             {
                 // 判断这个零件是否已经加工过
-                bool isProcessed = await GetIsPartProcessed(partIndex);
+                bool isProcessed = await GetIsPartProcessed(partIndex, Nest);
                 if (isProcessed)
                 {
                     if (IsCheckPartDuplicate)
@@ -2767,8 +2767,9 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>返回是否零件已经加工过</returns>
         public virtual async Task<bool> GetIsPartProcessed(int partIndex, Nest? nest = null)
         {
-            if (nest == null || partIndex < 0 || partIndex >= Nest.Parts.Count)
+            if (nest == null || partIndex < 0 || partIndex >= nest?.Parts.Count)
             {
+                log.Error($"GetIsPartProcessed Error. partIndex={partIndex}, nest.Parts.Count={nest?.Parts.Count}");
                 return false;
             }
 
@@ -2801,7 +2802,7 @@ namespace Robim.Execution.ProfileCutting
                 log.Info($"开始更新零件信息共（{nest.Parts.Count}）个。");
                 for (int i = 0; i < nest.Parts.Count; i++)
                 {
-                    bool isPartProcessed = await GetIsPartProcessed(i);
+                    bool isPartProcessed = await GetIsPartProcessed(i, nest);
                 }
                 log.Info($"完成更新零件信息共（{nest.Parts.Count}）个。");
                 return true;
