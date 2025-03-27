@@ -481,11 +481,11 @@ namespace Robim.Execution.ProfileCutting
             //校验
             float offsetLen = NestWorkflow.Nest.Profile.RawLength - realProfileLen;
             //实际长度短 && 余料长度不够用
-            if (offsetLen > 0 && offsetLen >= profileRestLen)
-            {
-                this.LogInfo($"ProfileLenOffset，余料长度不足，偏移值：{offsetLen} >= 型材剩余长度：{profileRestLen}");
-                return ActivityResult.Failed;
-            }
+            //if (offsetLen > 0 && offsetLen >= profileRestLen)
+            //{
+            //    this.LogInfo($"ProfileLenOffset，余料长度不足，偏移值：{offsetLen} >= 型材剩余长度：{profileRestLen}");
+            //    return ActivityResult.Failed;
+            //}
             //偏移
             float pushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(context.Data), 0);
             OffsetPushAxis(GetWorkProcess(context.Data), offsetLen);
