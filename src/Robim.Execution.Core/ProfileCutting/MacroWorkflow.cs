@@ -1588,6 +1588,14 @@ namespace Robim.Execution.ProfileCutting
                 inVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
                 inHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
             }
+
+            //不是脱手宏，是中间宏，开出料压辊          
+            if(!isReleaseHandMacro && Macro.Position == Macro.Types.Position.Mid)
+            {
+                outVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+                outHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+            }
+
             //中远B，小车是否超进料压辊
             bool? carOverInRoller = CarOverInVerticalRoller(Macro);
             if (carOverInRoller != null)
