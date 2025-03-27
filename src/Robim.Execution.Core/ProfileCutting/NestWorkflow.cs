@@ -233,22 +233,17 @@ namespace Robim.Execution.ProfileCutting
 
         private readonly SemaphoreSlim _prepareNestSemaphore = new SemaphoreSlim(1, 1);
 
-        public Nest? PrepareNest(Nest? newNest, bool reset = false)
+        public Nest? PrepareNest(Nest? newNest, bool onlyWait = false)
         {
-            return  Task.Run(() => PrepareNestAsync(newNest, reset)).Result;
+            return  Task.Run(() => PrepareNestAsync(newNest, onlyWait)).Result;
         }
 
         /// <summary>
         /// Nest数据准备
         /// </summary>
         /// <param name="newNest"></param>
-        public async Task<Nest?> PrepareNestAsync(Nest? newNest, bool reset = false)
+        public async Task<Nest?> PrepareNestAsync(Nest? newNest, bool onlyWait = false)
         {
-            if (reset)
-            {
-                //_prepareNestSemaphore.Release();
-            }
-
             if (null == newNest)
                 return null;
             try
@@ -261,7 +256,9 @@ namespace Robim.Execution.ProfileCutting
                 {
                     log.Warn("上一个PrepareNest正在执行，等待其完成...");
                     await _prepareNestSemaphore.WaitAsync().ConfigureAwait(false);
-                    log.Warn("等待上一个PrepareNest已经完成，继续执行.");
+                    log.Warn("等待上一个PrepareNest已经完成，不计算了，直接返回.");
+                    if(onlyWait)
+                        return newNest;
                 }
                 else
                 {
@@ -1872,6 +1869,8 @@ namespace Robim.Execution.ProfileCutting
                         if (_preloadNest?.Id == nestID)
                         {
                             this.LogInfo($"预加载Nest工单匹配，使用预加载工单。");
+                            // 等待预处理完成
+                            await PrepareNestAsync(_preloadNest, true);
                             Nest = _preloadNest;
                             bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, (Byte)2, true);
                             this.LogInfo($"写切割工位状态字节为=2,信息发送完成");
@@ -1920,7 +1919,7 @@ namespace Robim.Execution.ProfileCutting
                         _preloadNest = await GetNewNestOrderAsync();
                         if (_preloadNest != null)
                         {
-                            _preloadNest = await PrepareNestAsync(_preloadNest, true);
+                            _preloadNest = await PrepareNestAsync(_preloadNest, false);
                             this.LogInfo($"预加载工单成功，型材ID={_preloadNest.Id}");
                             // 后台更新零件信息
                             UpdatePartInfo(_preloadNest);

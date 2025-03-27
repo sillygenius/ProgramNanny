@@ -224,7 +224,8 @@ namespace Robim.Execution.ProfileCutting
 
         public async void Plc_SprayStatusChanged(object? sender, int e)
         {
-            await OnPlcSprayStatusChanged(sender, e);
+            // 开启一个新的线程处理喷码，不会和切割互相卡
+            await Task.Run(async () => { await OnPlcSprayStatusChanged(sender, e); });
         }
 
         public async Task OnPlcSprayStatusChanged(object? sender, int e)
