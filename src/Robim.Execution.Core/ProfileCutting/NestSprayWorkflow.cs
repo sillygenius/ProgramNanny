@@ -185,8 +185,8 @@ namespace Robim.Execution.ProfileCutting
             this.LogInfo("喷码型材到位ProfileFeed 信号触发.");
 
             // 获取当前调用堆栈信息
-            var stackTrace = new System.Diagnostics.StackTrace(true);
-            this.LogDebug($"{stackTrace.ToString()}");
+            //var stackTrace = new System.Diagnostics.StackTrace(true);
+            //this.LogDebug($"{stackTrace.ToString()}");
 
             if (FeedNestRequest == null)
             {
