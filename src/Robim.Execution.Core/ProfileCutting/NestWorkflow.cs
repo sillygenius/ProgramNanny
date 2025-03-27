@@ -263,7 +263,7 @@ namespace Robim.Execution.ProfileCutting
                 else
                 {
                     // 调试用延时
-                    Thread.Sleep(1000 * 20);
+                    //Thread.Sleep(1000 * 20);
                 }
 
                     bool needRecalculateGeomery = false;
