@@ -389,6 +389,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var compensate = new Compensate(axis, 90.6);
 
             var laserProcess = activityContext.Data.LaserMeasurementProcess;
+            var macroProcess = activityContext.Data.PlannedProcess;
 
             var leftPlane = new Compensate.PlaneData();
             var middlePlane = new Compensate.PlaneData();
@@ -420,7 +421,97 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 throw new Exception("三面的点激光数据不正确!");
             }
 
-            var refSys = laserProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+            Pose leftPose, rightPose;
+            var midQueue = new Queue<Pose>();
+
+            {
+                var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHLeft")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                leftPose=GetPose(compensate, leftPlane, middlePlane, rightPlane, refSys);
+            }
+
+            {
+                var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHRight")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                rightPose=GetPose(compensate, leftPlane, middlePlane, rightPlane, refSys);
+            }
+            {
+                foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileMid")))
+                {
+                    var refSys = process?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                    //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHMid")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                    var midPose = GetPose(compensate, leftPlane, middlePlane, rightPlane, refSys);
+                    midQueue.Enqueue(midPose);
+                }
+            }
+
+            //path = Path.Combine(directory, $"{name}_out.json");
+            //System.IO.File.WriteAllLines(path, [leftPlane.ToJson(),
+            //    rightPlane.ToJson(),
+            //    middlePlane.ToJson(),
+            //    refFrame.ToJson(),
+            //    leftPose.ToJson(),
+            //    rightPose.ToJson(),
+            //    midPose.ToJson(),
+            //    height.ToString(), width.ToString()]);
+
+            //Console.WriteLine($"IdealHeight:{this.Nest.Profile.IdealHeight}({height})");
+            //Console.WriteLine($"IdealWidth:{this.Nest.Profile.IdealWidth}({width})");
+
+            var workeProcess = activityContext.Data.PlannedProcess.Clone();
+
+            foreach (var process in workeProcess.ProcessSequence.ProcessList)
+            {
+                var newPose = new Pose();
+                if (process.HasTag("ProfileLeft"))
+                {
+                    newPose = leftPose;
+                }
+                else if (process.HasTag("ProfileMid"))
+                {
+                    newPose = midQueue.Dequeue();
+                }
+                else if (process.HasTag("ProfileRight"))
+                {
+                    newPose = rightPose;
+                }
+
+                //var workProcessBeforeJosn = Utility.ToJson<RDP.Process>(WorkProcess);
+                if (process.ProcessSequence!=null)
+                    foreach (var p in process.ProcessSequence.ProcessList)
+                    {
+                        switch (p.ProcessCase)
+                        {
+                            case RDP.Process.ProcessOneofCase.ArmExecutePlan:
+                                foreach (var data in p.ArmExecutePlan.ArmExecutionData)
+                                {
+                                    switch (data.Type)
+                                    {
+                                        case ArmExecutionData.Types.Type.Line:
+                                            //path = Path.Combine(directory, $"{name}_axis.json");
+                                            //System.IO.File.AppendAllLines(path, [data.RefSys.ToJson(), newPose.ToJson()]);
+                                            data.RefSys = newPose;
+                                            break;
+                                        default:
+                                            break;
+                                    }
+                                }
+                                break;
+                        }
+                    }
+            }
+
+            //对点激光补偿进行二次补偿
+            SinglePointCompensation(workeProcess, this.Macro.Position);
+
+            WorkProcess = workeProcess;
+
+            return await Task.FromResult(ActivityResult.Completed);
+        }
+
+        private Pose GetPose(Compensate compensate, Compensate.PlaneData leftPlane, Compensate.PlaneData middlePlane, Compensate.PlaneData rightPlane, Pose? refSys)
+        {
+            Pose midPose;
             var matrix4x4 = refSys.ToMatrix4x4();
 
             //理想坐标系
@@ -443,32 +534,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, Matrix<double> middleTransform, double height, double width) =
                 compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth,
                 this.Nest.Profile.IdealHeight / 2 + this.Nest.Profile.ParamD / 2);
-
-            Pose leftPose, rightPose, midPose;
-            {
-                var m4x4 = new System.Numerics.Matrix4x4();
-                for (int i = 0; i < 4; i++)
-                {
-                    for (int j = 0; j < 4; j++)
-                    {
-                        m4x4[i, j] = (float)leftTransform[j, i];
-                    }
-                }
-                leftPose = m4x4.ToPose();
-            }
-
-            {
-                var m4x4 = new System.Numerics.Matrix4x4();
-                for (int i = 0; i < 4; i++)
-                {
-                    for (int j = 0; j < 4; j++)
-                    {
-                        m4x4[i, j] = (float)rightTransform[j, i];
-                    }
-                }
-                rightPose = m4x4.ToPose();
-            }
-
             {
                 var m4x4 = new System.Numerics.Matrix4x4();
                 for (int i = 0; i < 4; i++)
@@ -481,68 +546,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 midPose = m4x4.ToPose();
             }
 
-            path = Path.Combine(directory, $"{name}_out.json");
-            System.IO.File.WriteAllLines(path, [leftPlane.ToJson(),
-                rightPlane.ToJson(),
-                middlePlane.ToJson(),
-                refFrame.ToJson(),
-                leftPose.ToJson(),
-                rightPose.ToJson(),
-                midPose.ToJson(),
-                height.ToString(), width.ToString()]);
-
-            Console.WriteLine($"IdealHeight:{this.Nest.Profile.IdealHeight}({height})");
-            Console.WriteLine($"IdealWidth:{this.Nest.Profile.IdealWidth}({width})");
-
-            var workeProcess = activityContext.Data.PlannedProcess.Clone();
-
-            foreach (var process in workeProcess.ProcessSequence.ProcessList)
-            {
-                var newPose = new Pose();
-                if (process.HasTag("ProfileLeft"))
-                {
-                    newPose = leftPose;
-                }
-                else if (process.HasTag("ProfileMid"))
-                {
-                    newPose = midPose;
-                }
-                else if (process.HasTag("ProfileRight"))
-                {
-                    newPose = rightPose;
-                }
-
-                //var workProcessBeforeJosn = Utility.ToJson<RDP.Process>(WorkProcess);
-
-                foreach (var p in process.ProcessSequence.ProcessList)
-                {
-                    switch (p.ProcessCase)
-                    {
-                        case RDP.Process.ProcessOneofCase.ArmExecutePlan:
-                            foreach (var data in p.ArmExecutePlan.ArmExecutionData)
-                            {
-                                switch (data.Type)
-                                {
-                                    case ArmExecutionData.Types.Type.Line:
-                                        path = Path.Combine(directory, $"{name}_axis.json");
-                                        System.IO.File.AppendAllLines(path, [data.RefSys.ToJson(), newPose.ToJson()]);
-                                        data.RefSys = newPose;
-                                        break;
-                                    default:
-                                        break;
-                                }
-                            }
-                            break;
-                    }
-                }
-            }
-
-            //对点激光补偿进行二次补偿
-            SinglePointCompensation(workeProcess, this.Macro.Position);
-
-            WorkProcess = workeProcess;
-
-            return await Task.FromResult(ActivityResult.Completed);
+            return midPose;
         }
 
         public void SinglePointCompensation(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
