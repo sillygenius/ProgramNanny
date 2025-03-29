@@ -1219,14 +1219,14 @@ namespace Robim.Execution.ProfileCutting
                 bool retTemp2 = false;
                 this.LogInfo($"推料后把零件索引和宏索引写入PLC");
                 retTemp1 = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引_PC_PLC, (Int16)(partIdx+1), true);
-                retTemp2 = plc.WriteValue(Robim.Device.PLC.ProfilePLC.切割工位宏索引_PC_PLC, (Int16)(macroIdx+1), true);
+                retTemp2 = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引_PC_PLC, (Int16)(macroIdx+1), true);
                 if (retTemp1 == true && retTemp2 == true)
                 {
-                    this.LogInfo($"推料后上位机写零件索引{partIdx + 1}和宏索引{partIdx + 1}给PLC完成");
+                    this.LogInfo($"推料后上位机写零件索引{partIdx + 1}和宏索引{macroIdx + 1}给PLC完成");
                 }
                 else
                 {
-                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"推料后上位机写零件索引{partIdx + 1}和宏索引{partIdx + 1}给PLC完成PLC失败" };
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"推料后上位机写零件索引{partIdx + 1}和宏索引{macroIdx + 1}给PLC完成PLC失败" };
                 }
             }
             else
