@@ -307,6 +307,32 @@ namespace Robim.Execution.ProfileCutting
 
                 }
 
+                // 判断AdjustedProcess是否为空，不为空则强制设置为空
+                for (int i = 0; i< newNest?.Parts.Count; i ++)
+                {
+                    var part = newNest?.Parts[i];
+                    if (null != part!.LeftMacro.AdjustedProcess)
+                    {
+                        log.Warn($"Part[{i}].LeftMacro.AdjustedProcess was not null. Set it to null!");
+                        part!.LeftMacro.AdjustedProcess = null;
+                    }
+                    for(int m = 0; m < part.MidMacros.Count; m++)
+                    {
+                        var macro = part.MidMacros[m];
+                        if (null != macro.AdjustedProcess)
+                        {
+                            log.Warn($"Part[{i}].MidMacros[{m}].AdjustedProcess was not null. Set it to null!");
+                            macro.AdjustedProcess = null;
+                        }
+                    }
+                    if (null != part!.RightMacro.AdjustedProcess)
+                    {
+                        log.Warn($"Part[{i}].RightMacro.AdjustedProcess was not null. Set it to null!");
+                        part!.RightMacro.AdjustedProcess = null;
+                    }
+                }
+
+
                 if (needRecalculateProcess)
                 {
                     newNest = await ProcessGenerationAsync(newNest);
