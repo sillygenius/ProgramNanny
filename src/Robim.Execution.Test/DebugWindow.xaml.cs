@@ -473,7 +473,7 @@ namespace Robim.Execution.Test
 
             if (Actions.Unknown != action)
             {
-                if (MacroWorkflow.Macro.Tags.HasTag(action.ToString()))
+                if (MacroWorkflow.Macro?.Tags.HasTag(action.ToString())==true)
                 {
                     if (MessageBox.Show($"当前宏已经执行过动作【{caption}】[{action}]，需要重执行吗？\n如果是补偿操作则会叠加补偿请慎用！\n也可以通过【复位】按钮复位后再进行重新补偿。",
                         "提示", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
