@@ -149,18 +149,70 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <param name="scriptProcess"></param>
         protected override void OpenCutMonitor(RDP.Process scriptProcess)
         {
+            //开弧指令
+            List<RDP.Process> removeProcess = new List<RDP.Process> ();
+            RDP.Process? openCutProcess = null;
             for (int i = 0; i < scriptProcess.ProcessSequence.ProcessList.Count; i++)
             {
                 var process = scriptProcess.ProcessSequence.ProcessList[i];
-                if (process.ProcessCase == RDP.Process.ProcessOneofCase.ToolOperation && process.ToolOperation.Name == "Open_Cutting")
+                if (process.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan)
                 {
-                    scriptProcess.ProcessSequence.ProcessList.Insert(i + 1, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "IF (R[129]=1) THEN" } });
-                    scriptProcess.ProcessSequence.ProcessList.Insert(i + 2, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "  R[160]=10" } });
-                    scriptProcess.ProcessSequence.ProcessList.Insert(i + 3, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "  JMP LBL[1]" } });
-                    scriptProcess.ProcessSequence.ProcessList.Insert(i + 4, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "ENDIF" } });
+                    foreach (var armExecutionData in process.ArmExecutePlan.ArmExecutionData)
+                    {
+                        if (openCutProcess != null &&
+                        (armExecutionData.Type == ArmExecutionData.Types.Type.Ptp
+                        || armExecutionData.Type == ArmExecutionData.Types.Type.Line
+                        || armExecutionData.Type == ArmExecutionData.Types.Type.Circle))
+                        {
+                            //拆分第一个切割点
+                            ArmExecutionData firstCutPointArmExecutionData = armExecutionData.Clone();
+                            armExecutionData.TargetPoint.RemoveAt(0);
+                            TargetPoint firstPoint = firstCutPointArmExecutionData.TargetPoint[0];
+                            firstCutPointArmExecutionData.TargetPoint.Clear();
+                            firstCutPointArmExecutionData.TargetPoint.Add(firstPoint);
+                            var firstCutPointProcess = new RDP.Process()
+                            {
+                                ArmExecutePlan = new RDP.ProcArmExecutePlan()
+                                {
+                                    ArmExecutionData = { firstCutPointArmExecutionData },
+                                }
+                            };
+                            //先走到第一个点
+                            scriptProcess.ProcessSequence.ProcessList.Insert(i, firstCutPointProcess);
+                            //开弧
+                            removeProcess.Add(openCutProcess);
+                            RDP.Process movedOpenCutProcess = openCutProcess.Clone();
+                            movedOpenCutProcess.AddTag("move_open_cut");
+                            scriptProcess.ProcessSequence.ProcessList.Insert(i + 1, movedOpenCutProcess);
+                            //开弧检测
+                            scriptProcess.ProcessSequence.ProcessList.Insert(i + 2, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "IF (R[129]=1) THEN" } });
+                            scriptProcess.ProcessSequence.ProcessList.Insert(i + 3, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "  R[160]=10" } });
+                            scriptProcess.ProcessSequence.ProcessList.Insert(i + 4, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "  JMP LBL[1]" } });
+                            scriptProcess.ProcessSequence.ProcessList.Insert(i + 5, new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "ENDIF" } });
+                            openCutProcess = null;
+                            break;
+                        }
+                    }
+                }
+                //搜寻开弧指令
+                if (process.ProcessCase == RDP.Process.ProcessOneofCase.ToolOperation && process.ToolOperation.Name == "Open_Cutting" && !process.Tags.Contains("move_open_cut"))
+                {
+                    openCutProcess = process;
+                }
+                else if (process.ProcessCase == RDP.Process.ProcessOneofCase.ToolOperation && process.ToolOperation.Name == "Close_Cutting")
+                {
+                    //关弧，清空上一次的开弧检测标记
+                    openCutProcess = null;
                 }
             }
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " LBL[1]" } });
+            if (removeProcess.Count > 0)
+            {
+                foreach (var process in removeProcess) 
+                {
+                    scriptProcess.ProcessSequence.ProcessList.Remove(process);
+                }
+            }
         }
 
 

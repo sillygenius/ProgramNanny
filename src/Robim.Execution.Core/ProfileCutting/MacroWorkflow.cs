@@ -1207,6 +1207,32 @@ namespace Robim.Execution.ProfileCutting
             scriptProcess.ProcessSequence.ProcessList.AddRange(postPushRollerControlScript.ProcessSequence.ProcessList);
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             Sleep();
+            if (ret.Ret != ErrorCode.Ok)
+            {
+                return ToActivityResult(ret);
+            }
+            // TODO: 这里给PLC写零件索引和宏索引
+            var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            if (plc != null)
+            {
+                bool retTemp1 = false;
+                bool retTemp2 = false;
+                this.LogInfo($"推料后把零件索引和宏索引写入PLC");
+                retTemp1 = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引_PC_PLC, (Int16)(partIdx+1), true);
+                retTemp2 = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引_PC_PLC, (Int16)(macroIdx+1), true);
+                if (retTemp1 == true && retTemp2 == true)
+                {
+                    this.LogInfo($"推料后上位机写零件索引{partIdx + 1}和宏索引{macroIdx + 1}给PLC完成");
+                }
+                else
+                {
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"推料后上位机写零件索引{partIdx + 1}和宏索引{macroIdx + 1}给PLC完成PLC失败" };
+                }
+            }
+            else
+            {
+                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"推料，plc设备为null" };
+            }
             this.LogInfo($"End PushToCuttingPosition. {ret}");
 
             return ToActivityResult(ret);
@@ -1252,16 +1278,18 @@ namespace Robim.Execution.ProfileCutting
             pushScriptProcess.ProcessSequence.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
             return pushScriptProcess;
         }
-
+        //当前零件索引       
+        private int partIdx;
+        //当前宏零件索引
+        private int macroIdx = 0;
         protected virtual ProfileCutPushScript GeneratePushScript(MacroContext activityContext)
         {
             Robim.Data.Process.Process macroProcess = GetWorkProcess(Macro);
             //零件索引
-            int partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
+            partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
             //型材剩余长度
             float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
             //宏的索引
-            int macroIdx = 0;
             Part part = NestWorkflow.Nest.Parts[partIdx];
             List<Macro> partMacros = CollectPartMacros(part);
             for (; macroIdx < partMacros.Count; macroIdx++)
