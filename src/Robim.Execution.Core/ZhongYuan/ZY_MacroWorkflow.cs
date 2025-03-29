@@ -427,20 +427,25 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
                 //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHLeft")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                leftPose=GetPose(compensate, leftPlane, middlePlane, rightPlane, refSys);
+                var (leftTransform, _, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
+
+                leftPose=GetPose(leftTransform);
             }
 
             {
                 var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
                 //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHRight")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                rightPose=GetPose(compensate, leftPlane, middlePlane, rightPlane, refSys);
+                var (_, _, rightTransform) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
+
+                rightPose=GetPose(rightTransform);
             }
             {
                 foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileMid")))
                 {
                     var refSys = process?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
                     //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHMid")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                    var midPose = GetPose(compensate, leftPlane, middlePlane, rightPlane, refSys);
+                    var (_, middleTransform, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
+                    var midPose = GetPose(middleTransform);
                     midQueue.Enqueue(midPose);
                 }
             }
@@ -509,9 +514,26 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return await Task.FromResult(ActivityResult.Completed);
         }
 
-        private Pose GetPose(Compensate compensate, Compensate.PlaneData leftPlane, Compensate.PlaneData middlePlane, Compensate.PlaneData rightPlane, Pose? refSys)
+        private static Pose GetPose(Matrix<double> middleTransform)
         {
             Pose midPose;
+            {
+                var m4x4 = new System.Numerics.Matrix4x4();
+                for (int i = 0; i < 4; i++)
+                {
+                    for (int j = 0; j < 4; j++)
+                    {
+                        m4x4[i, j] = (float)middleTransform[j, i];
+                    }
+                }
+                midPose = m4x4.ToPose();
+            }
+
+            return midPose;
+        }
+
+        private (Matrix<double> leftTransform, Matrix<double> middleTransform, Matrix<double> rightTransform) GetTransform(Compensate compensate, Compensate.PlaneData leftPlane, Compensate.PlaneData middlePlane, Compensate.PlaneData rightPlane, Pose? refSys)
+        {
             var matrix4x4 = refSys.ToMatrix4x4();
 
             //理想坐标系
@@ -534,19 +556,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, Matrix<double> middleTransform, double height, double width) =
                 compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth,
                 this.Nest.Profile.IdealHeight / 2 + this.Nest.Profile.ParamD / 2);
-            {
-                var m4x4 = new System.Numerics.Matrix4x4();
-                for (int i = 0; i < 4; i++)
-                {
-                    for (int j = 0; j < 4; j++)
-                    {
-                        m4x4[i, j] = (float)middleTransform[j, i];
-                    }
-                }
-                midPose = m4x4.ToPose();
-            }
-
-            return midPose;
+            return (leftTransform, middleTransform, rightTransform);
         }
 
         public void SinglePointCompensation(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
