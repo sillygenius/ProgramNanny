@@ -2279,11 +2279,11 @@ namespace Robim.Execution.ProfileCutting
                 case 6:
                     this.LogInfo($"收到切割控制字节={e}, 准备自动执行整个Nest切割。");
                     int cutStatus = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位状态, true);
-                    if(2 != cutStatus)
-                    {
-                        this.LogError($"切割工位状态错误，期望为2实际为{cutStatus}. 验证保护触发，不进行自动切割！");
-                        return;
-                    }
+                    //if(2 != cutStatus)
+                    //{
+                    //    this.LogError($"切割工位状态错误，期望为2实际为{cutStatus}. 验证保护触发，不进行自动切割！");
+                    //    return;
+                    //}
                     this.LogInfo($"开始自动执行整个Nest切割({this.Nest.SerialNumber})-{this.Nest.Id}.");
                     ret = await RunAsync();
 
