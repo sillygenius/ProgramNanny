@@ -1711,7 +1711,7 @@ namespace Robim.Execution.ProfileCutting
                     //TaktLogEnd($"切割-正常切割:零件[{partIdx}]");
                     if (!ret.IsCompleted)
                     {
-                        this.LogError($"从Part[{startPartIdx}].Macro[{startPartIdx}]开始自动执行，发生错误，停止执行。当前执行到Part[{partIdx + 1}]");
+                        this.LogError($"从Part[{startPartIdx + 1}].Macro[{startPartIdx + 1}]开始自动执行，发生错误，停止执行。当前执行到Part[{partIdx + 1}]");
                         return ret;
                     }
                     startMacroIdx = 0;  // 只有第一个零件从[切割工位宏索引]开始，后面循环就从头开始了
