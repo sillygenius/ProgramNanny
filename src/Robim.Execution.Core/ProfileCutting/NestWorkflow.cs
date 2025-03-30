@@ -15,6 +15,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using static Microsoft.AspNetCore.Hosting.Internal.HostingApplication;
+using static Robim.Execution.ProfileCutting.NestWorkflow;
 using ILogger = RP.Log.ILogger;
 using RDP = Robim.Data.Process;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -41,6 +42,15 @@ namespace Robim.Execution.ProfileCutting
 
         protected Robim.Data.DumpHelper DumpHelper => new Data.DumpHelper(@"Dump/NestWorkflow");
 
+        public enum ActionStep
+        {
+            Unknown = 0,
+            Cut = 1,
+            UnloadPart = 2,
+            UnloadProfile = 3,
+        }
+
+        protected ActionStep NextStep = ActionStep.Unknown;
         /// <summary>
         /// Nest工作流配置文件
         /// </summary>
@@ -1593,7 +1603,9 @@ namespace Robim.Execution.ProfileCutting
 
                 if (!IsSimulationMode)
                 {
-                    return await MacroWorkflow.RunAsync();
+                    var aret = await MacroWorkflow.RunAsync();
+                    if (aret.IsCompleted)
+                        NextStep = IsLastMacro ? ActionStep.UnloadPart : ActionStep.Cut;
                 }
                 else
                 {
@@ -1601,6 +1613,7 @@ namespace Robim.Execution.ProfileCutting
 
                 }
             }
+            NextStep = IsLastMacro ? ActionStep.UnloadPart : ActionStep.Cut;
             return ActivityResult.Completed;
         }
 
@@ -1628,23 +1641,30 @@ namespace Robim.Execution.ProfileCutting
 #else
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
 
-            for (int macroIdx = startMacroIndex; macroIdx < CurPartMacroCount; macroIdx++)
+            // 如果当前步骤不是切割，则执行切割，否则表示切割已经手动执行完成
+            // 
+            if (ActionStep.Cut == NextStep || ActionStep.Unknown == NextStep)
             {
-                TaktLogStart($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
-                var bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)partIndex, true);
-                bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)macroIdx, true);
-
-                var ret = await ProcessMacro(partIndex, macroIdx, true);
-                TaktLogEnd($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
-                if (ret.State != ActivityState.AllCompleted)
+                for (int macroIdx = startMacroIndex; macroIdx < CurPartMacroCount; macroIdx++)
                 {
-                    log.Error($"切割零件[{partIndex + 1}]宏[{macroIdx + 1}]错误！");
-                    return ret;
+                    TaktLogStart($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
+                    var bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)partIndex, true);
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)macroIdx, true);
+
+                    var ret = await ProcessMacro(partIndex, macroIdx, true);
+                    TaktLogEnd($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
+                    if (ret.State != ActivityState.AllCompleted)
+                    {
+                        log.Error($"切割零件[{partIndex + 1}]宏[{macroIdx + 1}]错误！");
+                        return ret;
+                    }
                 }
             }
 
             TaktLogStart($"切割-零件出料:零件[{partIndex + 1}]");
             var aret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+            if (aret.IsCompleted)
+                NextStep = IsLastPart ? ActionStep.UnloadProfile : ActionStep.Cut;
             TaktLogEnd($"切割-零件出料:零件[{partIndex + 1}]");
 
             return aret;
@@ -2161,6 +2181,8 @@ namespace Robim.Execution.ProfileCutting
                             this.LogWarn($"跳点切割指令。");
                             ret = await MacroWorkflow.RunAsync(Actions.NextPointArc);
                             //ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
+                            if (ret.IsCompleted)
+                                NextStep = IsLastMacro ? ActionStep.UnloadPart : ActionStep.Cut;
                             break;
                         case Device.PLC.ProfilePLC.切割参数字节_Value.异常回Home:
                             this.LogInfo($"执行回home点。");
@@ -2180,6 +2202,8 @@ namespace Robim.Execution.ProfileCutting
                                 this.LogWarn($"仿真模式，零件出料不会实际执行。");
 
                             }
+                            if (ret.IsCompleted)
+                                NextStep = IsLastPart ? ActionStep.UnloadProfile : ActionStep.Cut;
                             //nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
                             //nwe.PartResult.State = ActivityState.AllCompleted;
                             //this.LogInfo($"PLC触发NestWorkflowStateChanged事件.{nwe}");
@@ -2198,6 +2222,8 @@ namespace Robim.Execution.ProfileCutting
                                 this.LogWarn($"仿真模式，型材出料不会实际执行。");
 
                             }
+                            if (ret.IsCompleted)
+                                NextStep = ActionStep.Cut;
                             //nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
                             //nwe.NestResult.State = ActivityState.AllCompleted;
                             //this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
