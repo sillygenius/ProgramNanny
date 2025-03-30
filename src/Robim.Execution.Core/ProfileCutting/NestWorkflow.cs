@@ -1606,6 +1606,8 @@ namespace Robim.Execution.ProfileCutting
                     var aret = await MacroWorkflow.RunAsync();
                     if (aret.IsCompleted)
                         NextStep = IsLastMacro ? ActionStep.UnloadPart : ActionStep.Cut;
+                    else
+                        NextStep = ActionStep.Cut;
                 }
                 else
                 {
@@ -1642,14 +1644,14 @@ namespace Robim.Execution.ProfileCutting
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
 
             // 如果当前步骤不是切割，则执行切割，否则表示切割已经手动执行完成
-            // 
+            log.Info($"NextStep={NextStep}");
             if (ActionStep.Cut == NextStep || ActionStep.Unknown == NextStep)
             {
                 for (int macroIdx = startMacroIndex; macroIdx < CurPartMacroCount; macroIdx++)
                 {
                     TaktLogStart($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
-                    var bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)partIndex + 1, true);
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)macroIdx + 1, true);
+                    var bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)(partIndex + 1), true);
+                    bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)(macroIdx + 1), true);
 
                     var ret = await ProcessMacro(partIndex, macroIdx, true);
                     TaktLogEnd($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
@@ -1688,6 +1690,12 @@ namespace Robim.Execution.ProfileCutting
             task.Start();
             return await task;
 #else
+
+            if (null == Nest)
+            {
+                log.Error($"Nest为null,无法加工！");
+                return ActivityResult.Failed;
+            }
 
             return await Task.Run(async ()=>
             {
@@ -2118,33 +2126,34 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"等待控制字节清零OK.继续执行。");
             }
 
-            // 进行nest id校验
-            string plcNestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
-            if(null == Nest)
+            if (!IsSimulationMode)
             {
-                this.LogWarn($"上位机切割Nest为空，从WebCam获取Nest。plcNestID={plcNestID}");
-                if (null == await OnProfileFeedAsync())
-                    ret = ActivityResult.Failed;
-
-            }
-            else if(Nest.Id !=  plcNestID)
-            {
-                this.LogWarn($"plcNestID={plcNestID},但是上位机切割位NestId={Nest.Id}, No={Nest.No}. 以plc为准从WebCam获取Nest。");
-                if(null == await OnProfileFeedAsync())
+                // 进行nest id校验
+                string plcNestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                if (null == Nest)
                 {
-                    ret = ActivityResult.Failed;
+                    this.LogWarn($"上位机切割Nest为空，从WebCam获取Nest。plcNestID={plcNestID}");
+                    if (null == await OnProfileFeedAsync())
+                        ret = ActivityResult.Failed;
+
+                }
+                else if (Nest.Id != plcNestID)
+                {
+                    this.LogWarn($"plcNestID={plcNestID},但是上位机切割位NestId={Nest.Id}, No={Nest.No}. 以plc为准从WebCam获取Nest。");
+                    if (null == await OnProfileFeedAsync())
+                    {
+                        ret = ActivityResult.Failed;
+                    }
+                }
+
+                if (ret.IsCompleted == false)
+                {
+                    this.LogError(message: $"获取plcNestID={plcNestID}失败，无法加工。");
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
+                    this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
+                    return;
                 }
             }
-
-            if(ret.IsCompleted == false)
-            {
-                this.LogError(message: $"获取plcNestID={plcNestID}失败，无法加工。");
-                bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
-                this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
-                return;
-            }
-
-
             // 
 
             //切割控制字节3：PLC 发送索引完成
@@ -2205,6 +2214,8 @@ namespace Robim.Execution.ProfileCutting
                             }
                             if (ret.IsCompleted)
                                 NextStep = IsLastPart ? ActionStep.UnloadProfile : ActionStep.Cut;
+                            else
+                                NextStep = ActionStep.UnloadPart;
                             //nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
                             //nwe.PartResult.State = ActivityState.AllCompleted;
                             //this.LogInfo($"PLC触发NestWorkflowStateChanged事件.{nwe}");
@@ -2225,6 +2236,8 @@ namespace Robim.Execution.ProfileCutting
                             }
                             if (ret.IsCompleted)
                                 NextStep = ActionStep.Cut;
+                            else
+                                NextStep = ActionStep.UnloadProfile;
                             //nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
                             //nwe.NestResult.State = ActivityState.AllCompleted;
                             //this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
@@ -2285,7 +2298,7 @@ namespace Robim.Execution.ProfileCutting
                     //    this.LogError($"切割工位状态错误，期望为2实际为{cutStatus}. 验证保护触发，不进行自动切割！");
                     //    return;
                     //}
-                    this.LogInfo($"开始自动执行整个Nest切割({this.Nest.SerialNumber})-{this.Nest.Id}.");
+                    this.LogInfo($"开始自动执行整个Nest切割({this.Nest?.SerialNumber})-{this.Nest?.Id}.");
                     ret = await RunAsync();
 
                     WaitForRobotFinish(ret, true);
@@ -2327,6 +2340,7 @@ namespace Robim.Execution.ProfileCutting
                     this.LogInfo($"执行型材完成。ret={ret.ToString()}。写入[切割控制字节]=31。");
                     bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)31, true);
                     TaktLogEnd($"型材对比");
+                    NextStep = ActionStep.Cut;
                     break;
                 case 100:
                     this.LogInfo($"PLC请求，写入上位机切割状态字节=100.");
@@ -2756,8 +2770,8 @@ namespace Robim.Execution.ProfileCutting
             await OnPlcCutStatusChangedAsync(this, 1);
 
             // 型材对比
-            plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, 1, true);
-            plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, 1, true);
+            plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引,1, true);
+            plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, 1, true);
             Plc_CutControlByteChanged(this, 30);
             for (int partIndex = 0; partIndex < PartCount; partIndex++)
             {
@@ -2766,8 +2780,8 @@ namespace Robim.Execution.ProfileCutting
                 {
                     CurMacroIndex  = macroIndex;
                     // 宏切割
-                    plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, CurPartIndex + 1, true);
-                    plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, CurMacroIndex + 1, true);
+                    plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)(CurPartIndex + 1), true);
+                    plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)(CurMacroIndex + 1), true);
                     plc.WriteValue<byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节1, (byte)Device.PLC.ProfilePLC.切割参数字节_Value.正常切割, true);
                     await OnPlcCutControlByteChangedAsync(this, 3);
 

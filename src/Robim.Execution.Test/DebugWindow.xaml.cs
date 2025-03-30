@@ -249,7 +249,23 @@ namespace Robim.Execution.Test
                 var dm = NestWorkflow.Instance.DeviceManager;
                 var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
 
-                await plc.SimTriggerEventAsync("CutStatusChanged", 3);
+                //await plc.SimTriggerEventAsync("CutStatusChanged", 3);
+                if (plc is SimProfilePLC simPlc)
+                {
+                    simPlc.keyValuePairs[Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节] = "6";
+                }
+                await Task.Run(() =>
+                {
+                    plc.SimTriggerEventAsync("CutControlByteChanged", 6);
+                });
+                await Task.Run(() => {
+                    Thread.Sleep(1000);
+                });
+                if (plc is SimProfilePLC simPlc2)
+                {
+                    simPlc2.keyValuePairs[Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节] = "0";
+                }
+                //await plc.SimTriggerEventAsync("CutControlByteChanged", 0);
             };
             await t();
             return;
