@@ -1703,10 +1703,10 @@ namespace Robim.Execution.ProfileCutting
                 //var bret = await WaitForRobotFinish(ret, false);
                 //TaktLogEnd($"型材对比");
 
-                for (int partIdx = startPartIdx; partIdx < PartCount; partIdx++)
+                for (int partIdx = startPartIdx-1; partIdx < PartCount; partIdx++)
                 {
                     //TaktLogStart($"切割-正常切割:零件[{partIdx}]");
-                    var ret = await ProcessPart(partIdx, startMacroIdx);
+                    var ret = await ProcessPart(partIdx, startMacroIdx - 1);
                     //TaktLogEnd($"切割-正常切割:零件[{partIdx}]");
                     if (!ret.IsCompleted)
                     {
