@@ -1609,7 +1609,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="partIndex">零件索引</param>
         /// <returns></returns>
-        public async Task<ActivityResult> ProcessPart(int partIndex)
+        public async Task<ActivityResult> ProcessPart(int partIndex, int startMacroIndex = 0)
         {
             if (partIndex != CurPartIndex)
             {
@@ -1628,7 +1628,7 @@ namespace Robim.Execution.ProfileCutting
 #else
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
 
-            for (int macroIdx = 0; macroIdx < CurPartMacroCount; macroIdx++)
+            for (int macroIdx = startMacroIndex; macroIdx < CurPartMacroCount; macroIdx++)
             {
                 TaktLogStart($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
                 var bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)partIndex, true);
@@ -1638,6 +1638,7 @@ namespace Robim.Execution.ProfileCutting
                 TaktLogEnd($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
                 if (ret.State != ActivityState.AllCompleted)
                 {
+                    log.Error($"切割零件[{partIndex + 1}]宏[{macroIdx + 1}]错误！");
                     return ret;
                 }
             }
@@ -1670,28 +1671,36 @@ namespace Robim.Execution.ProfileCutting
 
             return await Task.Run(async ()=>
             {
+                var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                int startPartIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, true);
+                int startMacroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
+                this.LogInfo($"开始从Part[{startPartIdx}].Macro[{startPartIdx}]开始自动执行。");
 
-                this.LogInfo($"执行型材对比。");
-                TaktLogStart($"型材对比");
-                Reset();
-                var ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
-                var bret = await WaitForRobotFinish(ret, false);
-                TaktLogEnd($"型材对比");
+                //this.LogInfo($"执行型材对比。");
+                //TaktLogStart($"型材对比");
+                //Reset();
+                //var ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
+                //var bret = await WaitForRobotFinish(ret, false);
+                //TaktLogEnd($"型材对比");
 
-                for (int partIdx = 0; partIdx < PartCount; partIdx++)
+                for (int partIdx = startPartIdx; partIdx < PartCount; partIdx++)
                 {
-
                     //TaktLogStart($"切割-正常切割:零件[{partIdx}]");
-                    ret = await ProcessPart(partIdx);
+                    var ret = await ProcessPart(partIdx, startMacroIdx);
                     //TaktLogEnd($"切割-正常切割:零件[{partIdx}]");
                     if (!ret.IsCompleted)
                     {
+                        this.LogError($"从Part[{startPartIdx}].Macro[{startPartIdx}]开始自动执行，发生错误，停止执行。当前执行到Part[{partIdx+1}]");
                         return ret;
                     }
+                    startMacroIdx = 0;  // 只有第一个零件从[切割工位宏索引]开始，后面循环就从头开始了
                 }
                 TaktLogStart($"切割-余料出料");
                 var aret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
                 TaktLogEnd($"切割-余料出料");
+
+                this.LogInfo($"结束从Part[{startPartIdx}].Macro[{startPartIdx}]开始自动执行。");
+
                 return aret;
             });
 #endif
@@ -2253,9 +2262,16 @@ namespace Robim.Execution.ProfileCutting
                     ret = await RunAsync();
 
                     WaitForRobotFinish(ret, true);
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)9, true);
-                    this.LogInfo($"写入[上位机切割状态字节]=9，整根型材切割结束。");
-
+                    if (ret.IsCompleted)
+                    {
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)9, true);
+                        this.LogInfo($"写入[上位机切割状态字节]=9，整根型材切割结束。");
+                    }
+                    else
+                    {
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
+                        this.LogError($"写入[上位机切割状态字节]=20，整根型材切割异常！");
+                    }
                     break;
 
                 case 7:
