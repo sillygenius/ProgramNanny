@@ -1648,12 +1648,12 @@ namespace Robim.Execution.ProfileCutting
                 for (int macroIdx = startMacroIndex; macroIdx < CurPartMacroCount; macroIdx++)
                 {
                     TaktLogStart($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
-                    var bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)partIndex, true);
-                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)macroIdx, true);
+                    var bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)partIndex + 1, true);
+                    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)macroIdx + 1, true);
 
                     var ret = await ProcessMacro(partIndex, macroIdx, true);
                     TaktLogEnd($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
-                    if (ret.State != ActivityState.AllCompleted)
+                    if (!ret.IsCompleted)
                     {
                         log.Error($"切割零件[{partIndex + 1}]宏[{macroIdx + 1}]错误！");
                         return ret;
@@ -1702,15 +1702,16 @@ namespace Robim.Execution.ProfileCutting
                 //var ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
                 //var bret = await WaitForRobotFinish(ret, false);
                 //TaktLogEnd($"型材对比");
-
-                for (int partIdx = startPartIdx-1; partIdx < PartCount; partIdx++)
+                startPartIdx -= 1;
+                startMacroIdx -= 1;
+                for (int partIdx = startPartIdx; partIdx < PartCount; partIdx++)
                 {
                     //TaktLogStart($"切割-正常切割:零件[{partIdx}]");
-                    var ret = await ProcessPart(partIdx, startMacroIdx - 1);
+                    var ret = await ProcessPart(partIdx, startMacroIdx);
                     //TaktLogEnd($"切割-正常切割:零件[{partIdx}]");
                     if (!ret.IsCompleted)
                     {
-                        this.LogError($"从Part[{startPartIdx}].Macro[{startPartIdx}]开始自动执行，发生错误，停止执行。当前执行到Part[{partIdx+1}]");
+                        this.LogError($"从Part[{startPartIdx}].Macro[{startPartIdx}]开始自动执行，发生错误，停止执行。当前执行到Part[{partIdx + 1}]");
                         return ret;
                     }
                     startMacroIdx = 0;  // 只有第一个零件从[切割工位宏索引]开始，后面循环就从头开始了
