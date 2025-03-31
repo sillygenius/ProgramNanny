@@ -1217,7 +1217,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 bool retTemp1 = false;
                 bool retTemp2 = false;
-                this.LogInfo($"推料后把零件索引和宏索引写入PLC");
+                this.LogInfo($"推料后上位机写零件索引{partIdx + 1}和宏索引{macroIdx + 1}给PLC");
                 retTemp1 = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引_PC_PLC, (Int16)(partIdx+1), true);
                 retTemp2 = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引_PC_PLC, (Int16)(macroIdx+1), true);
                 if (retTemp1 == true && retTemp2 == true)
@@ -1281,7 +1281,7 @@ namespace Robim.Execution.ProfileCutting
         //当前零件索引       
         private int partIdx;
         //当前宏零件索引
-        private int macroIdx = 0;
+        private int macroIdx;
         protected virtual ProfileCutPushScript GeneratePushScript(MacroContext activityContext)
         {
             Robim.Data.Process.Process macroProcess = GetWorkProcess(Macro);
@@ -1292,6 +1292,7 @@ namespace Robim.Execution.ProfileCutting
             //宏的索引
             Part part = NestWorkflow.Nest.Parts[partIdx];
             List<Macro> partMacros = CollectPartMacros(part);
+            macroIdx = 0;
             for (; macroIdx < partMacros.Count; macroIdx++)
             {
                 if (partMacros[macroIdx].Id == activityContext.Data.Id)
