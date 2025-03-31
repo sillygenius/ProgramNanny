@@ -1642,7 +1642,7 @@ namespace Robim.Execution.ProfileCutting
 
 #else
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-
+            var bret = true;
             // 如果当前步骤不是切割，则执行切割，否则表示切割已经手动执行完成
             log.Info($"NextStep={NextStep}");
             if (ActionStep.Cut == NextStep || ActionStep.Unknown == NextStep)
@@ -1650,12 +1650,13 @@ namespace Robim.Execution.ProfileCutting
                 for (int macroIdx = startMacroIndex; macroIdx < CurPartMacroCount; macroIdx++)
                 {
                     TaktLogStart($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
-                    var bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)(partIndex + 1), true);
+                    bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)(partIndex + 1), true);
                     bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)(macroIdx + 1), true);
 
                     var ret = await ProcessMacro(partIndex, macroIdx, true);
                     TaktLogEnd($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
-                    if (!ret.IsCompleted)
+                    bret = await WaitForRobotFinish(ret, false);
+                    if (!bret)
                     {
                         log.Error($"切割零件[{partIndex + 1}]宏[{macroIdx + 1}]错误！");
                         return ret;
@@ -1665,10 +1666,14 @@ namespace Robim.Execution.ProfileCutting
 
             TaktLogStart($"切割-零件出料:零件[{partIndex + 1}]");
             var aret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
-            if (aret.IsCompleted)
-                NextStep = IsLastPart ? ActionStep.UnloadProfile : ActionStep.Cut;
+            bret = await WaitForRobotFinish(aret, false);
+            //if (aret.IsCompleted)
             TaktLogEnd($"切割-零件出料:零件[{partIndex + 1}]");
-
+            if (bret)
+                NextStep = IsLastPart ? ActionStep.UnloadProfile : ActionStep.Cut;
+            else
+                return ActivityResult.Failed;
+            
             return aret;
 #endif
 
