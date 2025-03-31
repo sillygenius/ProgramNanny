@@ -1659,7 +1659,7 @@ namespace Robim.Execution.ProfileCutting
                     if (!bret)
                     {
                         log.Error($"切割零件[{partIndex + 1}]宏[{macroIdx + 1}]错误！");
-                        return ret;
+                        return ActivityResult.Failed;
                     }
                 }
             }
