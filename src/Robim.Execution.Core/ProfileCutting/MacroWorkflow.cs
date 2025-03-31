@@ -1207,32 +1207,38 @@ namespace Robim.Execution.ProfileCutting
             scriptProcess.ProcessSequence.ProcessList.AddRange(postPushRollerControlScript.ProcessSequence.ProcessList);
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             Sleep();
-            if (ret.Ret != ErrorCode.Ok)
+
+            // 新能需要给PLC写零件索引和宏索引来触发PLC上料
+            if (NestWorkflow.Config.ProjectNamespace.Contains("xn_"))
             {
-                return ToActivityResult(ret);
-            }
-            // TODO: 这里给PLC写零件索引和宏索引
-            var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            if (plc != null)
-            {
-                bool retTemp1 = false;
-                bool retTemp2 = false;
-                this.LogInfo($"推料后上位机写零件索引{partIdx + 1}和宏索引{macroIdx + 1}给PLC");
-                retTemp1 = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引_PC_PLC, (Int16)(partIdx+1), true);
-                retTemp2 = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引_PC_PLC, (Int16)(macroIdx+1), true);
-                if (retTemp1 == true && retTemp2 == true)
+                if (ret.Ret != ErrorCode.Ok)
                 {
-                    this.LogInfo($"推料后上位机写零件索引{partIdx + 1}和宏索引{macroIdx + 1}给PLC完成");
+                    return ToActivityResult(ret);
+                }
+                // TODO: 这里给PLC写零件索引和宏索引
+                var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                if (plc != null)
+                {
+                    bool retTemp1 = false;
+                    bool retTemp2 = false;
+                    this.LogInfo($"推料后上位机写零件索引{partIdx + 1}和宏索引{macroIdx + 1}给PLC");
+                    retTemp1 = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引_PC_PLC, (Int16)(partIdx + 1), true);
+                    retTemp2 = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引_PC_PLC, (Int16)(macroIdx + 1), true);
+                    if (retTemp1 == true && retTemp2 == true)
+                    {
+                        this.LogInfo($"推料后上位机写零件索引{partIdx + 1}和宏索引{macroIdx + 1}给PLC完成");
+                    }
+                    else
+                    {
+                        ret = new ActionResult { Ret = ErrorCode.Error, Info = $"推料后上位机写零件索引{partIdx + 1}和宏索引{macroIdx + 1}给PLC完成PLC失败" };
+                    }
                 }
                 else
                 {
-                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"推料后上位机写零件索引{partIdx + 1}和宏索引{macroIdx + 1}给PLC完成PLC失败" };
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"推料，plc设备为null" };
                 }
             }
-            else
-            {
-                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"推料，plc设备为null" };
-            }
+
             this.LogInfo($"End PushToCuttingPosition. {ret}");
 
             return ToActivityResult(ret);
