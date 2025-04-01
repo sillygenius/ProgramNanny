@@ -201,6 +201,7 @@ namespace Robim.Execution.Test
         Robim.Device.PLC.PLC plc = null;
         private async void OnButtonOPC_Test_Click(object sender, RoutedEventArgs e)
         {
+#if false
             var t = async () =>
             {
                 var dm = NestWorkflow.Instance.DeviceManager;
@@ -210,10 +211,10 @@ namespace Robim.Execution.Test
             };
             await t();
             return;
+#endif
 
             var dm = NestWorkflow.Instance.DeviceManager;
             this.LogInfo($"{dm.Configuration.ProductionLineInfo.ToJson(true)}");
-            return;
 
             var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
             var powerConsumption = await plc.ReadNamedValueAsync<float>("能耗");
@@ -226,6 +227,10 @@ namespace Robim.Execution.Test
             this.LogDebug($"切割时长={TimeSpan.FromMilliseconds(cuttingTime)}");
             var robotPowerOnTime = await plc.ReadNamedValueAsync<Int32>("机器人开机时长");
             this.LogDebug($"机器人开机时长={TimeSpan.FromMilliseconds(robotPowerOnTime)}");
+            var arcTimes = await plc.ReadNamedValueAsync<UInt64>("开弧次数");
+            this.LogDebug($"开弧次数={arcTimes}");
+            var printTimes = await plc.ReadNamedValueAsync<UInt64>("喷码次数");
+            this.LogDebug($"喷码次数={printTimes}");
 
             var errorRecordCut = await plc.ReadNamedValueAsync<string>("切割机器人故障记录");
             var errorRecordSprayRobot = await plc.ReadNamedValueAsync<string>("喷码机器人故障记录");
