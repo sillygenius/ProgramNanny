@@ -20,6 +20,7 @@ using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using TextBox = System.Windows.Controls.TextBox;
 using ILogger = RP.Log.ILogger;
 using ILoggerHost = RP.Log.ILoggerHost;
+using System.Net.Sockets;
 
 namespace Robim.Execution.Test
 {
@@ -231,6 +232,10 @@ namespace Robim.Execution.Test
             this.LogDebug($"开弧次数={arcTimes}");
             var printTimes = await plc.ReadNamedValueAsync<UInt64>("喷码次数");
             this.LogDebug($"喷码次数={printTimes}");
+            var electrodeTimes = await plc.ReadNamedValueAsync<UInt64>("电极次数");
+            this.LogDebug($"电极次数={electrodeTimes}");
+            var swirlCapTimes = await plc.ReadNamedValueAsync<UInt64>("涡流帽次数");
+            this.LogDebug($"涡流帽次数={swirlCapTimes}");
 
             var errorRecordCut = await plc.ReadNamedValueAsync<string>("切割机器人故障记录");
             var errorRecordSprayRobot = await plc.ReadNamedValueAsync<string>("喷码机器人故障记录");
