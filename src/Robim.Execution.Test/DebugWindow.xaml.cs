@@ -76,7 +76,7 @@ namespace Robim.Execution.Test
             //}
         }
 
-        public ILogger Logger { get; set; }
+        public ILogger Logger { get; set; } = RP.Log.LogManager.GetLogger(typeof(DebugWindow));
 
         public DebugWindow(string title)
             : this()
@@ -228,13 +228,13 @@ namespace Robim.Execution.Test
             this.LogDebug($"切割时长={TimeSpan.FromMilliseconds(cuttingTime)}");
             var robotPowerOnTime = await plc.ReadNamedValueAsync<Int32>("机器人开机时长");
             this.LogDebug($"机器人开机时长={TimeSpan.FromMilliseconds(robotPowerOnTime)}");
-            var arcTimes = await plc.ReadNamedValueAsync<UInt64>("开弧次数");
+            var arcTimes = await plc.ReadNamedValueAsync<Int16>("开弧次数");
             this.LogDebug($"开弧次数={arcTimes}");
             var printTimes = await plc.ReadNamedValueAsync<UInt64>("喷码次数");
             this.LogDebug($"喷码次数={printTimes}");
-            var electrodeTimes = await plc.ReadNamedValueAsync<UInt64>("电极次数");
+            var electrodeTimes = await plc.ReadNamedValueAsync<Int16>("电极次数");
             this.LogDebug($"电极次数={electrodeTimes}");
-            var swirlCapTimes = await plc.ReadNamedValueAsync<UInt64>("涡流帽次数");
+            var swirlCapTimes = await plc.ReadNamedValueAsync<Int16>("涡流帽次数");
             this.LogDebug($"涡流帽次数={swirlCapTimes}");
 
             var errorRecordCut = await plc.ReadNamedValueAsync<string>("切割机器人故障记录");
