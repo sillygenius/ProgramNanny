@@ -235,12 +235,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         #region ExecuteMethod
 
-        void AddSetVar(RDP.Process prc, int regIndex, float value, string comment = "")
-        {
-            prc.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(regIndex, value));
-            this.LogInfo($"R[{regIndex}]{comment}={value:F2}。");
-        }
-
         public async Task<ActivityResult> MeasurePrintProfileSize()
         {
             float totalProjection = 0;
