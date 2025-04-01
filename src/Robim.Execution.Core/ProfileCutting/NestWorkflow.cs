@@ -36,7 +36,7 @@ namespace Robim.Execution.ProfileCutting
     /// <summary>
     /// Nest加工流程
     /// </summary>
-    public class NestWorkflow : Robim.Execution.Workflow.Sequence<NestContext, Actions, PartContext>
+    public class NestWorkflow : ProfileCuttingWorkflowBase<NestContext, Actions, PartContext>
     {
         #region Properties
 
@@ -178,7 +178,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// RP.Log
         /// </summary>
-        protected static RP.Log.ILogger log = RP.Log.LogManager.GetLogger(typeof(NestWorkflow));
+        protected static new RP.Log.ILogger log = RP.Log.LogManager.GetLogger(typeof(NestWorkflow));
 
         /// <summary>
         /// 记录节拍的log

@@ -8,7 +8,7 @@ namespace Robim.Execution.ProfileCutting
     /// <summary>
     /// Nest喷码加工流程
     /// </summary>
-    public class NestSprayWorkflow : Robim.Execution.Workflow.Sequence<NestContext, Actions, PartContext>
+    public class NestSprayWorkflow : ProfileCuttingWorkflowBase<NestContext, Actions, PartContext>
     {
         #region Properties
         protected Robim.Data.DumpHelper DumpHelper => new Data.DumpHelper(@"Dump/NestSprayWorkflow");

@@ -34,7 +34,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public async Task<ActivityResult> PickWorkpiece(NestContext activityContext)
         {
-            return await CallPostScript("小车抓取工件", "RP_PICK_WORKPIECE", "A_AUTO_PICK_WORKPIECE", null, "robot");
+            return await CallPostScript("小车抓取工件", "RP_PICK_WORKPIECE", "A_AUTO_PICK_WORKPIECE",
+                (Robim.Data.Process.Process scriptProcess) =>
+                {
+                    var nest = Nest;
+                    AddSetVar(scriptProcess, 172, (float)nest.Profile.RawLength, "小车夹料型材理论长度");
+                },
+                "robot");
         }
 
         public async Task<ActivityResult> PushWorkpiece(NestContext activityContext)
@@ -44,7 +50,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public async Task<ActivityResult> CartGoHome(NestContext activityContext)
         {
-            return await CallPostScript("执行夹料小车回原点", "RP_CART_GO_HOME", "A_E3_GOHOME", null, "robot");
+            return await CallPostScript("执行夹料小车回原点", "RP_CART_GO_HOME", postScriptName: "A_E3_GOHOME", null, "robot");
         }
 
         protected override async Task OnPlcCutControlByteChangedAsync(object? sender, int e)
