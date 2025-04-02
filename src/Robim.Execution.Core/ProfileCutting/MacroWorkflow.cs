@@ -143,6 +143,13 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         public static HashSet<string> HOLE_MACRO = new HashSet<string> { "KD", "KE", "KO", "KR", "KU", "KUF", "R" };
 
+        /// <summary>
+        /// 当robot执行出错的时候，上位机是否报告给plc上位机执行出错。
+        /// 目前是新能要求：不要报告
+        /// 中远B的要求是：要报告
+        /// </summary>
+        public virtual bool EnableReportErrorToPlcWhenRobotFails { get; set; } = false;
+
         public Robim.Data.Process.Cutting.WorkflowConfig Config { get; protected set; }
 
         public event EventHandler MacroChanged;
@@ -290,7 +297,7 @@ namespace Robim.Execution.ProfileCutting
             this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行结束返回:{wret}");
             if (WaitResult.Ok != wret)
             {
-                if (WaitResult.Error == wret)
+                if ((!EnableReportErrorToPlcWhenRobotFails) && WaitResult.Error == wret)
                 {
                     string warnStr = $"OnAfterExecuteChild({childActivity.ActionType}).等待机器人执行失败{wret}，停止整个流程将停止，但是不会发送报错信息给plc。";
                     this.LogWarn(warnStr);

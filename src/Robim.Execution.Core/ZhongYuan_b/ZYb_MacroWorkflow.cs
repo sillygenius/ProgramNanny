@@ -34,6 +34,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         public double CAR_MACRO_SAFE_DISTANCE_THRESHOD = 500;
 
 
+        /// <summary>
+        /// 当robot执行出错的时候，上位机是否报告给plc上位机执行出错。
+        /// 目前是新能要求：不要报告
+        /// 中远B的要求是：要报告
+        /// </summary>
+        public override bool EnableReportErrorToPlcWhenRobotFails { get; set; } = true;
+
         public MacroWorkflow(MacroContext macroContext, PartWorkflow partWorkflow) : base(macroContext, partWorkflow)
         {
         }
