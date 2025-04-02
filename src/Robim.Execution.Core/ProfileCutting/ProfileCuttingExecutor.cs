@@ -134,6 +134,8 @@ namespace Robim.Execution.ProfileCutting
                     TargetPoint lastPushPoint = pushArmExecutionData.TargetPoint.Last();
                     //TODO 可能有多个外部轴
                     double curtExtVal = lastPushPoint.ExternalAxis[0];
+                    //最后一个PTP
+                    TargetPoint lastPtpPoint = null;
                     foreach(ArmExecutionData approchData in approchDataProcess.ArmExecutePlan.ArmExecutionData)
                     {
                         if (approchData.Type == ArmExecutionData.Types.Type.Ptp)
@@ -141,8 +143,19 @@ namespace Robim.Execution.ProfileCutting
                             foreach (var tp in approchData.TargetPoint)
                             {
                                 tp.ExternalAxis[0] = curtExtVal;
+                                //默认给100
+                                if (tp.Cnt <= 0)
+                                {
+                                    tp.Cnt = 100;
+                                }
+                                lastPtpPoint = tp;
                             }
                         }
+                    }
+                    //最后一个PTP精确到达
+                    if (lastPtpPoint != null)
+                    {
+                        lastPtpPoint.Cnt = 0;
                     }
                     //靠近的后处理
                     Robim.Data.Process.Process approchScriptProcess = new Robim.Data.Process.Process();

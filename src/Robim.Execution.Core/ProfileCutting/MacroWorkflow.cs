@@ -2152,6 +2152,17 @@ namespace Robim.Execution.ProfileCutting
                                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" CALL a_air_cylider_judgment_q" } });
                                     }
                                 }
+                                //最后一个ptp精确到达
+                                //TODO 结合下一段指令综合判断
+                                foreach (var targetPoint in armExecutionData.TargetPoint)
+                                {
+                                    //默认给100
+                                    if (targetPoint.Cnt <= 0)
+                                    {
+                                        targetPoint.Cnt = 100;
+                                    }
+                                }
+                                armExecutionData.TargetPoint.Last().Cnt = 0;
                             }
                         }
                     }
