@@ -1608,6 +1608,8 @@ namespace Robim.Execution.ProfileCutting
                         NextStep = IsLastMacro ? ActionStep.UnloadPart : ActionStep.Cut;
                     else
                         NextStep = ActionStep.Cut;
+
+                    return aret;
                 }
                 else
                 {
