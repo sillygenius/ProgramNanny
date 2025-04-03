@@ -158,7 +158,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     ret = await MeasurePrintProfileSize();
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.型材对比失败;
                     break;
-                case 喷码参数字节_Value.开始喷码:
+                case 喷码参数字节_Value.喷码:
                     this.LogInfo($"{param} - 执行中");
                     // PLC给的索引从1开始，这里从0开始要减1
                     ret = await PrintQRCode(partIdx - 1);
