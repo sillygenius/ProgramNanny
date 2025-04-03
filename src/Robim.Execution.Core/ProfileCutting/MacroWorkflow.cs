@@ -1874,7 +1874,7 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_CUT";
-            Robim.Data.Process.Process macroProcess = GetWorkProcess(macro);
+            Robim.Data.Process.Process macroProcess = GetWorkProcess(macro).Clone();
             //零件
             int partIdx = CalcPartIndex(nest, macro);
             Part part = nest.Parts[partIdx];
