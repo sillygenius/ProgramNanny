@@ -386,7 +386,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
             string txt3 = $"{Nest?.Profile.Dimension}x{part.MLength}";
             string txt4 = $"000";
-            string sprayStr = $"@PrintData|2.zhl@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
+            string txt5 = part.Length <= 320 ? "1.zhl" : "2.zhl";
+            string sprayStr = $"@PrintData|{txt5}@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
             return sprayStr;
         }
 
@@ -472,6 +473,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X - (tagLen / 2), "喷码X");
                 AddSetVar(scriptProcess, 55, (float)-part.TagPose.Position.Y, "喷码Y(取负值）");
                 AddSetVar(scriptProcess, 56, (float)part.TagPose.Position.Z, "喷码Z");
+                AddSetVar(scriptProcess, 65, (float)part.Length, "零件长度");
 
                 // 角度为面板和水平面的夹角
                 //
