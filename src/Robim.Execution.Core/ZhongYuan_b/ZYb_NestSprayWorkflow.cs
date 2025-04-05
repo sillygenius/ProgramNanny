@@ -386,7 +386,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
             string txt3 = $"{Nest?.Profile.Dimension}x{part.MLength}";
             string txt4 = $"000";
-            string txt5 = part.Length <= 320 ? "1.zhl" : "2.zhl";
+            string txt5 = part.Length <= 500 ? "1.zhl" : "2.zhl";
             string sprayStr = $"@PrintData|{txt5}@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
             return sprayStr;
         }
@@ -461,7 +461,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //R[55]:喷码Y(取负值）
                 //R[56]:喷码Z
                 //R[57]:型材角度
-                float tagLen = 125;    // 喷码长度
+                //float tagLen = 125;    // 喷码长度
+                float tagLen = part.Length <= 500 ? 200 : 320;
                 float originPos = NestWorkflow.Config.InjetPrinterExtAxisOrigin;
                 this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
                 float extAxisValue = (float)(originPos + part.TagPose.Position.X - measureResult);
