@@ -475,6 +475,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 AddSetVar(scriptProcess, 55, (float)-part.TagPose.Position.Y, "喷码Y(取负值）");
                 AddSetVar(scriptProcess, 56, (float)part.TagPose.Position.Z, "喷码Z");
                 AddSetVar(scriptProcess, 65, (float)part.Length, "零件长度");
+                AddSetVar(scriptProcess, 66, (float)part.Length <= 500 ? 1 : 2, "喷码模板");
 
                 // 角度为面板和水平面的夹角
                 //
