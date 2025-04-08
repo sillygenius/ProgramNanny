@@ -103,7 +103,7 @@ namespace Robim.Execution.ProfileCutting
     }
 
 
-    public class MacroWorkflow : Robim.Execution.Workflow.Sequence<MacroContext, Actions, MacroContext>
+    public class MacroWorkflow : ProfileCuttingWorkflowBase<MacroContext, Actions, MacroContext>
     {
         /// <summary>
         /// 脱手宏推料阈值
@@ -314,7 +314,7 @@ namespace Robim.Execution.ProfileCutting
             return await base.OnAfterExecuteChild(childActivity);
         }
 
-        void Sleep()
+        protected void Sleep()
         {
             Thread.Sleep(10 * 1);
         }
@@ -421,7 +421,7 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
-        private static List<Macro> CollectPartMacros(Part part)
+        protected static List<Macro> CollectPartMacros(Part part)
         {
             List<Macro> partMacros = new List<Macro>();
             partMacros.Add(part.RightMacro);
@@ -1431,7 +1431,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="nest"></param>
         /// <param name="macro"></param>
         /// <returns></returns>
-        private static int CalcPartIndex(Nest nest, Macro macro)
+        protected static int CalcPartIndex(Nest nest, Macro macro)
         {
             int partIdx = 0;
             for (; partIdx < nest.Parts.Count; partIdx++)
@@ -3666,19 +3666,9 @@ namespace Robim.Execution.ProfileCutting
             this.LogInfo("Start CustomCompensation. ");
             this.LogInfo($"adjustPose={adjustPose.ToStr()}");
 
-            // 机器人的world吗？向下是世界的正向X，往进料口是Z， 向上X-,向左Z-,向外Y+
-            // X跟机械臂世界坐标系的Z是反着的，                向上X+,向左Z+,向外Y+
-            // 补偿坐标系，                                 向上Z+，向左X+,向外Y+
-            // 手工把工件坐标到用户坐标转换一下(根据实际测试来的，以上用户坐标可能描述有误）
-            var poseByWorkpiece = RDP.ProcessExtension.CreatePoseWithEuler(
-                -adjustPose.Position.X,
-                -adjustPose.Position.Y,
-                adjustPose.Position.Z,
-                0, 0, 0
-                );
-
             DumpMsg(WorkProcess, "CustomCompensation_before.json", false);
-            WorkProcess.Transform(poseByWorkpiece, true);
+            //WorkProcess.Transform(poseByWorkpiece, true);
+            ApplyPositionCompensation(WorkProcess, adjustPose, true);
             DumpMsg(WorkProcess, "CustomCompensation_after.json", false);
 
             return ActivityResult.Completed;
@@ -4290,6 +4280,108 @@ namespace Robim.Execution.ProfileCutting
             return rangeArr;
         }
 
-        
+
+        #region Compensation
+
+        public void ApplyCompensationParam(RDP.Process? process)
+        {
+            var compParam = NestWorkflow.LocalConfig.Compensation;
+            //compParam.CompensationPartLength.LeftNegativeBevel
+            var macroPosition = GetMacroPosition();
+            foreach (var proc in process?.ProcessSequence?.ProcessList!)
+            {
+                RDP.Cutting.BevelType bevelType = RDP.Cutting.BevelType.None;
+                // 面板
+                if (proc.HasTag("OnFlange"))
+                {
+                    bevelType = Macro.FlangeBevelType;
+                }
+                // 腹板
+                else if (proc.HasTag("OnWeb"))
+                {
+                    bevelType = Macro.WebBevelType;
+                }
+                else
+                {
+                    this.LogWarn($"发现无面板信息的process!");
+                }
+            }
+        }
+
+        /// <summary>
+        /// 根据补偿配置对Process进行补偿
+        /// </summary>
+        /// <param name="process"></param>
+        /// <param name="compensationParam"></param>
+        /// <param name="macroPosition"></param>
+        /// <param name="bevelType"></param>
+        public static void ApplyCompensationParam(RDP.Process? process, RDP.Cutting.Compensation compensationParam,
+            WorkflowConfig.Types.MacroPosition macroPosition, RDP.Cutting.BevelType bevelType)
+        {
+            float offsetX = 0;
+            float offsetY = 0;
+            float offsetZ = 0;
+            switch(macroPosition)
+            {
+                case WorkflowConfig.Types.MacroPosition.Left:
+                    if (bevelType == BevelType.TopBevel)
+                    {
+                        offsetX = compensationParam.CompensationLocation.LastMacroPositiveBevelPosition;
+                        offsetY = compensationParam.CompensationPartLength.LeftPositiveBevel;
+                    }
+                    else if (bevelType == BevelType.BottomBevel)
+                    {
+                        offsetX = compensationParam.CompensationPartLength.LeftNegativeBevel;
+                    }
+                    break;
+                default:
+                    break;
+            }
+
+        }
+
+        /// <summary>
+        /// 根据Pose对Process进行位置补偿
+        /// </summary>
+        /// <param name="process">需要补偿的Process</param>
+        /// <param name="adjustPose">补偿的相对位置</param>
+        /// <param name="selfModify">是否在Process自身进行修改</param>
+        /// <returns></returns>
+        public static RDP.Process ApplyPositionCompensation(RDP.Process process, RDP.Pose adjustPose, bool selfModify = false)
+        {
+            // 机器人的world吗？向下是世界的正向X，往进料口是Z， 向上X-,向左Z-,向外Y+
+            // X跟机械臂世界坐标系的Z是反着的，                向上X+,向左Z+,向外Y+
+            // 补偿坐标系，                                 向上Z+，向左X+,向外Y+
+            // 手工把工件坐标到用户坐标转换一下(根据实际测试来的，以上用户坐标可能描述有误）
+            var poseByWorkpiece = RDP.ProcessExtension.CreatePoseWithEuler(
+                -adjustPose.Position.X,
+                -adjustPose.Position.Y,
+                adjustPose.Position.Z,
+                0, 0, 0
+                );
+
+            //DumpMsg(process, "ApplyPositionCompensation_before.json", false);
+            var compensatedProcess = process.Transform(poseByWorkpiece, false);
+            //DumpMsg(compensatedProcess, "ApplyPositionCompensation_after.json", false);
+
+            return compensatedProcess;
+        }
+
+        /// <summary>
+        /// 对Process进行x,y,z位置补偿
+        /// </summary>
+        /// <param name="process">需要补偿的Process</param>
+        /// <param name="x"></param>
+        /// <param name="y"></param>
+        /// <param name="z"></param>
+        /// <param name="selfModify">是否在Process自身进行修改</param>
+        /// <returns></returns>
+        public static RDP.Process ApplyPositionCompensation(RDP.Process process, float x, float y, float z, bool selfModify = false)
+        {
+            RDP.Pose adjustPose = RDP.ProcessExtension.CreatePoseWithEuler(x, y, z, 0, 0, 0);
+            return ApplyPositionCompensation(process, adjustPose, selfModify);
+        }
+
+        #endregion Compensation
     }
 }

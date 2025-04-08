@@ -49,6 +49,13 @@ namespace Robim.Execution.ProfileCutting
             log.Info($"R[{regIndex}]{comment}={value:F2}。");
         }
 
+
+        protected void AddCustomCommand(RDP.Process prc, string cmd, string comment = "")
+        {
+            prc.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = cmd } });
+            log.Info($"CustomCommand={cmd}。{comment}");
+        }
+
         #endregion ExecuteMethod
     }
 }
