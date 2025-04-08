@@ -103,7 +103,7 @@ namespace Robim.Execution.ProfileCutting
     }
 
 
-    public class MacroWorkflow : Robim.Execution.Workflow.Sequence<MacroContext, Actions, MacroContext>
+    public class MacroWorkflow : ProfileCuttingWorkflowBase<MacroContext, Actions, MacroContext>
     {
         /// <summary>
         /// 脱手宏推料阈值
@@ -314,7 +314,7 @@ namespace Robim.Execution.ProfileCutting
             return await base.OnAfterExecuteChild(childActivity);
         }
 
-        void Sleep()
+        protected void Sleep()
         {
             Thread.Sleep(10 * 1);
         }
@@ -421,7 +421,7 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
-        private static List<Macro> CollectPartMacros(Part part)
+        protected static List<Macro> CollectPartMacros(Part part)
         {
             List<Macro> partMacros = new List<Macro>();
             partMacros.Add(part.RightMacro);
@@ -1431,7 +1431,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="nest"></param>
         /// <param name="macro"></param>
         /// <returns></returns>
-        private static int CalcPartIndex(Nest nest, Macro macro)
+        protected static int CalcPartIndex(Nest nest, Macro macro)
         {
             int partIdx = 0;
             for (; partIdx < nest.Parts.Count; partIdx++)

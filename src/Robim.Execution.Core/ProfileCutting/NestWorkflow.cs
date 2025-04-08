@@ -3018,7 +3018,10 @@ namespace Robim.Execution.ProfileCutting
                 procAction(scriptProcess);
             }
 
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL {postScriptName}" } });
+            if (!string.IsNullOrEmpty(postScriptName))
+            {
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL {postScriptName}" } });
+            }
 
             Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, robotName, CancellationToken));
             if (ret.Ret != RDP.ErrorCode.Ok)

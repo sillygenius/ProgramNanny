@@ -224,5 +224,122 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
 
 
+        /// <summary>
+        /// 根据流向代码获取短料框编号
+        /// 1：1号短料框；2：2号短料框；3：3号短料框
+        /// </summary>
+        /// <returns></returns>
+        int GetShortPartBinNum()
+        {
+            switch (PartWorkflow.Part?.BlockCode)
+            {
+                case "SU":
+                case "SS":
+                    return 1;
+                case "U":
+                    return 2;
+                case "CS":
+                    return 3;
+                default:
+                    return 1;
+            }
+            return 1;
+        }
+        
+
+        /// <summary>
+        /// 零件下料
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected override async Task<ActivityResult> UnloadPart(MacroContext activityContext)
+        {
+            this.LogInfo($"start -----------------零件下料..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            if (PartWorkflow.IsLastMacro)
+            {
+                // 触发零件线体节拍切割完成消息
+                NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.EndCutting);
+
+                // WebCam消息
+                if (PartWorkflow.State != ActivityState.AllCompleted)
+                {
+                    PartWorkflow.State = ActivityState.AllCompleted;
+                }
+                NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
+
+                // 触发零件开始下料消息
+                NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.StartUnloading);
+
+
+            }
+
+            Macro macro = activityContext.Data;
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_PART_UNLOAD";
+            Robim.Data.Process.Process macroProcess = WorkProcess;
+            //零件
+            int partIdx = CalcPartIndex(NestWorkflow.Nest, macro);
+            Part part = NestWorkflow.Nest.Parts[partIdx];
+            //宏的索引
+            int macroIdx = 0;
+            List<Macro> partMacros = CollectPartMacros(part);
+            for (; macroIdx < partMacros.Count; macroIdx++)
+            {
+                if (partMacros[macroIdx].Id == macro.Id)
+                {
+                    break;
+                }
+            }
+            //余料长度
+            //float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
+            //推料值
+            float pushVal = ExtractMacroMaxPushVal(macroProcess, 0);
+            //零件左端值
+            //float partLeftOriginDis = pushVal + profileRestLen;
+            //同步执行零件出料
+            //bool unloadPart = false;
+
+            ActivityResult aret = ActivityResult.Completed;
+            if (macroIdx >= partMacros.Count - 1)
+            {
+                float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
+                //bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
+                bool partTranslate = true;
+                aret = await NestWorkflow.CallPostScript($"零件[{partIdx + 1}]出料", "RP_PART_UNLOAD", "",
+                    (Robim.Data.Process.Process scriptProcess) =>
+                    {
+                        var nest = Nest;
+                        AddSetVar(scriptProcess, 120, 0, "");
+                        AddSetVar(scriptProcess, 141, partlen, "零件长度");
+                        AddSetVar(scriptProcess, 109, NestWorkflow.IsLastMacro ? 1 : 0, "是否是最后一个宏");
+                        AddCustomCommand(scriptProcess, "  WAIT((R[164]=0) AND (R[167]=0))");
+                        AddSetVar(scriptProcess, 167, 1, "");
+                        AddSetVar(scriptProcess, 147, GetShortPartBinNum(), $"流向[{PartWorkflow.Part?.BlockCode}]短料框编号");
+                        AddCustomCommand(scriptProcess, "  RUN A_Job_Transfer");
+                    }, "robot");
+
+                
+            }
+            Sleep();
+            if (PartWorkflow.IsLastMacro)
+            {
+                //当前Nest是否是工单最后一个Nest
+                var isLastNestAndPart = this.NestWorkflow.Nest.IsLastNest && NestWorkflow.IsLastPart;
+
+                //Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+                if (!aret.IsCompleted)
+                {
+                    return aret;
+                }
+                // TODO: 这里给PLC写零件下料信息
+                aret = await WriteUnloadPartToPlc(activityContext);
+                this.LogInfo($"End 零件下料--------------. {aret}");
+                return aret;
+            }
+            this.LogInfo($"End 零件下料-不需要下料--------------");
+            return ActivityResult.Completed;
+        }
+
     }
 }
