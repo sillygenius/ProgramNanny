@@ -130,7 +130,7 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
-        int curPartIndex_ = 0;
+        int _curPartIndex = 0;
         /// <summary>
         /// 加载文件的Nest当前零件索引
         /// </summary>
@@ -138,13 +138,13 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                return curPartIndex_;
+                return _curPartIndex;
             }
             set
             {
                 if (value >= 0 && value < PartCount)
                 {
-                    curPartIndex_ = value;
+                    _curPartIndex = value;
                     CurPartChanged?.Invoke(this, EventArgs.Empty);
                 }
             }

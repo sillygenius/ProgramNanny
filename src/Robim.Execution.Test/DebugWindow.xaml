@@ -30,8 +30,10 @@
                                     <StackPanel>
                                         <TextBox IsReadOnly="True" x:Name="txtSprayNestName" Background="Coral"></TextBox>
                                         <StackPanel Orientation="Horizontal">
+                                            <Button Click="OnButtonPrevSparyPart">《</Button>
                                             <TextBlock>零件索引:</TextBlock>
                                             <TextBlock x:Name="txtSprayCurPartIndex" Margin="5,0,0,0" MinWidth="38"></TextBlock>
+                                            <Button Click="OnButtonNextSparyPart">》</Button>
                                         </StackPanel>
                                     </StackPanel>
                                 </GroupBox>

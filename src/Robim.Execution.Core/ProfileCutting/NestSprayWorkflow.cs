@@ -34,6 +34,11 @@ namespace Robim.Execution.ProfileCutting
         public event EventHandler NestChanged;
 
         /// <summary>
+        /// 零件改变事件
+        /// </summary>
+        public event EventHandler CurPartChanged;
+
+        /// <summary>
         /// 请求Nest数据
         /// </summary>
         public Func<string,bool, Task<Nest>> FeedNestRequest { get; set; }
@@ -70,6 +75,7 @@ namespace Robim.Execution.ProfileCutting
 
                 NestChanged?.Invoke(this, EventArgs.Empty);
                 State = ActivityState.NotStarted;
+                CurPartIndex = 0;
                 this.LogDebug($"喷码New Nest: {Nest?.SerialNumber} (id={Nest?.Id}) data has been set.");
 
             }
@@ -85,6 +91,30 @@ namespace Robim.Execution.ProfileCutting
                 if (Nest == null)
                     return 0;
                 return Nest.Parts.Count;
+            }
+        }
+
+
+        int _curPartIndex = 0;
+        /// <summary>
+        /// 当前加工零件索引
+        /// </summary>
+        public int CurPartIndex
+        {
+            get
+            {
+                return _curPartIndex;
+            }
+            set
+            {
+                if (value >= 0 && value < PartCount)
+                {
+                    if (_curPartIndex != value)
+                    {
+                        _curPartIndex = value;
+                        CurPartChanged?.Invoke(this, EventArgs.Empty);
+                    }
+                }
             }
         }
 

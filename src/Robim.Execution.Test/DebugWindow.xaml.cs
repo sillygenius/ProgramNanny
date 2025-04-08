@@ -184,6 +184,13 @@ namespace Robim.Execution.Test
                     txtSprayNestName.ToolTip = txtSprayNestName.Text;
                 });
             };
+            NestWorkflow.NestSprayWorkflow.CurPartChanged += (object? sender, EventArgs e) =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    txtSprayCurPartIndex.Text = $"{(NestWorkflow.NestSprayWorkflow.CurPartIndex + 1).ToString()}/{NestWorkflow.NestSprayWorkflow.PartCount}";
+                });
+            };
 
             //bool i1 = typeof(Robim.Data.Process.Process).IsAssignableTo(typeof(Google.Protobuf.IMessage));
             //bool i2 = typeof(Robim.Data.Process.Process).IsAssignableFrom(typeof(Google.Protobuf.IMessage));
@@ -663,6 +670,21 @@ namespace Robim.Execution.Test
             this.LogInfo($"点击零件[->]按钮。NestWorkflow.CurPartIndex={NestWorkflow.CurPartIndex}");
             NestWorkflow.CurPartIndex += 1;
             this.LogInfo($"NestWorkflow.CurPartIndex={NestWorkflow.CurPartIndex}");
+        }
+
+
+        private void OnButtonPrevSparyPart(object sender, RoutedEventArgs e)
+        {
+            this.LogInfo($"点击喷码零件[<-]按钮。NestSprayWorkflow.CurPartIndex={NestWorkflow.NestSprayWorkflow.CurPartIndex}");
+            NestWorkflow.NestSprayWorkflow.CurPartIndex -= 1;
+            this.LogInfo($"NestSprayWorkflow.CurPartIndex={NestWorkflow.NestSprayWorkflow.CurPartIndex}");
+        }
+
+        private void OnButtonNextSparyPart(object sender, RoutedEventArgs e)
+        {
+            this.LogInfo($"点击喷码零件[->]按钮。NestSprayWorkflow.CurPartIndex={NestWorkflow.NestSprayWorkflow.CurPartIndex}");
+            NestWorkflow.NestSprayWorkflow.CurPartIndex += 1;
+            this.LogInfo($"NestSprayWorkflow.CurPartIndex={NestWorkflow.NestSprayWorkflow.CurPartIndex}");
         }
 
         private void OnButtonAssymbleNest_Click(object sender, RoutedEventArgs e)
@@ -1559,7 +1581,7 @@ namespace Robim.Execution.Test
                     printer.StopPrint();
                     break;
                 case "内容发送":
-                    await nestSprayWorkflow.WritePrinterContent(nestWorkflow.CurPartIndex);
+                    await nestSprayWorkflow.WritePrinterContent(nestWorkflow.NestSprayWorkflow.CurPartIndex);
                     break;
                 case "状态获取":
                     printer.GetStatus();
@@ -1588,5 +1610,6 @@ namespace Robim.Execution.Test
             NestWorkflow.LocalConfig.LaserExeMode = cbLaserIsTeachingMode.IsChecked.Value ? ExecutionMode.TeachingMode : ExecutionMode.PlanningMode;
 
         }
+
     }
 }

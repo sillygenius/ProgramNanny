@@ -405,6 +405,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             string sprayStr = GetSprayStr(partIndex);
             var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
             //printer.ClearBuffer();
+            this.LogInfo($"发送零件[{partIndex+1}]喷码命令:{sprayStr}");
             var ret = printer.SendCmd(sprayStr);
             return (ret == Device.InkjetPrinter.XinShanLianPUV.RetValue.Success) ? ActivityResult.Completed : ActivityResult.Failed;
         }
@@ -426,7 +427,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             if (-1 == partIndex)
             {
-                partIndex = NestWorkflow.CurPartIndex;
+                partIndex = CurPartIndex;
             }
 
             if(partIndex >= nest.Parts.Count)
@@ -435,6 +436,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintQRCode。");
                 return ActivityResult.Failed;
             }
+            CurPartIndex = partIndex;
 
             var part = nest.Parts[partIndex];
             this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}");

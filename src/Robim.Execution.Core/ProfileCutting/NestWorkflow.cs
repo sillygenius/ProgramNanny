@@ -376,7 +376,7 @@ namespace Robim.Execution.ProfileCutting
         protected Nest? _preloadNest = null;
         protected ManualResetEventSlim _preloadEvent = new ManualResetEventSlim(true);
 
-		int curPartIndex_ = 0;
+		int _curPartIndex = 0;
         /// <summary>
         /// 当前加工零件索引
         /// </summary>
@@ -384,13 +384,13 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                return curPartIndex_;
+                return _curPartIndex;
             }
             set
             {
                 if (value >= 0 && value < PartCount)
                 {
-                    curPartIndex_ = value;
+                    _curPartIndex = value;
                     PartWorkflow.Part = CurPart;
                     CurPartChanged?.Invoke(this, EventArgs.Empty);
                     //CurMacroIndex = 0;
