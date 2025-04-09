@@ -231,7 +231,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <returns></returns>
         int GetShortPartBinNum()
         {
-            switch (PartWorkflow.Part?.BlockCode)
+            switch (PartWorkflow.Part?.WorkingLacation)
             {
                 case "SU":
                 case "SS":
