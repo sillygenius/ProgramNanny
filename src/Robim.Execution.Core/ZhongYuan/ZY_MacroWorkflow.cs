@@ -271,7 +271,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var m = activityContext.Data as Macro;
             var cutIndex = activityContext.HasParam("cutIndex") ? activityContext.GetParam<int>("cutIndex") : 0;
             var pos200 = 0d;
-            if (m.PlannedProcess.ProcessSequence.ProcessList.Count> cutIndex + 1)
+            if (m.PlannedProcess.ProcessSequence.ProcessList.Count > cutIndex + 1)
                 pos200 = m.PlannedProcess.ProcessSequence.ProcessList[cutIndex].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.Last().ExternalAxis[1];
             else
                 pos200 = m.PlannedProcess.ProcessSequence.ProcessList[cutIndex].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.First().ExternalAxis[1];
@@ -279,7 +279,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             //检查当前推料是否和上一刀推料数据一致
             if (cutIndex > 0)
             {
-                var lastCutPos200 = m.PlannedProcess.ProcessSequence.ProcessList[cutIndex-1].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.Last().ExternalAxis[1];
+                var lastCutPos200 = m.PlannedProcess.ProcessSequence.ProcessList[cutIndex - 1].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.Last().ExternalAxis[1];
                 if (pos200 == lastCutPos200)
                     return ActivityResult.Completed;
             }
@@ -429,7 +429,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHLeft")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
                 var (leftTransform, _, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
 
-                leftPose=GetPose(leftTransform);
+                leftPose = GetPose(leftTransform);
             }
 
             {
@@ -437,7 +437,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHRight")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
                 var (_, _, rightTransform) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
 
-                rightPose=GetPose(rightTransform);
+                rightPose = GetPose(rightTransform);
             }
             {
                 foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileMid")))
@@ -482,7 +482,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
 
                 //var workProcessBeforeJosn = Utility.ToJson<RDP.Process>(WorkProcess);
-                if (process.ProcessSequence!=null)
+                if (process.ProcessSequence != null)
                     foreach (var p in process.ProcessSequence.ProcessList)
                     {
                         switch (p.ProcessCase)
@@ -508,10 +508,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             //对点激光补偿进行二次补偿
             SinglePointCompensation(workeProcess, this.Macro.Position);
+            CheckPointCompensation(workeProcess);
 
             WorkProcess = workeProcess;
 
             return await Task.FromResult(ActivityResult.Completed);
+        }
+
+        private void CheckPointCompensation(RDP.Process process)
+        {
+            var points = new List<PlaneFitting.Vector3>
+            {
+                new(-192.352, -305.877, 688.685),
+                new(-192.352, -504.929, 689.997),
+                new(156.162, -503.403, 691.734),
+                new(156.162, -300.502, 690.219)
+            };
+            PlaneFitting.FitPlaneToPoints(points, out var normal, out var distance);
         }
 
         private static Pose GetPose(Matrix<double> middleTransform)
@@ -1648,6 +1661,117 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
 
             return allScriptProces;
+        }
+    }
+    public class PlaneFitting
+    {
+        public static void FitPlaneToPoints(List<Vector3> points, out Vector3 normal, out double distance)
+        {
+            if (points == null || points.Count < 3)
+                throw new ArgumentException("至少需要三个点来拟合平面");
+
+            // 计算所有点的平均值（质心）
+            Vector3 centroid = new Vector3(
+                points.Average(p => p.X),
+                points.Average(p => p.Y),
+                points.Average(p => p.Z)
+            );
+
+            // 构建协方差矩阵
+            double xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0;
+
+            foreach (var p in points)
+            {
+                Vector3 diff = p - centroid;
+                xx += diff.X * diff.X;
+                xy += diff.X * diff.Y;
+                xz += diff.X * diff.Z;
+                yy += diff.Y * diff.Y;
+                yz += diff.Y * diff.Z;
+                zz += diff.Z * diff.Z;
+            }
+
+            // 计算协方差矩阵的行列式
+            double detX = yy * zz - yz * yz;
+            double detY = xx * zz - xz * xz;
+            double detZ = xx * yy - xy * xy;
+
+            // 找出最大行列式对应的轴
+            double maxDet = Math.Max(detX, Math.Max(detY, detZ));
+
+            if (maxDet <= 0)
+            {
+                // 所有点共线，无法确定唯一平面
+                throw new ArgumentException("点共线，无法确定唯一平面");
+            }
+
+            // 计算法向量
+            if (maxDet == detX)
+            {
+                normal = new Vector3(
+                    detX,
+                    xz * yz - xy * zz,
+                    xy * yz - xz * yy
+                );
+            }
+            else if (maxDet == detY)
+            {
+                normal = new Vector3(
+                    xz * yz - xy * zz,
+                    detY,
+                    xy * xz - yz * xx
+                );
+            }
+            else
+            {
+                normal = new Vector3(
+                    xy * yz - xz * yy,
+                    xy * xz - yz * xx,
+                    detZ
+                );
+            }
+
+            // 归一化法向量
+            normal = normal.Normalized();
+
+            // 计算平面到原点的距离
+            distance = -Vector3.Dot(normal, centroid);
+        }
+
+        public struct Vector3
+        {
+            public double X { get; set; }
+            public double Y { get; set; }
+            public double Z { get; set; }
+
+            public Vector3(double x, double y, double z)
+            {
+                X = x;
+                Y = y;
+                Z = z;
+            }
+
+            public static Vector3 operator -(Vector3 a, Vector3 b)
+            {
+                return new Vector3(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+            }
+
+            public static double Dot(Vector3 a, Vector3 b)
+            {
+                return a.X * b.X + a.Y * b.Y + a.Z * b.Z;
+            }
+
+            public Vector3 Normalized()
+            {
+                double length = Math.Sqrt(X * X + Y * Y + Z * Z);
+                if (length == 0) return this;
+                return new Vector3(X / length, Y / length, Z / length);
+            }
+
+            public override string ToString()
+            {
+                return $"({X}, {Y}, {Z})";
+            }
         }
     }
 }
