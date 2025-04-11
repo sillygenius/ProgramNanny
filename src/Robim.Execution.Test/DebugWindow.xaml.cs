@@ -1589,6 +1589,9 @@ namespace Robim.Execution.Test
                 case "清空缓存":
                     printer.ClearBuffer();
                     break;
+                case "画逆直线":
+                    await nestSprayWorkflow.PrintBendingLine(nestWorkflow.NestSprayWorkflow.CurPartIndex);
+                    break;
             }
         }
         

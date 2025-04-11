@@ -7,6 +7,8 @@ using static Org.BouncyCastle.Math.EC.ECCurve;
 using System.Runtime.CompilerServices;
 using static Robim.Device.PLC.ProfilePLC;
 using RDP = Robim.Data.Process;
+using Org.BouncyCastle.Ocsp;
+using System.Collections.Generic;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 {
@@ -511,7 +513,130 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return await CallPostScript("喷码回Home", "RP_ROBOT_GO_HOME", "A_HOME_ALL");
         }
 
-        #endregion EventHandler
+
+        /// <summary>
+        /// 从工件坐标到打印坐标
+        /// </summary>
+        /// <param name="pose"></param>
+        /// <param name="selfModify"></param>
+        /// <returns></returns>
+        public RDP.Pose WorkpieceToPrint(RDP.Pose pose, bool selfModify = false)
+        {
+            RDP.Pose newPose = selfModify ? pose : pose.Clone();
+
+            newPose.Position.X = Nest.Profile.RawLength - newPose.Position.X + 250;
+            newPose.Position.Y = -newPose.Position.Y - Nest.Profile.ParamB / 2;
+
+            return newPose;
+        }
+
+
+        public async Task<ActivityResult> PrintBendingLine(int partIndex = -1)
+        {
+            if (null == Nest)
+            {
+                this.LogError("没加载喷码Nest");
+                this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintQRCode。");
+                return ActivityResult.Failed;
+            }
+            var nest = Nest;
+
+            if (-1 == partIndex)
+            {
+                partIndex = CurPartIndex;
+            }
+
+            if (partIndex >= nest.Parts.Count)
+            {
+                this.LogError($"零件索引[{partIndex}]超出范围");
+                this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintBendingLine。");
+                return ActivityResult.Failed;
+            }
+            CurPartIndex = partIndex;
+
+            var part = nest.Parts[partIndex];
+            this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}");
+
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            this.LogDebug($"开始读取R[101]");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
+            this.LogDebug($"读取R[101]型材端面测量差={measureResult:F2}");
+
+            var procList = GenBendingScript(part, measureResult);
+
+
+            for(int i = 0;i < procList.Count; i ++)
+            {
+                var scriptProcess = procList[i];
+                var src = NestWorkflow.Executor.CutRobot.GenerateRobotProgram(scriptProcess);
+                this.LogInfo($"生成逆直线后处理{src.Name},开始上传...");
+                var bret = NestWorkflow.Executor.CutRobot.UploadScript(src);
+                if (!bret)
+                {
+                    this.LogError($"逆直线后处理{src.Name}上传失败！停止执行。");
+                    //ret.Ret = ErrorCode.Error;
+                }
+                else
+                {
+                    this.LogInfo($"逆直线后处理{src.Name},上传成功。");
+                }
+            }    
+
+            return ActivityResult.Completed;
+        }
+
+        /// <summary>
+        /// 生成逆直线后处理
+        /// </summary>
+        /// <param name="part"></param>
+        /// <returns></returns>
+        public List<RDP.Process> GenBendingScript(Part part, float measureResult)
+        {
+            //part.BendingTableGroup.BendingTable
+
+            List<RDP.Process> procList = new List<RDP.Process>();
+
+            foreach (var curve in part.BendingTableGroup.ContourCurves)
+            {
+                if (curve.PolyLineCurve is null)
+                    continue;
+
+                var process = curve.PolyLineCurve.ToProcess();
+
+                process.ForEach((Robim.Data.Process.ProcArmExecutePlan armExecutePlan) =>
+                {
+                    foreach (var armExecutionData in armExecutePlan.ArmExecutionData)
+                    {
+                        foreach(var point in armExecutionData.TargetPoint)
+                        {
+                            //point.Pose.Orientation = 
+                            WorkpieceToPrint(point.Pose, true);
+                            //point.Pose.ToMatrix4x4 = measureResult
+                            point.Pose.Position.Y /= 2; // 先把尺寸减半为了测试
+                        }
+                        var t = armExecutionData.TargetPoint.Clone().Reverse();
+                        armExecutionData.TargetPoint.Clear();
+                        armExecutionData.TargetPoint.AddRange(t);
+                    }
+                    return true;
+                });
+
+
+                Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+                scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+                scriptProcess.ProcessSequence.Name = $"RP_BENDING_CURVE";
+                scriptProcess.AddProc(process);
+
+                procList.Add(scriptProcess);
+            }
+
+            return procList;
+        }
+
+        
+
+
+        #endregion ExecuteMethod
 
     }
 }
