@@ -997,9 +997,10 @@ namespace Robim.Execution.Test
 
         private async void OnButtonProcessCurrentMacro(object sender, RoutedEventArgs e)
         {
-            Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow ZYbNestWorkflow = NestWorkflow.Instance as 
-                Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow;
-            await ZYbNestWorkflow.WriteNestInfoToPLC((NestContext)NestWorkflow.Context);
+            if (NestWorkflow.Instance is Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow zybNestWorkflow)
+            {
+                await zybNestWorkflow.WriteNestInfoToPLC((NestContext)NestWorkflow.Context);
+            }
 
             this.LogInfo($"点击[切割当前宏]按钮。");
 
@@ -1031,9 +1032,10 @@ namespace Robim.Execution.Test
         {
             this.LogInfo($"点击[切割当前零件]按钮。");
 
-            Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow ZYbNestWorkflow = NestWorkflow.Instance as
-                Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow;
-            await ZYbNestWorkflow.WriteNestInfoToPLC((NestContext)NestWorkflow.Context);
+            if (NestWorkflow.Instance is Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow zybNestWorkflow)
+            {
+                await zybNestWorkflow.WriteNestInfoToPLC((NestContext)NestWorkflow.Context);
+            }
 
             if (NestWorkflow.PartWorkflow.State == ActivityState.AllCompleted)
             {

@@ -109,7 +109,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 if (value >= 0 && value < PartCount)
                 {
-                    if (_curPartIndex != value)
+                    //if (_curPartIndex != value)
                     {
                         _curPartIndex = value;
                         CurPartChanged?.Invoke(this, EventArgs.Empty);

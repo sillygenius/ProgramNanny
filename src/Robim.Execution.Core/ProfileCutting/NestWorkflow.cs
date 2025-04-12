@@ -1550,8 +1550,10 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="partIndex">零件索引</param>
         /// <param name="macroIndex">宏索引</param>
+        /// <param name="runProcess">是否进行加工</param>
+        /// <param name="setLaserCfg">是否进行设置点激光使能配置</param>
         /// <returns></returns>
-        public async Task<ActivityResult> ProcessMacro(int partIndex, int macroIndex, bool runProcess = true)
+        public async Task<ActivityResult> ProcessMacro(int partIndex, int macroIndex, bool runProcess = true, bool setLaserCfg = false)
         {
             if(partIndex != CurPartIndex)
             {
@@ -1600,6 +1602,17 @@ namespace Robim.Execution.ProfileCutting
                 //    this.LogInfo($"PLC触发NestWorkflowStateChanged事件.");
                 //    TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.Started);
                 //}
+
+                // 设置点激光使能
+                if (setLaserCfg)
+                {
+                    var macroPosition = MacroWorkflow.GetMacroPosition();
+                    var s = macroPosition.ToString();
+                    byte laserByte = IsLaserEnableInCfg(macroPosition) ? (byte)1 : (byte)0;
+                    var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                    log.Info($"零件{partIndex+1}宏{macroIndex + 1}为：{macroPosition.ToString()}, 点激光配置为{laserByte}, 写入[NodeID_切割参数字节2]。");
+                    var bret = plc.WriteValue<byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2, laserByte, true);
+                }
 
                 if (!IsSimulationMode)
                 {
@@ -1655,7 +1668,7 @@ namespace Robim.Execution.ProfileCutting
                     bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)(partIndex + 1), true);
                     bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)(macroIdx + 1), true);
 
-                    var ret = await ProcessMacro(partIndex, macroIdx, true);
+                    var ret = await ProcessMacro(partIndex, macroIdx, true, true);
                     TaktLogEnd($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
                     bret = await WaitForRobotFinish(ret, false);
                     if (!bret)
@@ -3046,6 +3059,64 @@ namespace Robim.Execution.ProfileCutting
 
         }
 
+
+        /// <summary>
+        /// 获取零件每个宏点激光测量使能字节数组
+        /// 用于写给plc
+        /// </summary>
+        /// <param name="partIndex"></param>
+        /// <returns></returns>
+        public List<byte> GetPartLaserConfigByte(int partIndex)
+        {
+            List<byte> laserCtrlBytes = new List<byte>();
+
+            if(Nest is null)
+            {
+                log.Error($"Nest is null. GetPartLaserConfigByte Error.");
+                return laserCtrlBytes;
+            }
+
+            if(partIndex < 0 || partIndex < PartCount)
+            {
+                log.Error($"partIndex is out of range. GetPartLaserConfigByte Error.");
+                return laserCtrlBytes;
+            }
+
+            var part = Nest.Parts[partIndex];
+
+            // 从右往左加工
+            laserCtrlBytes.Add(LocalConfig.LaserEnableMacroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.Right) ? (byte)1 : (byte)0);
+            for(int i =0; i < part.MidMacros.Count;i ++)
+            {
+                laserCtrlBytes.Add(LocalConfig.LaserEnableMacroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.Mid) ? (byte)1 : (byte)0);
+            }
+            laserCtrlBytes.Add(LocalConfig.LaserEnableMacroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.Left) ? (byte)1 : (byte)0);
+            // TODO: 脱手宏判断要放在测量以后
+
+            return laserCtrlBytes;
+        }
+
+        /// <summary>
+        /// 判断配置中某宏位置是否运行点激光
+        /// </summary>
+        /// <returns></returns>
+        public bool IsLaserEnableInCfg(WorkflowConfig.Types.MacroPosition macroPosition)
+        {
+            WorkflowConfig.Types.MacroPosition[] testFlags = new WorkflowConfig.Types.MacroPosition[] {
+                WorkflowConfig.Types.MacroPosition.Left,
+                WorkflowConfig.Types.MacroPosition.Right,
+                WorkflowConfig.Types.MacroPosition.Mid,
+                WorkflowConfig.Types.MacroPosition.UnClamped
+            };
+
+            foreach (var testFlag in testFlags)
+            {
+                if (LocalConfig.LaserEnableMacroPosition.HasFlag(testFlag) && macroPosition.HasFlag(testFlag))
+                    return true;
+            }
+
+            return false;
+        }
 
         public void test()
         {
