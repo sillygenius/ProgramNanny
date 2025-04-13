@@ -1594,6 +1594,12 @@ namespace Robim.Execution.Test
                 case "画逆直线":
                     await nestSprayWorkflow.PrintBendingLine(nestWorkflow.NestSprayWorkflow.CurPartIndex);
                     break;
+                case "板卡连续打印":
+                    printer.PrintMethodContinuous();
+                    break;
+                case "板卡分页打印":
+                    printer.PrintMethodPaging();
+                    break;
             }
         }
         

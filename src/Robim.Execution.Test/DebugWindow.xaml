@@ -250,6 +250,8 @@
                         <Button Content="内容发送" Click="btnInkjetPrintTest_Click"/>
                         <Button Content="状态获取" Click="btnInkjetPrintTest_Click"/>
                         <Button Content="清空缓存" Background="LightGoldenrodYellow" Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="板卡连续打印" Background="CornflowerBlue" Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="板卡分页打印" Background="LightGoldenrodYellow" Click="btnInkjetPrintTest_Click"/>
                     </StackPanel>
                 </Expander>
                 <GroupBox Margin="5" Header="PLC">
