@@ -1940,7 +1940,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 //使用OFFSET附加动作指令
                 //scriptProcess.SetParam("use_offset", "0");
-                scriptProcess.Paramters.Add(new RDC.Parameter() { Name = "use_offset", Value = "0" });
+                scriptProcess.Paramters.Add(new RDC.Parameter() { Name = "use_offset", Value = "30" });
             }
             for (; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
             {
