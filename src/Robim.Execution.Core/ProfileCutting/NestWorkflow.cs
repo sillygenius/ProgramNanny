@@ -741,11 +741,14 @@ namespace Robim.Execution.ProfileCutting
                 Logger = slogger_;
 
             Cfg.ConfigChanged += CfgRoot_ConfigChanged;
-
-            DeviceManager = new DeviceManager();
-            DeviceManager.Logger = Logger;
-
             LoadConfig(config);
+
+            //DeviceManager = new DeviceManager();
+            DeviceManager = CreateObjByProjectNamespace<Robim.Device.DeviceManager>(true);
+            DeviceManager.Logger = Logger;
+            // 加载设备
+            DeviceManager.LoadConfigFile(Path.Combine(ConfigDir, "DeviceManager.json"));
+
 
             Executor = new ProfileCuttingExecutor();
             Executor.Logger = Logger;
@@ -863,9 +866,6 @@ namespace Robim.Execution.ProfileCutting
             // 加载规划
             Device.Robot.RobotPlannerCfg.LoadCfg();
 
-            // 加载设备
-            DeviceManager.LoadConfigFile(Path.Combine(ConfigDir, "DeviceManager.json"));
-
             return true;
         }
 
@@ -924,10 +924,12 @@ namespace Robim.Execution.ProfileCutting
         /// <returns>成功返回对象实例，失败返回null</returns>
         public static T? CreateObjByProjectNamespace<T>(string projectName, bool useBaseClassIfNotFound, params object?[]? args) where T : class
         {
-            string nsRoot = "Robim.Execution.ProfileCutting.";
+            //string nsRoot = "Robim.Execution.ProfileCutting.";
             string className = typeof(T).Name;
+            string nsRoot = typeof(T).Namespace + ".";
             string baseClassName = nsRoot + className;
             System.Type? baseClassWf = System.Type.GetType(baseClassName);
+            baseClassWf ??= typeof(T);
 
             nsRoot += projectName + ".";
             string macroWfTypeName = nsRoot + className;

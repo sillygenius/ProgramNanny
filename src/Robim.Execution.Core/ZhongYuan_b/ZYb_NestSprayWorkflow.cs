@@ -390,7 +390,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             string txt2 = $"{part.WorkingLacation}-DNV/{part.Quality}";
             //string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
             string txt3 = $"{Nest?.Profile.Dimension}x{part.MLength}";
-            string txt4 = $"000";
+            string txt4 = $"{Nest?.SteelNumber}";
             string txt5 = part.Length <= 500 ? "1.zhl" : "2.zhl";
             string sprayStr = $"@PrintData|{txt5}@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
             return sprayStr;
@@ -443,7 +443,28 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             var part = nest.Parts[partIndex];
             this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}");
 
-            // 发送喷码内容
+            var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            // 1.喷码软件停止
+            var printRet = printer.StopPrint();
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Warn($"喷码软件停止失败，返回值={printRet}");
+            }
+            // 2.切换分页打印模式
+            printRet = printer.PrintMethodPaging();
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Error($"切换分页打印模式失败，返回值={printRet}");
+                return ActivityResult.Failed;
+            }
+            // 3.喷码软件启动
+            printRet = printer.StartPrint();
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Error($"喷码软件启动失败，返回值={printRet}");
+                return ActivityResult.Failed;
+            }
+            // 4.发送喷码内容
             var aRet = await WritePrinterContent(partIndex);
             if (!aRet.IsCompleted)
             {
@@ -562,8 +583,41 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
             this.LogDebug($"读取R[101]型材端面测量差={measureResult:F2}");
 
-            var procList = GenBendingScript(part, measureResult);
 
+            var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            // 1.喷码软件停止
+            var printRet = printer.StopPrint();
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Warn($"喷码软件停止失败，返回值={printRet}");
+            }
+            // 2.切换连续打印模式
+            printRet = printer.PrintMethodContinuous();
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Error($"切换分页打印模式失败，返回值={printRet}");
+                return ActivityResult.Failed;
+            }
+            // 3.喷码软件启动
+            printRet = printer.StartPrint();
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Error($"喷码软件启动失败，返回值={printRet}");
+                return ActivityResult.Failed;
+            }
+            // 4.发送逆直线模板
+            string sprayStr = $"@PrintData|3.zhl@";
+            this.LogInfo($"发送零件[{partIndex + 1}]喷逆直线模板命令:{sprayStr}");
+            printRet = printer.SendCmd(sprayStr);
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Error($"发送逆直线模板失败，返回值={printRet}");
+                return ActivityResult.Failed;
+            }
+
+
+            // 生成逆直线后处理
+            var procList = GenBendingScript(part, measureResult);
 
             for(int i = 0;i < procList.Count; i ++)
             {
