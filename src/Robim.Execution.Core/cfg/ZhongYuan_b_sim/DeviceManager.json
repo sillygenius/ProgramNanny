@@ -434,7 +434,7 @@
       },
       "description": "",
       "sub_type": "XinShanLianPUV",
-      "is_simulation_mode": true
+      "is_simulation_mode": false
     }
   ]
 }

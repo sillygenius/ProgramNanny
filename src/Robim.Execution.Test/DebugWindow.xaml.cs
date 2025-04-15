@@ -249,6 +249,12 @@ namespace Robim.Execution.Test
             var errorRecordSprayMachine = await plc.ReadNamedValueAsync<string>("喷码机故障记录");
             var errorRecordPlasmaMachine = await plc.ReadNamedValueAsync<string>("等离子故障记录");
             this.LogDebug($"等离子故障记录={errorRecordPlasmaMachine}");
+
+            bool printState = await plc.ReadValueAsync<bool>(Robim.Device.PLC.ProfilePLC.ZYB_NodeID_喷码机连接状态, true);
+            printState = !printState;
+            var bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.ZYB_NodeID_喷码机连接状态, printState, true);
+            this.LogDebug($"喷码机连接状态={printState}");
+
             return;
         }
 
