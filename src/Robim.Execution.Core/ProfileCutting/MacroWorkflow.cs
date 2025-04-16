@@ -1780,8 +1780,15 @@ namespace Robim.Execution.ProfileCutting
                 adjustProcessParam.WorkpieceOriginPose = baseOriginPoseList[0];
 
                 var processNew = activityContext.IPointLaserAdjustment.PressureRollerCompensate(adjustProcessParam);
-                DumpMsg(processNew, "PressureRollerCompensation_out.json", true);
-
+                if (processNew is null)
+                {
+                    log.Error($"PressureRollerCompensate 返回为null. 压辊补偿失败");
+                }
+                else
+                {
+                    DumpMsg(processNew, "PressureRollerCompensation_out.json", true);
+                    WorkProcess = processNew;
+                }
             }
             catch (Exception ex)
             {
