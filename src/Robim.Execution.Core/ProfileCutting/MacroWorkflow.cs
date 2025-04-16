@@ -1713,6 +1713,7 @@ namespace Robim.Execution.ProfileCutting
                     MacroExtraData = Macro.ExtraData,
                     NestParam = NestWorkflow.Nest.NestParam,
                     Process = WorkProcess,
+                    Profile = NestWorkflow.Nest.Profile,
                 };
                 adjustProcessParam.CutParamList.AddRange(NestWorkflow.Nest.CutParamList);
 
