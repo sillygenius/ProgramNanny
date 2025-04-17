@@ -1729,11 +1729,14 @@ namespace Robim.Execution.ProfileCutting
 
                 this.LogDebug($"读取到压辊值（inV={inV}，inH={inH}，outV={outV}， outH={outH}）");
 
-                float minH = NestWorkflow.Nest.Profile.IdealWidth * 0.9f;
-                float maxH = NestWorkflow.Nest.Profile.IdealWidth * 1.1f;
-                float minV = NestWorkflow.Nest.Profile.IdealHeight * 0.9f;
-                float maxV = NestWorkflow.Nest.Profile.IdealHeight * 1.1f;
-
+                //float minH = NestWorkflow.Nest.Profile.IdealWidth  * 0.9f;
+                //float maxH = NestWorkflow.Nest.Profile.IdealWidth  * 1.1f;
+                //float minV = NestWorkflow.Nest.Profile.IdealHeight * 0.9f;
+                //float maxV = NestWorkflow.Nest.Profile.IdealHeight * 1.1f;
+                float minH = NestWorkflow.Nest.Profile.IdealHeight * 0.9f;
+                float maxH = NestWorkflow.Nest.Profile.IdealHeight * 1.1f;
+                float minV = NestWorkflow.Nest.Profile.IdealWidth * 0.9f;
+                float maxV = NestWorkflow.Nest.Profile.IdealWidth * 1.1f;
                 var isInRange = (float x, float min, float max) => { return x >= min && x <= max; };
                 var getValidValue = (float x1, float x2, float min, float max) =>
                 {
@@ -1748,7 +1751,7 @@ namespace Robim.Execution.ProfileCutting
 
                 float valueH = getValidValue(inH, outH, minH, maxH);
                 float valueV = getValidValue(inV, outV, minV, maxV);
-                this.LogInfo($"压辊水平值={valueH}[{minV}-{maxV}], 压辊垂直值={valueV}[{minH}-{maxV}]");
+                this.LogInfo($"压辊水平值={valueH}[{minV}-{maxV}], 压辊垂直值={valueV}[{minV}-{maxV}]");
 
                 // 宽在前，高在后
                 //adjustProcessParam.MeasurementData.Add(138.51f);
