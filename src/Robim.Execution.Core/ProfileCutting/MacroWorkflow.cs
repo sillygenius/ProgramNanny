@@ -252,7 +252,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.PartLengthCompensation, PartLengthCompensation, true, false);//零件长度补偿
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             //AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
-            AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation, false);
+            AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation, true);
             AddChildActivity(Actions.CustomCompensation, CustomCompensation, false);
             // enable=fasle代表不会在流程中执行，只能手动执行
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
@@ -1703,6 +1703,9 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> PressureRollerCompensation(MacroContext activityContext)
         {
             this.LogInfo("Start PressureRollerCompensation.");
+
+            //if(NestWorkflow.LocalConfig.)
+
             ActivityResult ar = ActivityResult.Completed;
             try
             {
