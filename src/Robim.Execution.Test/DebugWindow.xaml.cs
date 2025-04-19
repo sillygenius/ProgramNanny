@@ -1601,14 +1601,14 @@ namespace Robim.Execution.Test
                     await nestSprayWorkflow.PrintBendingLine(nestWorkflow.NestSprayWorkflow.CurPartIndex);
                     break;
                 case "板卡连续打印":
-                    printer.StopPrint();
+                    //printer.StopPrint();
                     printer.PrintMethodContinuous();
-                    printer.StartPrint();
+                    //printer.StartPrint();
                     break;
                 case "板卡分页打印":
-                    printer.StopPrint();
+                    //printer.StopPrint();
                     printer.PrintMethodPaging();
-                    printer.StartPrint();
+                    //printer.StartPrint();
                     break;
             }
         }
