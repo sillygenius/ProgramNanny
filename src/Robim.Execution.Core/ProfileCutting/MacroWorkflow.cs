@@ -1039,6 +1039,11 @@ namespace Robim.Execution.ProfileCutting
             {
                 foreach (var armExecutionData in process.ArmExecutePlan.ArmExecutionData)
                 {
+                    if (armExecutionData.Type == ArmExecutionData.Types.Type.Ptp)
+                    {
+                        //排除ptp，只取切割段中的外部轴
+                        continue;
+                    }
                     foreach (var targetPoint in armExecutionData.TargetPoint)
                     {
                         if (maxExtVal[0] < targetPoint.ExternalAxis[idx])
