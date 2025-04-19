@@ -445,26 +445,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}");
 
             var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
-            // 1.喷码软件停止
-            var printRet = printer.StopPrint();
-            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-            {
-                log.Warn($"喷码软件停止失败，返回值={printRet}");
-            }
+            //// 1.喷码软件停止
+            //var printRet = printer.StopPrint();
+            //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            //{
+            //    log.Warn($"喷码软件停止失败，返回值={printRet}");
+            //}
             // 2.切换分页打印模式
-            printRet = printer.PrintMethodPaging();
+            var printRet = printer.PrintMethodPaging();
             if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
             {
                 log.Error($"切换分页打印模式失败，返回值={printRet}");
                 return ActivityResult.Failed;
             }
-            // 3.喷码软件启动
-            printRet = printer.StartPrint();
-            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-            {
-                log.Error($"喷码软件启动失败，返回值={printRet}");
-                return ActivityResult.Failed;
-            }
+            //// 3.喷码软件启动
+            //printRet = printer.StartPrint();
+            //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            //{
+            //    log.Error($"喷码软件启动失败，返回值={printRet}");
+            //    return ActivityResult.Failed;
+            //}
+
             // 4.发送喷码内容
             var aRet = await WritePrinterContent(partIndex);
             if (!aRet.IsCompleted)
@@ -586,27 +587,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
 
             var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
-            // 1.喷码软件停止
-            var printRet = printer.StopPrint();
-            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-            {
-                log.Warn($"喷码软件停止失败，返回值={printRet}");
-            }
+            //// 1.喷码软件停止
+            //var printRet = printer.StopPrint();
+            //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            //{
+            //    log.Warn($"喷码软件停止失败，返回值={printRet}");
+            //}
             // 2.切换连续打印模式
-            printRet = printer.PrintMethodContinuous();
+            var printRet = printer.PrintMethodContinuous();
             if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
             {
                 log.Error($"切换分页打印模式失败，返回值={printRet}");
                 return ActivityResult.Failed;
             }
-            // 3.喷码软件启动
-            printRet = printer.StartPrint();
-            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-            {
-                log.Error($"喷码软件启动失败，返回值={printRet}");
-                return ActivityResult.Failed;
-            }
-            // 4.发送逆直线模板
+            //// 3.喷码软件启动
+            //printRet = printer.StartPrint();
+            //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            //{
+            //    log.Error($"喷码软件启动失败，返回值={printRet}");
+            //    return ActivityResult.Failed;
+            //}
+            //// 4.发送逆直线模板
             string sprayStr = $"@PrintData|3.zhl@";
             this.LogInfo($"发送零件[{partIndex + 1}]喷逆直线模板命令:{sprayStr}");
             printRet = printer.SendCmd(sprayStr);
