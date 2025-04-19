@@ -1183,7 +1183,7 @@ namespace Robim.Execution.ProfileCutting
                     this.LogInfo($"Part[{i}].TagPose.X={part.TagPose.Position.X:F2}, {part.SerialNumber}");
                 }
             }
-            log.Debug($"Nest.Profile.IdealWidth={Nest.Profile.IdealWidth:F2},Nest.Profile.IdealHeight={Nest.Profile.IdealHeight:F2}");
+            log.Debug($"nest.Profile.IdealWidth={nest.Profile.IdealWidth:F2},nest.Profile.IdealHeight={nest.Profile.IdealHeight:F2}");
         }
 
         public async Task<Nest?> ProcessGenerationAsync(Nest? inNest)

@@ -391,6 +391,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
             string txt3 = $"{Nest?.Profile.Dimension}x{part.MLength}";
             string txt4 = $"{Nest?.SteelNumber}";
+            txt4 = txt4 == "" ? "000" : $"{Nest?.SteelNumber}";
             string txt5 = part.Length <= 500 ? "1.zhl" : "2.zhl";
             string sprayStr = $"@PrintData|{txt5}@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
             return sprayStr;
