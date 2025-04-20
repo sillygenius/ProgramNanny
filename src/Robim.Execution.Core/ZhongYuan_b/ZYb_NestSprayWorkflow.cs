@@ -483,7 +483,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 this.LogDebug($"读取R[101]型材端面测量差={measureResult:F2}");
 
 
-                //R[53]:喷码位喷码轴值=460+喷码位置-R[101]
+                //R[53]:喷码位喷码轴值=660+喷码位置-R[101]
                 //R[50]:型材面板投影
                 //R[51]:型材腹板投影
                 //R[52]:型材总投影
@@ -497,7 +497,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
                 float extAxisValue = (float)(originPos + part.TagPose.Position.X - measureResult);
                 this.LogInfo($"喷码位喷码轴值: {originPos:F2}+{part.TagPose.Position.X:F2}-{measureResult:F2}={extAxisValue:F2}");
-                AddSetVar(scriptProcess, 53, (float)extAxisValue - (tagLen / 2), "喷码位喷码轴值=460+喷码位置-R[101]");
+                AddSetVar(scriptProcess, 53, (float)extAxisValue - (tagLen / 2), "喷码位喷码轴值=660+喷码位置-R[101]");
                 AddSetVar(scriptProcess, 50, (float)nest.Profile.FlangeProjectionWidth, "型材面板投影");
                 AddSetVar(scriptProcess, 51, (float)nest.Profile.WebProjectionWidth, "型材腹板投影");
                 AddSetVar(scriptProcess, 52, (float)(nest.Profile.FlangeProjectionWidth + nest.Profile.WebProjectionWidth), "型材总投影");
