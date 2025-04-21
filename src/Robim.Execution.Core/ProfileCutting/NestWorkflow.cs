@@ -253,7 +253,7 @@ namespace Robim.Execution.ProfileCutting
         /// Nest数据准备
         /// </summary>
         /// <param name="newNest"></param>
-        public async Task<Nest?> PrepareNestAsync(Nest? newNest, bool onlyWait = false)
+        public virtual async Task<Nest?> PrepareNestAsync(Nest? newNest, bool onlyWait = false)
         {
             if (null == newNest)
                 return null;
