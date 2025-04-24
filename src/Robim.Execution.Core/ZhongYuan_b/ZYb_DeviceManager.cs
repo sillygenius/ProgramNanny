@@ -32,6 +32,7 @@ namespace Robim.Device.ZhongYuan_b
             //this.LogDebug($"DeviceManager BackroundWorker: interval = {BackgroundWorkerInterval}ms");
             base.BackroundWorker();
 
+
             // 把喷码的连接状态写给plc
             var printer = GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
             var plc = GetDevice<Robim.Device.PLC.ProfilePLC>();

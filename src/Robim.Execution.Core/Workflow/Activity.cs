@@ -297,7 +297,7 @@ namespace Robim.Execution.Workflow
         /// <summary>
         /// 返回是否正在运行
         /// </summary>
-        public bool IsRunning
+        public virtual bool IsRunning
         {
             get
             {

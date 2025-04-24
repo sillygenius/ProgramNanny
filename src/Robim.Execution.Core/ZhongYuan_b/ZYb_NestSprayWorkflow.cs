@@ -492,15 +492,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //R[56]:喷码Z
                 //R[57]:型材角度
                 //float tagLen = 125;    // 喷码长度
-                float tagLen = part.Length <= 500 ? 200 : 320;
-                float originPos = NestWorkflow.Config.InjetPrinterExtAxisOrigin;
-                this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
-                float extAxisValue = (float)(originPos + part.TagPose.Position.X - measureResult);
-                this.LogInfo($"喷码位喷码轴值: {originPos:F2}+{part.TagPose.Position.X:F2}-{measureResult:F2}={extAxisValue:F2}");
-                AddSetVar(scriptProcess, 53, (float)extAxisValue - (tagLen / 2), "喷码位喷码轴值=660+喷码位置-R[101]");
-                AddSetVar(scriptProcess, 50, (float)nest.Profile.FlangeProjectionWidth, "型材面板投影");
-                AddSetVar(scriptProcess, 51, (float)nest.Profile.WebProjectionWidth, "型材腹板投影");
-                AddSetVar(scriptProcess, 52, (float)(nest.Profile.FlangeProjectionWidth + nest.Profile.WebProjectionWidth), "型材总投影");
+                AddScriptParam(scriptProcess, part, measureResult);
+
                 //AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X - (tagLen / 2), "喷码X");
                 AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X , "喷码X");
                 AddSetVar(scriptProcess, 55, (float)-part.TagPose.Position.Y, "喷码Y(取负值）");
@@ -508,19 +501,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 AddSetVar(scriptProcess, 65, (float)part.Length, "零件长度");
                 AddSetVar(scriptProcess, 66, (float)part.Length <= 500 ? 1 : 2, "喷码模板");
 
-                // 角度为面板和水平面的夹角
-                //
-                //                  \  面板
-                //                   \
-                //  ------------------
-                //      水平面
-                float webLen = nest.Profile.ParamB;
-                float webThick = nest.Profile.ParamD;
-                float flangeLen = nest.Profile.ParamA;
-                double adjacentLeg = flangeLen;
-                double oppositeLeg =  Math.Sqrt(webLen * webLen + webThick * webThick);
-                double angleFlange = Math.Atan(oppositeLeg / adjacentLeg) / Math.PI * 180;
-                AddSetVar(scriptProcess, 57, (float)angleFlange, "型材角度(Degree)");
             });
 
             if (!aRet.IsCompleted)
@@ -547,13 +527,17 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
             RDP.Pose newPose = selfModify ? pose : pose.Clone();
 
-            newPose.Position.X = Nest.Profile.RawLength - newPose.Position.X + 250;
+            log.Debug($"x={newPose.Position.X:F2} -> {Nest.Profile.UsedLength - newPose.Position.X:F2}");
+            newPose.Position.X = Nest.Profile.UsedLength - newPose.Position.X;
             newPose.Position.Y = -newPose.Position.Y - Nest.Profile.ParamB / 2;
-
             return newPose;
         }
 
-
+        /// <summary>
+        /// 打印逆直线
+        /// </summary>
+        /// <param name="partIndex"></param>
+        /// <returns></returns>
         public async Task<ActivityResult> PrintBendingLine(int partIndex = -1)
         {
             if (null == Nest)
@@ -642,12 +626,59 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
         /// <summary>
+        /// 因为喷码和喷逆直线都要用到，就把这里单独摘出来了
+        /// </summary>
+        /// <param name="scriptProcess"></param>
+        /// <param name="part"></param>
+        /// <param name="measureResult"></param>
+        void AddScriptParam(RDP.Process scriptProcess, Part part, float measureResult)
+        {
+            //R[53]:喷码位喷码轴值=460+喷码位置-R[101]
+            //R[50]:型材面板投影
+            //R[51]:型材腹板投影
+            //R[52]:型材总投影
+            //R[54]:喷码X
+            //R[55]:喷码Y(取负值）
+            //R[56]:喷码Z
+            //R[57]:型材角度
+            //float tagLen = 125;    // 喷码长度
+            float tagLen = part.Length <= 500 ? 200 : 320;
+            float originPos = NestWorkflow.Config.InjetPrinterExtAxisOrigin;
+            this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
+            float extAxisValue = (float)(originPos + part.TagPose.Position.X - measureResult);
+            this.LogInfo($"喷码位喷码轴值: {originPos:F2}+{part.TagPose.Position.X:F2}-{measureResult:F2}={extAxisValue:F2}");
+            AddSetVar(scriptProcess, 53, (float)extAxisValue - (tagLen / 2), "喷码位喷码轴值=460+喷码位置-R[101]");
+            AddSetVar(scriptProcess, 50, (float)Nest.Profile.FlangeProjectionWidth, "型材面板投影");
+            AddSetVar(scriptProcess, 51, (float)Nest.Profile.WebProjectionWidth, "型材腹板投影");
+            AddSetVar(scriptProcess, 52, (float)(Nest.Profile.FlangeProjectionWidth + Nest.Profile.WebProjectionWidth), "型材总投影");
+            //AddSetVar(scriptProcess, 65, (float)part.Length, "零件长度");
+            //AddSetVar(scriptProcess, 66, (float)part.Length <= 500 ? 1 : 2, "喷码模板");
+
+            // 角度为面板和水平面的夹角
+            //
+            //                  \  面板
+            //                   \
+            //  ------------------
+            //      水平面
+            float webLen = Nest.Profile.ParamB;
+            float webThick = Nest.Profile.ParamD;
+            float flangeLen = Nest.Profile.ParamA;
+            double adjacentLeg = flangeLen;
+            double oppositeLeg = Math.Sqrt(webLen * webLen + webThick * webThick);
+            double angleFlange = Math.Atan(oppositeLeg / adjacentLeg) / Math.PI * 180;
+            AddSetVar(scriptProcess, 57, (float)angleFlange, "型材角度(Degree)");
+        }
+
+        /// <summary>
         /// 生成逆直线后处理
         /// </summary>
         /// <param name="part"></param>
         /// <returns></returns>
         public List<RDP.Process> GenBendingScript(Part part, float measureResult)
         {
+            // 生成逆直线后处理的需求聊天记录
+            // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ%2F42FisFgAM%3D
+
             //part.BendingTableGroup.BendingTable
 
             List<RDP.Process> procList = new List<RDP.Process>();
@@ -663,25 +694,63 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 {
                     foreach (var armExecutionData in armExecutePlan.ArmExecutionData)
                     {
-                        foreach(var point in armExecutionData.TargetPoint)
+                        for(int i = 0;i < armExecutionData.TargetPoint.Count; i ++)
                         {
+                            var point = armExecutionData.TargetPoint[i];
                             //point.Pose.Orientation = 
                             WorkpieceToPrint(point.Pose, true);
                             //point.Pose.ToMatrix4x4 = measureResult
                             point.Pose.Position.Y /= 2; // 先把尺寸减半为了测试
+
+                            // 定制生成的后处理
+                            point.ArmOffset = ArmOffset.Create(ArmOffsetRefType.Tool, ArmOffsetScopeType.SinglePoint, 58);
                         }
                         var t = armExecutionData.TargetPoint.Clone().Reverse();
                         armExecutionData.TargetPoint.Clear();
                         armExecutionData.TargetPoint.AddRange(t);
+
                     }
                     return true;
                 });
+
+                foreach(var bendingTable in part.BendingTableGroup.BendingTable)
+                {
+                    Robim.Data.Process.ArmExecutionData armExecutionData = new Robim.Data.Process.ArmExecutionData();
+                    armExecutionData.Type = RDP.ArmExecutionData.Types.Type.Line;
+
+                    for (int i = 0; i <  bendingTable.Points.Count; i ++)
+                    {
+                        var point = bendingTable.Points[i];
+                        var targPoint = new RDP.TargetPoint
+                        {
+                            Pose = Pose.Create(point.U, point.V, 0)
+                        };
+                        armExecutionData.TargetPoint.Add(targPoint);
+                    }
+                }
+
+
+                // 生成靠近的移动指令（第一个点靠近)
+                var procApproach = process.Clone();
+                (ProcArmExecutePlan approachExe, var approachSeq, var approachIndex) = procApproach.Find<ProcArmExecutePlan>();
+                var firstPoint = approachExe?.ArmExecutionData[0].TargetPoint[0];
+                approachExe?.ArmExecutionData[0].TargetPoint.Clear();
+                approachExe?.ArmExecutionData[0].TargetPoint.Add(firstPoint);
 
 
                 Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
                 scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
                 scriptProcess.ProcessSequence.Name = $"RP_BENDING_CURVE";
+
+                // 写型材和零件信息
+                AddScriptParam(scriptProcess, part, measureResult);
+
+
+                scriptProcess.AddProc(RDP.ProcDeclareArmOffset.Create(ArmOffsetRefType.User, 58));
+                scriptProcess.AddProc(procApproach);
+                scriptProcess.AddCustomCommand("CALL A_INKJET_START");
                 scriptProcess.AddProc(process);
+                scriptProcess.AddCustomCommand("CALL A_INKJET_STOP");
 
                 procList.Add(scriptProcess);
             }
