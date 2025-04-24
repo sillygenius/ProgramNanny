@@ -615,14 +615,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                         switch (loc)
                                                         {
                                                             case FaceType.ProfileHRight:
+                                                                //左端宏右翼板
                                                                 targetPoint.Pose.Position.X += 2;
-                                                                targetPoint.Pose.Position.Z -= 2;
+                                                                targetPoint.Pose.Position.Z -= 0.5;
+                                                                targetPoint.Pose.Position.Y += 1;
                                                                 break;
                                                             case FaceType.ProfileHLeft:
-                                                                targetPoint.Pose.Position.Z -= 2;
+                                                                //左端宏左翼板
+                                                                targetPoint.Pose.Position.Z -= 2.5;
+                                                                targetPoint.Pose.Position.Y -= 1;
                                                                 break;
                                                             case FaceType.ProfileHMid:
+                                                                //左端宏腹板
                                                                 targetPoint.Pose.Position.X -= 2;
+                                                                targetPoint.Pose.Position.Y -= 1;
                                                                 break;
                                                             default:
                                                                 break;
@@ -634,13 +640,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                         switch (loc)
                                                         {
                                                             case FaceType.ProfileHRight:
+                                                                //右端宏右翼板
                                                                 targetPoint.Pose.Position.X += 2;
-                                                                targetPoint.Pose.Position.Z -= 2;
+                                                                targetPoint.Pose.Position.Z += 0;
+                                                                targetPoint.Pose.Position.Y -= 1;
                                                                 break;
                                                             case FaceType.ProfileHLeft:
+                                                                //右端宏左翼板
+                                                                targetPoint.Pose.Position.Z -= 2;
+                                                                targetPoint.Pose.Position.Y -= 1;
                                                                 break;
                                                             case FaceType.ProfileHMid:
+                                                                //右端宏腹板
                                                                 targetPoint.Pose.Position.X += 5;
+                                                                targetPoint.Pose.Position.Y -= 1;
                                                                 break;
                                                             default:
                                                                 break;
@@ -650,7 +663,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                         break;
                                                 }
 
-                                                targetPoint.Pose.Position.Y += 1;
                                             }
                                         }
                                     }
