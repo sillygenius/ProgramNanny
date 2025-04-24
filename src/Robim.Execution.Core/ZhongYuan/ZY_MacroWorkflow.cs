@@ -445,8 +445,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                 leftPose = GetPose(leftTransform);
 
-                var topPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.UpperEdge[0], leftPlane.PlanePoints[0][1], leftPlane.UpperEdge[2]) };
-                var bottomPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.LowerEdge[0], leftPlane.PlanePoints[leftPlane.PlanePoints.Count - 1][1], leftPlane.LowerEdge[2]) };
+                var topPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.UpperEdge[0], leftPlane.PlanePoints[0][1], leftPlane.UpperEdge[2]), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
+                var bottomPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.LowerEdge[0], leftPlane.PlanePoints[leftPlane.PlanePoints.Count - 1][1], leftPlane.LowerEdge[2]), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
+
+                Console.WriteLine($"左翼板用户坐标系：{Utility.ToJson(leftPose)}");
+                Console.WriteLine($"左翼板点激光上点：{Utility.ToJson(topPose * leftPose)}");
+                Console.WriteLine($"左翼板点激光下点：{Utility.ToJson(bottomPose * leftPose)}");
 
             }
 
@@ -457,8 +461,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                 rightPose = GetPose(rightTransform);
 
-                var topPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.UpperEdge[0], rightPlane.PlanePoints[0][1], rightPlane.UpperEdge[2]) };
-                var bottomPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.LowerEdge[0], rightPlane.PlanePoints[rightPlane.PlanePoints.Count - 1][1], rightPlane.LowerEdge[2]) };
+                var topPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.UpperEdge[0], rightPlane.PlanePoints[0][1], rightPlane.UpperEdge[2]), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+                var bottomPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.LowerEdge[0], rightPlane.PlanePoints[rightPlane.PlanePoints.Count - 1][1], rightPlane.LowerEdge[2]), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+
+                Console.WriteLine($"右翼板用户坐标系：{Utility.ToJson(rightPose)}");
+                Console.WriteLine($"右翼板点激光上点：{Utility.ToJson(topPose * rightPose)}");
+                Console.WriteLine($"右翼板点激光下点：{Utility.ToJson(bottomPose * rightPose)}");
 
             }
             {
@@ -529,7 +537,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
 
             //对点激光补偿进行二次补偿
-            SinglePointCompensation(workeProcess, this.Macro.Position);
+            HardSinglePointCompensation(workeProcess, this.Macro.Position);
             //CheckPointCompensation(workeProcess);
 
             WorkProcess = workeProcess;
@@ -582,7 +590,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return (leftTransform, middleTransform, rightTransform);
         }
 
-        public void SinglePointCompensation(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
+        /// <summary>
+        /// 单个点的硬补偿
+        /// </summary>
+        /// <param name="process"></param>
+        /// <param name="position"></param>
+        public void HardSinglePointCompensation(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
         {
             switch (process.ProcessCase)
             {
@@ -591,7 +604,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case RDP.Process.ProcessOneofCase.ProcessSequence:
                     foreach (var p in process.ProcessSequence.ProcessList)
                     {
-                        SinglePointCompensation(p, position);
+                        HardSinglePointCompensation(p, position);
                     }
                     break;
                 case RDP.Process.ProcessOneofCase.ArmExecutePlan:
