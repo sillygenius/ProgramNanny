@@ -49,15 +49,15 @@ namespace Robim.Device.JingHang
                     return GetDeviceState("robot");
                 case DeviceName.SprayingRobot:
                     //return GetDeviceState("spray_robot");
-                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_STATUS_喷码机器人连接状态) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
+                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_STATUS_喷码机器人连接状态, true) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
                 case DeviceName.InkjetPrinter:
-                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_STATUS_喷码机连接状态) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
+                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_STATUS_喷码机连接状态, true) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
                 case DeviceName.Barometer:
-                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_STATUS_气压状态) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
+                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_STATUS_气压状态, true) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
                 case DeviceName.PlasmaPower:
-                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_STATUS_等离子电源状态) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
+                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_STATUS_等离子电源状态, true) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
                 case DeviceName.DustRemovalEquipment:
-                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_STATUS_除尘设备状态) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
+                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_STATUS_除尘设备状态, true) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
                 default:
                     return DeviceStatus.Unknown;
             }

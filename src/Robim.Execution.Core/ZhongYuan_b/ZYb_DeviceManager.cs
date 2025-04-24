@@ -59,11 +59,11 @@ namespace Robim.Device.ZhongYuan_b
                 case DeviceName.InkjetPrinter:
                     return GetDeviceState("printer");
                 case DeviceName.Barometer:
-                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.ZYB_NodeID_STATUS_气压状态) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
+                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.ZYB_NodeID_STATUS_气压状态, true) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
                 case DeviceName.PlasmaPower:
-                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.ZYB_NodeID_STATUS_等离子电源状态) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
+                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.ZYB_NodeID_STATUS_等离子电源状态, true) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
                 case DeviceName.DustRemovalEquipment:
-                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.ZYB_NodeID_STATUS_除尘设备状态) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
+                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.ZYB_NodeID_STATUS_除尘设备状态, true) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
                 default:
                     return DeviceStatus.Unknown;
             }
