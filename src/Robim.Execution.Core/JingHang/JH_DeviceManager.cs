@@ -48,7 +48,8 @@ namespace Robim.Device.JingHang
                 case DeviceName.CuttingRobot:
                     return GetDeviceState("robot");
                 case DeviceName.SprayingRobot:
-                    return GetDeviceState("spray_robot");
+                    //return GetDeviceState("spray_robot");
+                    return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_STATUS_喷码机器人连接状态) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
                 case DeviceName.InkjetPrinter:
                     return await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_STATUS_喷码机连接状态) == (Byte)1 ? DeviceStatus.Normal : DeviceStatus.Error;
                 case DeviceName.Barometer:
