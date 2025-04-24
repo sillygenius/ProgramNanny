@@ -444,6 +444,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 var (leftTransform, _, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
 
                 leftPose = GetPose(leftTransform);
+
+                var topPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.UpperEdge[0], leftPlane.PlanePoints[0][1], leftPlane.UpperEdge[2]) };
+                var bottomPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.LowerEdge[0], leftPlane.PlanePoints[leftPlane.PlanePoints.Count - 1][1], leftPlane.LowerEdge[2]) };
+
             }
 
             {
@@ -452,6 +456,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 var (_, _, rightTransform) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
 
                 rightPose = GetPose(rightTransform);
+
+                var topPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.UpperEdge[0], rightPlane.PlanePoints[0][1], rightPlane.UpperEdge[2]) };
+                var bottomPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.LowerEdge[0], rightPlane.PlanePoints[rightPlane.PlanePoints.Count - 1][1], rightPlane.LowerEdge[2]) };
+
             }
             {
                 foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileMid")))
