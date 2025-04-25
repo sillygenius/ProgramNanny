@@ -451,6 +451,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //{
             //    log.Warn($"喷码软件停止失败，返回值={printRet}");
             //}
+
+            //判断喷码机是否上电
+            var StatusRes = printer.GetStatus();
+            if(StatusRes != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success) 
+            {
+                Logger.Error($"喷码机未就绪，返回值={StatusRes}");
+                return ActivityResult.Failed;
+            }
+                
             // 2.切换分页打印模式
             var printRet = printer.PrintMethodPaging();
             if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
