@@ -537,8 +537,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         bottomWorldPoint, userOrigin, wDeg, pDeg, rDeg);
 
 
-                    leftTopLaserPose = new Pose() { Position = new Data.Geometry.Point(topUserPoint.X, topUserPoint.Y, topUserPoint.Z) };
-                    leftBottomLaserPose = new Pose() { Position = new Data.Geometry.Point(bottomUserPoint.X, bottomUserPoint.Y, bottomUserPoint.Z) };
+                    leftTopLaserPose = new Pose() { Position = new Data.Geometry.Point(topUserPoint.X, topUserPoint.Y, topUserPoint.Z), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
+                    leftBottomLaserPose = new Pose() { Position = new Data.Geometry.Point(bottomUserPoint.X, bottomUserPoint.Y, bottomUserPoint.Z), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
 
                 }
             }
@@ -573,8 +573,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         bottomWorldPoint, userOrigin, wDeg, pDeg, rDeg);
 
 
-                    rightTopLaserPose = new Pose() { Position = new Data.Geometry.Point(topUserPoint.X, topUserPoint.Y, topUserPoint.Z) };
-                    rightBottomLaserPose = new Pose() { Position = new Data.Geometry.Point(bottomUserPoint.X, bottomUserPoint.Y, bottomUserPoint.Z) };
+                    rightTopLaserPose = new Pose() { Position = new Data.Geometry.Point(topUserPoint.X, topUserPoint.Y, topUserPoint.Z), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+                    rightBottomLaserPose = new Pose() { Position = new Data.Geometry.Point(bottomUserPoint.X, bottomUserPoint.Y, bottomUserPoint.Z), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
 
                 }
             }
@@ -794,13 +794,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                             {
                                                 if (data.TargetPoint[1].Pose.Position.Z > this.Nest.Profile.IdealHeight /2)
                                                 {
-                                                    deltYHRight = rightTopLaserPose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
-                                                    deltZHRight = rightTopLaserPose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
+                                                    deltYHRight = rightTopLaserPose.MoveX((float)(data.TargetPoint[1].Pose.Position.X-rightTopLaserPose.Position.X)).Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
+                                                    deltZHRight = rightTopLaserPose.MoveX((float)(data.TargetPoint[1].Pose.Position.X-rightTopLaserPose.Position.X)).Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
                                                 }
                                                 else
                                                 {
-                                                    deltYHRight = rightBottomLaserPose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
-                                                    deltZHRight = rightBottomLaserPose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
+                                                    deltYHRight = rightBottomLaserPose.MoveX((float)(data.TargetPoint[1].Pose.Position.X-rightBottomLaserPose.Position.X)).Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
+                                                    deltZHRight = rightBottomLaserPose.MoveX((float)(data.TargetPoint[1].Pose.Position.X-rightBottomLaserPose.Position.X)).Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
                                                 }
                                             }
                                             else
@@ -815,13 +815,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                             {
                                                 if (data.TargetPoint[1].Pose.Position.Z > this.Nest.Profile.IdealHeight/2)
                                                 {
-                                                    deltYHLeft = leftTopLaserPose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
-                                                    deltZHLeft = leftTopLaserPose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
+                                                    deltYHLeft = leftTopLaserPose.MoveX((float)(data.TargetPoint[1].Pose.Position.X-leftTopLaserPose.Position.X)).Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
+                                                    deltZHLeft = leftTopLaserPose.MoveX((float)(data.TargetPoint[1].Pose.Position.X-leftTopLaserPose.Position.X)).Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
                                                 }
                                                 else
                                                 {
-                                                    deltYHLeft = leftBottomLaserPose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
-                                                    deltZHLeft = leftBottomLaserPose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
+                                                    deltYHLeft = leftBottomLaserPose.MoveX((float)(data.TargetPoint[1].Pose.Position.X-leftBottomLaserPose.Position.X)).Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
+                                                    deltZHLeft = leftBottomLaserPose.MoveX((float)(data.TargetPoint[1].Pose.Position.X-leftBottomLaserPose.Position.X)).Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
                                                 }
                                             }
                                             else
