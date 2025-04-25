@@ -513,15 +513,34 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                 leftPose = GetPose(leftTransform);
 
-                var topPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.UpperEdge[0], leftPlane.PlanePoints[0][1], leftPlane.UpperEdge[2]), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
-                var bottomPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.LowerEdge[0], leftPlane.PlanePoints[leftPlane.PlanePoints.Count - 1][1], leftPlane.LowerEdge[2]), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
 
-                Console.WriteLine($"左翼板用户坐标系：{Utility.ToJson(leftPose)}");
-                Console.WriteLine($"左翼板点激光上点：{Utility.ToJson(topPose * leftPose)}");
-                Console.WriteLine($"左翼板点激光下点：{Utility.ToJson(bottomPose * leftPose)}");
-                leftTopLaserPose = topPose * leftPose;
-                leftBottomLaserPose = bottomPose * leftPose;
+                {
+                    var topPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.UpperEdge[0], leftPlane.PlanePoints[0][1], leftPlane.UpperEdge[2]), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
+                    var bottomPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.LowerEdge[0], leftPlane.PlanePoints[leftPlane.PlanePoints.Count - 1][1], leftPlane.LowerEdge[2]), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
 
+                    Console.WriteLine($"左翼板用户坐标系：{Utility.ToJson(leftPose)}");
+                    Console.WriteLine($"左翼板点激光上点：{Utility.ToJson(topPose * leftPose)}");
+                    Console.WriteLine($"左翼板点激光下点：{Utility.ToJson(bottomPose * leftPose)}");
+
+                    Vector33 topWorldPoint = new Vector33(topPose.Position.X, topPose.Position.Y, topPose.Position.Z);
+                    Vector33 bottomWorldPoint = new Vector33(bottomPose.Position.X, bottomPose.Position.Y, bottomPose.Position.Z);
+                    Vector33 userOrigin = new Vector33(leftPose.Position.X, leftPose.Position.Y, leftPose.Position.Z);
+                    var e = leftPose.Orientation.ToEuler();
+                    double wDeg = e.C;// 179.4061916;
+                    double pDeg = e.B; // 0.1787719;
+                    double rDeg = e.A;//0.991089;
+
+                    // 执行转换
+                    Vector33 topUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                        topWorldPoint, userOrigin, wDeg, pDeg, rDeg);
+                    Vector33 bottomUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                        bottomWorldPoint, userOrigin, wDeg, pDeg, rDeg);
+
+
+                    leftTopLaserPose = new Pose() { Position = new Data.Geometry.Point(topUserPoint.X, topUserPoint.Y, topUserPoint.Z) };
+                    leftBottomLaserPose = new Pose() { Position = new Data.Geometry.Point(bottomUserPoint.X, bottomUserPoint.Y, bottomUserPoint.Z) };
+
+                }
             }
 
             {
@@ -531,14 +550,33 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                 rightPose = GetPose(rightTransform);
 
-                var topPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.UpperEdge[0], rightPlane.PlanePoints[0][1], rightPlane.UpperEdge[2]), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
-                var bottomPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.LowerEdge[0], rightPlane.PlanePoints[rightPlane.PlanePoints.Count - 1][1], rightPlane.LowerEdge[2]), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+                {
+                    var topPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.UpperEdge[0], rightPlane.PlanePoints[0][1], rightPlane.UpperEdge[2]), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+                    var bottomPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.LowerEdge[0], rightPlane.PlanePoints[rightPlane.PlanePoints.Count - 1][1], rightPlane.LowerEdge[2]), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
 
-                Console.WriteLine($"右翼板用户坐标系：{Utility.ToJson(rightPose)}");
-                Console.WriteLine($"右翼板点激光上点：{Utility.ToJson(topPose * rightPose)}");
-                Console.WriteLine($"右翼板点激光下点：{Utility.ToJson(bottomPose * rightPose)}");
-                rightTopLaserPose = topPose * rightPose;
-                rightBottomLaserPose = bottomPose * rightPose;
+                    Console.WriteLine($"右翼板用户坐标系：{Utility.ToJson(rightPose)}");
+                    Console.WriteLine($"右翼板点激光上点：{Utility.ToJson(topPose * rightPose)}");
+                    Console.WriteLine($"右翼板点激光下点：{Utility.ToJson(bottomPose * rightPose)}");
+
+                    Vector33 topWorldPoint = new Vector33(topPose.Position.X, topPose.Position.Y, topPose.Position.Z);
+                    Vector33 bottomWorldPoint = new Vector33(bottomPose.Position.X, bottomPose.Position.Y, bottomPose.Position.Z);
+                    Vector33 userOrigin = new Vector33(rightPose.Position.X, rightPose.Position.Y, rightPose.Position.Z);
+                    var e = rightPose.Orientation.ToEuler();
+                    double wDeg = e.C;// 179.4061916;
+                    double pDeg = e.B; // 0.1787719;
+                    double rDeg = e.A;//0.991089;
+
+                    // 执行转换
+                    Vector33 topUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                        topWorldPoint, userOrigin, wDeg, pDeg, rDeg);
+                    Vector33 bottomUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                        bottomWorldPoint, userOrigin, wDeg, pDeg, rDeg);
+
+
+                    rightTopLaserPose = new Pose() { Position = new Data.Geometry.Point(topUserPoint.X, topUserPoint.Y, topUserPoint.Z) };
+                    rightBottomLaserPose = new Pose() { Position = new Data.Geometry.Point(bottomUserPoint.X, bottomUserPoint.Y, bottomUserPoint.Z) };
+
+                }
             }
 
             {
@@ -752,16 +790,44 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                         else if (data.TargetPoint[1].Pose.Position.Y < 0)
                                         {
                                             loc = FaceType.ProfileHRight;
+                                            if (dataList[0].Type != ArmExecutionData.Types.Type.Ptp)
+                                            {
+                                                if (data.TargetPoint[1].Pose.Position.Z > this.Nest.Profile.IdealHeight /2)
+                                                {
+                                                    deltYHRight = rightTopLaserPose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
+                                                    deltZHRight = rightTopLaserPose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
+                                                }
+                                                else
+                                                {
+                                                    deltYHRight = rightBottomLaserPose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
+                                                    deltZHRight = rightBottomLaserPose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
+                                                }
+                                            }
+                                            else
+                                            {
 
-                                            deltYHRight = rightTopLaserPose.Position.Y - data.TargetPoint[1].Pose.Position.Y;
-                                            deltZHRight = rightTopLaserPose.Position.Z - data.TargetPoint[1].Pose.Position.Z;
+                                            }
                                         }
                                         else
                                         {
                                             loc = FaceType.ProfileHLeft;
+                                            if (dataList[0].Type != ArmExecutionData.Types.Type.Ptp)
+                                            {
+                                                if (data.TargetPoint[1].Pose.Position.Z > this.Nest.Profile.IdealHeight/2)
+                                                {
+                                                    deltYHLeft = leftTopLaserPose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
+                                                    deltZHLeft = leftTopLaserPose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
+                                                }
+                                                else
+                                                {
+                                                    deltYHLeft = leftBottomLaserPose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
+                                                    deltZHLeft = leftBottomLaserPose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
+                                                }
+                                            }
+                                            else
+                                            {
 
-                                            deltYHLeft = leftTopLaserPose.Position.Y - data.TargetPoint[1].Pose.Position.Y;
-                                            deltZHLeft = leftTopLaserPose.Position.Z - data.TargetPoint[1].Pose.Position.Z;
+                                            }
                                         }
 
                                         foreach (var targetPoint in data.TargetPoint)
@@ -1337,6 +1403,146 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
 
             return allScriptProces;
+        }
+    }
+
+    public struct Vector33
+    {
+        public double X;
+        public double Y;
+        public double Z;
+
+        public Vector33(double x, double y, double z)
+        {
+            X = x;
+            Y = y;
+            Z = z;
+        }
+    }
+
+    public class CoordinateConverter
+    {
+        public static Vector33 ConvertToUserCoordinateSystem(Vector33 worldPoint, Vector33 userOrigin, double wDeg, double pDeg, double rDeg)
+        {
+            // 1. 将欧拉角转换为弧度
+            double wRad = Math.PI * wDeg / 180;
+            double pRad = Math.PI * pDeg / 180;
+            double rRad = Math.PI * rDeg / 180;
+
+            // 2. 构建旋转矩阵（顺序：X-Y-Z）
+            double[,] Rx = CreateRotationX(wRad);
+            double[,] Ry = CreateRotationY(pRad);
+            double[,] Rz = CreateRotationZ(rRad);
+
+            // 3. 计算总旋转矩阵 R = Rz * Ry * Rx
+            double[,] Rxy = MultiplyMatrices(Ry, Rx);
+            double[,] R = MultiplyMatrices(Rz, Rxy);
+
+            // 4. 转置旋转矩阵（R^T）
+            double[,] RTransposed = TransposeMatrix(R);
+
+            // 5. 计算向量差 (P_world - O_user)
+            Vector33 vectorDifference = new Vector33(
+                worldPoint.X - userOrigin.X,
+                worldPoint.Y - userOrigin.Y,
+                worldPoint.Z - userOrigin.Z
+            );
+
+            // 6. 应用旋转矩阵转置得到用户坐标系点
+            Vector33 userPoint = MultiplyMatrixVector(RTransposed, vectorDifference);
+
+            return userPoint;
+        }
+
+        // 辅助方法：创建绕X轴的旋转矩阵
+        private static double[,] CreateRotationX(double angle)
+        {
+            double cos = Math.Cos(angle);
+            double sin = Math.Sin(angle);
+            return new double[,]
+            {
+            { 1, 0, 0 },
+            { 0, cos, -sin },
+            { 0, sin, cos }
+            };
+        }
+
+        // 辅助方法：创建绕Y轴的旋转矩阵
+        private static double[,] CreateRotationY(double angle)
+        {
+            double cos = Math.Cos(angle);
+            double sin = Math.Sin(angle);
+            return new double[,]
+            {
+            { cos, 0, sin },
+            { 0, 1, 0 },
+            { -sin, 0, cos }
+            };
+        }
+
+        // 辅助方法：创建绕Z轴的旋转矩阵
+        private static double[,] CreateRotationZ(double angle)
+        {
+            double cos = Math.Cos(angle);
+            double sin = Math.Sin(angle);
+            return new double[,]
+            {
+            { cos, -sin, 0 },
+            { sin, cos, 0 },
+            { 0, 0, 1 }
+            };
+        }
+
+        // 矩阵相乘
+        private static double[,] MultiplyMatrices(double[,] a, double[,] b)
+        {
+            int rowsA = a.GetLength(0);
+            int colsA = a.GetLength(1);
+            int rowsB = b.GetLength(0);
+            int colsB = b.GetLength(1);
+
+            if (colsA != rowsB)
+                throw new ArgumentException("矩阵维度不匹配");
+
+            double[,] result = new double[rowsA, colsB];
+            for (int i = 0; i < rowsA; i++)
+            {
+                for (int j = 0; j < colsB; j++)
+                {
+                    result[i, j] = 0;
+                    for (int k = 0; k < colsA; k++)
+                    {
+                        result[i, j] += a[i, k] * b[k, j];
+                    }
+                }
+            }
+            return result;
+        }
+
+        // 矩阵转置
+        private static double[,] TransposeMatrix(double[,] matrix)
+        {
+            int rows = matrix.GetLength(0);
+            int cols = matrix.GetLength(1);
+            double[,] transposed = new double[cols, rows];
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
+                {
+                    transposed[j, i] = matrix[i, j];
+                }
+            }
+            return transposed;
+        }
+
+        // 矩阵与向量相乘
+        private static Vector33 MultiplyMatrixVector(double[,] matrix, Vector33 vector)
+        {
+            return new Vector33(
+                matrix[0, 0] * vector.X + matrix[0, 1] * vector.Y + matrix[0, 2] * vector.Z,
+                matrix[1, 0] * vector.X + matrix[1, 1] * vector.Y + matrix[1, 2] * vector.Z,
+                matrix[2, 0] * vector.X + matrix[2, 1] * vector.Y + matrix[2, 2] * vector.Z
+            );
         }
     }
 }
