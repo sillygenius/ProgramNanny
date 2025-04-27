@@ -403,7 +403,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             {
                                 var task = Task.Run(() =>
                                 {
-                                    (leftPlane, leftFirePose, _) = BuildPlane(robot, process, process.ProcessSequence.Name);
+                                    (leftPlane, leftFirePose) = BuildPlane(robot, process, process.ProcessSequence.Name);
                                 });
                                 taskList.Add(task);
                             }
@@ -412,8 +412,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             {
                                 var task = Task.Run(() =>
                                 {
-                                    (middlePlane, _, _) = BuildPlane(robot, process, process.ProcessSequence.Name);
-                                    
+                                    (middlePlane, _) = BuildPlane(robot, process, process.ProcessSequence.Name);
+
                                 });
                                 taskList.Add(task);
                             }
@@ -422,7 +422,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             {
                                 var task = Task.Run(() =>
                                 {
-                                    (rightPlane, _, rightFirePose) = BuildPlane(robot, process, process.ProcessSequence.Name);
+                                    (rightPlane, rightFirePose) = BuildPlane(robot, process, process.ProcessSequence.Name);
                                 });
                                 taskList.Add(task);
                             }
@@ -798,8 +798,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case RDP.Process.ProcessOneofCase.None:
                     break;
                 case RDP.Process.ProcessOneofCase.ProcessSequence:
-                    foreach (var p in process.ProcessSequence.ProcessList)
+                    for (int i = 0; i < process.ProcessSequence.ProcessList.Count - 1 ; i++)
                     {
+                        var p = process.ProcessSequence.ProcessList[i];
                         SinglePointAutoCompensation(p, position, leftFirePose, rightFirePose);
                     }
                     break;
@@ -811,6 +812,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             switch (data.Type)
                             {
                                 case ArmExecutionData.Types.Type.Line:
+                                    if (dataList[0].Type == ArmExecutionData.Types.Type.Line)
                                     {
                                         FaceType? loc; double deltYHLeft = 0d, deltZHLeft = 0d, deltYHRight = 0d, deltZHRight = 0d;
                                         var firstFirePoint = data.TargetPoint[0];
@@ -822,31 +824,17 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                         else if (data.TargetPoint[1].Pose.Position.Y < 0)
                                         {
                                             loc = FaceType.ProfileHRight;
-                                            if (dataList[0].Type != ArmExecutionData.Types.Type.Ptp)
                                             {
-                                                {
-                                                    deltYHRight = rightFirePose.MoveX((float)(data.TargetPoint[1].Pose.Position.X - rightFirePose.Position.X)).Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
-                                                    deltZHRight = rightFirePose.MoveX((float)(data.TargetPoint[1].Pose.Position.X - rightFirePose.Position.X)).Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
-                                                }
-                                            }
-                                            else
-                                            {
-
+                                                deltYHRight = rightFirePose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
+                                                deltZHRight = rightFirePose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
                                             }
                                         }
                                         else
                                         {
                                             loc = FaceType.ProfileHLeft;
-                                            if (dataList[0].Type != ArmExecutionData.Types.Type.Ptp)
                                             {
-                                                {
-                                                    deltYHLeft = leftFirePose.MoveX((float)(data.TargetPoint[1].Pose.Position.X - leftFirePose.Position.X)).Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
-                                                    deltZHLeft = leftFirePose.MoveX((float)(data.TargetPoint[1].Pose.Position.X - leftFirePose.Position.X)).Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
-                                                }
-                                            }
-                                            else
-                                            {
-
+                                                deltYHLeft = leftFirePose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
+                                                deltZHLeft = leftFirePose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
                                             }
                                         }
 
@@ -921,7 +909,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         }
 
 
-        private (Compensate.PlaneData, Pose?, Pose?) BuildPlane(Device.Robot.Robot robot, RDP.Process process, string faceType)
+        private (Compensate.PlaneData, Pose?) BuildPlane(Device.Robot.Robot robot, RDP.Process process, string faceType)
         {
             var originExternalAxis = process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[0].Paramters.FirstOrDefault(x => x.Name == "ExternalAxis")?.Value;
             var originExt = JsonConvert.DeserializeObject<double[]>(originExternalAxis);
@@ -931,7 +919,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 cutExt = originExt[0],
                 PlanePoints = new List<Vector<double>>(),
             };
-            Pose? leftFirePose = null, rightFirePose = null;
+            Pose? topFirePose = null, bottomFirePose = null;
             foreach (var data in process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData)
             {
                 switch (data.Type)
@@ -940,7 +928,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         var topTask = Task.Run(() =>
                         {
                             GetTopPoint(robot, faceType, plane, data);
-                            leftFirePose = GetTopFirePose(robot, faceType, data);
+                            topFirePose = GetTopFirePose(robot, faceType, data);
                         });
 
                         var middleTask = Task.Run(() =>
@@ -951,7 +939,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         var bottomTask = Task.Run(() =>
                         {
                             GetBottomPoint(robot, faceType, plane, data);
-                            rightFirePose = GetBottomFirePose(robot, faceType, data);
+                            bottomFirePose = GetBottomFirePose(robot, faceType, data);
                         });
                         Task.WaitAll([topTask, middleTask, bottomTask]);
 
@@ -960,7 +948,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         break;
                 }
             }
-            return (plane, leftFirePose, rightFirePose);
+            return (plane, topFirePose??bottomFirePose);
         }
 
         #region GetXXXXPoint
@@ -1064,7 +1052,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var topTargetPoint = data.TargetPoint.Where(x =>
                                 x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
                                 && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Top")
-                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).Skip(1).FirstOrDefault();
+                                && x.Paramters.Any(x => x.Name == "FireType" && x.Value == "Open")
+                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
             if (topTargetPoint != null)
             {
                 float.TryParse(topTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
@@ -1096,14 +1085,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             return topFirePose;
         }
-        
+
         private Pose? GetBottomFirePose(Device.Robot.Robot robot, string faceType, ArmExecutionData data)
         {
             Pose? bottomFirePose = null;
             var bottomTargetPoint = data.TargetPoint.Where(x =>
                                 x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
                                 && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Bottom")
-                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).Skip(1).FirstOrDefault();
+                                && x.Paramters.Any(x => x.Name == "FireType" && x.Value == "Open")
+                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
             if (bottomTargetPoint != null)
             {
                 float.TryParse(bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
