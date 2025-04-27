@@ -184,7 +184,7 @@
 				},
 				{
 					"name": "enable_heartbeat",
-					"value": "False"
+					"value": "True"
 				},
 				{
 					"name": "NodeID_ROOT",
