@@ -940,7 +940,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         var topTask = Task.Run(() =>
                         {
                             GetTopPoint(robot, faceType, plane, data);
-                            leftFirePose = GetTopFirePose(robot, faceType, plane, data);
+                            leftFirePose = GetTopFirePose(robot, faceType, data);
                         });
 
                         var middleTask = Task.Run(() =>
@@ -951,7 +951,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         var bottomTask = Task.Run(() =>
                         {
                             GetBottomPoint(robot, faceType, plane, data);
-                            rightFirePose = GetBottomFirePose(robot, faceType, plane, data);
+                            rightFirePose = GetBottomFirePose(robot, faceType, data);
                         });
                         Task.WaitAll([topTask, middleTask, bottomTask]);
 
@@ -1058,7 +1058,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
         }
 
-        private Pose? GetTopFirePose(Device.Robot.Robot robot, string faceType, Compensate.PlaneData plane, ArmExecutionData data)
+        private Pose? GetTopFirePose(Device.Robot.Robot robot, string faceType, ArmExecutionData data)
         {
             Pose? topFirePose = null;
             var topTargetPoint = data.TargetPoint.Where(x =>
@@ -1097,7 +1097,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return topFirePose;
         }
         
-        private Pose? GetBottomFirePose(Device.Robot.Robot robot, string faceType, Compensate.PlaneData plane, ArmExecutionData data)
+        private Pose? GetBottomFirePose(Device.Robot.Robot robot, string faceType, ArmExecutionData data)
         {
             Pose? bottomFirePose = null;
             var bottomTargetPoint = data.TargetPoint.Where(x =>
