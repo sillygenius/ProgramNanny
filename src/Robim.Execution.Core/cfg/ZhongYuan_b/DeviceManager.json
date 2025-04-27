@@ -428,7 +428,7 @@
 		},
 		{
 			"id": 4,
-			"name": "Printer",
+			"name": "printer",
 			"connection_info": {
 				"type": "IPV4",
 				"address": "localhost",
