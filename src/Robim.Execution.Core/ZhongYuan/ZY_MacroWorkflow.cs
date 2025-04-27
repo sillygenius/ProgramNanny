@@ -413,7 +413,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                 var task = Task.Run(() =>
                                 {
                                     (middlePlane, _, _) = BuildPlane(robot, process, process.ProcessSequence.Name);
-                                    //middlePlane.PlanePoints.ForEach(x => x[2] -= 1.2);
+                                    
                                 });
                                 taskList.Add(task);
                             }
@@ -951,7 +951,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         var bottomTask = Task.Run(() =>
                         {
                             GetBottomPoint(robot, faceType, plane, data);
-                            rightFirePose = GetTopFirePose(robot, faceType, plane, data);
+                            rightFirePose = GetBottomFirePose(robot, faceType, plane, data);
                         });
                         Task.WaitAll([topTask, middleTask, bottomTask]);
 
@@ -1095,6 +1095,45 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             }
             return topFirePose;
+        }
+        
+        private Pose? GetBottomFirePose(Device.Robot.Robot robot, string faceType, Compensate.PlaneData plane, ArmExecutionData data)
+        {
+            Pose? bottomFirePose = null;
+            var bottomTargetPoint = data.TargetPoint.Where(x =>
+                                x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
+                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Bottom")
+                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).Skip(1).FirstOrDefault();
+            if (bottomTargetPoint != null)
+            {
+                float.TryParse(bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
+                float.TryParse(bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMinValue")?.Value, out float minVlaue);
+                var topDistanceNumber1 = bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
+                var topDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber1}]");
+                if (topDistance1 < minVlaue || topDistance1 > maxVlaue)
+                    throw new Exception($"点激光测量距离异常{topDistance1}({minVlaue}-{maxVlaue})");
+
+                var topPositionNumber1 = bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
+                var topPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber1}]");
+                var topPose1 = topPosition1.MoveZ(topDistance1);
+
+                var topDistanceNumber2 = bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
+                var topDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber2}]");
+
+                if (topDistance2 < minVlaue || topDistance2 > maxVlaue)
+                    throw new Exception($"{faceType}点激光测量距离异常{topDistance2}({minVlaue}-{maxVlaue})");
+
+                var topPositionNumber2 = bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
+                var topPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber2}]");
+                var topPose2 = topPosition2.MoveZ(topDistance2);
+
+                bottomFirePose = new Pose()
+                {
+                    Position = new Point(topPose1.Position.X, topPose2.Position.Y, topPose1.Position.Z)
+                };
+
+            }
+            return bottomFirePose;
         }
         #endregion
 
