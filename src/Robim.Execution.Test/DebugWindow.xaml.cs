@@ -1644,6 +1644,11 @@ namespace Robim.Execution.Test
 
             var gas = power.ReadGasPressure();
             this.LogInfo($"CutGasPresure1={gas.CutGasPresure1}psi:F2, CutGasPresure2={gas.CutGasPresure2}psi:F2");
+
+            // 开弧次数存在机器人R[172]里
+            var robot = NestWorkflow.Executor.CutRobot;
+            var arcTimes = robot.RpRobotInterface.ReadVarInt("R[172]");
+            this.LogInfo($"开弧次数R[172]={arcTimes}");
         }
     }
 }
