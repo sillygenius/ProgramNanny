@@ -443,7 +443,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
 
-            SetRefsys(workeProcess, leftPose, midQueue, rightPose);
+            var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
 
             //对点激光补偿进行二次补偿
             //SinglePointHardCompensation(workeProcess, this.Macro.Position);
@@ -490,8 +490,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return leftFirePose;
         }
 
-        private void SetRefsys(RDP.Process workeProcess, Pose leftPose, Queue<Pose> midQueue, Pose rightPose)
+        private Pose SetRefsys(RDP.Process workeProcess, Pose leftPose, Queue<Pose> midQueue, Pose rightPose)
         {
+            Pose? originRefsys = null;
             foreach (var process in workeProcess.ProcessSequence.ProcessList)
             {
                 var newPose = new Pose();
@@ -520,8 +521,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                     switch (data.Type)
                                     {
                                         case ArmExecutionData.Types.Type.Line:
-                                            //path = Path.Combine(directory, $"{name}_axis.json");
-                                            //System.IO.File.AppendAllLines(path, [data.RefSys.ToJson(), newPose.ToJson()]);
+
+                                            originRefsys = originRefsys ?? data.RefSys;
                                             data.RefSys = newPose;
                                             break;
                                         default:
@@ -532,6 +533,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         }
                     }
             }
+            return originRefsys;
         }
 
         private (Pose, Queue<Pose>, Pose, Pose, Pose, Pose, Pose) GetPose(Compensate compensate, RDP.Process macroProcess, Compensate.PlaneData leftPlane, Compensate.PlaneData middlePlane, Compensate.PlaneData rightPlane)
@@ -798,7 +800,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case RDP.Process.ProcessOneofCase.None:
                     break;
                 case RDP.Process.ProcessOneofCase.ProcessSequence:
-                    for (int i = 0; i < process.ProcessSequence.ProcessList.Count - 1 ; i++)
+                    for (int i = 0; i < process.ProcessSequence.ProcessList.Count - 1; i++)
                     {
                         var p = process.ProcessSequence.ProcessList[i];
                         SinglePointAutoCompensation(p, position, leftFirePose, rightFirePose);
