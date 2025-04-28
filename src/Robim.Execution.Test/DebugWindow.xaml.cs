@@ -21,6 +21,7 @@ using TextBox = System.Windows.Controls.TextBox;
 using ILogger = RP.Log.ILogger;
 using ILoggerHost = RP.Log.ILoggerHost;
 using System.Net.Sockets;
+using Robim.Device.Plasma;
 
 namespace Robim.Execution.Test
 {
@@ -1632,5 +1633,17 @@ namespace Robim.Execution.Test
 
         }
 
+        private void btnPowerTest_Click(object sender, RoutedEventArgs e)
+        {
+            var power = NestWorkflow.DeviceManager.GetDevice<HPR400XD>();
+            if(power is null)
+            {
+                this.LogError($"获取【HPR400XD】电源设备失败！");
+                return;
+            }
+
+            var gas = power.ReadGasPressure();
+            this.LogInfo($"CutGasPresure1={gas.CutGasPresure1}psi:F2, CutGasPresure2={gas.CutGasPresure2}psi:F2");
+        }
     }
 }

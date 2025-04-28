@@ -254,6 +254,13 @@
                         <Button Content="板卡分页打印" Background="LightGoldenrodYellow" Click="btnInkjetPrintTest_Click"/>
                     </StackPanel>
                 </Expander>
+                <Expander IsEnabled="True" ExpandDirection="Down" Background="Coral" BorderThickness="2" BorderBrush="Green">
+                    <Expander.Header>等离子电源测试</Expander.Header>
+                    <StackPanel Margin="10">
+                        <Button Content="开弧次数" Background="RoyalBlue" Click="btnPowerTest_Click"/>
+                        <Button Content="气压" Background="Orange" Click="btnPowerTest_Click"/>
+                    </StackPanel>
+                </Expander>
                 <GroupBox Margin="5" Header="PLC">
                     <StackPanel>
                         <Button Click="OnButtonWritePlcNestInfo" Margin="2">下发工件信息</Button>
