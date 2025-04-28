@@ -2188,7 +2188,8 @@ namespace Robim.Execution.ProfileCutting
                             }
                         }
                     }
-                    else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation && fabProcess.ToolOperation.Name == "Open_Cutting")
+                    //else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation && fabProcess.ToolOperation.Name == "Open_Cutting")
+                    else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation && fabProcess.ToolOperation.Value == 1)
                     {
                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(151, cutIdx));
                     }
@@ -4159,12 +4160,12 @@ namespace Robim.Execution.ProfileCutting
                         {
                             continue;
                         }
-                        if (toolOperation.Name == "Close_Cutting")
+                        if (toolOperation.Value == 0)
                         {
                             //一刀只有一组开关弧
                             continue;
                         }
-                        if (toolOperation.Name == "Open_Cutting")
+                        if (toolOperation.Value == 1)
                         {
                             //只取开弧后的点
                             foreach (var waypoint in p.ArmMoveLine.WaypointList)
@@ -4263,7 +4264,7 @@ namespace Robim.Execution.ProfileCutting
                     {
                         continue;
                     }
-                    if (toolOperation.Name == "Close_Cutting")
+                    if (toolOperation.Value == 0)
                     {
                         break;
                     }
