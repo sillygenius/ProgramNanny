@@ -55,7 +55,7 @@ namespace Robim.Device.ZhongYuan
                 case DeviceName.InkjetPrinter:
                     return DeviceStatus.Normal;
                 case DeviceName.Barometer:
-                    return gas.CutGasPresure1 > 0 ? DeviceStatus.Normal : DeviceStatus.Error;
+                    return gas.CutGasPresure2 > 0 ? DeviceStatus.Normal : DeviceStatus.Error;
                 case DeviceName.PlasmaPower:
                     return power.IsConnected ? DeviceStatus.Normal : DeviceStatus.Error;
                 case DeviceName.DustRemovalEquipment:
