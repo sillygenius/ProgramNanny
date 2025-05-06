@@ -242,6 +242,24 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
+        /// <summary>
+        /// 返回是否正在运行
+        /// </summary>
+        public override bool IsRunning
+        {
+            get
+            {
+                lock (this)
+                {
+                    return ((this.State == ActivityState.InProgress) ||
+                        ProcessMacroIsRunning ||
+                        ProcessPartIsRunning ||
+                        ProcessNestIsRunning);
+                }
+            }
+        }
+
+
         private readonly SemaphoreSlim _prepareNestSemaphore = new SemaphoreSlim(1, 1);
 
         public Nest? PrepareNest(Nest? newNest, bool onlyWait = false)
@@ -253,7 +271,7 @@ namespace Robim.Execution.ProfileCutting
         /// Nest数据准备
         /// </summary>
         /// <param name="newNest"></param>
-        public async Task<Nest?> PrepareNestAsync(Nest? newNest, bool onlyWait = false)
+        public virtual async Task<Nest?> PrepareNestAsync(Nest? newNest, bool onlyWait = false)
         {
             if (null == newNest)
                 return null;
@@ -1183,6 +1201,7 @@ namespace Robim.Execution.ProfileCutting
                     this.LogInfo($"Part[{i}].TagPose.X={part.TagPose.Position.X:F2}, {part.SerialNumber}");
                 }
             }
+            log.Debug($"nest.Profile.IdealWidth={nest.Profile.IdealWidth:F2},nest.Profile.IdealHeight={nest.Profile.IdealHeight:F2}");
         }
 
         public async Task<Nest?> ProcessGenerationAsync(Nest? inNest)
@@ -1555,85 +1574,95 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="runProcess">是否进行加工</param>
         /// <param name="setLaserCfg">是否进行设置点激光使能配置</param>
         /// <returns></returns>
+        bool ProcessMacroIsRunning = false;
         public async Task<ActivityResult> ProcessMacro(int partIndex, int macroIndex, bool runProcess = true, bool setLaserCfg = false)
         {
-            if(partIndex != CurPartIndex)
+            try
             {
-                if(partIndex < 0 || partIndex+1>PartCount)
-                {
-                    this.LogError($"切换零件{partIndex + 1}失败。零件数量{PartCount}");
-                    return ActivityResult.Failed;
-                }
-                CurPartIndex = partIndex;
-                this.LogInfo($"切换到第{partIndex + 1}个零件。");
-            }
-            if (macroIndex != CurMacroIndex)
-            {
-                if (macroIndex < 0 || macroIndex + 1 > CurPartMacroCount)
-                {
-                    this.LogError($"切换宏{macroIndex + 1}失败。宏数量{CurPartMacroCount}");
-                    return ActivityResult.Failed;
-                }
-                CurMacroIndex = macroIndex;
-                this.LogInfo($"切换到第{macroIndex + 1}个宏。");
-            }
+                ProcessMacroIsRunning = true;
 
-            if (runProcess)
-            {
-                // 判断这个零件是否已经加工过
-                bool isProcessed = await GetIsPartProcessed(partIndex, Nest);
-                if (isProcessed)
+                if (partIndex != CurPartIndex)
                 {
-                    if (IsCheckPartDuplicate)
+                    if (partIndex < 0 || partIndex + 1 > PartCount)
                     {
-                        this.LogError($"零件[{partIndex}]id ={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}，不能继续加工。");
+                        this.LogError($"切换零件{partIndex + 1}失败。零件数量{PartCount}");
                         return ActivityResult.Failed;
                     }
+                    CurPartIndex = partIndex;
+                    this.LogInfo($"切换到第{partIndex + 1}个零件。");
+                }
+                if (macroIndex != CurMacroIndex)
+                {
+                    if (macroIndex < 0 || macroIndex + 1 > CurPartMacroCount)
+                    {
+                        this.LogError($"切换宏{macroIndex + 1}失败。宏数量{CurPartMacroCount}");
+                        return ActivityResult.Failed;
+                    }
+                    CurMacroIndex = macroIndex;
+                    this.LogInfo($"切换到第{macroIndex + 1}个宏。");
+                }
+
+                if (runProcess)
+                {
+                    // 判断这个零件是否已经加工过
+                    bool isProcessed = await GetIsPartProcessed(partIndex, Nest);
+                    if (isProcessed)
+                    {
+                        if (IsCheckPartDuplicate)
+                        {
+                            this.LogError($"零件[{partIndex}]id ={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}，不能继续加工。");
+                            return ActivityResult.Failed;
+                        }
+                        else
+                        {
+                            this.LogWarn($"零件[{partIndex}]id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}。请注意是否重复加工！");
+                        }
+                    }
+
+                    MacroWorkflow.Reset();
+                    // 如果是第一个宏，则报告零件开始
+                    //if(IsFirstMacro)
+                    //{
+                    //    var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.Started);
+                    //    nwe.PartResult.State = ActivityState.InProgress;
+                    //    this.LogInfo($"PLC触发NestWorkflowStateChanged事件.");
+                    //    TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.Started);
+                    //}
+
+                    // 设置点激光使能
+                    if (setLaserCfg)
+                    {
+                        var macroPosition = MacroWorkflow.GetMacroPosition();
+                        var s = macroPosition.ToString();
+                        byte laserByte = IsLaserEnableInCfg(macroPosition) ? (byte)1 : (byte)0;
+                        var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                        log.Info($"零件{partIndex + 1}宏{macroIndex + 1}为：{macroPosition.ToString()}, 点激光配置为{laserByte}, 写入[NodeID_切割参数字节2]。");
+                        var bret = plc.WriteValue<byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2, laserByte, true);
+                    }
+
+                    if (!IsSimulationMode)
+                    {
+                        var aret = await MacroWorkflow.RunAsync();
+                        if (aret.IsCompleted)
+                            NextStep = IsLastMacro ? ActionStep.UnloadPart : ActionStep.Cut;
+                        else
+                            NextStep = ActionStep.Cut;
+                        State = ActivityState.Completed;
+                        return aret;
+                    }
                     else
                     {
-                        this.LogWarn($"零件[{partIndex}]id={CurPart.Id}已经加工过！IsCheckPartDuplicate={IsCheckPartDuplicate}。请注意是否重复加工！");
+                        this.LogWarn($"仿真模式，宏加工不会实际执行。");
+
                     }
                 }
-
-                MacroWorkflow.Reset();
-                // 如果是第一个宏，则报告零件开始
-                //if(IsFirstMacro)
-                //{
-                //    var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Part, ActivityEvent.Started);
-                //    nwe.PartResult.State = ActivityState.InProgress;
-                //    this.LogInfo($"PLC触发NestWorkflowStateChanged事件.");
-                //    TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.Started);
-                //}
-
-                // 设置点激光使能
-                if (setLaserCfg)
-                {
-                    var macroPosition = MacroWorkflow.GetMacroPosition();
-                    var s = macroPosition.ToString();
-                    byte laserByte = IsLaserEnableInCfg(macroPosition) ? (byte)1 : (byte)0;
-                    var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-                    log.Info($"零件{partIndex+1}宏{macroIndex + 1}为：{macroPosition.ToString()}, 点激光配置为{laserByte}, 写入[NodeID_切割参数字节2]。");
-                    var bret = plc.WriteValue<byte>(Robim.Device.PLC.ProfilePLC.NodeID_切割参数字节2, laserByte, true);
-                }
-
-                if (!IsSimulationMode)
-                {
-                    var aret = await MacroWorkflow.RunAsync();
-                    if (aret.IsCompleted)
-                        NextStep = IsLastMacro ? ActionStep.UnloadPart : ActionStep.Cut;
-                    else
-                        NextStep = ActionStep.Cut;
-
-                    return aret;
-                }
-                else
-                {
-                    this.LogWarn($"仿真模式，宏加工不会实际执行。");
-
-                }
+                NextStep = IsLastMacro ? ActionStep.UnloadPart : ActionStep.Cut;
+                return ActivityResult.Completed;
             }
-            NextStep = IsLastMacro ? ActionStep.UnloadPart : ActionStep.Cut;
-            return ActivityResult.Completed;
+            finally
+            {
+                ProcessMacroIsRunning = false;
+            }
         }
 
         /// <summary>
@@ -1641,71 +1670,83 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="partIndex">零件索引</param>
         /// <returns></returns>
+        bool ProcessPartIsRunning = false;
         public async Task<ActivityResult> ProcessPart(int partIndex, int startMacroIndex = 0)
         {
-            if (partIndex != CurPartIndex)
+            try
             {
-                if (partIndex < 0 || partIndex + 1 > PartCount)
+                ProcessPartIsRunning = true;
+                if (partIndex != CurPartIndex)
                 {
-                    this.LogError($"切换零件{partIndex + 1}失败。零件数量{PartCount}");
-                    return ActivityResult.Failed;
+                    if (partIndex < 0 || partIndex + 1 > PartCount)
+                    {
+                        this.LogError($"切换零件{partIndex + 1}失败。零件数量{PartCount}");
+                        return ActivityResult.Failed;
+                    }
+                    CurPartIndex = partIndex;
+                    this.LogInfo($"切换到第{partIndex + 1}个零件。");
                 }
-                CurPartIndex = partIndex;
-                this.LogInfo($"切换到第{partIndex + 1}个零件。");
-            }
 
 #if false
             return await PartWorkflow.RunAsync();
 
 #else
-            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            var bret = true;
-            // 如果当前步骤不是切割，则执行切割，否则表示切割已经手动执行完成
-            log.Info($"NextStep={NextStep}");
-            if (ActionStep.Cut == NextStep || ActionStep.Unknown == NextStep)
-            {
-                for (int macroIdx = startMacroIndex; macroIdx < CurPartMacroCount; macroIdx++)
+                var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                var bret = true;
+                // 如果当前步骤不是切割，则执行切割，否则表示切割已经手动执行完成
+                log.Info($"NextStep={NextStep}");
+                if (ActionStep.Cut == NextStep || ActionStep.Unknown == NextStep)
                 {
-                    TaktLogStart($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
-                    bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)(partIndex + 1), true);
-                    bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)(macroIdx + 1), true);
-
-                    var ret = await ProcessMacro(partIndex, macroIdx, true, true);
-                    TaktLogEnd($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
-                    bret = await WaitForRobotFinish(ret, false);
-                    if (!bret)
+                    for (int macroIdx = startMacroIndex; macroIdx < CurPartMacroCount; macroIdx++)
                     {
-                        log.Error($"切割零件[{partIndex + 1}]宏[{macroIdx + 1}]错误！");
-                        return ActivityResult.Failed;
+                        TaktLogStart($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
+                        bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, (Int16)(partIndex + 1), true);
+                        bret = plc.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, (Int16)(macroIdx + 1), true);
+
+                        var ret = await ProcessMacro(partIndex, macroIdx, true, true);
+                        TaktLogEnd($"切割-正常切割:零件[{partIndex + 1}]宏[{macroIdx + 1}]");
+                        bret = await WaitForRobotFinish(ret, false);
+                        if (!bret)
+                        {
+                            log.Error($"切割零件[{partIndex + 1}]宏[{macroIdx + 1}]错误！");
+                            return ActivityResult.Failed;
+                        }
                     }
                 }
-            }
 
-            if (plc.IsZYB) 
-            {
-                NextStep = ActionStep.Unknown;
-                return ActivityResult.Completed;
-            }
+                if (plc.IsZYB)
+                {
+                    NextStep = ActionStep.Unknown;
+                    return ActivityResult.Completed;
+                }
 
-            TaktLogStart($"切割-零件出料:零件[{partIndex + 1}]");
-            var aret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
-            bret = await WaitForRobotFinish(aret, false);
-            //if (aret.IsCompleted)
-            TaktLogEnd($"切割-零件出料:零件[{partIndex + 1}]");
-            if (bret)
-                NextStep = IsLastPart ? ActionStep.UnloadProfile : ActionStep.Cut;
-            else
-                return ActivityResult.Failed;
-            
-            return aret;
+                TaktLogStart($"切割-零件出料:零件[{partIndex + 1}]");
+                var aret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+                bret = await WaitForRobotFinish(aret, false);
+                //if (aret.IsCompleted)
+                TaktLogEnd($"切割-零件出料:零件[{partIndex + 1}]");
+                if (bret)
+                    NextStep = IsLastPart ? ActionStep.UnloadProfile : ActionStep.Cut;
+                else
+                    return ActivityResult.Failed;
+
+                return aret;
 #endif
-
+            }
+            finally
+            {
+                ProcessPartIsRunning = false;
+            }
 
 
         }
 
+        bool ProcessNestIsRunning = false;
         public override async Task<ActivityResult> RunAsync()
         {
+            try
+            {
+                ProcessNestIsRunning = true;
 #if false
             var task =  new Task<ActivityResult>( () =>
             {
@@ -1719,48 +1760,53 @@ namespace Robim.Execution.ProfileCutting
             return await task;
 #else
 
-            if (null == Nest)
-            {
-                log.Error($"Nest为null,无法加工！");
-                return ActivityResult.Failed;
-            }
-
-            return await Task.Run(async ()=>
-            {
-                var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-                int startPartIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, true);
-                int startMacroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
-                this.LogInfo($"开始从Part[{startPartIdx}].Macro[{startPartIdx}]开始自动执行。");
-
-                //this.LogInfo($"执行型材对比。");
-                //TaktLogStart($"型材对比");
-                //Reset();
-                //var ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
-                //var bret = await WaitForRobotFinish(ret, false);
-                //TaktLogEnd($"型材对比");
-                startPartIdx -= 1;
-                startMacroIdx -= 1;
-                for (int partIdx = startPartIdx; partIdx < PartCount; partIdx++)
+                if (null == Nest)
                 {
-                    //TaktLogStart($"切割-正常切割:零件[{partIdx}]");
-                    var ret = await ProcessPart(partIdx, startMacroIdx);
-                    //TaktLogEnd($"切割-正常切割:零件[{partIdx}]");
-                    if (!ret.IsCompleted)
-                    {
-                        this.LogError($"从Part[{startPartIdx + 1}].Macro[{startPartIdx + 1}]开始自动执行，发生错误，停止执行。当前执行到Part[{partIdx + 1}]");
-                        return ret;
-                    }
-                    startMacroIdx = 0;  // 只有第一个零件从[切割工位宏索引]开始，后面循环就从头开始了
+                    log.Error($"Nest为null,无法加工！");
+                    return ActivityResult.Failed;
                 }
-                TaktLogStart($"切割-余料出料");
-                var aret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
-                TaktLogEnd($"切割-余料出料");
 
-                this.LogInfo($"结束从Part[{startPartIdx}].Macro[{startPartIdx}]开始自动执行。");
+                return await Task.Run(async () =>
+                {
+                    var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                    int startPartIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位零件索引, true);
+                    int startMacroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
+                    this.LogInfo($"开始从Part[{startPartIdx}].Macro[{startPartIdx}]开始自动执行。");
 
-                return aret;
-            });
+                    //this.LogInfo($"执行型材对比。");
+                    //TaktLogStart($"型材对比");
+                    //Reset();
+                    //var ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
+                    //var bret = await WaitForRobotFinish(ret, false);
+                    //TaktLogEnd($"型材对比");
+                    startPartIdx -= 1;
+                    startMacroIdx -= 1;
+                    for (int partIdx = startPartIdx; partIdx < PartCount; partIdx++)
+                    {
+                        //TaktLogStart($"切割-正常切割:零件[{partIdx}]");
+                        var ret = await ProcessPart(partIdx, startMacroIdx);
+                        //TaktLogEnd($"切割-正常切割:零件[{partIdx}]");
+                        if (!ret.IsCompleted)
+                        {
+                            this.LogError($"从Part[{startPartIdx + 1}].Macro[{startPartIdx + 1}]开始自动执行，发生错误，停止执行。当前执行到Part[{partIdx + 1}]");
+                            return ret;
+                        }
+                        startMacroIdx = 0;  // 只有第一个零件从[切割工位宏索引]开始，后面循环就从头开始了
+                    }
+                    TaktLogStart($"切割-余料出料");
+                    var aret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
+                    TaktLogEnd($"切割-余料出料");
+
+                    this.LogInfo($"结束从Part[{startPartIdx}].Macro[{startPartIdx}]开始自动执行。");
+
+                    return aret;
+                });
 #endif
+            }
+            finally
+            {
+                ProcessNestIsRunning = false;
+            }
         }
 
         /// <summary>
@@ -1768,6 +1814,13 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         public async Task<Nest> OnProfileFeedAsync(bool simNestID = false)
         {
+            if(IsRunning)
+            {
+                log.Error($"加工正在执行，无法拉取工单！请等待加工完成或停止。");
+                return null;
+            }
+            //return null;
+
             Nest = await GetNewNestOrderAsync(simNestID);
 
             // 只有当id相同的时候才清空喷码nest
@@ -1813,14 +1866,16 @@ namespace Robim.Execution.ProfileCutting
                     {
                         this.LogError($"切割工位型材ID为空，无法继续。");
                     }
-                    nestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
-                    this.LogInfo($"当前PLC的切割工位型材ID={nestID}");
-                    this.LogInfo($"写入PLC的切割工位型材ID={newNest?.Id}");
-                    await plc.WriteValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, newNest?.Id, true);
-                    var writeNestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
-                    this.LogInfo($"读取写入后PLC的切割工位型材ID={writeNestID}");
+
                     if (ShouldWriteCutInfo)
                     {
+                        nestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                        this.LogInfo($"当前PLC的切割工位型材ID={nestID}");
+                        this.LogInfo($"写入PLC的切割工位型材ID={newNest?.Id}");
+                        await plc.WriteValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, newNest?.Id, true);
+                        var writeNestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                        this.LogInfo($"读取写入后PLC的切割工位型材ID={writeNestID}");
+
                         plc.WriteCutNestInfo(newNest, CurPartIndex);
                     }
                     return newNest;

@@ -21,6 +21,7 @@ using TextBox = System.Windows.Controls.TextBox;
 using ILogger = RP.Log.ILogger;
 using ILoggerHost = RP.Log.ILoggerHost;
 using System.Net.Sockets;
+using Robim.Device.Plasma;
 
 namespace Robim.Execution.Test
 {
@@ -249,6 +250,12 @@ namespace Robim.Execution.Test
             var errorRecordSprayMachine = await plc.ReadNamedValueAsync<string>("喷码机故障记录");
             var errorRecordPlasmaMachine = await plc.ReadNamedValueAsync<string>("等离子故障记录");
             this.LogDebug($"等离子故障记录={errorRecordPlasmaMachine}");
+
+            bool printState = await plc.ReadValueAsync<bool>(Robim.Device.PLC.ProfilePLC.ZYB_NodeID_喷码机连接状态, true);
+            printState = !printState;
+            var bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.ZYB_NodeID_喷码机连接状态, printState, true);
+            this.LogDebug($"喷码机连接状态={printState}");
+
             return;
         }
 
@@ -1595,10 +1602,14 @@ namespace Robim.Execution.Test
                     await nestSprayWorkflow.PrintBendingLine(nestWorkflow.NestSprayWorkflow.CurPartIndex);
                     break;
                 case "板卡连续打印":
+                    //printer.StopPrint();
                     printer.PrintMethodContinuous();
+                    //printer.StartPrint();
                     break;
                 case "板卡分页打印":
+                    //printer.StopPrint();
                     printer.PrintMethodPaging();
+                    //printer.StartPrint();
                     break;
             }
         }
@@ -1622,5 +1633,22 @@ namespace Robim.Execution.Test
 
         }
 
+        private void btnPowerTest_Click(object sender, RoutedEventArgs e)
+        {
+            var power = NestWorkflow.DeviceManager.GetDevice<HPR400XD>();
+            if(power is null)
+            {
+                this.LogError($"获取【HPR400XD】电源设备失败！");
+                return;
+            }
+
+            var gas = power.ReadGasPressure();
+            this.LogInfo($"CutGasPresure1={gas.CutGasPresure1:F2} psi, CutGasPresure2={gas.CutGasPresure2:F2} psi");
+
+            // 开弧次数存在机器人R[172]里
+            var robot = NestWorkflow.Executor.CutRobot;
+            var arcTimes = robot.RpRobotInterface.ReadVarInt("R[172]");
+            this.LogInfo($"开弧次数R[172]={arcTimes}");
+        }
     }
 }

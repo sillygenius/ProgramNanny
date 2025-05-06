@@ -157,21 +157,34 @@
     }
   },
   {
-   "id": 2,
-   "name": "plc",
-   "connection_info": {
-    "type": "IPV4",
-    "address": "opc.tcp://192.168.5.10:4840/OPCUA/SimulationServer",
-    "port": 0,
-    "account": "",
-    "password": ""
-   },
-   "description": "",
-   "sub_type": "SimProfilePLC",
-   "plc": {
-    "brand": "",
-    "model": ""
-   }
+    "id": 2,
+    "name": "plc",
+    "connection_info": {
+      "type": "IPV4",
+      "address": "opc.tcp://192.168.5.10:4840/OPCUA/SimulationServer",
+      "port": 0,
+      "account": "",
+      "password": ""
+    },
+    "description": "",
+    "sub_type": "SimProfilePLC",
+    "plc": {
+      "brand": "",
+      "model": ""
+    }
+  },
+  {
+    "id": 3,
+    "name": "power",
+    "connection_info": {
+      "type": "IPV4",
+      "address": "172.31.1.111",
+      "port": 4196,
+      "account": "",
+      "password": ""
+    },
+    "description": "",
+    "sub_type": "HPR400XD"
   }
  ]
 }

@@ -2,6 +2,7 @@
 using Newtonsoft.Json;
 using PointLaser;
 using Robim.Data;
+using Robim.Data.Geometry;
 using Robim.Data.Math;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
@@ -16,11 +17,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 {
     public class MacroWorkflow : Robim.Execution.ProfileCutting.MacroWorkflow
     {
-        //进料压辊距离阈值
-        private static float[] IN_ROLLER_DIS_ARR = [-3940 + 2000, -3940 + 2000 + 20];
-        //出料压辊距离阈值
-        private static float[] OUT_ROLLER_DIS_ARR = [-3940 + 2000 + 1520, -3940 + 2000 + 1520 + 20];
-
         public MacroWorkflow(MacroContext macroContext, PartWorkflow partWorkflow) : base(macroContext, partWorkflow)
         {
 
@@ -394,6 +390,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var leftPlane = new Compensate.PlaneData();
             var middlePlane = new Compensate.PlaneData();
             var rightPlane = new Compensate.PlaneData();
+            var taskList = new List<Task>();
+
+            Pose? leftFirePose = null, rightFirePose = null;
             if (laserProcess.ProcessSequence.ProcessList.Count == 4)
             {
                 foreach (var process in laserProcess.ProcessSequence.ProcessList)
@@ -401,70 +400,99 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     switch (process.ProcessSequence.Name)
                     {
                         case "ProfileHLeft":
-                            leftPlane = BuildPlane(robot, process, process.ProcessSequence.Name);
+                            {
+                                var task = Task.Run(() =>
+                                {
+                                    (leftPlane, leftFirePose) = BuildPlane(robot, process, process.ProcessSequence.Name);
+                                });
+                                taskList.Add(task);
+                            }
                             break;
                         case "ProfileHMid":
-                            middlePlane = BuildPlane(robot, process, process.ProcessSequence.Name);
-                            //middlePlane.PlanePoints.ForEach(x => x[2] -= 1.2);
+                            {
+                                var task = Task.Run(() =>
+                                {
+                                    (middlePlane, _) = BuildPlane(robot, process, process.ProcessSequence.Name);
+
+                                });
+                                taskList.Add(task);
+                            }
                             break;
                         case "ProfileHRight":
-                            rightPlane = BuildPlane(robot, process, process.ProcessSequence.Name);
+                            {
+                                var task = Task.Run(() =>
+                                {
+                                    (rightPlane, rightFirePose) = BuildPlane(robot, process, process.ProcessSequence.Name);
+                                });
+                                taskList.Add(task);
+                            }
                             break;
                         default:
                             break;
                     }
                 }
-
+                await Task.WhenAll(taskList);
             }
             else
             {
                 throw new Exception("三面的点激光数据不正确!");
             }
 
-            Pose leftPose, rightPose;
-            var midQueue = new Queue<Pose>();
-
-            {
-                var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHLeft")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                var (leftTransform, _, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
-
-                leftPose = GetPose(leftTransform);
-            }
-
-            {
-                var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHRight")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                var (_, _, rightTransform) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
-
-                rightPose = GetPose(rightTransform);
-            }
-            {
-                foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileMid")))
-                {
-                    var refSys = process?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                    //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHMid")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                    var (_, middleTransform, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
-                    var midPose = GetPose(middleTransform);
-                    midQueue.Enqueue(midPose);
-                }
-            }
-
-            //path = Path.Combine(directory, $"{name}_out.json");
-            //System.IO.File.WriteAllLines(path, [leftPlane.ToJson(),
-            //    rightPlane.ToJson(),
-            //    middlePlane.ToJson(),
-            //    refFrame.ToJson(),
-            //    leftPose.ToJson(),
-            //    rightPose.ToJson(),
-            //    midPose.ToJson(),
-            //    height.ToString(), width.ToString()]);
-
-            //Console.WriteLine($"IdealHeight:{this.Nest.Profile.IdealHeight}({height})");
-            //Console.WriteLine($"IdealWidth:{this.Nest.Profile.IdealWidth}({width})");
+            var (leftPose, midQueue, rightPose, _, _, _, _) =
+                GetPose(compensate, macroProcess, leftPlane, middlePlane, rightPlane);
 
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
 
+            var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
+
+            //对点激光补偿进行二次补偿
+            //SinglePointHardCompensation(workeProcess, this.Macro.Position);
+
+
+            if (leftFirePose == null || rightFirePose == null)
+                throw new Exception("找不到点激光采样的左右翼板的起弧点，不能进行动态硬补偿!");
+
+            leftFirePose = ChangeToUserFrame(leftFirePose, leftPose);
+            rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
+
+            SinglePointAutoCompensation(workeProcess,
+                                            this.Macro.Position,
+                                            leftFirePose,
+                                            rightFirePose);
+
+            WorkProcess = workeProcess;
+
+            return await Task.FromResult(ActivityResult.Completed);
+        }
+
+        /// <summary>
+        /// 将世界坐标系下的起弧点转成补偿后用户坐标系下的点
+        /// </summary>
+        /// <param name="leftFirePose"></param>
+        /// <param name="leftPose"></param>
+        private Pose? ChangeToUserFrame(Pose? leftFirePose, Pose leftPose)
+        {
+            Vector33 worldPoint = new Vector33(leftFirePose.Position.X, leftFirePose.Position.Y, leftFirePose.Position.Z);
+            Vector33 userOrigin = new Vector33(leftPose.Position.X, leftPose.Position.Y, leftPose.Position.Z);
+            var e = leftPose.Orientation.ToEuler();
+            double wDeg = e.C;// 179.4061916;
+            double pDeg = e.B; // 0.1787719;
+            double rDeg = e.A;//0.991089;
+
+            // 执行转换
+            Vector33 userPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                worldPoint, userOrigin, wDeg, pDeg, rDeg);
+            leftFirePose.Position.X = userPoint.X;
+            leftFirePose.Position.Y = userPoint.Y;
+            leftFirePose.Position.Z = userPoint.Z;
+            leftFirePose.Euler = leftPose.Euler;
+            leftFirePose.Orientation = leftPose.Orientation;
+            return leftFirePose;
+        }
+
+        private Pose SetRefsys(RDP.Process workeProcess, Pose leftPose, Queue<Pose> midQueue, Pose rightPose)
+        {
+            Pose? originRefsys = null;
             foreach (var process in workeProcess.ProcessSequence.ProcessList)
             {
                 var newPose = new Pose();
@@ -493,8 +521,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                     switch (data.Type)
                                     {
                                         case ArmExecutionData.Types.Type.Line:
-                                            //path = Path.Combine(directory, $"{name}_axis.json");
-                                            //System.IO.File.AppendAllLines(path, [data.RefSys.ToJson(), newPose.ToJson()]);
+
+                                            originRefsys = originRefsys ?? data.RefSys;
                                             data.RefSys = newPose;
                                             break;
                                         default:
@@ -505,29 +533,102 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         }
                     }
             }
-
-            //对点激光补偿进行二次补偿
-            SinglePointCompensation(workeProcess, this.Macro.Position);
-            CheckPointCompensation(workeProcess);
-
-            WorkProcess = workeProcess;
-
-            return await Task.FromResult(ActivityResult.Completed);
+            return originRefsys;
         }
 
-        private void CheckPointCompensation(RDP.Process process)
+        private (Pose, Queue<Pose>, Pose, Pose, Pose, Pose, Pose) GetPose(Compensate compensate, RDP.Process macroProcess, Compensate.PlaneData leftPlane, Compensate.PlaneData middlePlane, Compensate.PlaneData rightPlane)
         {
-            var points = new List<PlaneFitting.Vector3>
+            Pose leftPose, rightPose;
+            Queue<Pose> midQueue;
+            Pose leftTopLaserPose, leftBottomLaserPose, rightTopLaserPose, rightBottomLaserPose;
+            midQueue = new Queue<Pose>();
             {
-                new(-192.352, -305.877, 688.685),
-                new(-192.352, -504.929, 689.997),
-                new(156.162, -503.403, 691.734),
-                new(156.162, -300.502, 690.219)
-            };
-            PlaneFitting.FitPlaneToPoints(points, out var normal, out var distance);
+                var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHLeft")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                var (leftTransform, _, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
+
+                leftPose = GetPose(leftTransform);
+
+
+                {
+                    var topPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.UpperEdge[0], leftPlane.PlanePoints[0][1], leftPlane.UpperEdge[2]), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
+                    var bottomPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.LowerEdge[0], leftPlane.PlanePoints[leftPlane.PlanePoints.Count - 1][1], leftPlane.LowerEdge[2]), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
+
+                    Console.WriteLine($"左翼板用户坐标系：{Utility.ToJson(leftPose)}");
+                    Console.WriteLine($"左翼板点激光上点：{Utility.ToJson(topPose * leftPose)}");
+                    Console.WriteLine($"左翼板点激光下点：{Utility.ToJson(bottomPose * leftPose)}");
+
+                    Vector33 topWorldPoint = new Vector33(topPose.Position.X, topPose.Position.Y, topPose.Position.Z);
+                    Vector33 bottomWorldPoint = new Vector33(bottomPose.Position.X, bottomPose.Position.Y, bottomPose.Position.Z);
+                    Vector33 userOrigin = new Vector33(leftPose.Position.X, leftPose.Position.Y, leftPose.Position.Z);
+                    var e = leftPose.Orientation.ToEuler();
+                    double wDeg = e.C;// 179.4061916;
+                    double pDeg = e.B; // 0.1787719;
+                    double rDeg = e.A;//0.991089;
+
+                    // 执行转换
+                    Vector33 topUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                        topWorldPoint, userOrigin, wDeg, pDeg, rDeg);
+                    Vector33 bottomUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                        bottomWorldPoint, userOrigin, wDeg, pDeg, rDeg);
+
+
+                    leftTopLaserPose = new Pose() { Position = new Data.Geometry.Point(topUserPoint.X, topUserPoint.Y, topUserPoint.Z), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
+                    leftBottomLaserPose = new Pose() { Position = new Data.Geometry.Point(bottomUserPoint.X, bottomUserPoint.Y, bottomUserPoint.Z), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
+
+                }
+            }
+
+            {
+                var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHRight")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                var (_, _, rightTransform) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
+
+                rightPose = GetPose(rightTransform);
+
+                {
+                    var topPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.UpperEdge[0], rightPlane.PlanePoints[0][1], rightPlane.UpperEdge[2]), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+                    var bottomPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.LowerEdge[0], rightPlane.PlanePoints[rightPlane.PlanePoints.Count - 1][1], rightPlane.LowerEdge[2]), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+
+                    Console.WriteLine($"右翼板用户坐标系：{Utility.ToJson(rightPose)}");
+                    Console.WriteLine($"右翼板点激光上点：{Utility.ToJson(topPose * rightPose)}");
+                    Console.WriteLine($"右翼板点激光下点：{Utility.ToJson(bottomPose * rightPose)}");
+
+                    Vector33 topWorldPoint = new Vector33(topPose.Position.X, topPose.Position.Y, topPose.Position.Z);
+                    Vector33 bottomWorldPoint = new Vector33(bottomPose.Position.X, bottomPose.Position.Y, bottomPose.Position.Z);
+                    Vector33 userOrigin = new Vector33(rightPose.Position.X, rightPose.Position.Y, rightPose.Position.Z);
+                    var e = rightPose.Orientation.ToEuler();
+                    double wDeg = e.C;// 179.4061916;
+                    double pDeg = e.B; // 0.1787719;
+                    double rDeg = e.A;//0.991089;
+
+                    // 执行转换
+                    Vector33 topUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                        topWorldPoint, userOrigin, wDeg, pDeg, rDeg);
+                    Vector33 bottomUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                        bottomWorldPoint, userOrigin, wDeg, pDeg, rDeg);
+
+
+                    rightTopLaserPose = new Pose() { Position = new Data.Geometry.Point(topUserPoint.X, topUserPoint.Y, topUserPoint.Z), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+                    rightBottomLaserPose = new Pose() { Position = new Data.Geometry.Point(bottomUserPoint.X, bottomUserPoint.Y, bottomUserPoint.Z), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+
+                }
+            }
+
+            {
+                foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileMid")))
+                {
+                    var refSys = process?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                    //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHMid")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                    var (_, middleTransform, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
+                    var midPose = GetPose(middleTransform);
+                    midQueue.Enqueue(midPose);
+                }
+            }
+            return (leftPose, midQueue, rightPose, leftTopLaserPose, leftBottomLaserPose, rightTopLaserPose, rightBottomLaserPose);
         }
 
-        private static Pose GetPose(Matrix<double> middleTransform)
+        private Pose GetPose(Matrix<double> middleTransform)
         {
             Pose midPose;
             {
@@ -572,7 +673,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return (leftTransform, middleTransform, rightTransform);
         }
 
-        public void SinglePointCompensation(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
+        /// <summary>
+        /// 单个点的硬补偿
+        /// </summary>
+        /// <param name="process"></param>
+        /// <param name="position"></param>
+        public void SinglePointHardCompensation(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
         {
             switch (process.ProcessCase)
             {
@@ -581,7 +687,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case RDP.Process.ProcessOneofCase.ProcessSequence:
                     foreach (var p in process.ProcessSequence.ProcessList)
                     {
-                        SinglePointCompensation(p, position);
+                        SinglePointHardCompensation(p, position);
                     }
                     break;
                 case RDP.Process.ProcessOneofCase.ArmExecutePlan:
@@ -613,13 +719,149 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                         switch (loc)
                                                         {
                                                             case FaceType.ProfileHRight:
+                                                                //左端宏右翼板
                                                                 targetPoint.Pose.Position.X += 2;
-                                                                targetPoint.Pose.Position.Z -= 2;
+                                                                targetPoint.Pose.Position.Z -= 0.5;
+                                                                targetPoint.Pose.Position.Y += 1;
                                                                 break;
                                                             case FaceType.ProfileHLeft:
-                                                                targetPoint.Pose.Position.Z -= 2;
+                                                                //左端宏左翼板
+                                                                targetPoint.Pose.Position.Z -= 2.5;
+                                                                targetPoint.Pose.Position.Y -= 1;
                                                                 break;
                                                             case FaceType.ProfileHMid:
+                                                                //左端宏腹板
+                                                                targetPoint.Pose.Position.X -= 2;
+                                                                targetPoint.Pose.Position.Y -= 1;
+                                                                break;
+                                                            default:
+                                                                break;
+                                                        }
+                                                        break;
+                                                    case Macro.Types.Position.Mid:
+                                                        break;
+                                                    case Macro.Types.Position.Right:
+                                                        switch (loc)
+                                                        {
+                                                            case FaceType.ProfileHRight:
+                                                                //右端宏右翼板
+                                                                targetPoint.Pose.Position.X += 2;
+                                                                targetPoint.Pose.Position.Z += 0;
+                                                                targetPoint.Pose.Position.Y -= 1;
+                                                                break;
+                                                            case FaceType.ProfileHLeft:
+                                                                //右端宏左翼板
+                                                                targetPoint.Pose.Position.Z -= 2;
+                                                                targetPoint.Pose.Position.Y -= 1;
+                                                                break;
+                                                            case FaceType.ProfileHMid:
+                                                                //右端宏腹板
+                                                                targetPoint.Pose.Position.X += 5;
+                                                                targetPoint.Pose.Position.Y -= 1;
+                                                                break;
+                                                            default:
+                                                                break;
+                                                        }
+                                                        break;
+                                                    default:
+                                                        break;
+                                                }
+
+                                            }
+                                        }
+                                    }
+                                    break;
+                                default:
+                                    break;
+                            }
+                        }
+                    }
+
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// 单个点的自动补偿
+        /// </summary>
+        /// <param name="process"></param>
+        /// <param name="position"></param>
+        /// <param name="leftTopLaserPose"></param>
+        /// <param name="leftBottomLaserPose"></param>
+        /// <param name="rightTopLaserPose"></param>
+        /// <param name="rightBottomLaserPose"></param>
+        public void SinglePointAutoCompensation(RDP.Process process,
+            Robim.Data.Process.Cutting.Macro.Types.Position position,
+            Pose? leftFirePose,
+            Pose? rightFirePose)
+        {
+            switch (process.ProcessCase)
+            {
+                case RDP.Process.ProcessOneofCase.None:
+                    break;
+                case RDP.Process.ProcessOneofCase.ProcessSequence:
+                    for (int i = 0; i < process.ProcessSequence.ProcessList.Count - 1; i++)
+                    {
+                        var p = process.ProcessSequence.ProcessList[i];
+                        SinglePointAutoCompensation(p, position, leftFirePose, rightFirePose);
+                    }
+                    break;
+                case RDP.Process.ProcessOneofCase.ArmExecutePlan:
+                    {
+                        var dataList = process.ArmExecutePlan.ArmExecutionData;
+                        foreach (var data in dataList)
+                        {
+                            switch (data.Type)
+                            {
+                                case ArmExecutionData.Types.Type.Line:
+                                    if (dataList[0].Type == ArmExecutionData.Types.Type.Line)
+                                    {
+                                        FaceType? loc; double deltYHLeft = 0d, deltZHLeft = 0d, deltYHRight = 0d, deltZHRight = 0d;
+                                        var firstFirePoint = data.TargetPoint[0];
+
+                                        if (data.TargetPoint[1].Pose.Position.Y < this.Nest.Profile.IdealWidth && data.TargetPoint[1].Pose.Position.Y > 0)
+                                        {
+                                            loc = FaceType.ProfileHMid;
+                                        }
+                                        else if (data.TargetPoint[1].Pose.Position.Y < 0)
+                                        {
+                                            loc = FaceType.ProfileHRight;
+                                            {
+                                                deltYHRight = rightFirePose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
+                                                deltZHRight = rightFirePose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
+                                            }
+                                        }
+                                        else
+                                        {
+                                            loc = FaceType.ProfileHLeft;
+                                            {
+                                                deltYHLeft = leftFirePose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
+                                                deltZHLeft = leftFirePose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
+                                            }
+                                        }
+
+                                        foreach (var targetPoint in data.TargetPoint)
+                                        {
+                                            if (targetPoint.Pose != null)
+                                            {
+                                                switch (position)
+                                                {
+                                                    case Macro.Types.Position.Left:
+                                                        switch (loc)
+                                                        {
+                                                            case FaceType.ProfileHRight:
+                                                                //左端宏右翼板
+                                                                targetPoint.Pose.Position.X += 2;
+                                                                targetPoint.Pose.Position.Y += deltYHRight;
+                                                                targetPoint.Pose.Position.Z += deltZHRight;
+                                                                break;
+                                                            case FaceType.ProfileHLeft:
+                                                                //左端宏左翼板
+                                                                targetPoint.Pose.Position.Y += deltYHLeft;
+                                                                targetPoint.Pose.Position.Z += deltZHLeft;
+                                                                break;
+                                                            case FaceType.ProfileHMid:
+                                                                //左端宏腹板
                                                                 targetPoint.Pose.Position.X -= 2;
                                                                 break;
                                                             default:
@@ -632,12 +874,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                         switch (loc)
                                                         {
                                                             case FaceType.ProfileHRight:
+                                                                //右端宏右翼板
                                                                 targetPoint.Pose.Position.X += 2;
-                                                                targetPoint.Pose.Position.Z -= 2;
+                                                                targetPoint.Pose.Position.Y += deltYHRight;
+                                                                targetPoint.Pose.Position.Z += deltZHRight;
                                                                 break;
                                                             case FaceType.ProfileHLeft:
+                                                                //右端宏左翼板
+                                                                targetPoint.Pose.Position.Y += deltYHLeft;
+                                                                targetPoint.Pose.Position.Z += deltZHLeft;
                                                                 break;
                                                             case FaceType.ProfileHMid:
+                                                                //右端宏腹板
                                                                 targetPoint.Pose.Position.X += 5;
                                                                 break;
                                                             default:
@@ -648,7 +896,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                         break;
                                                 }
 
-                                                targetPoint.Pose.Position.Y += 1;
                                             }
                                         }
                                     }
@@ -664,7 +911,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         }
 
 
-        private Compensate.PlaneData BuildPlane(Device.Robot.Robot robot, RDP.Process process, string faceType)
+        private (Compensate.PlaneData, Pose?) BuildPlane(Device.Robot.Robot robot, RDP.Process process, string faceType)
         {
             var originExternalAxis = process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[0].Paramters.FirstOrDefault(x => x.Name == "ExternalAxis")?.Value;
             var originExt = JsonConvert.DeserializeObject<double[]>(originExternalAxis);
@@ -674,289 +921,213 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 cutExt = originExt[0],
                 PlanePoints = new List<Vector<double>>(),
             };
+            Pose? topFirePose = null, bottomFirePose = null;
             foreach (var data in process.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData)
             {
                 switch (data.Type)
                 {
                     case ArmExecutionData.Types.Type.Line:
+                        var topTask = Task.Run(() =>
                         {
-                            var topPoint = data.TargetPoint.Where(x =>
-                                                x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
-                                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Top")
-                                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
-                            if (topPoint != null)
-                            {
-                                float.TryParse(topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
-                                float.TryParse(topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMinValue")?.Value, out float minVlaue);
-                                var topDistanceNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
-                                var topDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber1}]");
-                                if (topDistance1 < minVlaue || topDistance1 > maxVlaue)
-                                    throw new Exception($"点激光测量距离异常{topDistance1}({minVlaue}-{maxVlaue})");
+                            GetTopPoint(robot, faceType, plane, data);
+                            topFirePose = GetTopFirePose(robot, faceType, data);
+                        });
 
-                                var topPositionNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
-                                var topPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber1}]");
-                                var topPose1 = topPosition1.MoveZ(topDistance1);
-                                plane.UpperEdge = Vector<double>.Build.DenseOfArray([topPose1.Position.X, topPose1.Position.Y, topPose1.Position.Z]);
-
-                                var topDistanceNumber2 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
-                                var topDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber2}]");
-
-                                if (topDistance2 < minVlaue || topDistance2 > maxVlaue)
-                                    throw new Exception($"{faceType}点激光测量距离异常{topDistance2}({minVlaue}-{maxVlaue})");
-
-                                var topPositionNumber2 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
-                                var topPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber2}]");
-                                var topPose2 = topPosition2.MoveZ(topDistance2);
-                                plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([topPose2.Position.X, topPose2.Position.Y, topPose2.Position.Z]));
-                            }
-                        }
+                        var middleTask = Task.Run(() =>
                         {
-                            var middlePointList = data.TargetPoint.Where(x =>
-                                                x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
-                                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Middle")
-                                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True"));
-                            foreach (var middlePoint in middlePointList)
-                            {
-                                if (middlePoint != null)
-                                {
-                                    float.TryParse(middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
-                                    float.TryParse(middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMinValue")?.Value, out float minVlaue);
+                            GetMiddlePoint(robot, faceType, plane, data);
+                        });
 
-                                    var middleDistanceNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
-                                    var middleDistance = robot.RpRobotInterface.ReadVarFloat($"R[{middleDistanceNumber}]");
-                                    //if (middleDistance < minVlaue || middleDistance > maxVlaue)
-                                    //    throw new Exception($"{faceType}点激光测量距离异常{middleDistance}({minVlaue}-{maxVlaue})");
-
-                                    var middlePositionNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
-                                    var middlePosition = robot.RpRobotInterface.ReadVarPose($"PR[{middlePositionNumber}]");
-                                    var middlePose = middlePosition.MoveZ(middleDistance);
-                                    plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([middlePose.Position.X, middlePose.Position.Y, middlePose.Position.Z]));
-                                }
-                            }
-                        }
+                        var bottomTask = Task.Run(() =>
                         {
-                            var bottomPoint = data.TargetPoint.Where(x =>
-                                                x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
-                                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Bottom")
-                                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
-                            if (bottomPoint != null)
-                            {
-                                float.TryParse(bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
-                                float.TryParse(bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMinValue")?.Value, out float minVlaue);
-
-                                var bottomDistanceNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
-                                var bottomDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{bottomDistanceNumber1}]");
-
-                                if (bottomDistance1 < minVlaue || bottomDistance1 > maxVlaue)
-                                    throw new Exception($"{faceType}点激光测量距离异常{bottomDistance1}({minVlaue}-{maxVlaue})");
-
-                                var bottomPositionNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
-                                var bottomPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{bottomPositionNumber1}]");
-                                var bottomPose1 = bottomPosition1.MoveZ(bottomDistance1);
-                                plane.LowerEdge = Vector<double>.Build.DenseOfArray([bottomPose1.Position.X, bottomPose1.Position.Y, bottomPose1.Position.Z]);
-
-                                var bottomDistanceNumber2 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
-                                var bottomDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{bottomDistanceNumber2}]");
-                                if (bottomDistance2 < minVlaue || bottomDistance2 > maxVlaue)
-                                    throw new Exception($"点激光测量距离异常{bottomDistance2}({minVlaue}-{maxVlaue})");
-
-                                var bottomPositionNumber2 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
-                                var bottomPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{bottomPositionNumber2}]");
-                                var bottomPose2 = bottomPosition2.MoveZ(bottomDistance2);
-                                plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([bottomPose2.Position.X, bottomPose2.Position.Y, bottomPose2.Position.Z]));
-                            }
-                        }
+                            GetBottomPoint(robot, faceType, plane, data);
+                            bottomFirePose = GetBottomFirePose(robot, faceType, data);
+                        });
+                        Task.WaitAll([topTask, middleTask, bottomTask]);
 
                         break;
                     default:
                         break;
                 }
             }
-            return plane;
+            return (plane, topFirePose??bottomFirePose);
         }
 
-        /// <summary>
-        /// 点激光测量
-        /// </summary>
-        /// <param name="activityContext"></param>
-        /// <returns></returns>
-        protected override async Task<ActivityResult> MeasureLaserPoint(MacroContext activityContext)
+        #region GetXXXXPoint
+
+        private void GetMiddlePoint(Device.Robot.Robot robot, string faceType, Compensate.PlaneData plane, ArmExecutionData data)
         {
-            this.LogInfo($"Start MeasureLaserPoint.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            if (activityContext.GetParam<bool>("laser_no_arm_action") == true)
+            var middlePointList = data.TargetPoint.Where(x =>
+                                x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
+                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Middle")
+                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True"));
+            foreach (var middlePoint in middlePointList)
             {
-                this.LogWarn($"不实际执行点激光测量.");
-                var r = await PositionCompensaionByLaser(activityContext);
-                this.LogInfo("End MeasureLaserPoint.");
-                return r;
-            }
-
-            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
-            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
-            scriptProcess.ProcessSequence.Name = "RP_LASER_MEASURE";
-            RDP.Cutting.Macro macro = activityContext.Data;
-            int laserHeightRegisterAddr = 60;
-            int laserPoseRegisterAddr = 230;
-            if (!activityContext.GetParam<bool>("use_laser_script") == true)
-            {
-                this.LogDebug($"使用规划路径进行点激光测量。");
-                //初始化
-                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_INIT" } });
-                foreach (var onePointProcess in macro.AdjustedProcess.ProcessSequence.ProcessList)
+                if (middlePoint != null)
                 {
-                    //移动
-                    scriptProcess.ProcessSequence.ProcessList.Add(onePointProcess);
-                    if (onePointProcess.ProcessSequence.Name.StartsWith("measurePoint"))
-                    {
-                        //设置坐标系
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME_NUM=0" } });
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UTOOL_NUM=10" } });
-                        //采集数据
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" WAIT   2.00(sec)" } });
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{laserPoseRegisterAddr++}]=R[112] " } });
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[{laserHeightRegisterAddr++}]=LPOS  " } });
-                        //恢复坐标系
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME_NUM=1" } });
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UTOOL_NUM=1" } });
-                    }
-                    else
-                    {
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" --ch:transition" } });
-                    }
-                }
-                ;
-            }
-            else
-            {
-                if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
-                {
-                    this.LogWarn($"使用示教程序进行点激光测量。");
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_CAL" } });
-                }
-                else
-                {
+                    float.TryParse(middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
+                    float.TryParse(middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMinValue")?.Value, out float minVlaue);
 
-                    this.LogWarn($"使用示教程序进行点激光测量2。");
-                    #region 使用示教程序进行点激光测量2
-                    Robim.Data.Process.Process macroProcess = activityContext.Data.PlannedProcess;
+                    var middleDistanceNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
+                    var middleDistance = robot.RpRobotInterface.ReadVarFloat($"R[{middleDistanceNumber}]");
+                    //if (middleDistance < minVlaue || middleDistance > maxVlaue)
+                    //    throw new Exception($"{faceType}点激光测量距离异常{middleDistance}({minVlaue}-{maxVlaue})");
 
-                    double? xLeft = null, xRight = null; var isOpenCutting = false;
-
-                    for (int cutIdx = 0; cutIdx < macroProcess.ProcessSequence.ProcessList.Count; cutIdx++)
-                    {
-                        //每一刀
-                        var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[cutIdx];
-                        //第一段是推料、靠近，后面是开关弧、切割
-                        int cutStartIdx = 1;
-                        if (cutIdx > 0)
-                        {
-                            //第二刀不区分推料、靠近
-                            cutStartIdx = 0;
-                        }
-                        for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
-                        {
-                            var process = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
-                            switch (process.ProcessCase)
-                            {
-                                case RDP.Process.ProcessOneofCase.ToolOperation:
-                                    if (process.ToolOperation.Name == "Open_Cutting")
-                                        isOpenCutting = true;
-                                    break;
-                                case RDP.Process.ProcessOneofCase.ArmExecutePlan:
-                                    if (process.ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].Pose != null)
-                                        if (isOpenCutting && process.ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].Pose.Position.Y > NestWorkflow.Nest.Profile.IdealWidth)
-                                        {
-                                            xLeft = process.ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].Pose.Position.X;
-                                            isOpenCutting = false;
-                                        }
-                                        else if (isOpenCutting && process.ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].Pose.Position.Y < 0)
-                                        {
-                                            xRight = process.ArmExecutePlan.ArmExecutionData[0].TargetPoint[0].Pose.Position.X;
-                                            isOpenCutting = false;
-                                        }
-                                    break;
-                                default:
-                                    break;
-                            }
-                            if (xLeft.HasValue && xRight.HasValue)
-                                break;
-                        }
-                    }
-
-                    var m = activityContext.Data as Macro;
-                    var refSys = m.PlannedProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                    refSys.Euler = refSys.Orientation.ToEuler();
-
-                    var pos200 = m.PlannedProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[0].TargetPoint.Last().ExternalAxis[1];
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[200]={pos200} " } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]= {(m.Position == Macro.Types.Position.Right ? "1" : "2")}" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[202]= {NestWorkflow.Nest.Profile.RawLength}" } });
-
-
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51]=LPOS" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51,1]={Math.Round(refSys.Position.X, 3)}" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51,2]={Math.Round(refSys.Position.Y, 3)}" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51,3]={Math.Round(refSys.Position.Z, 3)}" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51,4]={Math.Round(refSys.Euler.C, 3)}" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51,5]={Math.Round(refSys.Euler.B, 3)}" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" PR[51,6]={Math.Round(refSys.Euler.A, 3)}" } });
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" UFRAME[1]=PR[51]" } });//用户坐标系
-
-                    var random = new Random();
-                    var v = random.Next(-10, 10);
-                    switch (macro.Position)
-                    {
-                        case Macro.Types.Position.Left:
-                            xLeft += v;
-                            xRight += v;
-                            break;
-                        case Macro.Types.Position.Mid:
-                            break;
-                        case Macro.Types.Position.Right:
-                            xLeft -= v;
-                            xRight -= v;
-                            break;
-                        default:
-                            break;
-                    }
-
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[248]={Math.Round((decimal)xLeft, 3)} " } });//左翼板X
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[249]={Math.Round((decimal)xRight, 3)} " } });//右翼板X
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[222]={NestWorkflow.Nest.Profile.IdealWidth} " } });//型材宽度
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[223]={NestWorkflow.Nest.Profile.IdealHeight}" } });//型材高度
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_BORDER" } });
-
-                    #endregion
+                    var middlePositionNumber = middlePoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
+                    var middlePosition = robot.RpRobotInterface.ReadVarPose($"PR[{middlePositionNumber}]");
+                    var middlePose = middlePosition.MoveZ(middleDistance);
+                    plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([middlePose.Position.X, middlePose.Position.Y, middlePose.Position.Z]));
                 }
             }
-            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
-            if (ret.Ret != RDP.ErrorCode.Ok)
-            {
-                return ActivityResult.Failed;
-            }
-
-            // 等待后处理执行完成
-            var robot = NestWorkflow.Executor.CutRobot;
-            var waitResp = await robot.WaitForScriptFinish(CancellationToken);
-
-            if (waitResp != Device.Robot.Robot.WaitResult.Ok)
-            {
-                return ActivityResult.Failed;
-            }
-            try
-            {
-                // 调用补偿计算
-                var ar = await PositionCompensaionByLaser(activityContext);
-            }
-            catch (Exception ex)
-            {
-                return ActivityResult.Failed;
-            }
-
-            this.LogInfo("End MeasureLaserPoint.");
-            return ActivityResult.Completed;
-
         }
+
+        private void GetBottomPoint(Device.Robot.Robot robot, string faceType, Compensate.PlaneData plane, ArmExecutionData data)
+        {
+            var bottomPoint = data.TargetPoint.Where(x =>
+                                x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
+                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Bottom")
+                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
+            if (bottomPoint != null)
+            {
+                float.TryParse(bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
+                float.TryParse(bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMinValue")?.Value, out float minVlaue);
+
+                var bottomDistanceNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
+                var bottomDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{bottomDistanceNumber1}]");
+
+                if (bottomDistance1 < minVlaue || bottomDistance1 > maxVlaue)
+                    throw new Exception($"{faceType}点激光测量距离异常{bottomDistance1}({minVlaue}-{maxVlaue})");
+
+                var bottomPositionNumber1 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
+                var bottomPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{bottomPositionNumber1}]");
+                var bottomPose1 = bottomPosition1.MoveZ(bottomDistance1);
+                plane.LowerEdge = Vector<double>.Build.DenseOfArray([bottomPose1.Position.X, bottomPose1.Position.Y, bottomPose1.Position.Z]);
+
+                var bottomDistanceNumber2 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
+                var bottomDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{bottomDistanceNumber2}]");
+                if (bottomDistance2 < minVlaue || bottomDistance2 > maxVlaue)
+                    throw new Exception($"点激光测量距离异常{bottomDistance2}({minVlaue}-{maxVlaue})");
+
+                var bottomPositionNumber2 = bottomPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
+                var bottomPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{bottomPositionNumber2}]");
+                var bottomPose2 = bottomPosition2.MoveZ(bottomDistance2);
+                plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([bottomPose2.Position.X, bottomPose2.Position.Y, bottomPose2.Position.Z]));
+            }
+        }
+
+        private void GetTopPoint(Device.Robot.Robot robot, string faceType, Compensate.PlaneData plane, ArmExecutionData data)
+        {
+            var topPoint = data.TargetPoint.Where(x =>
+                                x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
+                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Top")
+                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
+            if (topPoint != null)
+            {
+                float.TryParse(topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
+                float.TryParse(topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMinValue")?.Value, out float minVlaue);
+                var topDistanceNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
+                var topDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber1}]");
+                if (topDistance1 < minVlaue || topDistance1 > maxVlaue)
+                    throw new Exception($"点激光测量距离异常{topDistance1}({minVlaue}-{maxVlaue})");
+
+                var topPositionNumber1 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
+                var topPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber1}]");
+                var topPose1 = topPosition1.MoveZ(topDistance1);
+                plane.UpperEdge = Vector<double>.Build.DenseOfArray([topPose1.Position.X, topPose1.Position.Y, topPose1.Position.Z]);
+
+                var topDistanceNumber2 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
+                var topDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber2}]");
+
+                if (topDistance2 < minVlaue || topDistance2 > maxVlaue)
+                    throw new Exception($"{faceType}点激光测量距离异常{topDistance2}({minVlaue}-{maxVlaue})");
+
+                var topPositionNumber2 = topPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
+                var topPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber2}]");
+                var topPose2 = topPosition2.MoveZ(topDistance2);
+                plane.PlanePoints.Add(Vector<double>.Build.DenseOfArray([topPose2.Position.X, topPose2.Position.Y, topPose2.Position.Z]));
+            }
+        }
+
+        private Pose? GetTopFirePose(Device.Robot.Robot robot, string faceType, ArmExecutionData data)
+        {
+            Pose? topFirePose = null;
+            var topTargetPoint = data.TargetPoint.Where(x =>
+                                x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
+                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Top")
+                                && x.Paramters.Any(x => x.Name == "FireType" && x.Value == "Open")
+                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
+            if (topTargetPoint != null)
+            {
+                float.TryParse(topTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
+                float.TryParse(topTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMinValue")?.Value, out float minVlaue);
+                var topDistanceNumber1 = topTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
+                var topDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber1}]");
+                if (topDistance1 < minVlaue || topDistance1 > maxVlaue)
+                    throw new Exception($"点激光测量距离异常{topDistance1}({minVlaue}-{maxVlaue})");
+
+                var topPositionNumber1 = topTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
+                var topPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber1}]");
+                var topPose1 = topPosition1.MoveZ(topDistance1);
+
+                var topDistanceNumber2 = topTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
+                var topDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber2}]");
+
+                if (topDistance2 < minVlaue || topDistance2 > maxVlaue)
+                    throw new Exception($"{faceType}点激光测量距离异常{topDistance2}({minVlaue}-{maxVlaue})");
+
+                var topPositionNumber2 = topTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
+                var topPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber2}]");
+                var topPose2 = topPosition2.MoveZ(topDistance2);
+
+                topFirePose = new Pose()
+                {
+                    Position = new Point(topPose1.Position.X, topPose2.Position.Y, topPose1.Position.Z)
+                };
+
+            }
+            return topFirePose;
+        }
+
+        private Pose? GetBottomFirePose(Device.Robot.Robot robot, string faceType, ArmExecutionData data)
+        {
+            Pose? bottomFirePose = null;
+            var bottomTargetPoint = data.TargetPoint.Where(x =>
+                                x.Paramters.Any(x => x.Name == "FaceType" && x.Value == faceType)
+                                && x.Paramters.Any(x => x.Name == "ClosePosition" && x.Value == "Bottom")
+                                && x.Paramters.Any(x => x.Name == "FireType" && x.Value == "Open")
+                                && x.Paramters.Any(x => x.Name == "IsMeasurementPoint" && x.Value == "True")).FirstOrDefault();
+            if (bottomTargetPoint != null)
+            {
+                float.TryParse(bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMaxValue")?.Value, out float maxVlaue);
+                float.TryParse(bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceMinValue")?.Value, out float minVlaue);
+                var topDistanceNumber1 = bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[0];
+                var topDistance1 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber1}]");
+                if (topDistance1 < minVlaue || topDistance1 > maxVlaue)
+                    throw new Exception($"点激光测量距离异常{topDistance1}({minVlaue}-{maxVlaue})");
+
+                var topPositionNumber1 = bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[0];
+                var topPosition1 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber1}]");
+                var topPose1 = topPosition1.MoveZ(topDistance1);
+
+                var topDistanceNumber2 = bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "DistanceRNumber")?.Value.Split(',')[1];
+                var topDistance2 = robot.RpRobotInterface.ReadVarFloat($"R[{topDistanceNumber2}]");
+
+                if (topDistance2 < minVlaue || topDistance2 > maxVlaue)
+                    throw new Exception($"{faceType}点激光测量距离异常{topDistance2}({minVlaue}-{maxVlaue})");
+
+                var topPositionNumber2 = bottomTargetPoint?.Paramters.FirstOrDefault(x => x.Name == "PositionPRNumber")?.Value.Split(',')[1];
+                var topPosition2 = robot.RpRobotInterface.ReadVarPose($"PR[{topPositionNumber2}]");
+                var topPose2 = topPosition2.MoveZ(topDistance2);
+
+                bottomFirePose = new Pose()
+                {
+                    Position = new Point(topPose1.Position.X, topPose2.Position.Y, topPose1.Position.Z)
+                };
+
+            }
+            return bottomFirePose;
+        }
+        #endregion
 
         protected async Task<ActivityResult> MeasureLaserPointV2(MacroContext activityContext)
         {
@@ -1131,330 +1302,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             this.LogInfo("End MeasureLaserPoint.");
             return ActivityResult.Completed;
 
-        }
-
-        /// <summary>
-        /// 点激光修正工件位置
-        /// </summary>
-        /// <param name="activityContext"></param>
-        /// <returns></returns>
-        protected async Task<ActivityResult> PositionCompensaionByLaser(MacroContext activityContext)
-        {
-            var robot = activityContext.Executor.CutRobot;
-            //string p1 = robot.RpRobotInterface.ReadVar("PR[53]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_CART);
-
-            // 激光测量点是PR[60]-PR[68],一共9个点
-            // 测量值是R[230]-R[238],一共9个值
-            RDP.Cutting.AdjustProcessParam adjustProcessParam = new RDP.Cutting.AdjustProcessParam()
-            {
-                MacroExtraData = Macro.ExtraData,
-                Process = Macro.PlannedProcess,
-                Profile = this.NestWorkflow.Nest.Profile,
-            };
-            if (activityContext.GetParam<bool>("use_test_data") == true)
-            {
-                string paramFileName = @"D:\Downloads\LaserAdjustProcessParam.json";
-                adjustProcessParam = Robim.Data.Utility.FromJsonFile<RDP.Cutting.AdjustProcessParam>(paramFileName);
-                this.LogDebug($"使用{paramFileName}文件进行点激光补偿。");
-                adjustProcessParam.MacroExtraData = Macro.ExtraData;
-                adjustProcessParam.Process = Macro.PlannedProcess;
-            }
-            else
-            {
-                if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
-                {
-                    this.LogDebug($"从机械臂R[230-241],RP[60-71]读取激光测量数据");
-                    for (int i = 0; i < 13; i++)
-                    {
-                        float mData = robot.RpRobotInterface.ReadVarFloat($"R[{230 + i}]");
-                        adjustProcessParam.MeasurementData.Add(mData);
-                        RDP.Pose mPose = robot.RpRobotInterface.ReadVarPose($"PR[{60 + i}]");
-                        adjustProcessParam.LaserMeasurementPose.Add(mPose);
-                    }
-                    // 边沿数值寄存在228和229
-                    // 外翼上沿
-                    adjustProcessParam.MeasurementData[9] = robot.RpRobotInterface.ReadVarFloat($"R[227]");
-                    // 外翼下沿
-                    adjustProcessParam.MeasurementData[10] = robot.RpRobotInterface.ReadVarFloat($"R[228]");
-                    // 内翼上沿
-                    adjustProcessParam.MeasurementData[11] = robot.RpRobotInterface.ReadVarFloat($"R[229]");
-                    // 内翼下沿
-                    adjustProcessParam.MeasurementData[12] = robot.RpRobotInterface.ReadVarFloat($"R[239]");
-                }
-                else
-                {
-                    this.LogDebug($"六楞定位补偿方法：GetCompensationTransform");
-                    MeasurePointList1(robot, adjustProcessParam);
-                    MeasurePointList2(robot, adjustProcessParam);
-                }
-            }
-
-            adjustProcessParam.NestParam = NestWorkflow.Nest.NestParam.Clone();
-            adjustProcessParam.CutParamList.AddRange(NestWorkflow.Nest.CutParamList);
-            if (activityContext.GetParam<bool>("use_AdjustProcess") == true)
-            {
-                this.LogDebug($"点激光补偿方法：AdjustProcess");
-                var identityPose = new RDP.Pose { Position = new Data.Geometry.Point { X = 0, Y = 0, Z = 0 }, Orientation = new Quaternion { X = 0, Y = 0, Z = 0, W = 1 } };
-                var originPose = NestWorkflow.Nest.Workpiece.OriginPose.Clone();
-                DumpPose("工件位置为:", originPose);
-                // 得到推料外部轴的位置
-                var exVaule = ExtractMacroMaxPushVal(activityContext.Data.PlannedProcess, 1);
-                this.LogDebug($"推料位置为:{exVaule}");
-
-                var worldOriginPoseList = NestWorkflow.Executor.CutRobot.Planner.GetLaserCapPose(
-                    new List<RDP.Pose> { identityPose.Clone() },   // cap pose就是张艺工件坐标系下的pose,
-                    originPose.Clone(), // workpose就是之前说的 那个oriGin pose,
-                                        // tcp pose就是如果你想返回是法兰的POSE， 就给TCP pose, 想获取工具头末端的就给个单位阵
-                    identityPose.Clone(),
-                    exVaule, // ex就是外部轴值
-                    true // 如果你想最后获得的是机器人坐标系下的，就给TRUE
-                    );
-                worldOriginPoseList[0].Euler = worldOriginPoseList[0].Orientation.ToEuler();
-                DumpPose("工件原点世界坐标为:", worldOriginPoseList[0]);
-                adjustProcessParam.WorkpieceOriginPose = worldOriginPoseList[0];
-
-                DumpMsg(adjustProcessParam, "LaserAdjustProcessParam.json", true);
-                DumpMsg(Macro.PlannedProcess, "BeforeLaserAdjustProcess.json", true);
-                //Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.AdjustProcessAsync(adjustProcessParam);
-                WorkProcess = await NestWorkflow.CuttingProcessClient.AdjustProcessAsync(adjustProcessParam);
-            }
-            else
-            {
-                this.LogDebug($"六楞定位补偿方法：GetCompensationTransform");
-                adjustProcessParam.Position = Macro.Position;
-                //Macro.PlannedProcess = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
-                WorkProcess = await NestWorkflow.CuttingProcessClient.GetCompensationTransformAsync(adjustProcessParam);
-            }
-
-            //DumpMsg(Macro.PlannedProcess, "AfterLaserAdjustProcess.json", true);
-            DumpMsg(WorkProcess, "AfterLaserAdjustProcess.json", true);
-
-            return ActivityResult.Completed;
-        }
-
-        private static void MeasurePointList1(Device.Robot.Robot robot, AdjustProcessParam adjustProcessParam)
-        {
-            //左上楞
-            var leftUpData = robot.RpRobotInterface.ReadVarFloat($"R[{250}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftUpData);
-            var leftUpPose = robot.RpRobotInterface.ReadVarPose($"PR[{73}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(leftUpPose);
-
-            //左上楞2
-            var leftUpData2 = robot.RpRobotInterface.ReadVarFloat($"R[{254}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftUpData2);
-            var leftUpPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{78}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(leftUpPose2);
-
-            //左下楞
-            var leftDownData = robot.RpRobotInterface.ReadVarFloat($"R[{251}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftDownData);
-            var leftDownPose = robot.RpRobotInterface.ReadVarPose($"PR[{74}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(leftDownPose);
-
-            //左下楞2
-            var leftDownData2 = robot.RpRobotInterface.ReadVarFloat($"R[{255}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftDownData2);
-            var leftDownPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{79}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(leftDownPose2);
-
-            //右上楞
-            var rightUpData = robot.RpRobotInterface.ReadVarFloat($"R[{252}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightUpData);
-            var rightUpPose = robot.RpRobotInterface.ReadVarPose($"PR[{75}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(rightUpPose);
-
-            //右上楞2
-            var rightUpData2 = robot.RpRobotInterface.ReadVarFloat($"R[{256}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightUpData2);
-            var rightUpPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{80}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(rightUpPose2);
-
-            //右下楞
-            var rightDownData = robot.RpRobotInterface.ReadVarFloat($"R[{253}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightDownData);
-            var rightDownPose = robot.RpRobotInterface.ReadVarPose($"PR[{76}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(rightDownPose);
-
-            //右下楞2
-            var rightDownData2 = robot.RpRobotInterface.ReadVarFloat($"R[{257}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightDownData2);
-            var rightDownPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{81}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(rightDownPose2);
-
-            //腹板中间点
-            var middleData = robot.RpRobotInterface.ReadVarFloat($"R[{266}]");
-            adjustProcessParam.MeasurementDataSix.Add(middleData);
-            var middlePose = robot.RpRobotInterface.ReadVarPose($"PR[{59}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(middlePose);
-
-            //左翼板中间点
-            var leftMidData = robot.RpRobotInterface.ReadVarFloat($"R[{267}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftMidData);
-            var leftMidPose = robot.RpRobotInterface.ReadVarPose($"PR[{57}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(leftMidPose);
-
-            //右翼板中间点
-            var rightMidData = robot.RpRobotInterface.ReadVarFloat($"R[{268}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightMidData);
-            var rightMidPose = robot.RpRobotInterface.ReadVarPose($"PR[{58}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(rightMidPose);
-
-            //左翼板中间点2
-            var leftMidData2 = robot.RpRobotInterface.ReadVarFloat($"R[{269}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftMidData2);
-            var leftMidPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{56}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(leftMidPose2);
-
-            //右翼板中间点2
-            var rightMidData2 = robot.RpRobotInterface.ReadVarFloat($"R[{270}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightMidData2);
-            var rightMidPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{55}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(rightMidPose2);
-
-            //腹板板中间点2
-            var midData2 = robot.RpRobotInterface.ReadVarFloat($"R[{271}]");
-            adjustProcessParam.MeasurementDataSix.Add(midData2);
-            var midPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{54}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose2);
-
-            //腹板板中间点3
-            var midData3 = robot.RpRobotInterface.ReadVarFloat($"R[{272}]");
-            adjustProcessParam.MeasurementDataSix.Add(midData3);
-            var midPose3 = robot.RpRobotInterface.ReadVarPose($"PR[{48}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose3);
-
-            //腹板板中间点4
-            var midData4 = robot.RpRobotInterface.ReadVarFloat($"R[{273}]");
-            adjustProcessParam.MeasurementDataSix.Add(midData4);
-            var midPose4 = robot.RpRobotInterface.ReadVarPose($"PR[{49}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
-
-            //左翼板点激光采样点
-            var leftLaserPointX = robot.RpRobotInterface.ReadVarFloat($"R[{248}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftLaserPointX);
-
-            //左翼板点激光采样点(用于占位)
-            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
-
-            //右翼板点激光采样点
-            var rightLaserPointX = robot.RpRobotInterface.ReadVarFloat($"R[{249}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightLaserPointX);
-
-            //右翼板点激光采样点(用于占位)
-            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
-        }
-        private static void MeasurePointList2(Device.Robot.Robot robot, AdjustProcessParam adjustProcessParam)
-        {
-            //左上楞
-            var leftUpData = robot.RpRobotInterface.ReadVarFloat($"R[{260}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftUpData);
-            var leftUpPose = robot.RpRobotInterface.ReadVarPose($"PR[{84}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(leftUpPose);
-
-            //左上楞2
-            var leftUpData2 = robot.RpRobotInterface.ReadVarFloat($"R[{261}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftUpData2);
-            var leftUpPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{85}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(leftUpPose2);
-
-            //左下楞
-            var leftDownData = robot.RpRobotInterface.ReadVarFloat($"R[{258}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftDownData);
-            var leftDownPose = robot.RpRobotInterface.ReadVarPose($"PR[{82}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(leftDownPose);
-
-            //左下楞2
-            var leftDownData2 = robot.RpRobotInterface.ReadVarFloat($"R[{259}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftDownData2);
-            var leftDownPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{83}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(leftDownPose2);
-
-            //右上楞
-            var rightUpData = robot.RpRobotInterface.ReadVarFloat($"R[{264}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightUpData);
-            var rightUpPose = robot.RpRobotInterface.ReadVarPose($"PR[{88}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(rightUpPose);
-
-            //右上楞2
-            var rightUpData2 = robot.RpRobotInterface.ReadVarFloat($"R[{265}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightUpData2);
-            var rightUpPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{89}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(rightUpPose2);
-
-            //右下楞
-            var rightDownData = robot.RpRobotInterface.ReadVarFloat($"R[{262}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightDownData);
-            var rightDownPose = robot.RpRobotInterface.ReadVarPose($"PR[{86}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(rightDownPose);
-
-            //右下楞2
-            var rightDownData2 = robot.RpRobotInterface.ReadVarFloat($"R[{263}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightDownData2);
-            var rightDownPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{87}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(rightDownPose2);
-
-            //中间点
-            var middleData = robot.RpRobotInterface.ReadVarFloat($"R[{266}]");
-            adjustProcessParam.MeasurementDataSix.Add(middleData);
-            var middlePose = robot.RpRobotInterface.ReadVarPose($"PR[{59}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(middlePose);
-
-            //左翼板中间点
-            var leftMidData = robot.RpRobotInterface.ReadVarFloat($"R[{267}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftMidData);
-            var leftMidPose = robot.RpRobotInterface.ReadVarPose($"PR[{57}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(leftMidPose);
-
-            //右翼板中间点
-            var rightMidData = robot.RpRobotInterface.ReadVarFloat($"R[{268}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightMidData);
-            var rightMidPose = robot.RpRobotInterface.ReadVarPose($"PR[{58}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(rightMidPose);
-
-            //左翼板中间点2
-            var leftMidData2 = robot.RpRobotInterface.ReadVarFloat($"R[{269}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftMidData2);
-            var leftMidPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{56}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(leftMidPose2);
-
-            //右翼板中间点2
-            var rightMidData2 = robot.RpRobotInterface.ReadVarFloat($"R[{270}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightMidData2);
-            var rightMidPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{55}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(rightMidPose2);
-
-            //腹板板中间点2
-            var midData2 = robot.RpRobotInterface.ReadVarFloat($"R[{271}]");
-            adjustProcessParam.MeasurementDataSix.Add(midData2);
-            var midPose2 = robot.RpRobotInterface.ReadVarPose($"PR[{54}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose2);
-
-            //腹板板中间点3
-            var midData3 = robot.RpRobotInterface.ReadVarFloat($"R[{272}]");
-            adjustProcessParam.MeasurementDataSix.Add(midData3);
-            var midPose3 = robot.RpRobotInterface.ReadVarPose($"PR[{48}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose3);
-
-            //腹板板中间点4
-            var midData4 = robot.RpRobotInterface.ReadVarFloat($"R[{273}]");
-            adjustProcessParam.MeasurementDataSix.Add(midData4);
-            var midPose4 = robot.RpRobotInterface.ReadVarPose($"PR[{49}]");
-            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
-
-            //左翼板点激光采样点
-            var leftLaserPointX = robot.RpRobotInterface.ReadVarFloat($"R[{248}]");
-            adjustProcessParam.MeasurementDataSix.Add(leftLaserPointX);
-
-            //左翼板点激光采样点(用于占位)
-            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
-
-            //右翼板点激光采样点
-            var rightLaserPointX = robot.RpRobotInterface.ReadVarFloat($"R[{249}]");
-            adjustProcessParam.MeasurementDataSix.Add(rightLaserPointX);
-
-            //右翼板点激光采样点(用于占位)
-            adjustProcessParam.LaserMeasurementPoseSix.Add(midPose4);
         }
 
         /// <summary>
@@ -1663,115 +1510,144 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return allScriptProces;
         }
     }
-    public class PlaneFitting
-    {
-        public static void FitPlaneToPoints(List<Vector3> points, out Vector3 normal, out double distance)
-        {
-            if (points == null || points.Count < 3)
-                throw new ArgumentException("至少需要三个点来拟合平面");
 
-            // 计算所有点的平均值（质心）
-            Vector3 centroid = new Vector3(
-                points.Average(p => p.X),
-                points.Average(p => p.Y),
-                points.Average(p => p.Z)
+    public struct Vector33
+    {
+        public double X;
+        public double Y;
+        public double Z;
+
+        public Vector33(double x, double y, double z)
+        {
+            X = x;
+            Y = y;
+            Z = z;
+        }
+    }
+
+    public class CoordinateConverter
+    {
+        public static Vector33 ConvertToUserCoordinateSystem(Vector33 worldPoint, Vector33 userOrigin, double wDeg, double pDeg, double rDeg)
+        {
+            // 1. 将欧拉角转换为弧度
+            double wRad = Math.PI * wDeg / 180;
+            double pRad = Math.PI * pDeg / 180;
+            double rRad = Math.PI * rDeg / 180;
+
+            // 2. 构建旋转矩阵（顺序：X-Y-Z）
+            double[,] Rx = CreateRotationX(wRad);
+            double[,] Ry = CreateRotationY(pRad);
+            double[,] Rz = CreateRotationZ(rRad);
+
+            // 3. 计算总旋转矩阵 R = Rz * Ry * Rx
+            double[,] Rxy = MultiplyMatrices(Ry, Rx);
+            double[,] R = MultiplyMatrices(Rz, Rxy);
+
+            // 4. 转置旋转矩阵（R^T）
+            double[,] RTransposed = TransposeMatrix(R);
+
+            // 5. 计算向量差 (P_world - O_user)
+            Vector33 vectorDifference = new Vector33(
+                worldPoint.X - userOrigin.X,
+                worldPoint.Y - userOrigin.Y,
+                worldPoint.Z - userOrigin.Z
             );
 
-            // 构建协方差矩阵
-            double xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0;
+            // 6. 应用旋转矩阵转置得到用户坐标系点
+            Vector33 userPoint = MultiplyMatrixVector(RTransposed, vectorDifference);
 
-            foreach (var p in points)
-            {
-                Vector3 diff = p - centroid;
-                xx += diff.X * diff.X;
-                xy += diff.X * diff.Y;
-                xz += diff.X * diff.Z;
-                yy += diff.Y * diff.Y;
-                yz += diff.Y * diff.Z;
-                zz += diff.Z * diff.Z;
-            }
-
-            // 计算协方差矩阵的行列式
-            double detX = yy * zz - yz * yz;
-            double detY = xx * zz - xz * xz;
-            double detZ = xx * yy - xy * xy;
-
-            // 找出最大行列式对应的轴
-            double maxDet = Math.Max(detX, Math.Max(detY, detZ));
-
-            if (maxDet <= 0)
-            {
-                // 所有点共线，无法确定唯一平面
-                throw new ArgumentException("点共线，无法确定唯一平面");
-            }
-
-            // 计算法向量
-            if (maxDet == detX)
-            {
-                normal = new Vector3(
-                    detX,
-                    xz * yz - xy * zz,
-                    xy * yz - xz * yy
-                );
-            }
-            else if (maxDet == detY)
-            {
-                normal = new Vector3(
-                    xz * yz - xy * zz,
-                    detY,
-                    xy * xz - yz * xx
-                );
-            }
-            else
-            {
-                normal = new Vector3(
-                    xy * yz - xz * yy,
-                    xy * xz - yz * xx,
-                    detZ
-                );
-            }
-
-            // 归一化法向量
-            normal = normal.Normalized();
-
-            // 计算平面到原点的距离
-            distance = -Vector3.Dot(normal, centroid);
+            return userPoint;
         }
 
-        public struct Vector3
+        // 辅助方法：创建绕X轴的旋转矩阵
+        private static double[,] CreateRotationX(double angle)
         {
-            public double X { get; set; }
-            public double Y { get; set; }
-            public double Z { get; set; }
-
-            public Vector3(double x, double y, double z)
+            double cos = Math.Cos(angle);
+            double sin = Math.Sin(angle);
+            return new double[,]
             {
-                X = x;
-                Y = y;
-                Z = z;
-            }
+            { 1, 0, 0 },
+            { 0, cos, -sin },
+            { 0, sin, cos }
+            };
+        }
 
-            public static Vector3 operator -(Vector3 a, Vector3 b)
+        // 辅助方法：创建绕Y轴的旋转矩阵
+        private static double[,] CreateRotationY(double angle)
+        {
+            double cos = Math.Cos(angle);
+            double sin = Math.Sin(angle);
+            return new double[,]
             {
-                return new Vector3(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
-            }
+            { cos, 0, sin },
+            { 0, 1, 0 },
+            { -sin, 0, cos }
+            };
+        }
 
-            public static double Dot(Vector3 a, Vector3 b)
+        // 辅助方法：创建绕Z轴的旋转矩阵
+        private static double[,] CreateRotationZ(double angle)
+        {
+            double cos = Math.Cos(angle);
+            double sin = Math.Sin(angle);
+            return new double[,]
             {
-                return a.X * b.X + a.Y * b.Y + a.Z * b.Z;
-            }
+            { cos, -sin, 0 },
+            { sin, cos, 0 },
+            { 0, 0, 1 }
+            };
+        }
 
-            public Vector3 Normalized()
-            {
-                double length = Math.Sqrt(X * X + Y * Y + Z * Z);
-                if (length == 0) return this;
-                return new Vector3(X / length, Y / length, Z / length);
-            }
+        // 矩阵相乘
+        private static double[,] MultiplyMatrices(double[,] a, double[,] b)
+        {
+            int rowsA = a.GetLength(0);
+            int colsA = a.GetLength(1);
+            int rowsB = b.GetLength(0);
+            int colsB = b.GetLength(1);
 
-            public override string ToString()
+            if (colsA != rowsB)
+                throw new ArgumentException("矩阵维度不匹配");
+
+            double[,] result = new double[rowsA, colsB];
+            for (int i = 0; i < rowsA; i++)
             {
-                return $"({X}, {Y}, {Z})";
+                for (int j = 0; j < colsB; j++)
+                {
+                    result[i, j] = 0;
+                    for (int k = 0; k < colsA; k++)
+                    {
+                        result[i, j] += a[i, k] * b[k, j];
+                    }
+                }
             }
+            return result;
+        }
+
+        // 矩阵转置
+        private static double[,] TransposeMatrix(double[,] matrix)
+        {
+            int rows = matrix.GetLength(0);
+            int cols = matrix.GetLength(1);
+            double[,] transposed = new double[cols, rows];
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
+                {
+                    transposed[j, i] = matrix[i, j];
+                }
+            }
+            return transposed;
+        }
+
+        // 矩阵与向量相乘
+        private static Vector33 MultiplyMatrixVector(double[,] matrix, Vector33 vector)
+        {
+            return new Vector33(
+                matrix[0, 0] * vector.X + matrix[0, 1] * vector.Y + matrix[0, 2] * vector.Z,
+                matrix[1, 0] * vector.X + matrix[1, 1] * vector.Y + matrix[1, 2] * vector.Z,
+                matrix[2, 0] * vector.X + matrix[2, 1] * vector.Y + matrix[2, 2] * vector.Z
+            );
         }
     }
 }

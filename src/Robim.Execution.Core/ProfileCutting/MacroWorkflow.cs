@@ -252,7 +252,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.PartLengthCompensation, PartLengthCompensation, true, false);//零件长度补偿
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             //AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
-            AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation, false);
+            AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation, true);
             AddChildActivity(Actions.CustomCompensation, CustomCompensation, false);
             // enable=fasle代表不会在流程中执行，只能手动执行
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
@@ -1039,6 +1039,11 @@ namespace Robim.Execution.ProfileCutting
             {
                 foreach (var armExecutionData in process.ArmExecutePlan.ArmExecutionData)
                 {
+                    if (armExecutionData.Type == ArmExecutionData.Types.Type.Ptp)
+                    {
+                        //排除ptp，只取切割段中的外部轴
+                        continue;
+                    }
                     foreach (var targetPoint in armExecutionData.TargetPoint)
                     {
                         if (maxExtVal[0] < targetPoint.ExternalAxis[idx])
@@ -1703,6 +1708,9 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> PressureRollerCompensation(MacroContext activityContext)
         {
             this.LogInfo("Start PressureRollerCompensation.");
+
+            //if(NestWorkflow.LocalConfig.)
+
             ActivityResult ar = ActivityResult.Completed;
             try
             {
@@ -1713,6 +1721,7 @@ namespace Robim.Execution.ProfileCutting
                     MacroExtraData = Macro.ExtraData,
                     NestParam = NestWorkflow.Nest.NestParam,
                     Process = WorkProcess,
+                    Profile = NestWorkflow.Nest.Profile,
                 };
                 adjustProcessParam.CutParamList.AddRange(NestWorkflow.Nest.CutParamList);
 
@@ -1732,7 +1741,6 @@ namespace Robim.Execution.ProfileCutting
                 float maxH = NestWorkflow.Nest.Profile.IdealWidth * 1.1f;
                 float minV = NestWorkflow.Nest.Profile.IdealHeight * 0.9f;
                 float maxV = NestWorkflow.Nest.Profile.IdealHeight * 1.1f;
-
                 var isInRange = (float x, float min, float max) => { return x >= min && x <= max; };
                 var getValidValue = (float x1, float x2, float min, float max) =>
                 {
@@ -1747,7 +1755,7 @@ namespace Robim.Execution.ProfileCutting
 
                 float valueH = getValidValue(inH, outH, minH, maxH);
                 float valueV = getValidValue(inV, outV, minV, maxV);
-                this.LogInfo($"压辊水平值={valueH}[{minV}-{maxV}], 压辊垂直值={valueV}[{minH}-{maxV}]");
+                this.LogInfo($"压辊水平值={valueH}[{minH}-{maxH}], 压辊垂直值={valueV}[{minV}-{maxV}]");
 
                 // 宽在前，高在后
                 //adjustProcessParam.MeasurementData.Add(138.51f);
@@ -1779,8 +1787,15 @@ namespace Robim.Execution.ProfileCutting
                 adjustProcessParam.WorkpieceOriginPose = baseOriginPoseList[0];
 
                 var processNew = activityContext.IPointLaserAdjustment.PressureRollerCompensate(adjustProcessParam);
-                DumpMsg(processNew, "PressureRollerCompensation_out.json", true);
-
+                if (processNew is null)
+                {
+                    log.Error($"PressureRollerCompensate 返回为null. 压辊补偿失败");
+                }
+                else
+                {
+                    DumpMsg(processNew, "PressureRollerCompensation_out.json", true);
+                    WorkProcess = processNew;
+                }
             }
             catch (Exception ex)
             {
@@ -2173,7 +2188,8 @@ namespace Robim.Execution.ProfileCutting
                             }
                         }
                     }
-                    else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation && fabProcess.ToolOperation.Name == "Open_Cutting")
+                    //else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation && fabProcess.ToolOperation.Name == "Open_Cutting")
+                    else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation && fabProcess.ToolOperation.Value == 1)
                     {
                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(151, cutIdx));
                     }
@@ -4144,12 +4160,12 @@ namespace Robim.Execution.ProfileCutting
                         {
                             continue;
                         }
-                        if (toolOperation.Name == "Close_Cutting")
+                        if (toolOperation.Value == 0)
                         {
                             //一刀只有一组开关弧
                             continue;
                         }
-                        if (toolOperation.Name == "Open_Cutting")
+                        if (toolOperation.Value == 1)
                         {
                             //只取开弧后的点
                             foreach (var waypoint in p.ArmMoveLine.WaypointList)
@@ -4248,7 +4264,7 @@ namespace Robim.Execution.ProfileCutting
                     {
                         continue;
                     }
-                    if (toolOperation.Name == "Close_Cutting")
+                    if (toolOperation.Value == 0)
                     {
                         break;
                     }

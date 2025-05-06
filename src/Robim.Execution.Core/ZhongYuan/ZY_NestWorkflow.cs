@@ -32,6 +32,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         {
             return base.CancellationToken;
         }
+
+        /// <summary>
+        /// Nest数据准备
+        /// </summary>
+        /// <param name="newNest"></param>
+        public override async Task<Nest?> PrepareNestAsync(Nest? newNest, bool onlyWait = false)
+        {
+            return await Task.FromResult(newNest);
+        }
         #endregion
     }
 }
