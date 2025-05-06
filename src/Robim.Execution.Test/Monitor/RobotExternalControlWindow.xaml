@@ -1,0 +1,184 @@
+﻿<Window x:Class="Robim.Execution.Test.Monitor.RobotExternalControlWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Robim.Execution.Test.Monitor"
+        mc:Ignorable="d"
+        Title="机器人外部控制" Height="450" Width="800" Background="#FF86C1F7">
+	<Grid>
+		<GroupBox Header="机器人状态" Margin="10,0,560,15">
+			<Grid Margin="0,0,0,0">
+				<Label Content="发送程序号" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<Label Content="运行中" HorizontalAlignment="Left" Margin="10,40,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<Label Content="自动" HorizontalAlignment="Left" Margin="10,80,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<Label Content="T1" HorizontalAlignment="Left" Margin="10,120,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<Label Content="T2" HorizontalAlignment="Left" Margin="10,160,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<Label Content="使能中" HorizontalAlignment="Left" Margin="10,200,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<Label Content="暂停中" HorizontalAlignment="Left" Margin="10,240,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<Label Content="故障中" HorizontalAlignment="Left" Margin="10,280,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<Label Content="原点" HorizontalAlignment="Left" Margin="10,320,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<TextBox HorizontalAlignment="Left" Margin="90,0,0,0" TextWrapping="Wrap" Text="" VerticalAlignment="Top" Width="50"/>
+				<Rectangle x:Name="运行中" HorizontalAlignment="Left" Margin="90,40,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
+				<Rectangle x:Name="自动" HorizontalAlignment="Left" Margin="90,80,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
+				<Rectangle x:Name="T1" HorizontalAlignment="Left" Margin="90,120,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
+				<Rectangle x:Name="T2" HorizontalAlignment="Left" Margin="90,160,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
+				<Rectangle x:Name="使能中" HorizontalAlignment="Left" Margin="90,200,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
+				<Rectangle x:Name="暂停中" HorizontalAlignment="Left" Margin="90,240,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
+				<Rectangle x:Name="故障中" HorizontalAlignment="Left" Margin="90,280,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
+				<Rectangle x:Name="原点" HorizontalAlignment="Left" Margin="90,320,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
+			</Grid>
+		</GroupBox>
+		<GroupBox Header="机器人控制" Margin="253,0,54,13">
+			<Grid>
+				<Button x:Name="长按2秒程序启动" MouseDown="长按2秒程序启动_MouseDown" MouseUp="长按2秒程序启动_MouseUp" Content="长按2秒程序启动" HorizontalAlignment="Left" Margin="50,10,0,0" VerticalAlignment="Top" Height="47" Width="130">
+					<Button.Style>
+						<Style TargetType="Button">
+							<!-- 设置按钮的默认背景颜色 -->
+							<Setter Property="Background" Value="LightGray"/>
+							<!-- 重置控件模板以避免默认或其他样式带来的鼠标悬停颜色变化 -->
+							<Setter Property="Template">
+								<Setter.Value>
+									<ControlTemplate TargetType="Button">
+										<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"  BorderThickness="{TemplateBinding BorderThickness}">
+											<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+										</Border>
+									</ControlTemplate>
+								</Setter.Value>
+							</Setter>
+						</Style>
+					</Button.Style>
+				</Button>
+				<Button x:Name="长按2秒中止程序" MouseDown="长按2秒中止程序_MouseDown" MouseUp="长按2秒中止程序_MouseUp" Content="长按2秒中止程序" HorizontalAlignment="Left" Margin="50,70,0,0" VerticalAlignment="Top" Height="47" Width="130">
+					<Button.Style>
+						<Style TargetType="Button">
+							<!-- 设置按钮的默认背景颜色 -->
+							<Setter Property="Background" Value="LightGray"/>
+							<!-- 重置控件模板以避免默认或其他样式带来的鼠标悬停颜色变化 -->
+							<Setter Property="Template">
+								<Setter.Value>
+									<ControlTemplate TargetType="Button">
+										<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"  BorderThickness="{TemplateBinding BorderThickness}">
+											<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+										</Border>
+									</ControlTemplate>
+								</Setter.Value>
+							</Setter>
+						</Style>
+					</Button.Style>
+				</Button>
+				<Button x:Name="暂停" Content="暂停" HorizontalAlignment="Left" Margin="50,130,0,0" VerticalAlignment="Top" Height="47" Width="130" Click="暂停_Click">
+					<Button.Style>
+						<Style TargetType="Button">
+							<!-- 设置按钮的默认背景颜色 -->
+							<Setter Property="Background" Value="LightGray"/>
+							<!-- 重置控件模板以避免默认或其他样式带来的鼠标悬停颜色变化 -->
+							<Setter Property="Template">
+								<Setter.Value>
+									<ControlTemplate TargetType="Button">
+										<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"  BorderThickness="{TemplateBinding BorderThickness}">
+											<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+										</Border>
+									</ControlTemplate>
+								</Setter.Value>
+							</Setter>
+						</Style>
+					</Button.Style>
+				</Button>
+				<Button x:Name="再启动" Content="再启动" HorizontalAlignment="Left" Margin="50,190,0,0" VerticalAlignment="Top" Height="47" Width="130" Click="再启动_Click">
+					<Button.Style>
+						<Style TargetType="Button">
+							<!-- 设置按钮的默认背景颜色 -->
+							<Setter Property="Background" Value="LightGray"/>
+							<!-- 重置控件模板以避免默认或其他样式带来的鼠标悬停颜色变化 -->
+							<Setter Property="Template">
+								<Setter.Value>
+									<ControlTemplate TargetType="Button">
+										<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"  BorderThickness="{TemplateBinding BorderThickness}">
+											<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+										</Border>
+									</ControlTemplate>
+								</Setter.Value>
+							</Setter>
+						</Style>
+					</Button.Style>
+				</Button>
+				<Button x:Name="复位" Content="复位" HorizontalAlignment="Left" Margin="50,250,0,0" VerticalAlignment="Top" Height="47" Width="130" Click="复位_Click">
+					<Button.Style>
+						<Style TargetType="Button">
+							<!-- 设置按钮的默认背景颜色 -->
+							<Setter Property="Background" Value="LightGray"/>
+							<!-- 重置控件模板以避免默认或其他样式带来的鼠标悬停颜色变化 -->
+							<Setter Property="Template">
+								<Setter.Value>
+									<ControlTemplate TargetType="Button">
+										<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"  BorderThickness="{TemplateBinding BorderThickness}">
+											<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+										</Border>
+									</ControlTemplate>
+								</Setter.Value>
+							</Setter>
+						</Style>
+					</Button.Style>
+				</Button>
+				<Button Content="跳点起弧" HorizontalAlignment="Left" Margin="50,310,0,0" VerticalAlignment="Top" Height="47" Width="130" IsEnabled="False">
+					<Button.Style>
+						<Style TargetType="Button">
+							<!-- 设置按钮的默认背景颜色 -->
+							<Setter Property="Background" Value="LightGray"/>
+							<!-- 重置控件模板以避免默认或其他样式带来的鼠标悬停颜色变化 -->
+							<Setter Property="Template">
+								<Setter.Value>
+									<ControlTemplate TargetType="Button">
+										<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"  BorderThickness="{TemplateBinding BorderThickness}">
+											<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+										</Border>
+									</ControlTemplate>
+								</Setter.Value>
+							</Setter>
+						</Style>
+					</Button.Style>
+				</Button>
+				<Button Content="异常回HOME" HorizontalAlignment="Left" Margin="200,10,0,0" VerticalAlignment="Top" Height="47" Width="130">
+					<Button.Style>
+						<Style TargetType="Button">
+							<!-- 设置按钮的默认背景颜色 -->
+							<Setter Property="Background" Value="LightGray"/>
+							<!-- 重置控件模板以避免默认或其他样式带来的鼠标悬停颜色变化 -->
+							<Setter Property="Template">
+								<Setter.Value>
+									<ControlTemplate TargetType="Button">
+										<Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"  BorderThickness="{TemplateBinding BorderThickness}">
+											<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+										</Border>
+									</ControlTemplate>
+								</Setter.Value>
+							</Setter>
+						</Style>
+					</Button.Style>
+				</Button>
+				<Button Content="防撞传感器未屏蔽" HorizontalAlignment="Left" Margin="200,70,0,0" VerticalAlignment="Top" Height="47" Width="130">
+				<Button.Style>
+					<Style TargetType="Button">
+						<!-- 设置按钮的默认背景颜色 -->
+						<Setter Property="Background" Value="LightGray"/>
+						<!-- 重置控件模板以避免默认或其他样式带来的鼠标悬停颜色变化 -->
+						<Setter Property="Template">
+							<Setter.Value>
+								<ControlTemplate TargetType="Button">
+									<Border Background="{TemplateBinding Background}" 
+                                BorderBrush="{TemplateBinding BorderBrush}" 
+                                BorderThickness="{TemplateBinding BorderThickness}">
+										<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+									</Border>
+								</ControlTemplate>
+							</Setter.Value>
+						</Setter>
+					</Style>
+				</Button.Style>
+				</Button>
+
+			</Grid>
+		</GroupBox>
+	</Grid>
+</Window>

@@ -56,7 +56,7 @@ namespace Robim.Execution.Test
         {
             get
             {
-                return MonitorForm.Instance;
+                return MonitorForm.MonitorFormInstance;
             }
         }
 
