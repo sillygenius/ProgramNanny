@@ -7,12 +7,14 @@ using System.Data;
 using System.Windows;
 using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using ILogger = RP.Log.ILogger;
+using Robim.Execution.Test.Monitor;
 
 namespace Robim.Execution.Monitor
 {
 	public partial class MonitorForm : Form, RP.Log.ILoggerHost
 	{
-		private static volatile MonitorForm _instance; // 使用volatile确保多线程下的可见性
+		private static volatile MonitorForm _MonitorFormInstance; // 使用volatile确保多线程下的可见性
+																	
 		private static object syncRoot = new Object();
 
 		public NestWorkflow NestWorkflow
@@ -20,7 +22,6 @@ namespace Robim.Execution.Monitor
 			get
 			{
 				return NestWorkflow.Instance;
-
 			}
 		}
 
@@ -84,23 +85,33 @@ namespace Robim.Execution.Monitor
 			};
 		}
 
-		public static MonitorForm Instance
+		public static MonitorForm MonitorFormInstance
 		{
 			get
 			{
-				if (_instance == null)
+				if (_MonitorFormInstance == null)
 				{
 					lock (syncRoot)
 					{
-						if (_instance == null)
+						if (_MonitorFormInstance == null)
 						{
-							_instance = new MonitorForm();
+							_MonitorFormInstance = new MonitorForm();
 						}
 					}
 				}
-				return _instance;
+				return _MonitorFormInstance;
 			}
 		}
+
+		public RobotExternalControlWindow RobotExternalControlWindow
+        {
+            get
+            {
+                return RobotExternalControlWindow.RobotExternalControlInstance;
+            }
+        }
+
+		
 		private void RobimExecutionLog查询ToolStripMenuItem_Click(object sender, EventArgs e)
 		{
 			RobimExecutionLogQueryForm robimExecutionLogQueryForm = new RobimExecutionLogQueryForm();
@@ -116,7 +127,7 @@ namespace Robim.Execution.Monitor
 
 		private void MonitorForm_FormClosed(object sender, FormClosedEventArgs e)
 		{
-			_instance = null;
+			_MonitorFormInstance = null;
 		}
 
 		private void OrderRecord查询ToolStripMenuItem_Click(object sender, EventArgs e)
@@ -226,17 +237,25 @@ namespace Robim.Execution.Monitor
 		private void OnButtonPrevPartbutton_Click(object sender, EventArgs e)
 		{
 			this.LogInfo($"点击零件[<-]按钮。NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
-            NestWorkflow.NestLoadFileWorkflow.CurPartIndex -= 1;
-            this.LogInfo($"NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
+			NestWorkflow.NestLoadFileWorkflow.CurPartIndex -= 1;
+			this.LogInfo($"NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
 		}
 
 		private void OnButtonNextPartbutton_Click(object sender, EventArgs e)
 		{
 			this.LogInfo($"点击零件[<-]按钮。NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
-            NestWorkflow.NestLoadFileWorkflow.CurPartIndex += 1;
-            this.LogInfo($"NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
+			NestWorkflow.NestLoadFileWorkflow.CurPartIndex += 1;
+			this.LogInfo($"NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
 		}
 
-		
+		/// <summary>
+		/// 机器人外部控件窗口
+		/// </summary>
+		/// <param name="sender"></param>
+		/// <param name="e"></param>
+		private void RobotExternalControbutton_Click(object sender, EventArgs e)
+		{
+			 RobotExternalControlWindow.Show();
+		}
 	}
 }

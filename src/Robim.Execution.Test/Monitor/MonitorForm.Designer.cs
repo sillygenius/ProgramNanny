@@ -50,6 +50,7 @@
 			OnButtonWritePlcUnloadPartInfobutton = new Button();
 			txtNestFiletextBox = new TextBox();
 			OnButtonSelectNestFilebutton = new Button();
+			RobotExternalControbutton = new Button();
 			menuStrip1.SuspendLayout();
 			groupBox1.SuspendLayout();
 			groupBox2.SuspendLayout();
@@ -89,6 +90,7 @@
 			// 
 			// groupBox1
 			// 
+			groupBox1.Controls.Add(RobotExternalControbutton);
 			groupBox1.Controls.Add(屏蔽进行零件重复加工的判断checkBox);
 			groupBox1.Controls.Add(屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox);
 			groupBox1.Controls.Add(屏蔽向中控发送数据checkBox);
@@ -271,6 +273,16 @@
 			OnButtonSelectNestFilebutton.UseVisualStyleBackColor = true;
 			OnButtonSelectNestFilebutton.Click += OnButtonSelectNestFilebutton_Click;
 			// 
+			// RobotExternalControbutton
+			// 
+			RobotExternalControbutton.Location = new Point(374, 20);
+			RobotExternalControbutton.Name = "RobotExternalControbutton";
+			RobotExternalControbutton.Size = new Size(143, 23);
+			RobotExternalControbutton.TabIndex = 4;
+			RobotExternalControbutton.Text = "机器人外部控制";
+			RobotExternalControbutton.UseVisualStyleBackColor = true;
+			RobotExternalControbutton.Click += RobotExternalControbutton_Click;
+			// 
 			// MonitorForm
 			// 
 			AutoScaleDimensions = new SizeF(7F, 17F);
@@ -322,5 +334,6 @@
 		private TextBox txtNestNametextBox;
 		private TextBox GenPartNametextBox;
 		private Label PartIndexlabel;
+		private Button RobotExternalControbutton;
 	}
 }
