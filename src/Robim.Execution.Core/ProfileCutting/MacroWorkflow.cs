@@ -1208,6 +1208,9 @@ namespace Robim.Execution.ProfileCutting
             RDP.Process prePushRollerContolScript = CreatePrePushRollerControlScript(activityContext);
             //推料
             RDP.Process pushScriptProcess = GeneratePushScriptProcess(activityContext);
+            float curtPushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(Macro), 0, out Pose refSys);
+            this.LogInfo($"零件[{NestWorkflow.CurPartIndex + 1}]宏[{PartWorkflow.CurMacroIndex + 1}]推料值:{pushScriptProcess:F2}, 推料+refSys.Z={curtPushAxisVal + refSys.Position.Z:F2}");
+
             //推料后压辊控制
             RDP.Process postPushRollerControlScript = CreatePostPushRollerControlScript(activityContext);
 
@@ -4004,7 +4007,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <param name="maxExtVal"></param>
-        protected float ExtractMacroPreparePushVal(Robim.Data.Process.Process process, int extIdx)
+        protected float ExtractMacroPreparePushVal(Robim.Data.Process.Process process, int extIdx, out Pose refSys)
         {
             float[] extArr = new float[] { -99999999 };
             ArmExecutionData? pushData = ExtractMacroFirstLine(process);
@@ -4013,7 +4016,12 @@ namespace Robim.Execution.ProfileCutting
                 throw new Exception("提取推料值失败");
             }
             extArr[0] = (float)pushData.TargetPoint[pushData.TargetPoint.Count - 1].ExternalAxis[extIdx];
+            refSys = pushData.RefSys;
             return extArr[0];
+        }
+        protected float ExtractMacroPreparePushVal(Robim.Data.Process.Process process, int extIdx)
+        {
+            return ExtractMacroPreparePushVal(process, extIdx, out Pose refSys);
         }
 
         /// <summary>
