@@ -452,6 +452,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             if (leftFirePose == null || rightFirePose == null)
                 throw new Exception("找不到点激光采样的左右翼板的起弧点，不能进行动态硬补偿!");
 
+            var poses = new[] { leftPose, rightPose };
+
+            if (poses.Any(p => p.Position.X == 0 || p.Position.Y == 0 || p.Position.Z == 0 || p.Orientation.X == 0 || p.Orientation.Y == 0 || p.Orientation.Z == 0 || p.Orientation.W == 0))
+                throw new Exception("用户坐标系为空！");
+            
             leftFirePose = ChangeToUserFrame(leftFirePose, leftPose);
             rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
 
