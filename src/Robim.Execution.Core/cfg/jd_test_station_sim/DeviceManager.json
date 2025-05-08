@@ -1,0 +1,444 @@
+{
+  "production_line_info": {
+    "name": "嘉定测试站",
+    "line_id": "JD_TEST_STATION",
+    "feeding_station_id": "XCCK02",
+    "vision_sorting_url": "http://10.0.10.28:9201",
+    "vision_sorting_station_id": "STATION-XINGCAI-DOWN2"
+  },
+  "device_list": [
+    {
+      "id": 1,
+      "name": "robot",
+      "connection_info": {
+        "type": "IPV4",
+        "address": "192.168.2.116",
+        "port": 11002,
+        "account": "anonymous",
+        "password": ""
+      },
+      "description": "",
+      "sub_type": "SimRobot",
+      "robot": {
+        "brand": "fanuc",
+        "model": "kr210",
+        "joint_count": 6,
+        "ex_axis_count": 1,
+        "urdf_file": "cfg/xn_530.urdf",
+        "tool_file": "cfg/tool111.json",
+        "origin_position": [
+          -45.466,
+          -72.31,
+          -46.103,
+          65.258,
+          59.267,
+          -73.656,
+          -12000
+        ],
+        "start_position": [
+          -45.466,
+          -72.31,
+          -46.103,
+          65.258,
+          59.267,
+          -73.656,
+          -12000
+        ],
+        "tool_num": 15,
+        "base_num": 15,
+        "control_mode": "OFFLINE_PROGRAMMING",
+        "plan_param_file": "cfg/PlanParam.json",
+        "start_joint_state": {
+          "name": [],
+          "position": [
+            -45.466,
+            -72.31,
+            -46.103,
+            65.258,
+            59.267,
+            -73.656,
+            -12000
+          ],
+          "velocity": [],
+          "effort": []
+        },
+        "signal_table": [
+          {
+            "name": "cut_status",
+            "value": "DI15"
+          },
+          {
+            "name": "cut_power",
+            "value": "DO16"
+          },
+          {
+            "name": "cut_status",
+            "value": "DI15"
+          },
+          {
+            "name": "laser_dis",
+            "value": "laser_data_real"
+          },
+          {
+            "name": "laser_start_vision",
+            "value": "DO6"
+          },
+          {
+            "name": "laser_end_vision",
+            "value": "DO7"
+          }
+        ],
+        "UToolNum": "1",
+        "UFrameNum": "1",
+        "ToolPRAddr": 52,
+        "FramePRAddr": 51,
+        "joint_groups": [
+          {
+            "group_id": 1,
+            "unit": "deg",
+            "Joints": [
+              {
+                "name": "J1",
+                "type": 0,
+                "index": 0
+              },
+              {
+                "name": "J2",
+                "type": 0,
+                "index": 1
+              },
+              {
+                "name": "J3",
+                "type": 0,
+                "index": 2
+              },
+              {
+                "name": "J4",
+                "type": 0,
+                "index": 3
+              },
+              {
+                "name": "J5",
+                "type": 0,
+                "index": 4
+              },
+              {
+                "name": "J6",
+                "type": 0,
+                "index": 5
+              }
+            ]
+          },
+          {
+            "group_id": 2,
+            "unit": "mm",
+            "Joints": [
+              {
+                "name": "J1",
+                "type": 1,
+                "index": 1
+              }
+            ]
+          },
+          {
+            "group_id": 3,
+            "unit": "mm",
+            "Joints": [
+              {
+                "name": "J1",
+                "type": 1,
+                "index": 0
+              }
+            ]
+          }
+        ],
+        "upload_protocal": "FTP",
+        "upload_port": 21,
+        "upload_dir": "md:\\",
+        "LinePosePrAddr": 50,
+        "GroupMask": "1,*,*,*,*",
+        "ptp_speed": 10,
+        "independent_speed": 20
+      }
+    },
+    {
+      "id": 2,
+      "name": "plc",
+      "connection_info": {
+        "type": "IPV4",
+        "address": "opc.tcp://192.168.2.10:4840",
+        "port": 0,
+        "account": "",
+        "password": ""
+      },
+      "description": "",
+      "sub_type": "SimProfilePLC",
+      "plc": {
+        "brand": "",
+        "model": ""
+      },
+      "parameters": [
+        {
+          "name": "is_zy_b",
+          "value": "True"
+        },
+        {
+          "name": "enable_heartbeat",
+          "value": "True"
+        },
+        {
+          "name": "NodeID_ROOT",
+          "value": "ns=3;s=\"DB720_OPC_UA_IF\""
+        },
+        {
+          "name": "NodeID_型材信息",
+          "value": "\"PLC-PC\".\"喷码型材信息\""
+        },
+        {
+          "name": "NodeID_零件信息",
+          "value": "\"PLC-PC\".\"喷码零件信息\""
+        },
+        {
+          "name": "NodeID_喷码工位型材ID",
+          "value": "\"PLC-PC\".\"喷码工位型材ID\""
+        },
+        {
+          "name": "NodeID_喷码工位零件索引",
+          "value": "\"PLC-PC\".\"喷码工位零件索引\""
+        },
+        {
+          "name": "NodeID_喷码控制字节",
+          "value": "\"PLC-PC\".\"喷码控制字节\""
+        },
+        {
+          "name": "NodeID_喷码参数字节",
+          "value": "\"PLC-PC\".\"喷码参数字节\""
+        },
+        {
+          "name": "NodeID_上位机喷码状态字节",
+          "value": "\"PLC-PC\".\"喷码上位机状态字节\""
+        },
+        {
+          "name": "NodeID_切割控制字节",
+          "value": "\"PLC-PC\".\"切割控制字节\""
+        },
+        {
+          "name": "NodeID_上位机切割状态字节",
+          "value": "\"PLC-PC\".\"切割上位机状态字节\""
+        },
+        {
+          "name": "NodeID_切割参数字节1",
+          "value": "\"PLC-PC\".\"切割参数字节1\""
+        },
+        {
+          "name": "NodeID_切割参数字节2",
+          "value": "\"PLC-PC\".\"切割参数字节2\""
+        },
+        {
+          "name": "NodeID_切割工位状态",
+          "value": "\"PLC-PC\".\"切割工位状态\""
+        },
+        {
+          "name": "NodeID_切割工位宏索引",
+          "value": "\"PLC-PC\".\"切割工位宏索引\""
+        },
+        {
+          "name": "NodeID_切割工位零件索引",
+          "value": "\"PLC-PC\".\"切割工位零件索引\""
+        },
+        {
+          "name": "NodeID_切割工位型材ID",
+          "value": "\"PLC-PC\".\"切割工位型材ID\""
+        },
+        {
+          "name": "NodeID_长零件下料",
+          "value": "\"PC-PLC\".\"长零件下料\""
+        },
+        {
+          "name": "NodeID_短零件下料",
+          "value": "\"PC-PLC\".\"短零件下料\""
+        },
+        {
+          "name": "NodeID_切割房气压表",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"气压\""
+        },
+        {
+          "name": "NodeID_正向有功总电能",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"正向有功电能\""
+        },
+        {
+          "name": "NodeID_起弧运行时长",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"当日起弧时间\""
+        },
+        {
+          "name": "NodeID_切割机器人开机运行时长",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"设备运行时间_Second\""
+        },
+        {
+          "name": "NodeID_开弧次数",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"涡流帽起弧次数记忆\""
+        },
+        {
+          "name": "NodeID_切割机器人程序运行时长",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"切割机器人运行时间_Second\""
+        },
+        {
+          "name": "NodeID_当日起弧次数",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"当日起弧次数\""
+        },
+        {
+          "name": "NodeID_累计起弧次数",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"设备累计起弧次数\""
+        },
+        {
+          "name": "NameValueDict_开弧次数",
+          "value": "\"PLC-PC\".\"电子看板数据\".\"涡流帽起弧次数记忆\""
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "spray_robot",
+      "connection_info": {
+        "type": "IPV4",
+        "address": "192.168.2.117",
+        "port": 11002,
+        "account": "anonymous",
+        "password": ""
+      },
+      "description": "",
+      "sub_type": "SimRobot",
+      "robot": {
+        "brand": "fanuc",
+        "model": "kr210",
+        "joint_count": 6,
+        "ex_axis_count": 1,
+        "urdf_file": "cfg/xn_530.urdf",
+        "tool_file": "cfg/tool111.json",
+        "origin_position": [
+          -45.466,
+          -72.31,
+          -46.103,
+          65.258,
+          59.267,
+          -73.656,
+          -12000
+        ],
+        "start_position": [
+          -45.466,
+          -72.31,
+          -46.103,
+          65.258,
+          59.267,
+          -73.656,
+          -12000
+        ],
+        "tool_num": 15,
+        "base_num": 15,
+        "control_mode": "OFFLINE_PROGRAMMING",
+        "plan_param_file": "cfg/PlanParam.json",
+        "start_joint_state": {
+          "name": [],
+          "position": [
+            -45.466,
+            -72.31,
+            -46.103,
+            65.258,
+            59.267,
+            -73.656,
+            -12000
+          ],
+          "velocity": [],
+          "effort": []
+        },
+        "signal_table": [
+          {
+            "name": "cut_status",
+            "value": "DI15"
+          },
+          {
+            "name": "cut_power",
+            "value": "DO16"
+          },
+          {
+            "name": "cut_status",
+            "value": "DI15"
+          },
+          {
+            "name": "laser_dis",
+            "value": "laser_data_real"
+          },
+          {
+            "name": "laser_start_vision",
+            "value": "DO6"
+          },
+          {
+            "name": "laser_end_vision",
+            "value": "DO7"
+          }
+        ],
+        "UToolNum": "-1",
+        "UFrameNum": "-1",
+        "ToolPRAddr": 52,
+        "FramePRAddr": 51,
+        "joint_groups": [
+          {
+            "group_id": 1,
+            "unit": "deg",
+            "Joints": [
+              {
+                "name": "J1",
+                "type": 0,
+                "index": 0
+              },
+              {
+                "name": "J2",
+                "type": 0,
+                "index": 1
+              },
+              {
+                "name": "J3",
+                "type": 0,
+                "index": 2
+              },
+              {
+                "name": "J4",
+                "type": 0,
+                "index": 3
+              },
+              {
+                "name": "J5",
+                "type": 0,
+                "index": 4
+              },
+              {
+                "name": "J6",
+                "type": 0,
+                "index": 5
+              }
+            ]
+          }
+        ],
+        "upload_protocal": "FTP",
+        "upload_port": 21,
+        "upload_dir": "md:\\",
+        "LinePosePrAddr": 50,
+        "GroupMask": "*,*,*,*,*"
+      }
+    },
+    {
+      "id": 4,
+      "name": "printer",
+      "connection_info": {
+        "type": "IPV4",
+        "address": "localhost",
+        "port": 8045,
+        "account": "",
+        "password": ""
+      },
+      "description": "",
+      "sub_type": "XinShanLianPUV",
+      "is_simulation_mode": true
+    }
+  ]
+}
