@@ -1590,7 +1590,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected RDP.Process CreatePostPushRollerControlScript(MacroContext activityContext)
+        protected virtual RDP.Process CreatePostPushRollerControlScript(MacroContext activityContext)
         {
             this.LogInfo($"Start 生成推料后压辊控制处理..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             int inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
