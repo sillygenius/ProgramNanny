@@ -385,7 +385,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             // 项目号
             string projectNumber = part.ProjectNumber;
-            projectNumber = "N1131";
+            //projectNumber = "N1131";
             string txt1 = $"{projectNumber}-{part.SerialNumber}";
             string txt2 = $"{part.WorkingLacation}-DNV/{part.Quality}";
             //string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";

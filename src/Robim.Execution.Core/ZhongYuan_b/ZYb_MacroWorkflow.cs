@@ -135,6 +135,66 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return profileCutPushScript;
         }
 
+        protected override RDP.Process CreatePostPushRollerControlScript(MacroContext activityContext)
+        {
+            this.LogInfo($"Start 生成推料后压辊控制处理..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            int inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+            int inHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+            int outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+            int outHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+            //型材剩余长度
+            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, activityContext.Data);
+            //推料值
+            float pushVal = ExtractMacroMaxPushVal(WorkProcess, 0);
+            //零件左端值
+            float partLeftOriginDis = pushVal + profileRestLen;
+            //零件左端是否超过出料水平压辊
+            if (partLeftOriginDis > OUT_ROLLER_HORIZONTAL_DIS_ARR[1])
+            {
+                //水平压辊是否干涉
+                outHorizontalSignal = RollerIntersectMacro(activityContext.Data, OUT_ROLLER_HORIZONTAL_DIS_ARR) ?
+                    ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+            }
+            else
+            {
+                outHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+            }
+            //零件左端是否超过出料垂直压辊
+            if (partLeftOriginDis > OUT_ROLLER_VERTICAL_DIS_ARR[1])
+            {
+                //outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                //垂直压辊是否干涉
+                outVerticalSignal = RollerIntersectMacro(activityContext.Data, OUT_ROLLER_VERTICAL_DIS_ARR) ?
+                    ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+            }
+            else
+            {
+                outVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+            }
+            //是否是脱手宏
+            bool isReleaseHandMacro = IsUnclamped();
+            if (isReleaseHandMacro)
+            {
+                //脱手宏，开进料垂直、水平压辊
+                inVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+                inHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+            }
+
+            //小车是否超进料压辊
+            bool? carOverInRoller = CarOverInVerticalRoller(Macro);
+            if (carOverInRoller != null)
+            {
+                inVerticalSignal = carOverInRoller == true ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+                inHorizontalSignal = inVerticalSignal;
+                this.LogInfo($"推料后压辊控制，小车超进料压辊, MacroId:{activityContext.Data.Id}");
+            }
+            //是否联动
+            bool? isCoordCut = IsCoordCut(Macro, 0);
+            var ret = CreatePostPushRollerControlScript(activityContext, inVerticalSignal, inHorizontalSignal, outVerticalSignal, outHorizontalSignal, isCoordCut);
+            this.LogInfo($"End 生成推料后压辊控制处理. {ret}");
+            return ret;
+        }
+
         /// <summary>
         /// 是否联动
         /// </summary>
