@@ -130,6 +130,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         ret = ActivityResult.Failed;
                     }
                 }
+                else if(IsSourceNestChanged)
+                {
+                    this.LogWarn($"plcNestID={plcNestID},No={Nest.No}. Webcam规划数据已经更新，重新获取。。。");
+                    if (null == await OnProfileFeedAsync())
+                    {
+                        ret = ActivityResult.Failed;
+                    }
+                }
+                IsSourceNestChanged = false;
             }
 
             上位机切割状态字节_Value status = 上位机切割状态字节_Value.状态正常;

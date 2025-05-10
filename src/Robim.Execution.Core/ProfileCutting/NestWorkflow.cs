@@ -216,7 +216,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 当前加工的Nest
         /// </summary>
-        public Nest Nest
+        public Nest? Nest
         {
             get
             {
@@ -240,6 +240,16 @@ namespace Robim.Execution.ProfileCutting
                 TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.Initialized);
                 this.LogInfo($"setNest触发NestWorkflowStateChanged事件.");
             }
+        }
+
+        private int _isSourceNestChanged = 0; // 0 表示 false，1 表示 true
+        /// <summary>
+        /// Nest对应的webcam中的数据是否被修改（重新计算）
+        /// </summary>
+        public bool IsSourceNestChanged
+        {
+            get => Interlocked.CompareExchange(ref _isSourceNestChanged, 0, 0) != 0;
+            set => Interlocked.Exchange(ref _isSourceNestChanged, value ? 1 : 0);
         }
 
         /// <summary>
