@@ -11,10 +11,13 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+	  <Compile Remove="cfg\新文件夹\**" />
 	  <Compile Remove="Debugger\**" />
 	  <Compile Remove="ZhongYuan\cfg\**" />
+	  <EmbeddedResource Remove="cfg\新文件夹\**" />
 	  <EmbeddedResource Remove="Debugger\**" />
 	  <EmbeddedResource Remove="ZhongYuan\cfg\**" />
+	  <None Remove="cfg\新文件夹\**" />
 	  <None Remove="Debugger\**" />
 	  <None Remove="ZhongYuan\cfg\**" />
 	</ItemGroup>
@@ -33,6 +36,24 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <None Update="cfg\jd_test_station\DeviceManager.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\jd_test_station\NestWorkflow.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\jd_test_station\Planner.cfg">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\jd_test_station_sim\DeviceManager.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\jd_test_station_sim\NestWorkflow.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\jd_test_station_sim\Planner.cfg">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
 	  <None Update="cfg\xn_a\DeviceManager.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>

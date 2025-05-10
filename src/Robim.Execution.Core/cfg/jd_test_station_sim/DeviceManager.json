@@ -126,6 +126,11 @@
                 "name": "J6",
                 "type": 0,
                 "index": 5
+              },
+              {
+                "name": "E1",
+                "type": 1,
+                "index": 0
               }
             ]
           },
@@ -137,17 +142,6 @@
                 "name": "J1",
                 "type": 1,
                 "index": 1
-              }
-            ]
-          },
-          {
-            "group_id": 3,
-            "unit": "mm",
-            "Joints": [
-              {
-                "name": "J1",
-                "type": 1,
-                "index": 0
               }
             ]
           }

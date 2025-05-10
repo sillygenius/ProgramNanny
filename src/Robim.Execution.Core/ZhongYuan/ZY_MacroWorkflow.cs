@@ -446,19 +446,24 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
 
             //对点激光补偿进行二次补偿
-            //SinglePointHardCompensation(workeProcess, this.Macro.Position);
+            SinglePointHardCompensation(workeProcess, this.Macro.Position);
 
 
             if (leftFirePose == null || rightFirePose == null)
                 throw new Exception("找不到点激光采样的左右翼板的起弧点，不能进行动态硬补偿!");
 
+            var poses = new[] { leftPose, rightPose };
+
+            if (poses.Any(p => p.Position.X == 0 || p.Position.Y == 0 || p.Position.Z == 0 || p.Orientation.X == 0 || p.Orientation.Y == 0 || p.Orientation.Z == 0 || p.Orientation.W == 0))
+                throw new Exception("用户坐标系为空！");
+            
             leftFirePose = ChangeToUserFrame(leftFirePose, leftPose);
             rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
 
-            SinglePointAutoCompensation(workeProcess,
-                                            this.Macro.Position,
-                                            leftFirePose,
-                                            rightFirePose);
+            //SinglePointAutoCompensation(workeProcess,
+            //                                this.Macro.Position,
+            //                                leftFirePose,
+            //                                rightFirePose);
 
             WorkProcess = workeProcess;
 
@@ -722,17 +727,17 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                                 //左端宏右翼板
                                                                 targetPoint.Pose.Position.X += 2;
                                                                 targetPoint.Pose.Position.Z -= 0.5;
-                                                                targetPoint.Pose.Position.Y += 1;
+                                                                targetPoint.Pose.Position.Y -= 0;
                                                                 break;
                                                             case FaceType.ProfileHLeft:
                                                                 //左端宏左翼板
                                                                 targetPoint.Pose.Position.Z -= 2.5;
-                                                                targetPoint.Pose.Position.Y -= 1;
+                                                                targetPoint.Pose.Position.Y -= 4;
                                                                 break;
                                                             case FaceType.ProfileHMid:
                                                                 //左端宏腹板
                                                                 targetPoint.Pose.Position.X -= 2;
-                                                                targetPoint.Pose.Position.Y -= 1;
+                                                                targetPoint.Pose.Position.Y -= 4;
                                                                 break;
                                                             default:
                                                                 break;
@@ -747,17 +752,17 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                                 //右端宏右翼板
                                                                 targetPoint.Pose.Position.X += 2;
                                                                 targetPoint.Pose.Position.Z += 0;
-                                                                targetPoint.Pose.Position.Y -= 1;
+                                                                targetPoint.Pose.Position.Y -= 0;
                                                                 break;
                                                             case FaceType.ProfileHLeft:
                                                                 //右端宏左翼板
                                                                 targetPoint.Pose.Position.Z -= 2;
-                                                                targetPoint.Pose.Position.Y -= 1;
+                                                                targetPoint.Pose.Position.Y -= 4;
                                                                 break;
                                                             case FaceType.ProfileHMid:
                                                                 //右端宏腹板
                                                                 targetPoint.Pose.Position.X += 5;
-                                                                targetPoint.Pose.Position.Y -= 1;
+                                                                targetPoint.Pose.Position.Y -= 4;
                                                                 break;
                                                             default:
                                                                 break;
@@ -766,7 +771,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                     default:
                                                         break;
                                                 }
-
+                                                targetPoint.Pose.Position.Y += 1;
                                             }
                                         }
                                     }
@@ -816,7 +821,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                 case ArmExecutionData.Types.Type.Line:
                                     if (dataList[0].Type == ArmExecutionData.Types.Type.Line)
                                     {
-                                        FaceType? loc; double deltYHLeft = 0d, deltZHLeft = 0d, deltYHRight = 0d, deltZHRight = 0d;
+                                        FaceType? loc; double deltXHLeft = 0d, deltYHLeft = 0d, deltZHLeft = 0d, deltXHRight = 0d, deltYHRight = 0d, deltZHRight = 0d;
                                         var firstFirePoint = data.TargetPoint[0];
 
                                         if (data.TargetPoint[1].Pose.Position.Y < this.Nest.Profile.IdealWidth && data.TargetPoint[1].Pose.Position.Y > 0)
@@ -827,6 +832,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                         {
                                             loc = FaceType.ProfileHRight;
                                             {
+                                                deltXHRight = rightFirePose.Position.X - data.TargetPoint[1].Pose.MoveZ(10).Position.X;
                                                 deltYHRight = rightFirePose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
                                                 deltZHRight = rightFirePose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
                                             }
@@ -835,11 +841,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                         {
                                             loc = FaceType.ProfileHLeft;
                                             {
+                                                deltXHLeft = leftFirePose.Position.X - data.TargetPoint[1].Pose.MoveZ(10).Position.X;
                                                 deltYHLeft = leftFirePose.Position.Y - data.TargetPoint[1].Pose.MoveZ(10).Position.Y;
                                                 deltZHLeft = leftFirePose.Position.Z - data.TargetPoint[1].Pose.MoveZ(10).Position.Z;
                                             }
                                         }
-
+                                        deltZHRight -= 1;
                                         foreach (var targetPoint in data.TargetPoint)
                                         {
                                             if (targetPoint.Pose != null)
@@ -852,17 +859,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                             case FaceType.ProfileHRight:
                                                                 //左端宏右翼板
                                                                 targetPoint.Pose.Position.X += 2;
+                                                                targetPoint.Pose.Position.X += deltXHRight;
                                                                 targetPoint.Pose.Position.Y += deltYHRight;
                                                                 targetPoint.Pose.Position.Z += deltZHRight;
                                                                 break;
                                                             case FaceType.ProfileHLeft:
                                                                 //左端宏左翼板
+                                                                targetPoint.Pose.Position.X += deltXHLeft;
                                                                 targetPoint.Pose.Position.Y += deltYHLeft;
                                                                 targetPoint.Pose.Position.Z += deltZHLeft;
                                                                 break;
                                                             case FaceType.ProfileHMid:
                                                                 //左端宏腹板
                                                                 targetPoint.Pose.Position.X -= 2;
+
+                                                                targetPoint.Pose.Position.X += deltXHLeft;
+                                                                targetPoint.Pose.Position.Y += deltYHLeft;
+                                                                targetPoint.Pose.Position.Z += deltZHLeft;
                                                                 break;
                                                             default:
                                                                 break;
@@ -876,17 +889,24 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                             case FaceType.ProfileHRight:
                                                                 //右端宏右翼板
                                                                 targetPoint.Pose.Position.X += 2;
+                                                                targetPoint.Pose.Position.X += deltXHRight;
                                                                 targetPoint.Pose.Position.Y += deltYHRight;
                                                                 targetPoint.Pose.Position.Z += deltZHRight;
                                                                 break;
                                                             case FaceType.ProfileHLeft:
                                                                 //右端宏左翼板
+                                                                targetPoint.Pose.Position.X += deltXHLeft;
                                                                 targetPoint.Pose.Position.Y += deltYHLeft;
                                                                 targetPoint.Pose.Position.Z += deltZHLeft;
                                                                 break;
                                                             case FaceType.ProfileHMid:
                                                                 //右端宏腹板
                                                                 targetPoint.Pose.Position.X += 5;
+
+                                                                targetPoint.Pose.Position.X += deltXHLeft;
+                                                                targetPoint.Pose.Position.Y += deltYHLeft;
+                                                                targetPoint.Pose.Position.Z += deltZHLeft;
+
                                                                 break;
                                                             default:
                                                                 break;
