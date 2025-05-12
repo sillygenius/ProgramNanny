@@ -737,7 +737,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                             case FaceType.ProfileHMid:
                                                                 //左端宏腹板
                                                                 targetPoint.Pose.Position.X -= 2;
-                                                                targetPoint.Pose.Position.Y -= 4;
+                                                                targetPoint.Pose.Position.Y -= 1;
                                                                 break;
                                                             default:
                                                                 break;
