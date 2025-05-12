@@ -139,7 +139,7 @@
 						</Style>
 					</Button.Style>
 				</Button>
-				<Button Content="异常回HOME" HorizontalAlignment="Left" Margin="200,10,0,0" VerticalAlignment="Top" Height="47" Width="130">
+				<Button x:Name="异常回HOME" Content="异常回HOME" HorizontalAlignment="Left" Margin="200,10,0,0" VerticalAlignment="Top" Height="47" Width="130" Click="异常回HOME_Click">
 					<Button.Style>
 						<Style TargetType="Button">
 							<!-- 设置按钮的默认背景颜色 -->
