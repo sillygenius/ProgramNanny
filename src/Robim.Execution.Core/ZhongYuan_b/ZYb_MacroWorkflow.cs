@@ -1,5 +1,6 @@
 ﻿using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
+using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
 using Robim.Device.Robot.ArmScript.Act.Fanuc;
 using Robim.Execution.Workflow;
 using RP.Log;
@@ -399,6 +400,110 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             this.LogInfo($"End 零件下料-不需要下料--------------");
             return ActivityResult.Completed;
+        }
+
+        /// <summary>
+        /// 型材下料
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected override async Task<ActivityResult> UnloadProfile(MacroContext activityContext)
+        {
+            this.LogInfo($"Start -----------------------型材下料zyb..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            Macro macro = activityContext.Data;
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_PROFILE_UNLOAD";
+            Robim.Data.Process.Process macroProcess = WorkProcess;
+            //零件
+            int partIdx = CalcPartIndex(NestWorkflow.Nest, macro);
+            Part part = NestWorkflow.Nest.Parts[partIdx];
+            //宏的索引
+            int macroIdx = 0;
+            List<Macro> partMacros = CollectPartMacros(part);
+            for (; macroIdx < partMacros.Count; macroIdx++)
+            {
+                if (partMacros[macroIdx].Id == macro.Id)
+                {
+                    break;
+                }
+            }
+            //余料长度
+            //float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
+            //推料值
+            float pushVal = ExtractMacroMaxPushVal(macroProcess, 0);
+            //零件左端值
+            //float partLeftOriginDis = pushVal + profileRestLen;
+            //同步执行零件出料
+            bool unloadProfile = false;
+            if (macroIdx >= partMacros.Count - 1)
+            {
+                float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
+                //bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
+                bool partTranslate = true;
+                //型材下料
+                if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
+                {
+                    float restLen = NestWorkflow.ProfileRestLength;
+                    //float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(macro), 0);
+                    //bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
+                    //this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand}");
+                    unloadProfile = CarCutEdgeDistanceSafe(macro) ?? false;
+                    this.LogInfo($"型材下料zyb,余料长度:{restLen},是否下料：{unloadProfile}");
+                    if (unloadProfile)
+                    {
+                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process()
+                        {
+                            ExecuteSrc = new RDP.ProcExecuteSrc()
+                            {
+                                Src = new RDP.SrcFile()
+                                {
+                                    Name = scriptProcess.ProcessSequence.Name,
+                                    Content = new ProfileCutNestDischargeScript()
+                                    {
+                                        ProgName = scriptProcess.ProcessSequence.Name,
+                                        ProfileRestLen = restLen,
+                                        //等零件下料完成
+                                        WaitPartDischarge = partTranslate
+                                    }.Print().ToString()
+                                }
+                            }
+                        });
+                        unloadProfile = true;
+                    }
+                }
+            }
+            Robim.Data.Process.ActionResult ret;
+            ActivityResult ar = ActivityResult.Completed;
+            if (unloadProfile)
+            {
+                ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+                if (ret.Ret != ErrorCode.Ok)
+                {
+                    return ToActivityResult(ret);
+                }
+                //等待型材下料后处理执行完成
+                NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
+                // TODO: 这里给PLC写余料(废料)下料信息
+                var aret = await WriteUnloadProfileToPlc(activityContext);
+                if (!aret.IsCompleted)
+                {
+                    ret = ToActionResult(aret);
+                }
+
+                this.LogInfo($"End 型材下料zyb-----------------------. {ret}");
+                ar = ToActivityResult(ret);
+            }
+            else
+            {
+                this.LogInfo($"End 型材下料zyb-不需要下料-----------------------");
+            }
+
+            // 型材加工结束
+            NestWorkflow.State = ActivityState.AllCompleted;
+            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+
+            return ar;
         }
 
     }
