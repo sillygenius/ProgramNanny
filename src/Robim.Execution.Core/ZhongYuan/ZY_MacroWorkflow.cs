@@ -29,81 +29,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPointV2, false);
             AddChildActivity(Actions.LaserPointCompensation, LaserPointCompensationV2, false);
             AddChildActivity(Actions.Cut, Cut);
-            AddChildActivity(Actions.MoveToHomePosition, ArmHome, false);
+            //AddChildActivity(Actions.MoveToHomePosition, ArmHome, false);
             AddChildActivity(Actions.CartMoveToHomePosition, CartHome, false);
             AddChildActivity(Actions.PushToCuttingPosition, PushCoarsePositioning, false);
             AddChildActivity(Actions.DownPressureRoller, PushFinePositioning, false);
             AddChildActivity(Actions.UnloadProfile, Blanking, false);
         }
 
-        protected async Task<ActivityResult> ArmHome(MacroContext activityContext)
+        public async Task<ActivityResult> GoArmHome(Project p)
         {
-            var homeJointState = new JointState();
-            homeJointState.Position.AddRange(Robim.Device.Robot.RobotPlannerCfg.StartJointState.Position);
-
-            var homeJoint = new ProcArmP2P();
-            homeJoint.Positions.AddRange(homeJointState.Position);
-
-
-            // 取当前机械臂位置
-            var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
-            var cutJointState = cut_robot.RpRobotInterface.GetJointState();
-            var curJointState = new JointState();
-            curJointState.Position.AddRange(cutJointState.Position.Where((x, i) => i > 0));
-            curJointState.Position.Add(cutJointState.Position.FirstOrDefault());
-
-            var startJoint = new ProcArmP2P();
-            startJoint.Positions.AddRange(curJointState.Position);
-
-            var proc = new RDP.Process
-            {
-                ProcessSequence = new ProcessSequence
-                {
-                    Name = "RP_GO_HOME",
-                    ProcessList =
-                    {
-                        new RDP.Process()
-                        {
-                            ArmP2P = startJoint,
-                        },
-                        new RDP.Process()
-                        {
-                            ArmP2P = homeJoint,
-                        }
-                    }
-                }
-            };
-
-            if (NestWorkflow.Nest == null)
-                throw new Exception("没有当前任务!");
-
-            var workpiece = NestWorkflow.Nest?.Workpiece.Clone();
-            var workpiecePose = workpiece?.OriginPose.Clone();
-            //调整工件位置
-            if (workpiecePose?.Orientation.W == -1)
-            {
-                workpiecePose.Position.Y = -workpiecePose.Position.Y;
-                workpiecePose.Position.Z = -workpiecePose.Position.Z;
-                workpiecePose.Orientation.W = 1;
-            }
-            workpiece.OriginPose = workpiecePose;
-            RDP.Project project = new()
-            {
-                Workpiece = workpiece,
-                Process = proc,
-            };
-
-
-            var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project);
-
-            if (null == proc_planned)
+            if (null == p)
             {
                 this.LogError($"回Home规划失败！");
                 return ActivityResult.Failed;
             }
 
-            var ar = NestWorkflow.Executor.DoProcess(proc_planned.Process, "", CancellationToken);
-            return Activity.ToActivityResult(ar);
+            var ar = NestWorkflow.Executor.DoProcess(p.Process, "", CancellationToken);
+            return await Task.FromResult(Activity.ToActivityResult(ar));
 
         }
 
@@ -456,7 +398,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             if (poses.Any(p => p.Position.X == 0 || p.Position.Y == 0 || p.Position.Z == 0 || p.Orientation.X == 0 || p.Orientation.Y == 0 || p.Orientation.Z == 0 || p.Orientation.W == 0))
                 throw new Exception("用户坐标系为空！");
-            
+
             leftFirePose = ChangeToUserFrame(leftFirePose, leftPose);
             rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
 
