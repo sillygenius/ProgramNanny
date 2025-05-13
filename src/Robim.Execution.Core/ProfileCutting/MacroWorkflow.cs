@@ -3773,8 +3773,8 @@ namespace Robim.Execution.ProfileCutting
             proc = proc.Clone();
             //proc = Robim.Data.Utility.FromJsonFile<RDP.Process>(@"H:\Downloads\CuttingProcess[0]_before.json");
             //process.ToJsonFile(@"D:\Download\process.json", true);
-            // 找到开弧点
-            (var toolOp, var processSequence, var toolIndex) = proc.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Name == "Open_Cutting" && x.Value == 1); });
+            // 找到开弧点 name = Open_Cutting or arc
+            (var toolOp, var processSequence, var toolIndex) = proc.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Value == 1); });
             if (null == toolOp)
             {
                 //this.LogError($"查找开弧点失败！无法跳点切割，停止切割！");
