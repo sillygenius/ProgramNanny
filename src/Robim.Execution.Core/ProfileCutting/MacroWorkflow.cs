@@ -622,11 +622,11 @@ namespace Robim.Execution.ProfileCutting
                     Name = "a_air_cylider_judgment_f"
                 }
             };
-            int hole = 0;
-            if (macroType == 2)
-            {
-                hole = HOLE_MACRO.Contains(activityContext.Data.SerialNumber) ? 1 : 2;
-            }
+            int hole = MacroHoleType(activityContext.Data);
+            //if (macroType == 2)
+            //{
+            //    hole = HOLE_MACRO.Contains(activityContext.Data.SerialNumber) ? 2 : 1;
+            //}
             RDP.Process process = new RDP.Process()
             {
                 ProcessSequence = new RDP.ProcessSequence()
@@ -864,7 +864,8 @@ namespace Robim.Execution.ProfileCutting
                 prePushVal = ExtractMacroPreparePushVal(GetWorkProcess(preMacro), 0);
                 if (preMacro.Position == Macro.Types.Position.Mid)
                 {
-                    preHole = HOLE_MACRO.Contains(preMacro.SerialNumber) ? 2 : 1;
+                    //preHole = HOLE_MACRO.Contains(preMacro.SerialNumber) ? 2 : 1;
+                    preHole = MacroHoleType(preMacro);
                 }
             }
             //是否是脱手宏
@@ -892,11 +893,11 @@ namespace Robim.Execution.ProfileCutting
                     Name = "a_air_cylider_judgment_f"
                 }
             };
-            int hole = 0;
-            if (macroType == 2)
-            {
-                hole = HOLE_MACRO.Contains(activityContext.Data.SerialNumber) ? 1 : 2;
-            }
+            int hole = MacroHoleType(activityContext.Data);
+            //if (macroType == 2)
+            //{
+            //    hole = HOLE_MACRO.Contains(activityContext.Data.SerialNumber) ? 2 : 1;
+            //}
             RDP.Process process = new RDP.Process()
             {
                 ProcessSequence = new RDP.ProcessSequence()
@@ -942,6 +943,21 @@ namespace Robim.Execution.ProfileCutting
             DumpMsg(process, "PressureRollerAutoOp_out.json", true);
             this.LogDebug("End 组装推料前压辊控制处理process.");
             return process;
+        }
+
+        /// <summary>
+        /// 中间宏
+        /// </summary>
+        /// <param name="macroNo"></param>
+        /// <returns></returns>
+        protected int MacroHoleType(Macro macro)
+        {
+            int hole = 0;
+            if (macro.Position == Macro.Types.Position.Mid)
+            {
+                hole = HOLE_MACRO.Contains(macro.SerialNumber) ? 2 : 1;
+            }
+            return hole;
         }
 
         /// <summary>
@@ -2036,16 +2052,16 @@ namespace Robim.Execution.ProfileCutting
                                         //第几个脱手宏
                                         //int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, macro, 0);
                                         this.LogInfo($"多刀间推料，第{cutIdx + 1}刀，PrePushVal:{prePushVal}，是否是脱手宏={rightUnclamped}，第{releaseHandNum}个脱手宏");
-                                        int hole = 0;
-                                        int preHole = 0;
-                                        if (macro.Position == Macro.Types.Position.Mid)
-                                        {
-                                            hole = HOLE_MACRO.Contains(macro.SerialNumber) ? 1 : 2;
-                                        }
-                                        if (preMacro != null && preMacro.Position == Macro.Types.Position.Mid)
-                                        {
-                                            preHole = HOLE_MACRO.Contains(preMacro.SerialNumber) ? 1 : 2;
-                                        }
+                                        int hole = MacroHoleType(macro);
+                                        int preHole = preMacro == null ? 0 : MacroHoleType(preMacro);
+                                        //if (macro.Position == Macro.Types.Position.Mid)
+                                        //{
+                                        //    hole = HOLE_MACRO.Contains(macro.SerialNumber) ? 1 : 2;
+                                        //}
+                                        //if (preMacro != null && preMacro.Position == Macro.Types.Position.Mid)
+                                        //{
+                                        //    preHole = HOLE_MACRO.Contains(preMacro.SerialNumber) ? 1 : 2;
+                                        //}
                                         // 是否脱手切割,1：脱手；2：非脱手
                                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(113, rightUnclamped ? 1 : 2));
                                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(143, releaseHandNum));

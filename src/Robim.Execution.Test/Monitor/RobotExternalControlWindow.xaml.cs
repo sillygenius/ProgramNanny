@@ -1,4 +1,6 @@
-﻿using RP.Log;
+﻿using Org.BouncyCastle.Asn1.X509;
+using Robim.Execution.ProfileCutting.JingHang;
+using RP.Log;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -101,7 +103,7 @@ namespace Robim.Execution.Test.Monitor
 	
 		private async void 长按2秒程序启动1()
 		{			
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRobotProgramStartup";
+			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
 			requestRobotDto.Request_Address = "R[420]";
 			requestRobotDto.Write_Value = "10";
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
@@ -155,7 +157,7 @@ namespace Robim.Execution.Test.Monitor
 
 		private async void 长按2秒中止程序1()
 		{			
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRobotProgramStartup";
+			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
 			requestRobotDto.Request_Address = "R[422]";
 			requestRobotDto.Write_Value = "10";
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
@@ -176,54 +178,102 @@ namespace Robim.Execution.Test.Monitor
 		/// <param name="url"></param>
 		/// <param name="requestRobotDto"></param>
 		/// <returns></returns>
-		public async Task<int?> HTTPPOST(string url,RequestRobotDto requestRobotDto)
+		public async Task<int?> HTTPPOST<T>(string url, T requestDto)
 		{
-            // 创建 HttpClient 实例
-            using (HttpClient client = new HttpClient())
-            {
+			// 创建 HttpClient 实例
+			using (HttpClient client = new HttpClient())
+			{
 				WebResponse webResponse = new WebResponse();
-                try
-                {
-                    // 将 DTO 对象序列化为 JSON
-                    string jsonContent = JsonSerializer.Serialize(requestRobotDto);
-                    HttpContent httpContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+				try
+				{
+					// 将 DTO 对象序列化为 JSON
+					string jsonContent = JsonSerializer.Serialize(requestDto);
+					HttpContent httpContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
-                    // 发送 POST 请求
-                    HttpResponseMessage response = await client.PostAsync(url, httpContent);
-					
+					// 发送 POST 请求
+					HttpResponseMessage response = await client.PostAsync(url, httpContent);
 
-                    // 检查响应状态码
-                    if (response.IsSuccessStatusCode)
-                    {						
-                        // 读取并反序列化响应内容
-                        string responseBody = await response.Content.ReadAsStringAsync();
+					// 检查响应状态码
+					if (response.IsSuccessStatusCode)
+					{
+						// 读取并反序列化响应内容
+						string responseBody = await response.Content.ReadAsStringAsync();
 						var options = new JsonSerializerOptions
 						{
 							PropertyNameCaseInsensitive = true,
 						};
-						webResponse = JsonSerializer.Deserialize<WebResponse>(responseBody,options);
-						if(webResponse.Code == 0)
+						webResponse = JsonSerializer.Deserialize<WebResponse>(responseBody, options);
+						if (webResponse.Code == 0)
 						{
 							this.LogInfo($"响应Code: {webResponse.Code} Message: {webResponse.Message}");
 						}
 						else
 						{
 							this.LogError($"响应Code: {webResponse.Code} Message: {webResponse.Message}");
-						}						
-                    }
-                    else
-                    {
+						}
+					}
+					else
+					{
 						this.LogError($"响应Error: {response.StatusCode} Reason: {await response.Content.ReadAsStringAsync()}");
-                    }
-                }
-                catch (Exception ex)
-                {
+					}
+				}
+				catch (Exception ex)
+				{
 					// 处理异常
 					this.LogError($"An error occurred: {ex.Message}");
-                }
+				}
 				return webResponse.Code;
-            }
+			}
 		}
+
+		public async Task<int?> HTTPGET(string url)
+		{
+			// 创建 HttpClient 实例
+			using (HttpClient client = new HttpClient())
+			{
+				WebResponse webResponse = new WebResponse();
+				try
+				{
+					// 发送 GET 请求
+					HttpResponseMessage response = await client.GetAsync(url);
+
+					if (response.IsSuccessStatusCode)
+					{
+						// 确保请求成功
+						response.EnsureSuccessStatusCode();
+
+						// 读取响应内容
+						string responseBody = await response.Content.ReadAsStringAsync();
+
+						var options = new JsonSerializerOptions
+						{
+							PropertyNameCaseInsensitive = true,
+						};
+						webResponse = JsonSerializer.Deserialize<WebResponse>(responseBody, options);
+
+						if (webResponse.Code == 0)
+						{
+							this.LogInfo($"响应Code: {webResponse.Code} Message: {webResponse.Message}");
+						}
+						else
+						{
+							this.LogError($"响应Code: {webResponse.Code} Message: {webResponse.Message}");
+						}
+					}
+					else
+					{
+						this.LogError($"响应Error: {response.StatusCode} Reason: {await response.Content.ReadAsStringAsync()}");
+					}
+					
+				}
+				catch (HttpRequestException e)
+				{
+					this.LogError($"Exception Caught! Message :{e.Message}");
+				}
+				return webResponse.Code;
+			}
+		}
+			 
 
 		#region DTO
 		public class RequestRobotDto
@@ -242,7 +292,7 @@ namespace Robim.Execution.Test.Monitor
 
 		public class WebResponse
 		{
-			public int? Code { set; get; } = 0;
+			public int? Code { set; get; }
 
 			public string? Message { set; get; }
 
@@ -255,7 +305,7 @@ namespace Robim.Execution.Test.Monitor
 		private async void 暂停_Click(object sender, RoutedEventArgs e)
 		{
 			暂停.Background = new SolidColorBrush(Colors.Blue);
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRobotProgramStartup";
+			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
 			requestRobotDto.Request_Address = "R[421]";
 			requestRobotDto.Write_Value = "10";
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
@@ -272,7 +322,7 @@ namespace Robim.Execution.Test.Monitor
 		private async void 再启动_Click(object sender, RoutedEventArgs e)
 		{
 			再启动.Background = new SolidColorBrush(Colors.Blue);
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRobotProgramStartup";
+			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
 			requestRobotDto.Request_Address = "R[423]";
 			requestRobotDto.Write_Value = "10";
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
@@ -289,7 +339,7 @@ namespace Robim.Execution.Test.Monitor
 		private async void 复位_Click(object sender, RoutedEventArgs e)
 		{
 			复位.Background = new SolidColorBrush(Colors.Blue);
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRobotProgramStartup";
+			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
 			requestRobotDto.Request_Address = "R[419]";
 			requestRobotDto.Write_Value = "10";
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
@@ -302,6 +352,23 @@ namespace Robim.Execution.Test.Monitor
 				复位.Background = new SolidColorBrush(Colors.Red);
 			}
 		}
+
+		private async void 异常回HOME_Click(object sender, RoutedEventArgs e)
+		{
+			异常回HOME.Background = new SolidColorBrush(Colors.Blue);
+			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/robotMoveToHomePosition";
+			int? ResultCode = await HTTPPOST(url,new object());
+			if (ResultCode == 0)
+			{
+				异常回HOME.Background = new SolidColorBrush(Colors.Green);
+			}
+			else
+			{
+				异常回HOME.Background = new SolidColorBrush(Colors.Red);
+			}
+		}
 		#endregion
+
+		
 	}
 }
