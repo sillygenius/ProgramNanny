@@ -299,6 +299,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     return 1;
                 case "LW":
                 case "U":
+                case "SE":
+                case "LU":
                     return 2;
                 case "CS":
                     return 3;
