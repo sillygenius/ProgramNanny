@@ -448,10 +448,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
                 {
                     float restLen = NestWorkflow.ProfileRestLength;
+                    //角钢工艺的边距、零件间隔和套料不一致，这里通过宏路径的计算余料长度
+                    //计算宏轮廓的X范围
+                    float[]? countorRange = MacroCountorRange(macro, true);
+                    if (countorRange != null)
+                    {
+                        float offset = NestWorkflow.Nest.Profile.ActualLength - NestWorkflow.Nest.Profile.RawLength;
+                        restLen = countorRange[0] + offset;
+                        this.LogInfo($"型材下料zyb,根据宏路径计算余料，宏路径X范围:({countorRange[0]},{countorRange[1]}),型材偏移:{offset}={NestWorkflow.Nest.Profile.ActualLength}-{NestWorkflow.Nest.Profile.RawLength}");
+                    }
+        
                     //float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(macro), 0);
                     //bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
                     //this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand}");
-                    unloadProfile = CarCutEdgeDistanceSafe(macro) ?? false;
+                            unloadProfile = CarCutEdgeDistanceSafe(macro) ?? false;
                     this.LogInfo($"型材下料zyb,余料长度:{restLen},是否下料：{unloadProfile}");
                     if (unloadProfile)
                     {

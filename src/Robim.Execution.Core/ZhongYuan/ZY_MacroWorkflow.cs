@@ -667,7 +667,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                         {
                                                             case FaceType.ProfileHRight:
                                                                 //左端宏右翼板
-                                                                targetPoint.Pose.Position.X += 2;
+                                                                targetPoint.Pose.Position.X += 7;
                                                                 targetPoint.Pose.Position.Z -= 0.5;
                                                                 targetPoint.Pose.Position.Y -= 0;
                                                                 break;
@@ -692,7 +692,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                         {
                                                             case FaceType.ProfileHRight:
                                                                 //右端宏右翼板
-                                                                targetPoint.Pose.Position.X += 2;
+                                                                targetPoint.Pose.Position.X += 7;
                                                                 targetPoint.Pose.Position.Z += 0;
                                                                 targetPoint.Pose.Position.Y -= 0;
                                                                 break;

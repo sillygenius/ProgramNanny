@@ -3782,8 +3782,8 @@ namespace Robim.Execution.ProfileCutting
             }
             //DumpMsg(processSequence, "processSequence_before.json");
 
-            int preMoveIndex = toolIndex - 2;
-            // toolIndex-1是set_var(151)设置第几刀
+            // 如果有插入切割前的移动点，那么在开弧指令之前
+            int preMoveIndex = toolIndex - 1;
             var preMove = processSequence.ProcessList[preMoveIndex];
             //DumpMsg(preMove, "preMove.json");
             //var cutList = processSequence.ProcessList[toolIndex + 1];
@@ -3826,8 +3826,8 @@ namespace Robim.Execution.ProfileCutting
             }
             else
             {
-                preMoveIndex = toolIndex - 1;
-                processSequence.ProcessList.Insert(preMoveIndex, newApproachProc);
+                preMoveIndex = toolIndex;
+                processSequence.ProcessList.Insert(toolIndex, newApproachProc);
             }
 
             // 把切割第一个点给删除了
