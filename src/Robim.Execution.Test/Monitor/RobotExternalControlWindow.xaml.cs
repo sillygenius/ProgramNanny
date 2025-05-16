@@ -33,8 +33,6 @@ namespace Robim.Execution.Test.Monitor
 		private bool isPressedStartProgram = false; // 按钮是否被按下
 		private bool isPressedTerminationProgram = false; // 按钮是否被按下
 		private DispatcherTimer 长按2秒中止程序timer;
-
-		//private DispatcherTimer 更新机器人状态timer;
 		private System.Timers.Timer 更新机器人状态timer;
 
 
@@ -139,13 +137,11 @@ namespace Robim.Execution.Test.Monitor
 					// 使用Dispatcher.Invoke在UI线程上执行
 					Application.Current.Dispatcher.Invoke(() =>
 					{
-						// 运行倍率直接赋值
 						运行倍率.Text = cut_robot.RpRobotInterface.ReadVar("R[437]", 1);
 					});
 				}
 				else
 				{
-					// 运行倍率直接赋值
 					运行倍率.Text = cut_robot.RpRobotInterface.ReadVar("R[437]", 1);
 				}
 
