@@ -64,6 +64,7 @@ namespace Robim.Execution.ProfileCutting
         MoveToStartPoint = 24,      // 从当前位置移动到该宏路径的起始点
         CartMoveToHomePosition = 25,
         PartLengthCompensation = 26, //零件长度补偿
+        ApplyCompensationParam = 27, // 根据配置参数进行补偿
     };
 
 
@@ -256,6 +257,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.CustomCompensation, CustomCompensation, false);
             // enable=fasle代表不会在流程中执行，只能手动执行
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
+            AddChildActivity(Actions.ApplyCompensationParam, ApplyCompensationParam, false);
             AddChildActivity(Actions.ApproachArm, ApproachArm);
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
@@ -4322,10 +4324,30 @@ namespace Robim.Execution.ProfileCutting
 
 
         #region Compensation
+        /// <summary>
+        /// 根据配置参数进行补偿
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected virtual async Task<ActivityResult> ApplyCompensationParam(MacroContext activityContext)
+        {
+            ApplyCompensationParam(WorkProcess);
+            return await Task.FromResult(ActivityResult.Completed);
+        }
 
-        public void ApplyCompensationParam(RDP.Process? process)
+        public bool ApplyCompensationParam(RDP.Process? process)
         {
             var compParam = NestWorkflow.LocalConfig.Compensation;
+            if (compParam is null)
+            {
+                this.LogError("补偿参数Compensation为空，无法补偿。");
+                return false;
+            }
+            if (compParam.CompensationLocation is null)
+            {
+                this.LogError("补偿参数CompensationLocation为空，无法补偿。");
+                return false;
+            }
             //compParam.CompensationPartLength.LeftNegativeBevel
             var macroPosition = GetMacroPosition();
             foreach (var proc in process?.ProcessSequence?.ProcessList!)
@@ -4344,8 +4366,13 @@ namespace Robim.Execution.ProfileCutting
                 else
                 {
                     this.LogWarn($"发现无面板信息的process!");
+                    continue;
                 }
+
+                ApplyCompensationParam(proc, NestWorkflow.LocalConfig.Compensation, macroPosition, bevelType);
             }
+
+            return true;
         }
 
         /// <summary>
@@ -4355,29 +4382,79 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="compensationParam"></param>
         /// <param name="macroPosition"></param>
         /// <param name="bevelType"></param>
-        public static void ApplyCompensationParam(RDP.Process? process, RDP.Cutting.Compensation compensationParam,
+        public bool ApplyCompensationParam(RDP.Process? process, RDP.Cutting.Compensation compensationParam,
             WorkflowConfig.Types.MacroPosition macroPosition, RDP.Cutting.BevelType bevelType)
         {
+            // x方向由零件长度补偿来做
             float offsetX = 0;
             float offsetY = 0;
             float offsetZ = 0;
-            switch(macroPosition)
+            string macroTypeStr = "";
+            // 脱手宏
+            if (macroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.UnClamped))
             {
-                case WorkflowConfig.Types.MacroPosition.Left:
-                    if (bevelType == BevelType.TopBevel)
-                    {
-                        offsetX = compensationParam.CompensationLocation.LastMacroPositiveBevelPosition;
-                        offsetY = compensationParam.CompensationPartLength.LeftPositiveBevel;
-                    }
-                    else if (bevelType == BevelType.BottomBevel)
-                    {
-                        offsetX = compensationParam.CompensationPartLength.LeftNegativeBevel;
-                    }
-                    break;
-                default:
-                    break;
+                macroTypeStr = "脱手宏";
+                if (bevelType == BevelType.TopBevel)            // 正破口
+                {
+                    offsetY = compensationParam.CompensationLocation.UnclampPositiveBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.UnclampPositiveBevelMacroZOffset;
+                }
+                else if (bevelType == BevelType.BottomBevel)    // 反破口
+                {
+                    offsetY = compensationParam.CompensationLocation.UnclampNegativeBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.UnclampNegativeBevelMacroZOffset;
+                }
+                else                                            // 直切
+                {
+                    offsetY = compensationParam.CompensationLocation.UnclampOrthoBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.UnclampOrthoBevelMacroZOffset;
+                }
+            }
+            // 左端宏
+            else if (macroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.Left))
+            {
+                macroTypeStr = "左端宏";
+                if (bevelType == BevelType.TopBevel)
+                {
+                    offsetY = compensationParam.CompensationLocation.LeftPositiveBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.LeftPositiveBevelMacroZOffset;
+                }
+                else if (bevelType == BevelType.BottomBevel)
+                {
+                    offsetY = compensationParam.CompensationLocation.LeftNegativeBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.LeftNegativeBevelMacroZOffset;
+                }
+                else
+                {
+                    offsetY = compensationParam.CompensationLocation.LeftOrthoBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.LeftOrthoBevelMacroZOffset;
+                }
+            }
+            // 右端宏（非脱手宏）
+            else if (macroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.Right))
+            {
+                macroTypeStr = "右端宏（非脱手宏）";
+                if (bevelType == BevelType.TopBevel)
+                {
+                    offsetY = compensationParam.CompensationLocation.RightPositiveBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.RightPositiveBevelMacroZOffset;
+                }
+                else if (bevelType == BevelType.BottomBevel)
+                {
+                    offsetY = compensationParam.CompensationLocation.RightNegativeBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.RightNegativeBevelMacroZOffset;
+                }
+                else
+                {
+                    offsetY = compensationParam.CompensationLocation.RightOrthoBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.RightOrthoBevelMacroZOffset;
+                }
             }
 
+            this.LogInfo($"按照类型【{macroTypeStr}】坡口【{bevelType}】补偿：x={offsetX:F2}, y={offsetY:F2},z={offsetZ:F2}");
+            ApplyPositionCompensation(process, offsetX, offsetY, offsetZ, true);
+
+            return true;
         }
 
         /// <summary>

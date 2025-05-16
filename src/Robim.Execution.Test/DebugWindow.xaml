@@ -110,6 +110,7 @@
                             </StackPanel>
                         </Expander>
                         <Button Click="Button_Macro_Test_Click" Margin="2">推料后压辊</Button>
+                        <Button x:Name="btnApplyCompensationParam" Background="Orange" Click="Button_Macro_Test_Click" Margin="2">设置参数补偿</Button>
                         <Button x:Name="btnCustomCompensation" Background="DarkCyan" Click="Button_Macro_Test_Click" Margin="2">自定义补偿</Button>
                         <Popup x:Name="popupCustomCompensation" IsOpen="False" StaysOpen="False" PlacementTarget="{Binding ElementName=btnCustomCompensation}" >
                             <Border Background="White" BorderBrush="DarkBlue" BorderThickness="1" Padding="20">
