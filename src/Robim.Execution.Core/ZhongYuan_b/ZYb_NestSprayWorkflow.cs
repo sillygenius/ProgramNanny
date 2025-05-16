@@ -454,6 +454,26 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //    log.Warn($"喷码软件停止失败，返回值={printRet}");
             //}
 
+            // 2.1 喷码前先启动在清除（2025/5/16）
+            var res = printer.GetStatus();
+            if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                while (true) 
+                {
+                    res = printer.StartPrint();
+                    if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                        Logger.Error("启动失败");
+                    else
+                        break;
+                }
+                
+                res = printer.ClearBuffer();
+            }
+            else
+            {
+                res = printer.ClearBuffer();
+            }
+
             //判断喷码机是否上电
             var StatusRes = printer.GetStatus();
             if(StatusRes != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success) 
@@ -513,6 +533,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 AddSetVar(scriptProcess, 66, (float)part.Length <= 500 ? 1 : 2, "喷码模板");
 
             });
+
+            //喷码完成后停止
+            res = printer.StopPrint();
 
             if (!aRet.IsCompleted)
             {
