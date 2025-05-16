@@ -295,14 +295,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             switch (PartWorkflow.Part?.WorkingLacation)
             {
                 case "SU":
+                case "SW":
+                case "CS":
+                case "CW":
                 case "SS":
                     return 1;
                 case "LW":
-                case "U":
-                case "SE":
-                case "LU":
+                case "WU":
+                case "MU":
+                case "WM":
+                case "WW":
                     return 2;
-                case "CS":
+                case "U":
+                case "LU":
+                case "E":
                     return 3;
                 default:
                     return 1;
