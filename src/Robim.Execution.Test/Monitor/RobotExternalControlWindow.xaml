@@ -19,7 +19,7 @@
 				<Label Content="故障中" HorizontalAlignment="Left" Margin="10,280,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
 				<Label Content="原点" HorizontalAlignment="Left" Margin="10,320,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
 				<Label Content="运行倍率" HorizontalAlignment="Left" Margin="10,360,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
-				<Label Content="电池电量低" HorizontalAlignment="Left" Margin="10,400,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<Label Content="电池电量" HorizontalAlignment="Left" Margin="10,400,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
 				<Rectangle x:Name="连接状态" HorizontalAlignment="Left" Margin="90,0,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White"/>
 				<Rectangle x:Name="运行中" HorizontalAlignment="Left" Margin="90,40,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
 				<Rectangle x:Name="自动" HorizontalAlignment="Left" Margin="90,80,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />

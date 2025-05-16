@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using static Robim.Execution.Test.Monitor.RobotExternalControlWindow;
+using Application = System.Windows.Application;
 using Color = System.Windows.Media.Color;
 using ILogger = RP.Log.ILogger;
 
@@ -29,11 +30,13 @@ namespace Robim.Execution.Test.Monitor
 		RequestRobotDto requestRobotDto = new RequestRobotDto();
 
 		private DispatcherTimer 长按2秒程序启动timer;
-        private bool isPressedStartProgram = false; // 按钮是否被按下
+		private bool isPressedStartProgram = false; // 按钮是否被按下
 		private bool isPressedTerminationProgram = false; // 按钮是否被按下
 		private DispatcherTimer 长按2秒中止程序timer;
 
-		private DispatcherTimer 更新机器人状态timer;
+		//private DispatcherTimer 更新机器人状态timer;
+		private System.Timers.Timer 更新机器人状态timer;
+
 
 		public static RobotExternalControlWindow RobotExternalControlInstance
 		{
@@ -64,12 +67,10 @@ namespace Robim.Execution.Test.Monitor
 			};
 			长按2秒中止程序timer.Tick += 长按2秒中止程序Timer_Tick;
 
-			更新机器人状态timer = new DispatcherTimer
-			{
-				Interval = TimeSpan.FromMilliseconds(500)
-			};
-			更新机器人状态timer.Tick += 更新机器人状态timer_Tick;
-			更新机器人状态timer.Start();
+			更新机器人状态timer = new System.Timers.Timer(500);
+			更新机器人状态timer.Elapsed += 更新机器人状态timer_Tick;
+			更新机器人状态timer.AutoReset = true;
+			更新机器人状态timer.Enabled = true;
 		}
 
 		private async void 更新机器人状态timer_Tick(object? sender, EventArgs e)
@@ -79,7 +80,8 @@ namespace Robim.Execution.Test.Monitor
 
 			if (status == DeviceStatus.Normal)
 			{
-				连接状态.Fill = new SolidColorBrush(Colors.Green);
+				SetElementColor("连接状态", Colors.Green);
+
 				var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
 
 				// 定义状态映射配置
@@ -131,8 +133,22 @@ namespace Robim.Execution.Test.Monitor
 					}, "Red")
 				};
 
-				// 运行倍率直接赋值
-				运行倍率.Text = cut_robot.RpRobotInterface.ReadVar("R[437]", 1);
+				// 检查是否需要调用Dispatcher
+				if (!Application.Current.Dispatcher.CheckAccess())
+				{
+					// 使用Dispatcher.Invoke在UI线程上执行
+					Application.Current.Dispatcher.Invoke(() =>
+					{
+						// 运行倍率直接赋值
+						运行倍率.Text = cut_robot.RpRobotInterface.ReadVar("R[437]", 1);
+					});
+				}
+				else
+				{
+					// 运行倍率直接赋值
+					运行倍率.Text = cut_robot.RpRobotInterface.ReadVar("R[437]", 1);
+				}
+
 
 				// 执行状态更新
 				foreach (var config in 状态映射配置)
@@ -168,7 +184,7 @@ namespace Robim.Execution.Test.Monitor
 			}
 			else
 			{
-				连接状态.Fill = new SolidColorBrush(Colors.Red);
+				SetElementColor("连接状态", Colors.Red);
 			}
 		}
 
@@ -179,12 +195,27 @@ namespace Robim.Execution.Test.Monitor
 		/// <param name="color"></param>
 		private void SetElementColor(string elementName, Color color)
 		{
-			var element = FindName(elementName) as Shape;
-			if (element != null)
+			if (!Application.Current.Dispatcher.CheckAccess())
 			{
-				element.Fill = new SolidColorBrush(color);
+				Application.Current.Dispatcher.Invoke(() =>
+				{
+					var element = FindName(elementName) as Shape;
+					if (element != null)
+					{
+						element.Fill = new SolidColorBrush(color);
+					}
+				});
+			}
+			else
+			{
+				var element = FindName(elementName) as Shape;
+				if (element != null)
+				{
+					element.Fill = new SolidColorBrush(color);
+				}
 			}
 		}
+
 
 		
 
