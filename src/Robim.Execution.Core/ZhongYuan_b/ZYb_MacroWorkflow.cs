@@ -460,7 +460,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     if (countorRange != null)
                     {
                         float offset = NestWorkflow.Nest.Profile.ActualLength - NestWorkflow.Nest.Profile.RawLength;
-                        restLen = countorRange[0] + offset;
+                        restLen = countorRange[0];
                         this.LogInfo($"型材下料zyb,根据宏路径计算余料，宏路径X范围:({countorRange[0]},{countorRange[1]}),型材偏移:{offset}={NestWorkflow.Nest.Profile.ActualLength}-{NestWorkflow.Nest.Profile.RawLength}");
                     }
         
