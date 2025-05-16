@@ -1,4 +1,5 @@
 ﻿using Org.BouncyCastle.Asn1.X509;
+using Robim.Data.Device;
 using Robim.Execution.ProfileCutting.JingHang;
 using RP.Log;
 using System.Net;
@@ -8,8 +9,10 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using static Robim.Execution.Test.Monitor.RobotExternalControlWindow;
+using Color = System.Windows.Media.Color;
 using ILogger = RP.Log.ILogger;
 
 namespace Robim.Execution.Test.Monitor
@@ -30,19 +33,7 @@ namespace Robim.Execution.Test.Monitor
 		private bool isPressedTerminationProgram = false; // 按钮是否被按下
 		private DispatcherTimer 长按2秒中止程序timer;
 
-		public RobotExternalControlWindow()
-		{
-			InitializeComponent();
-
-			// 初始化计时器，设置为每100毫秒触发一次
-            长按2秒程序启动timer = new DispatcherTimer();
-            长按2秒程序启动timer.Interval = TimeSpan.FromMilliseconds(500);
-            长按2秒程序启动timer.Tick += 长按2秒程序启动Timer_Tick;
-
-			长按2秒中止程序timer = new DispatcherTimer();
-            长按2秒中止程序timer.Interval = TimeSpan.FromMilliseconds(500);
-            长按2秒中止程序timer.Tick += 长按2秒中止程序Timer_Tick;
-		}
+		private DispatcherTimer 更新机器人状态timer;
 
 		public static RobotExternalControlWindow RobotExternalControlInstance
 		{
@@ -50,17 +41,152 @@ namespace Robim.Execution.Test.Monitor
 			{
 				if (_RobotExternalControlWindowInstance == null)
 				{
-					lock (syncRoot)
-					{
-						if (_RobotExternalControlWindowInstance == null)
-						{
-							_RobotExternalControlWindowInstance = new RobotExternalControlWindow();
-						}
-					}
+					_RobotExternalControlWindowInstance = new RobotExternalControlWindow();
 				}
 				return _RobotExternalControlWindowInstance;
 			}
 		}
+
+		public RobotExternalControlWindow()
+		{
+			InitializeComponent();
+
+			// 初始化计时器，设置为每500毫秒触发一次
+			长按2秒程序启动timer = new DispatcherTimer
+			{
+				Interval = TimeSpan.FromMilliseconds(500)
+			};
+			长按2秒程序启动timer.Tick += 长按2秒程序启动Timer_Tick;
+
+			长按2秒中止程序timer = new DispatcherTimer
+			{
+				Interval = TimeSpan.FromMilliseconds(500)
+			};
+			长按2秒中止程序timer.Tick += 长按2秒中止程序Timer_Tick;
+
+			更新机器人状态timer = new DispatcherTimer
+			{
+				Interval = TimeSpan.FromMilliseconds(500)
+			};
+			更新机器人状态timer.Tick += 更新机器人状态timer_Tick;
+			更新机器人状态timer.Start();
+		}
+
+		private async void 更新机器人状态timer_Tick(object? sender, EventArgs e)
+		{
+			var devMng = Robim.Execution.ProfileCutting.NestWorkflow.Instance.DeviceManager;
+			var status = await devMng.GetDeviceStateAsync(Robim.Data.Device.DeviceName.CuttingRobot);
+
+			if (status == DeviceStatus.Normal)
+			{
+				连接状态.Fill = new SolidColorBrush(Colors.Green);
+				var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+
+				// 定义状态映射配置
+				var 状态映射配置 = new Dictionary<string, (string Register, Dictionary<string, Dictionary<string, Color>> 映射, string? 默认颜色)>
+				{
+					// T1T2AUTO 特殊处理（多元素）
+					["T1T2AUTO"] = ("R[432]", new Dictionary<string, Dictionary<string, Color>>
+					{
+						["10"] = new Dictionary<string, Color> { ["T1"] = Colors.Green, ["T2"] = Colors.White, ["自动"] = Colors.White },
+						["20"] = new Dictionary<string, Color> { ["T1"] = Colors.White, ["T2"] = Colors.Green, ["自动"] = Colors.White },
+						["30"] = new Dictionary<string, Color> { ["T1"] = Colors.White, ["T2"] = Colors.White, ["自动"] = Colors.Green }
+					}, "Red"),
+
+					// 通用三态状态（10/20/其他）
+					["故障中"] = ("R[433]", new Dictionary<string, Dictionary<string, Color>>
+					{
+						["10"] = new Dictionary<string, Color> { ["故障中"] = Colors.Red },
+						["20"] = new Dictionary<string, Color> { ["故障中"] = Colors.White }
+					}, "Orange"),
+
+					["运行中"] = ("R[434]", new Dictionary<string, Dictionary<string, Color>>
+					{
+						["10"] = new Dictionary<string, Color> { ["运行中"] = Colors.Green },
+						["20"] = new Dictionary<string, Color> { ["运行中"] = Colors.White }
+					}, "Red"),
+
+					["暂停中"] = ("R[435]", new Dictionary<string, Dictionary<string, Color>>
+					{
+						["10"] = new Dictionary<string, Color> { ["暂停中"] = Colors.Green },
+						["20"] = new Dictionary<string, Color> { ["暂停中"] = Colors.White }
+					}, "Red"),
+
+					["机器人电池电量低"] = ("R[440]", new Dictionary<string, Dictionary<string, Color>>
+					{
+						["10"] = new Dictionary<string, Color> { ["机器人电池电量低"] = Colors.Red },
+						["20"] = new Dictionary<string, Color> { ["机器人电池电量低"] = Colors.Green }
+					}, "Orange"),
+
+					["原点"] = ("R[441]", new Dictionary<string, Dictionary<string, Color>>
+					{
+						["10"] = new Dictionary<string, Color> { ["原点"] = Colors.Green },
+						["20"] = new Dictionary<string, Color> { ["原点"] = Colors.White }
+					}, "Red"),
+
+					["使能中"] = ("R[443]", new Dictionary<string, Dictionary<string, Color>>
+					{
+						["10"] = new Dictionary<string, Color> { ["使能中"] = Colors.Green },
+						["20"] = new Dictionary<string, Color> { ["使能中"] = Colors.White }
+					}, "Red")
+				};
+
+				// 运行倍率直接赋值
+				运行倍率.Text = cut_robot.RpRobotInterface.ReadVar("R[437]", 1);
+
+				// 执行状态更新
+				foreach (var config in 状态映射配置)
+				{
+					var register = config.Value.Register;
+					var mappings = config.Value.映射;
+					var defaultColor = config.Value.默认颜色;
+
+					var value = cut_robot.RpRobotInterface.ReadVar(register, 1);
+
+					if (mappings.TryGetValue(value, out var elementColors))
+					{
+						foreach (var (elementName, color) in elementColors)
+						{
+							SetElementColor(elementName, color);
+						}
+					}
+					else
+					{
+						var defaultBrush = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(defaultColor));
+						SetElementColor(config.Key, defaultBrush.Color);
+					}
+				}
+
+				// T1T2AUTO 的特殊处理
+				var t1t2AutoValue = cut_robot.RpRobotInterface.ReadVar("R[432]", 1);
+				if (!状态映射配置["T1T2AUTO"].映射.TryGetValue(t1t2AutoValue, out var t1t2Colors))
+				{
+					SetElementColor("T1", Colors.Red);
+					SetElementColor("T2", Colors.Red);
+					SetElementColor("自动", Colors.Red);
+				}
+			}
+			else
+			{
+				连接状态.Fill = new SolidColorBrush(Colors.Red);
+			}
+		}
+
+		/// <summary>
+		/// 设置状态元素显示
+		/// </summary>
+		/// <param name="elementName"></param>
+		/// <param name="color"></param>
+		private void SetElementColor(string elementName, Color color)
+		{
+			var element = FindName(elementName) as Shape;
+			if (element != null)
+			{
+				element.Fill = new SolidColorBrush(color);
+			}
+		}
+
+		
 
 		#region 长按2秒按钮
 		// 当鼠标按下按钮时触发
