@@ -3773,8 +3773,8 @@ namespace Robim.Execution.ProfileCutting
             proc = proc.Clone();
             //proc = Robim.Data.Utility.FromJsonFile<RDP.Process>(@"H:\Downloads\CuttingProcess[0]_before.json");
             //process.ToJsonFile(@"D:\Download\process.json", true);
-            // 找到开弧点
-            (var toolOp, var processSequence, var toolIndex) = proc.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Name == "Open_Cutting" && x.Value == 1); });
+            // 找到开弧点 name = Open_Cutting or arc
+            (var toolOp, var processSequence, var toolIndex) = proc.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Value == 1); });
             if (null == toolOp)
             {
                 //this.LogError($"查找开弧点失败！无法跳点切割，停止切割！");
@@ -3782,8 +3782,8 @@ namespace Robim.Execution.ProfileCutting
             }
             //DumpMsg(processSequence, "processSequence_before.json");
 
-            int preMoveIndex = toolIndex - 2;
-            // toolIndex-1是set_var(151)设置第几刀
+            // 如果有插入切割前的移动点，那么在开弧指令之前
+            int preMoveIndex = toolIndex - 1;
             var preMove = processSequence.ProcessList[preMoveIndex];
             //DumpMsg(preMove, "preMove.json");
             //var cutList = processSequence.ProcessList[toolIndex + 1];
@@ -3826,8 +3826,8 @@ namespace Robim.Execution.ProfileCutting
             }
             else
             {
-                preMoveIndex = toolIndex - 1;
-                processSequence.ProcessList.Insert(preMoveIndex, newApproachProc);
+                preMoveIndex = toolIndex;
+                processSequence.ProcessList.Insert(toolIndex, newApproachProc);
             }
 
             // 把切割第一个点给删除了

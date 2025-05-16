@@ -261,7 +261,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             //型材对比执行前清理一次喷码缓存，喷码信息发送就不用清了
             var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
-            printer.ClearBuffer();
+            //printer.ClearBuffer();
 
             var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
             this.LogDebug($"开始读取R[100]");
