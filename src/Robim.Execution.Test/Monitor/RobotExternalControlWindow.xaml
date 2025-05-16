@@ -5,11 +5,11 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Robim.Execution.Test.Monitor"
         mc:Ignorable="d"
-        Title="机器人外部控制" Height="450" Width="800" Background="#FF86C1F7">
+        Title="机器人外部控制" Height="527" Width="800" Background="#FF86C1F7" Closed="Window_Closed">
 	<Grid>
 		<GroupBox Header="机器人状态" Margin="10,0,560,15">
 			<Grid Margin="0,0,0,0">
-				<Label Content="发送程序号" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<Label Content="连接状态" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
 				<Label Content="运行中" HorizontalAlignment="Left" Margin="10,40,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
 				<Label Content="自动" HorizontalAlignment="Left" Margin="10,80,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
 				<Label Content="T1" HorizontalAlignment="Left" Margin="10,120,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
@@ -18,7 +18,9 @@
 				<Label Content="暂停中" HorizontalAlignment="Left" Margin="10,240,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
 				<Label Content="故障中" HorizontalAlignment="Left" Margin="10,280,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
 				<Label Content="原点" HorizontalAlignment="Left" Margin="10,320,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
-				<TextBox HorizontalAlignment="Left" Margin="90,0,0,0" TextWrapping="Wrap" Text="" VerticalAlignment="Top" Width="50"/>
+				<Label Content="运行倍率" HorizontalAlignment="Left" Margin="10,360,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<Label Content="电池电量" HorizontalAlignment="Left" Margin="10,400,0,0" VerticalAlignment="Top" Width="70" Height="30" HorizontalContentAlignment="Right"/>
+				<Rectangle x:Name="连接状态" HorizontalAlignment="Left" Margin="90,0,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White"/>
 				<Rectangle x:Name="运行中" HorizontalAlignment="Left" Margin="90,40,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
 				<Rectangle x:Name="自动" HorizontalAlignment="Left" Margin="90,80,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
 				<Rectangle x:Name="T1" HorizontalAlignment="Left" Margin="90,120,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
@@ -27,6 +29,8 @@
 				<Rectangle x:Name="暂停中" HorizontalAlignment="Left" Margin="90,240,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
 				<Rectangle x:Name="故障中" HorizontalAlignment="Left" Margin="90,280,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
 				<Rectangle x:Name="原点" HorizontalAlignment="Left" Margin="90,320,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
+				<TextBox x:Name="运行倍率" HorizontalAlignment="Left" Margin="90,360,0,0" TextWrapping="Wrap" Text="TextBox" VerticalAlignment="Top" Width="70" Height="25"/>
+				<Rectangle x:Name="机器人电池电量低" HorizontalAlignment="Left" Margin="90,400,0,0" VerticalAlignment="Top" Width="70" Height="25" Fill="White" />
 			</Grid>
 		</GroupBox>
 		<GroupBox Header="机器人控制" Margin="253,0,54,13">

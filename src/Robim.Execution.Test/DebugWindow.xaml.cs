@@ -506,7 +506,9 @@ namespace Robim.Execution.Test
                 case "套料出料":
                     action = ProfileCutting.Actions.UnloadProfile;
                     break;
-
+                case "设置参数补偿":
+                    action = ProfileCutting.Actions.ApplyCompensationParam;
+                    break;
                 default:
                     break;
             }
