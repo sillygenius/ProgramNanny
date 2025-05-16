@@ -673,12 +673,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                                 break;
                                                             case FaceType.ProfileHLeft:
                                                                 //左端宏左翼板
-                                                                targetPoint.Pose.Position.Z -= 2.5;
-                                                                targetPoint.Pose.Position.Y -= 4;
+                                                                targetPoint.Pose.Position.Z -= 4.5;
+                                                                targetPoint.Pose.Position.Y -= 3;
                                                                 break;
                                                             case FaceType.ProfileHMid:
                                                                 //左端宏腹板
-                                                                targetPoint.Pose.Position.X -= 2;
+                                                                targetPoint.Pose.Position.X += 5;
                                                                 targetPoint.Pose.Position.Y -= 1;
                                                                 break;
                                                             default:
@@ -694,12 +694,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                                 //右端宏右翼板
                                                                 targetPoint.Pose.Position.X += 7;
                                                                 targetPoint.Pose.Position.Z += 0;
-                                                                targetPoint.Pose.Position.Y -= 0;
+                                                                targetPoint.Pose.Position.Y -= 2;
                                                                 break;
                                                             case FaceType.ProfileHLeft:
                                                                 //右端宏左翼板
-                                                                targetPoint.Pose.Position.Z -= 2;
-                                                                targetPoint.Pose.Position.Y -= 4;
+                                                                targetPoint.Pose.Position.Z -= 4;
+                                                                targetPoint.Pose.Position.Y -= 3;
                                                                 break;
                                                             case FaceType.ProfileHMid:
                                                                 //右端宏腹板
