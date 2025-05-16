@@ -23,8 +23,7 @@ namespace Robim.Execution.Test.Monitor
 	/// </summary>
 	public partial class RobotExternalControlWindow : Window, RP.Log.ILoggerHost
 	{
-		private static volatile RobotExternalControlWindow _RobotExternalControlWindowInstance; // 使用volatile确保多线程下的可见性
-		private static object syncRoot = new Object();
+		private static volatile RobotExternalControlWindow _RobotExternalControlWindowInstance;
 		public ILogger Logger { get; set; }
 
 		RequestRobotDto requestRobotDto = new RequestRobotDto();
@@ -520,8 +519,15 @@ namespace Robim.Execution.Test.Monitor
 				异常回HOME.Background = new SolidColorBrush(Colors.Red);
 			}
 		}
-		#endregion
 
-		
-	}
+        #endregion
+
+        private void Window_Closed(object sender, EventArgs e)
+        {
+            长按2秒程序启动timer.Stop();
+			长按2秒中止程序timer.Stop();
+            更新机器人状态timer.Enabled = false;
+            _RobotExternalControlWindowInstance = null;
+        }
+    }
 }
