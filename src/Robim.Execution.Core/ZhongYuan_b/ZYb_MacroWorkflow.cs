@@ -441,14 +441,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
             //推料值
             float pushVal = ExtractMacroMaxPushVal(macroProcess, 0);
-            //零件左端值
-            //float partLeftOriginDis = pushVal + profileRestLen;
             //同步执行零件出料
             bool unloadProfile = false;
             if (macroIdx >= partMacros.Count - 1)
             {
                 float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
-                //bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
                 bool partTranslate = true;
                 //型材下料
                 if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
@@ -459,18 +456,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     float[]? countorRange = MacroCountorRange(macro, true);
                     if (countorRange != null)
                     {
-                        float offset = NestWorkflow.Nest.Profile.ActualLength - NestWorkflow.Nest.Profile.RawLength;
                         restLen = countorRange[0];
-                        this.LogInfo($"型材下料zyb,根据宏路径计算余料，宏路径X范围:({countorRange[0]},{countorRange[1]}),型材偏移:{offset}={NestWorkflow.Nest.Profile.ActualLength}-{NestWorkflow.Nest.Profile.RawLength}");
+                        this.LogInfo($"型材下料zyb,根据宏路径计算余料，宏路径X范围:({countorRange[0]},{countorRange[1]})");
                     }
-        
-                    //float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(macro), 0);
-                    //bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
-                    //this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand}");
-                            unloadProfile = CarCutEdgeDistanceSafe(macro) ?? false;
+                    unloadProfile = CarCutEdgeDistanceSafe(macro) ?? false;
                     this.LogInfo($"型材下料zyb,余料长度:{restLen},是否下料：{unloadProfile}");
                     if (unloadProfile)
                     {
+                        //保证后处理中和PLC中的余料长度一致
+                        NestWorkflow.Nest.Profile.UsedLength = NestWorkflow.Nest.Profile.ActualLength - restLen;
                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process()
                         {
                             ExecuteSrc = new RDP.ProcExecuteSrc()
