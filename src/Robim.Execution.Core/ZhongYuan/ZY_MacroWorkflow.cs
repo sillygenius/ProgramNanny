@@ -912,7 +912,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         break;
                 }
             }
-            return (plane, topFirePose??bottomFirePose);
+            return (plane, topFirePose ?? bottomFirePose);
         }
 
         #region GetXXXXPoint
@@ -1101,10 +1101,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             RDP.Process laserPlanedProces = macro.LaserMeasurementProcess.Clone();
             //每一面
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" DO[27]=ON" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[116]=0" } });
             for (int planeIdx = 0; planeIdx < laserPlanedProces.ProcessSequence.ProcessList.Count; planeIdx++)
             {
                 var oneSideProcess = laserPlanedProces.ProcessSequence.ProcessList[planeIdx];
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" !plane_{planeIdx + 1}" } });
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[116]={planeIdx + 1}" } });
                 string sideName = oneSideProcess.ProcessSequence.Name;
                 Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneSideProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
 
