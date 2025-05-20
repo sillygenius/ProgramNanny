@@ -1,4 +1,5 @@
-﻿using Robim.Data.Process;
+﻿using Org.BouncyCastle.Ocsp;
+using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
@@ -15,7 +16,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
     public class NestWorkflow : Robim.Execution.ProfileCutting.NestWorkflow
     {
         #region Properties
-
+        protected Robim.Device.PLC.PlcHostService UnloadService = new Robim.Device.PLC.PlcHostService();
+        //    ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, null,
+        //        async(int cmd) =>
+        //        {
+        //            return await OnUnloadCmd(cmd);
+        //    //return (int)Device.PLC.PlcHostService.状态字节_Value.执行完成;
+        //}, null);
         #endregion  Properties
 
 
@@ -27,6 +34,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             : base(config)
         {
 
+        }
+
+        public override void Initialize()
+        {
+            base.Initialize();
+
+            // 初始化下料服务
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd);
         }
         #endregion  Constructor
 
@@ -302,6 +318,72 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             return ActivityResult.Failed;
         }
+
+        /// <summary>
+        /// 下料命令处理
+        /// </summary>
+        /// <param name="cmd"></param>
+        /// <returns></returns>
+        protected async Task<int> OnUnloadCmd(int cmd)
+        {
+            // Step1 读取 下料参数
+            int partIdx = await UnloadService.ReadValueAsync<Int16>(NodeID_切割工位零件索引);
+            int macroIdx = await UnloadService.ReadValueAsync<Int16>(NodeID_切割工位宏索引);
+            byte param = await UnloadService.ReadValueAsync<Byte>(NodeID_切割参数字节1);
+
+            上位机切割状态字节_Value status = 上位机切割状态字节_Value.状态正常;
+            ActivityResult ret = ActivityResult.Completed;
+            // 1   零件出料
+            // 2   余料出料
+            if (1 == param)
+            {
+                this.LogInfo($"执行零件出料。不会等待完成就会并行执行下一个宏切割（节拍优化需要）");
+                ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
+                if (!IsSimulationMode)
+                {
+                    ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+                    //WaitForRobotFinish(ret, false);
+                }
+                else
+                {
+                    this.LogWarn($"仿真模式，零件出料不会实际执行。");
+
+                }
+                status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.零件出料失败;
+            }
+            else if (2 == param)
+            {
+                this.LogInfo($"执行型材出料。");
+                ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
+                if (!IsSimulationMode)
+                {
+                    ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
+                    await WaitForRobotFinish(ret, false);
+                }
+                else
+                {
+                    this.LogWarn($"仿真模式，型材出料不会实际执行。");
+
+                }
+                status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.型材出料失败;
+            }
+
+            // 等待机械臂执行完成
+            // R130=1 AND R146=3 表示出料完成
+            // R130=0 表示出料未完成
+            var robot = Executor.CutRobot;
+            await UnloadService.WaitForConditionAsync(
+                async () => await Task.FromResult(robot.RpRobotInterface.ReadVarInt("R[130]")),
+                async (int x) => await Task.FromResult(x == 1)
+            );
+
+            //return (int)Device.PLC.PlcHostService.状态字节_Value.执行完成;
+            return (int)status;
+        }
+
+
+
+
         #endregion EventHandler
 
     }
