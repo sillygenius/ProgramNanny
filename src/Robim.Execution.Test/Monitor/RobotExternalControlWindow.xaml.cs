@@ -2,6 +2,7 @@
 using Robim.Data.Device;
 using Robim.Execution.ProfileCutting.JingHang;
 using RP.Log;
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -34,8 +35,10 @@ namespace Robim.Execution.Test.Monitor
 		private DispatcherTimer 长按2秒中止程序timer;
 		private System.Timers.Timer 更新机器人状态timer;
 
+        ConcurrentDictionary<string, Object> subscribeDict_ = new ConcurrentDictionary<string, Object>();
 
-		public static RobotExternalControlWindow RobotExternalControlInstance
+
+        public static RobotExternalControlWindow RobotExternalControlInstance
 		{
 			get
 			{
@@ -70,14 +73,15 @@ namespace Robim.Execution.Test.Monitor
 			更新机器人状态timer.Enabled = true;
 		}
 
-		private async void 更新机器人状态timer_Tick(object? sender, EventArgs e)
+        #region 定时器更新机器人状态显示
+        private async void 更新机器人状态timer_Tick(object? sender, EventArgs e)
 		{
 			var devMng = Robim.Execution.ProfileCutting.NestWorkflow.Instance.DeviceManager;
 			var status = await devMng.GetDeviceStateAsync(Robim.Data.Device.DeviceName.CuttingRobot);
 
 			if (status == DeviceStatus.Normal)
 			{
-				SetElementColor("连接状态", Colors.Green);
+                SetElementProperty("连接状态", Colors.Green);
 
 				var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
 
@@ -130,23 +134,11 @@ namespace Robim.Execution.Test.Monitor
 					}, "Red")
 				};
 
-				// 检查是否需要调用Dispatcher
-				if (!Application.Current.Dispatcher.CheckAccess())
-				{
-					// 使用Dispatcher.Invoke在UI线程上执行
-					Application.Current.Dispatcher.Invoke(() =>
-					{
-						运行倍率.Text = cut_robot.RpRobotInterface.ReadVar("R[437]", 1);
-					});
-				}
-				else
-				{
-					运行倍率.Text = cut_robot.RpRobotInterface.ReadVar("R[437]", 1);
-				}
+				SetElementProperty("运行倍率", cut_robot.RpRobotInterface.ReadVar("R[437]", 1));
 
 
-				// 执行状态更新
-				foreach (var config in 状态映射配置)
+                // 执行状态更新
+                foreach (var config in 状态映射配置)
 				{
 					var register = config.Value.Register;
 					var mappings = config.Value.映射;
@@ -158,65 +150,78 @@ namespace Robim.Execution.Test.Monitor
 					{
 						foreach (var (elementName, color) in elementColors)
 						{
-							SetElementColor(elementName, color);
+                            SetElementProperty(elementName, color);
 						}
 					}
 					else
 					{
-						var defaultBrush = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(defaultColor));
-						SetElementColor(config.Key, defaultBrush.Color);
+                        var defaultBrush = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(defaultColor));
+                        if (register == "T1T2AUTO")
+						{
+                            SetElementProperty("T1", defaultBrush.Color);
+                            SetElementProperty("T2", defaultBrush.Color);
+                            SetElementProperty("自动", defaultBrush.Color);
+                        }
+						else
+						{                            
+                            SetElementProperty(config.Key, defaultBrush.Color);
+                        }
 					}
-				}
-
-				// T1T2AUTO 的特殊处理
-				var t1t2AutoValue = cut_robot.RpRobotInterface.ReadVar("R[432]", 1);
-				if (!状态映射配置["T1T2AUTO"].映射.TryGetValue(t1t2AutoValue, out var t1t2Colors))
-				{
-					SetElementColor("T1", Colors.Red);
-					SetElementColor("T2", Colors.Red);
-					SetElementColor("自动", Colors.Red);
 				}
 			}
 			else
 			{
-				SetElementColor("连接状态", Colors.Red);
+                SetElementProperty("连接状态", Colors.Red);
 			}
 		}
 
-		/// <summary>
-		/// 设置状态元素显示
-		/// </summary>
-		/// <param name="elementName"></param>
-		/// <param name="color"></param>
-		private void SetElementColor(string elementName, Color color)
-		{
-			if (!Application.Current.Dispatcher.CheckAccess())
-			{
-				Application.Current.Dispatcher.Invoke(() =>
-				{
-					var element = FindName(elementName) as Shape;
-					if (element != null)
-					{
-						element.Fill = new SolidColorBrush(color);
-					}
-				});
-			}
-			else
-			{
-				var element = FindName(elementName) as Shape;
-				if (element != null)
-				{
-					element.Fill = new SolidColorBrush(color);
-				}
-			}
-		}
+        /// <summary>
+        /// 设置状态元素显示
+        /// </summary>
+        /// <param name="elementName"></param>
+        /// <param name="color"></param>
+        private void SetElementProperty(string elementName, object value)
+        {
+            if (subscribeDict_.TryGetValue(elementName, out var oldValueObj) && Equals(oldValueObj, value))
+            {
+                return; 
+            }
 
+            subscribeDict_[elementName] = value;
 
-		
+            if (!Application.Current.Dispatcher.CheckAccess())
+            {
+                Application.Current.Dispatcher.BeginInvoke(() =>
+                {
+                    var element = FindName(elementName) as FrameworkElement;
+                    if (element == null) return;
+                    UpdateElementProperty(element, value);
+                });
+            }
+            else
+            {
+                var element = FindName(elementName) as FrameworkElement;
+                if (element == null) return;
+                UpdateElementProperty(element, value);
+            }
+        }
 
-		#region 长按2秒按钮
-		// 当鼠标按下按钮时触发
-		private void 长按2秒程序启动_MouseDown(object sender, MouseButtonEventArgs e)
+        private void UpdateElementProperty(FrameworkElement element, object value)
+        {
+            if (element is System.Windows.Shapes.Rectangle rectangle && value is Color color)
+            {
+                rectangle.Fill = new SolidColorBrush(color);
+            }
+            else if (element is System.Windows.Controls.TextBox textBox && value is string text)
+            {
+                textBox.Text = text;
+            }
+        }
+        #endregion
+
+        #region 长按2秒按钮
+        // 当鼠标按下按钮时触发
+        private void 长按2秒程序启动_MouseDown(object sender, MouseButtonEventArgs e)
         {
 			长按2秒程序启动timer.Tag = null;
             isPressedStartProgram = true; // 标记按钮被按下
@@ -322,15 +327,16 @@ namespace Robim.Execution.Test.Monitor
 				长按2秒中止程序.Background = new SolidColorBrush(Colors.Red);
 			}
 		}
-		#endregion
+        #endregion
 
-		/// <summary>
-		/// HTTPPOST请求
-		/// </summary>
-		/// <param name="url"></param>
-		/// <param name="requestRobotDto"></param>
-		/// <returns></returns>
-		public async Task<int?> HTTPPOST<T>(string url, T requestDto)
+        #region http
+        /// <summary>
+        /// HTTPPOST请求
+        /// </summary>
+        /// <param name="url"></param>
+        /// <param name="requestRobotDto"></param>
+        /// <returns></returns>
+        public async Task<int?> HTTPPOST<T>(string url, T requestDto)
 		{
 			// 创建 HttpClient 实例
 			using (HttpClient client = new HttpClient())
@@ -425,10 +431,10 @@ namespace Robim.Execution.Test.Monitor
 				return webResponse.Code;
 			}
 		}
-			 
+        #endregion
 
-		#region DTO
-		public class RequestRobotDto
+        #region DTO
+        public class RequestRobotDto
 		{
 			/// <summary>
 			/// 请求地址
@@ -451,7 +457,6 @@ namespace Robim.Execution.Test.Monitor
 			public object? Data { set; get; }
 		}
 		#endregion
-
 
 		#region 按钮
 		private async void 暂停_Click(object sender, RoutedEventArgs e)
@@ -507,7 +512,7 @@ namespace Robim.Execution.Test.Monitor
 
 		private async void 异常回HOME_Click(object sender, RoutedEventArgs e)
 		{
-			异常回HOME.Background = new SolidColorBrush(Colors.Blue);
+            异常回HOME.Background = new SolidColorBrush(Colors.Blue);
 			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/robotMoveToHomePosition";
 			int? ResultCode = await HTTPPOST(url,new object());
 			if (ResultCode == 0)
@@ -526,6 +531,7 @@ namespace Robim.Execution.Test.Monitor
         {
             长按2秒程序启动timer.Stop();
 			长按2秒中止程序timer.Stop();
+            更新机器人状态timer.AutoReset = false;
             更新机器人状态timer.Enabled = false;
             _RobotExternalControlWindowInstance = null;
         }
