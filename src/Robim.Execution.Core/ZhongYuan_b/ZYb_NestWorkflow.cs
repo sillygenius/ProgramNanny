@@ -69,6 +69,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return await CallPostScript("执行夹料小车回原点", "RP_CART_GO_HOME", postScriptName: "A_E3_GOHOME", null, "robot");
         }
 
+        public async Task<ActivityResult> RobotGoToRepairPosition(NestContext activityContext)
+        {
+            return await CallPostScript("机器人回维修位", "RP_GO_TO_REPAIR_POS", postScriptName: "A_SERVICE_SLOT", null, "robot");
+        }
+
         protected override async Task OnPlcCutControlByteChangedAsync(object? sender, int e)
         {
             // 只处理 控制字节 为 请求执行 的
@@ -272,7 +277,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         await WaitForRobotFinish(ret, false);
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.机器人无料回HOME失败;
                         break;
-
+                    case ZY_切割参数字节_Value.机器人回维修位:
+                        this.LogInfo($"机器人回维修位。");
+                        ret = await RobotGoToRepairPosition((NestContext)Context);
+                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.机器人回维修位失败;
+                        break;
                     default:
                         this.LogWarn($"不支持的切割命令参数:{param}({(int)param}).");
                         status = 上位机切割状态字节_Value.参数不支持;
