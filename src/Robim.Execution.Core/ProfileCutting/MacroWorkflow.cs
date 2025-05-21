@@ -4505,7 +4505,9 @@ namespace Robim.Execution.ProfileCutting
             }
 
             this.LogInfo($"按照类型【{macroTypeStr}】坡口【{bevelType}】补偿：x={offsetX:F2}, y={offsetY:F2},z={offsetZ:F2}");
+            DumpMsg(process, $"BeforeApplyPositionCompensation.json", true);
             ApplyPositionCompensation(process, offsetX, offsetY, offsetZ, true);
+            DumpMsg(process, $"AfterApplyPositionCompensation.json", true);
 
             return true;
         }
@@ -4531,7 +4533,7 @@ namespace Robim.Execution.ProfileCutting
                 );
 
             //DumpMsg(process, "ApplyPositionCompensation_before.json", false);
-            var compensatedProcess = process.Transform(poseByWorkpiece, false);
+            var compensatedProcess = process.Transform(poseByWorkpiece, selfModify);
             //DumpMsg(compensatedProcess, "ApplyPositionCompensation_after.json", false);
 
             return compensatedProcess;
