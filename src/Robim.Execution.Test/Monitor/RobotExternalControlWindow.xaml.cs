@@ -36,7 +36,54 @@ namespace Robim.Execution.Test.Monitor
 		private System.Timers.Timer 更新机器人状态timer;
 
         ConcurrentDictionary<string, Object> subscribeDict_ = new ConcurrentDictionary<string, Object>();
+		// 定义状态映射配置
+		public Dictionary<string, (string Register, Dictionary<string, Dictionary<string, Color>> 映射, string? 默认颜色)> 状态映射配置 = new Dictionary<string, (string Register, Dictionary<string, Dictionary<string, Color>> 映射, string? 默认颜色)>
+        {
+            // T1T2AUTO 特殊处理（多元素）
+            ["T1T2AUTO"] = ("R[432]", new Dictionary<string, Dictionary<string, Color>>
+            {
+                ["10"] = new Dictionary<string, Color> { ["T1"] = Colors.Green, ["T2"] = Colors.White, ["自动"] = Colors.White },
+                ["20"] = new Dictionary<string, Color> { ["T1"] = Colors.White, ["T2"] = Colors.Green, ["自动"] = Colors.White },
+                ["30"] = new Dictionary<string, Color> { ["T1"] = Colors.White, ["T2"] = Colors.White, ["自动"] = Colors.Green }
+            }, "Red"),
 
+            // 通用三态状态（10/20/其他）
+            ["故障中"] = ("R[433]", new Dictionary<string, Dictionary<string, Color>>
+            {
+                ["10"] = new Dictionary<string, Color> { ["故障中"] = Colors.Red },
+                ["20"] = new Dictionary<string, Color> { ["故障中"] = Colors.White }
+            }, "Orange"),
+
+            ["运行中"] = ("R[434]", new Dictionary<string, Dictionary<string, Color>>
+            {
+                ["10"] = new Dictionary<string, Color> { ["运行中"] = Colors.Green },
+                ["20"] = new Dictionary<string, Color> { ["运行中"] = Colors.White }
+            }, "Red"),
+
+            ["暂停中"] = ("R[435]", new Dictionary<string, Dictionary<string, Color>>
+            {
+                ["10"] = new Dictionary<string, Color> { ["暂停中"] = Colors.Green },
+                ["20"] = new Dictionary<string, Color> { ["暂停中"] = Colors.White }
+            }, "Red"),
+
+            ["机器人电池电量低"] = ("R[440]", new Dictionary<string, Dictionary<string, Color>>
+            {
+                ["10"] = new Dictionary<string, Color> { ["机器人电池电量低"] = Colors.Red },
+                ["20"] = new Dictionary<string, Color> { ["机器人电池电量低"] = Colors.Green }
+            }, "Orange"),
+
+            ["原点"] = ("R[441]", new Dictionary<string, Dictionary<string, Color>>
+            {
+                ["10"] = new Dictionary<string, Color> { ["原点"] = Colors.Green },
+                ["20"] = new Dictionary<string, Color> { ["原点"] = Colors.White }
+            }, "Red"),
+
+            ["使能中"] = ("R[443]", new Dictionary<string, Dictionary<string, Color>>
+            {
+                ["10"] = new Dictionary<string, Color> { ["使能中"] = Colors.Green },
+                ["20"] = new Dictionary<string, Color> { ["使能中"] = Colors.White }
+            }, "Red")
+        };
 
         public static RobotExternalControlWindow RobotExternalControlInstance
 		{
@@ -85,54 +132,7 @@ namespace Robim.Execution.Test.Monitor
 
 				var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
 
-				// 定义状态映射配置
-				var 状态映射配置 = new Dictionary<string, (string Register, Dictionary<string, Dictionary<string, Color>> 映射, string? 默认颜色)>
-				{
-					// T1T2AUTO 特殊处理（多元素）
-					["T1T2AUTO"] = ("R[432]", new Dictionary<string, Dictionary<string, Color>>
-					{
-						["10"] = new Dictionary<string, Color> { ["T1"] = Colors.Green, ["T2"] = Colors.White, ["自动"] = Colors.White },
-						["20"] = new Dictionary<string, Color> { ["T1"] = Colors.White, ["T2"] = Colors.Green, ["自动"] = Colors.White },
-						["30"] = new Dictionary<string, Color> { ["T1"] = Colors.White, ["T2"] = Colors.White, ["自动"] = Colors.Green }
-					}, "Red"),
-
-					// 通用三态状态（10/20/其他）
-					["故障中"] = ("R[433]", new Dictionary<string, Dictionary<string, Color>>
-					{
-						["10"] = new Dictionary<string, Color> { ["故障中"] = Colors.Red },
-						["20"] = new Dictionary<string, Color> { ["故障中"] = Colors.White }
-					}, "Orange"),
-
-					["运行中"] = ("R[434]", new Dictionary<string, Dictionary<string, Color>>
-					{
-						["10"] = new Dictionary<string, Color> { ["运行中"] = Colors.Green },
-						["20"] = new Dictionary<string, Color> { ["运行中"] = Colors.White }
-					}, "Red"),
-
-					["暂停中"] = ("R[435]", new Dictionary<string, Dictionary<string, Color>>
-					{
-						["10"] = new Dictionary<string, Color> { ["暂停中"] = Colors.Green },
-						["20"] = new Dictionary<string, Color> { ["暂停中"] = Colors.White }
-					}, "Red"),
-
-					["机器人电池电量低"] = ("R[440]", new Dictionary<string, Dictionary<string, Color>>
-					{
-						["10"] = new Dictionary<string, Color> { ["机器人电池电量低"] = Colors.Red },
-						["20"] = new Dictionary<string, Color> { ["机器人电池电量低"] = Colors.Green }
-					}, "Orange"),
-
-					["原点"] = ("R[441]", new Dictionary<string, Dictionary<string, Color>>
-					{
-						["10"] = new Dictionary<string, Color> { ["原点"] = Colors.Green },
-						["20"] = new Dictionary<string, Color> { ["原点"] = Colors.White }
-					}, "Red"),
-
-					["使能中"] = ("R[443]", new Dictionary<string, Dictionary<string, Color>>
-					{
-						["10"] = new Dictionary<string, Color> { ["使能中"] = Colors.Green },
-						["20"] = new Dictionary<string, Color> { ["使能中"] = Colors.White }
-					}, "Red")
-				};
+				
 
 				SetElementProperty("运行倍率", cut_robot.RpRobotInterface.ReadVar("R[437]", 1));
 
