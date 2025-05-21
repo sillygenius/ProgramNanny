@@ -27,7 +27,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             //AddChildActivity()
             AddChildActivity(Actions.FeedToRollBed, PushToCuttingPosition);
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPointV2, false);
-            AddChildActivity(Actions.LaserPointCompensation, LaserPointCompensationV2, false);
+            AddChildActivity(Actions.LaserPointCompensation, LaserPointCompensationV3, false);
             AddChildActivity(Actions.Cut, Cut);
             //AddChildActivity(Actions.MoveToHomePosition, ArmHome, false);
             AddChildActivity(Actions.CartMoveToHomePosition, CartHome, false);
@@ -306,6 +306,58 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 return ActivityResult.Failed;
             }
             return ActivityResult.Completed;
+        }
+
+        protected async Task<ActivityResult> LaserPointCompensationV3(MacroContext activityContext)
+        {
+            var leftPlane = activityContext.HasParam("LeftPlaneData") ? activityContext.GetParam<Compensate.PlaneData>("LeftPlaneData") : null;
+            var middlePlane = activityContext.HasParam("MidPlaneData") ? activityContext.GetParam<Compensate.PlaneData>("MidPlaneData") : null;
+            var rightPlane = activityContext.HasParam("RightPlaneData") ? activityContext.GetParam<Compensate.PlaneData>("RightPlaneData") : null;
+            var leftFirePose = activityContext.HasParam("LeftFirePose") ? activityContext.GetParam<Pose>("LeftFirePose") : null;
+            var rightFirePose = activityContext.HasParam("RightFirePose") ? activityContext.GetParam<Pose>("RightFirePose") : null;
+            var robot = activityContext.Executor.CutRobot;
+
+            //机器人坐标系下，外部轴实际方向
+            double[] translation = { -0.00916534, 0.99991653, -0.00910613 };
+
+            // 将数组转换为 Vector<double>
+            var axis = Vector<double>.Build.DenseOfArray(translation);
+
+            // 实例化 Compensate 类
+            var compensate = new Compensate(axis, 90.6);
+
+            var laserProcess = activityContext.Data.LaserMeasurementProcess;
+            var macroProcess = activityContext.Data.PlannedProcess;
+            var (leftPose, midQueue, rightPose, _, _, _, _) = GetPose(compensate, macroProcess, leftPlane, middlePlane, rightPlane);
+
+            var workeProcess = activityContext.Data.PlannedProcess.Clone();
+
+            var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
+
+            //对点激光补偿进行二次补偿
+            SinglePointHardCompensation(workeProcess, this.Macro.Position);
+
+
+            if (leftFirePose == null || rightFirePose == null)
+                throw new Exception("找不到点激光采样的左右翼板的起弧点，不能进行动态硬补偿!");
+
+            var poses = new[] { leftPose, rightPose };
+
+            if (poses.Any(p => p.Position.X == 0 || p.Position.Y == 0 || p.Position.Z == 0 || p.Orientation.X == 0 || p.Orientation.Y == 0 || p.Orientation.Z == 0 || p.Orientation.W == 0))
+                throw new Exception("用户坐标系为空！");
+
+            leftFirePose = ChangeToUserFrame(leftFirePose, leftPose);
+            rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
+
+            //SinglePointAutoCompensation(workeProcess,
+            //                                this.Macro.Position,
+            //                                leftFirePose,
+            //                                rightFirePose);
+
+            WorkProcess = workeProcess;
+
+            return await Task.FromResult(ActivityResult.Completed);
+
         }
 
         /// <summary>
