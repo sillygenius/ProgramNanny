@@ -432,6 +432,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 throw new Exception("三面的点激光数据不正确!");
             }
 
+
+            var path = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "LaserLogs\\file_{DateTime.Now.ToString(\"yyyy-MM-ddHHmmssfff\")}.json");
+            System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), middlePlane.ToJson(), rightPlane.ToJson()]);
+
             var (leftPose, midQueue, rightPose, _, _, _, _) =
                 GetPose(compensate, macroProcess, leftPlane, middlePlane, rightPlane);
 
