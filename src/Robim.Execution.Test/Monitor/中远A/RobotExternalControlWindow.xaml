@@ -35,7 +35,7 @@
 		</GroupBox>
 		<GroupBox Header="机器人控制" Margin="253,0,54,13">
 			<Grid>
-				<Button x:Name="长按2秒程序启动" MouseDown="长按2秒程序启动_MouseDown" MouseUp="长按2秒程序启动_MouseUp" Content="长按2秒程序启动" HorizontalAlignment="Left" Margin="50,10,0,0" VerticalAlignment="Top" Height="47" Width="130">
+				<Button x:Name="程序启动" MouseDown="长按2秒程序启动_MouseDown" MouseUp="长按2秒程序启动_MouseUp" Content="程序启动" HorizontalAlignment="Left" Margin="50,10,0,0" VerticalAlignment="Top" Height="47" Width="130" Click="程序启动_Click">
 					<Button.Style>
 						<Style TargetType="Button">
 							<!-- 设置按钮的默认背景颜色 -->
@@ -53,7 +53,7 @@
 						</Style>
 					</Button.Style>
 				</Button>
-				<Button x:Name="长按2秒中止程序" MouseDown="长按2秒中止程序_MouseDown" MouseUp="长按2秒中止程序_MouseUp" Content="长按2秒中止程序" HorizontalAlignment="Left" Margin="50,70,0,0" VerticalAlignment="Top" Height="47" Width="130">
+				<Button x:Name="中止程序" MouseDown="长按2秒中止程序_MouseDown" MouseUp="长按2秒中止程序_MouseUp" Content="中止程序" HorizontalAlignment="Left" Margin="50,70,0,0" VerticalAlignment="Top" Height="47" Width="130" Click="中止程序_Click">
 					<Button.Style>
 						<Style TargetType="Button">
 							<!-- 设置按钮的默认背景颜色 -->
@@ -181,6 +181,47 @@
 					</Style>
 				</Button.Style>
 				</Button>
+				<Button x:Name="复位_中止_启动" Content="复位>中止>启动" HorizontalAlignment="Left" Margin="200,130,0,0" VerticalAlignment="Top" Height="47" Width="130" Click="复位_中止_启动_Click">
+					<Button.Style>
+						<Style TargetType="Button">
+							<!-- 设置按钮的默认背景颜色 -->
+							<Setter Property="Background" Value="LightGray"/>
+							<!-- 重置控件模板以避免默认或其他样式带来的鼠标悬停颜色变化 -->
+							<Setter Property="Template">
+								<Setter.Value>
+									<ControlTemplate TargetType="Button">
+										<Border Background="{TemplateBinding Background}" 
+                BorderBrush="{TemplateBinding BorderBrush}" 
+                BorderThickness="{TemplateBinding BorderThickness}">
+											<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+										</Border>
+									</ControlTemplate>
+								</Setter.Value>
+							</Setter>
+						</Style>
+					</Button.Style>
+				</Button>
+				<Button x:Name="复位_中止_启动_HOME" Content="复位>中止>启动>HOME" HorizontalAlignment="Left" Margin="200,190,0,0" VerticalAlignment="Top" Height="47" Width="140" Click="复位_中止_启动_HOME_Click">
+					<Button.Style>
+						<Style TargetType="Button">
+							<!-- 设置按钮的默认背景颜色 -->
+							<Setter Property="Background" Value="LightGray"/>
+							<!-- 重置控件模板以避免默认或其他样式带来的鼠标悬停颜色变化 -->
+							<Setter Property="Template">
+								<Setter.Value>
+									<ControlTemplate TargetType="Button">
+										<Border Background="{TemplateBinding Background}" 
+BorderBrush="{TemplateBinding BorderBrush}" 
+BorderThickness="{TemplateBinding BorderThickness}">
+											<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+										</Border>
+									</ControlTemplate>
+								</Setter.Value>
+							</Setter>
+						</Style>
+					</Button.Style>
+				</Button>
+
 
 			</Grid>
 		</GroupBox>

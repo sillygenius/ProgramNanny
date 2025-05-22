@@ -29,10 +29,6 @@ namespace Robim.Execution.Test.Monitor
 
 		RequestRobotDto requestRobotDto = new RequestRobotDto();
 
-		private DispatcherTimer 长按2秒程序启动timer;
-		private bool isPressedStartProgram = false; // 按钮是否被按下
-		private bool isPressedTerminationProgram = false; // 按钮是否被按下
-		private DispatcherTimer 长按2秒中止程序timer;
 		private System.Timers.Timer 更新机器人状态timer;
 
         ConcurrentDictionary<string, Object> subscribeDict_ = new ConcurrentDictionary<string, Object>();
@@ -100,19 +96,6 @@ namespace Robim.Execution.Test.Monitor
 		public RobotExternalControlWindow()
 		{
 			InitializeComponent();
-
-			// 初始化计时器，设置为每500毫秒触发一次
-			长按2秒程序启动timer = new DispatcherTimer
-			{
-				Interval = TimeSpan.FromMilliseconds(500)
-			};
-			长按2秒程序启动timer.Tick += 长按2秒程序启动Timer_Tick;
-
-			长按2秒中止程序timer = new DispatcherTimer
-			{
-				Interval = TimeSpan.FromMilliseconds(500)
-			};
-			长按2秒中止程序timer.Tick += 长按2秒中止程序Timer_Tick;
 
 			更新机器人状态timer = new System.Timers.Timer(500);
 			更新机器人状态timer.Elapsed += 更新机器人状态timer_Tick;
@@ -217,116 +200,6 @@ namespace Robim.Execution.Test.Monitor
                 textBox.Text = text;
             }
         }
-        #endregion
-
-        #region 长按2秒按钮
-        // 当鼠标按下按钮时触发
-        private void 长按2秒程序启动_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-			长按2秒程序启动timer.Tag = null;
-            isPressedStartProgram = true; // 标记按钮被按下
-            长按2秒程序启动timer.Start(); // 启动计时器
-        }
-
-        // 当鼠标松开按钮时触发
-        private void 长按2秒程序启动_MouseUp(object sender, MouseButtonEventArgs e)
-        {
-            isPressedStartProgram = false; // 标记按钮未被按下
-            长按2秒程序启动timer.Stop();
-        }
-
-        // 计时器触发事件
-        private void 长按2秒程序启动Timer_Tick(object sender, EventArgs e)
-        {
-            if (isPressedStartProgram && 长按2秒程序启动timer != null && 长按2秒程序启动timer.IsEnabled)
-            {
-                // 如果按钮被按下超过2秒
-                if (长按2秒程序启动timer.Tag == null)
-                {
-                    长按2秒程序启动timer.Tag = DateTime.Now; // 记录按下时间
-                }
-                else
-                {
-                    var pressTime = (DateTime.Now - (DateTime)长按2秒程序启动timer.Tag).TotalSeconds;
-                    if (pressTime >= 0)
-                    {
-						长按2秒程序启动.Background = new SolidColorBrush(Colors.Blue);
-                        长按2秒程序启动timer.Stop(); 
-                        长按2秒程序启动1(); 
-                    }
-                }
-            }
-        }
-	
-		private async void 长按2秒程序启动1()
-		{			
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
-			requestRobotDto.Request_Address = "R[420]";
-			requestRobotDto.Write_Value = "10";
-			int? ResultCode= await HTTPPOST(url,requestRobotDto);
-			if (ResultCode == 0)
-			{
-				长按2秒程序启动.Background = new SolidColorBrush(Colors.Green);
-			}
-			else
-			{
-				长按2秒程序启动.Background = new SolidColorBrush(Colors.Red);
-			}
-		}
-
-		// 当鼠标按下按钮时触发
-		private void 长按2秒中止程序_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-			长按2秒中止程序timer.Tag = null;
-            isPressedTerminationProgram = true; // 标记按钮被按下
-            长按2秒中止程序timer.Start(); // 启动计时器
-        }
-
-        // 当鼠标松开按钮时触发
-        private void 长按2秒中止程序_MouseUp(object sender, MouseButtonEventArgs e)
-        {
-            isPressedTerminationProgram = false; // 标记按钮未被按下
-            长按2秒中止程序timer.Stop();
-        }
-
-		// 计时器触发事件
-        private void 长按2秒中止程序Timer_Tick(object sender, EventArgs e)
-        {
-            if (isPressedTerminationProgram && 长按2秒中止程序timer != null && 长按2秒中止程序timer.IsEnabled)
-            {
-                // 如果按钮被按下超过2秒
-                if (长按2秒中止程序timer.Tag == null)
-                {
-                    长按2秒中止程序timer.Tag = DateTime.Now; // 记录按下时间
-                }
-                else
-                {
-                    var pressTime = (DateTime.Now - (DateTime)长按2秒中止程序timer.Tag).TotalSeconds;
-                    if (pressTime >= 0)
-                    {
-						长按2秒中止程序.Background = new SolidColorBrush(Colors.Blue);
-                        长按2秒中止程序timer.Stop(); 
-                        长按2秒中止程序1(); 
-                    }
-                }
-            }
-        }
-
-		private async void 长按2秒中止程序1()
-		{			
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
-			requestRobotDto.Request_Address = "R[422]";
-			requestRobotDto.Write_Value = "10";
-			int? ResultCode= await HTTPPOST(url,requestRobotDto);
-			if (ResultCode == 0)
-			{
-				长按2秒中止程序.Background = new SolidColorBrush(Colors.Green);
-			}
-			else
-			{
-				长按2秒中止程序.Background = new SolidColorBrush(Colors.Red);
-			}
-		}
         #endregion
 
         #region http
@@ -434,6 +307,37 @@ namespace Robim.Execution.Test.Monitor
         #endregion
 
 		#region 按钮
+		private async void 程序启动_Click(object sender, RoutedEventArgs e)
+		{
+			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
+			requestRobotDto.Request_Address = "R[420]";
+			requestRobotDto.Write_Value = "10";
+			int? ResultCode= await HTTPPOST(url,requestRobotDto);
+			if (ResultCode == 0)
+			{
+				程序启动.Background = new SolidColorBrush(Colors.LightGray);
+			}
+			else
+			{
+				程序启动.Background = new SolidColorBrush(Colors.Red);
+			}
+		}
+
+		private async void 中止程序_Click(object sender, RoutedEventArgs e)
+		{
+			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
+			requestRobotDto.Request_Address = "R[422]";
+			requestRobotDto.Write_Value = "10";
+			int? ResultCode= await HTTPPOST(url,requestRobotDto);
+			if (ResultCode == 0)
+			{
+				中止程序.Background = new SolidColorBrush(Colors.LightGray);
+			}
+			else
+			{
+				中止程序.Background = new SolidColorBrush(Colors.Red);
+			}
+		}
 		private async void 暂停_Click(object sender, RoutedEventArgs e)
 		{
 			暂停.Background = new SolidColorBrush(Colors.Blue);
@@ -443,7 +347,7 @@ namespace Robim.Execution.Test.Monitor
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
 			if (ResultCode == 0)
 			{
-				暂停.Background = new SolidColorBrush(Colors.Green);
+				暂停.Background = new SolidColorBrush(Colors.LightGray);
 			}
 			else
 			{
@@ -460,7 +364,7 @@ namespace Robim.Execution.Test.Monitor
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
 			if (ResultCode == 0)
 			{
-				再启动.Background = new SolidColorBrush(Colors.Green);
+				再启动.Background = new SolidColorBrush(Colors.LightGray);
 			}
 			else
 			{
@@ -477,7 +381,7 @@ namespace Robim.Execution.Test.Monitor
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
 			if (ResultCode == 0)
 			{
-				复位.Background = new SolidColorBrush(Colors.Green);
+				复位.Background = new SolidColorBrush(Colors.LightGray);
 			}
 			else
 			{
@@ -492,23 +396,80 @@ namespace Robim.Execution.Test.Monitor
 			int? ResultCode = await HTTPPOST(url,new object());
 			if (ResultCode == 0)
 			{
-				异常回HOME.Background = new SolidColorBrush(Colors.Green);
+				异常回HOME.Background = new SolidColorBrush(Colors.LightGray);
 			}
 			else
 			{
 				异常回HOME.Background = new SolidColorBrush(Colors.Red);
 			}
 		}
+		private async void 复位_中止_启动_Click(object sender, RoutedEventArgs e)
+		{
+			复位_中止_启动.Background = new SolidColorBrush(Colors.Blue);
+			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
 
-        #endregion
+			requestRobotDto.Request_Address = "R[419]";
+			requestRobotDto.Write_Value = "10";
+			int? ResultCode1= await HTTPPOST(url,requestRobotDto);
 
-        private void Window_Closed(object sender, EventArgs e)
+			requestRobotDto.Request_Address = "R[422]";
+			requestRobotDto.Write_Value = "10";
+			int? ResultCode2= await HTTPPOST(url,requestRobotDto);
+
+			requestRobotDto.Request_Address = "R[420]";
+			requestRobotDto.Write_Value = "10";
+			int? ResultCode3= await HTTPPOST(url,requestRobotDto);
+
+			if (ResultCode1 == 0 && ResultCode2 == 0 && ResultCode3 == 0)
+			{
+				复位_中止_启动.Background = new SolidColorBrush(Colors.LightGray);
+			}
+			else
+			{
+				复位_中止_启动.Background = new SolidColorBrush(Colors.Red);
+			}
+		}
+
+		private async void 复位_中止_启动_HOME_Click(object sender, RoutedEventArgs e)
+		{
+			复位_中止_启动.Background = new SolidColorBrush(Colors.Blue);
+			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
+
+			requestRobotDto.Request_Address = "R[419]";
+			requestRobotDto.Write_Value = "10";
+			int? ResultCode1= await HTTPPOST(url,requestRobotDto);
+
+			requestRobotDto.Request_Address = "R[422]";
+			requestRobotDto.Write_Value = "10";
+			int? ResultCode2= await HTTPPOST(url,requestRobotDto);
+
+			requestRobotDto.Request_Address = "R[420]";
+			requestRobotDto.Write_Value = "10";
+			int? ResultCode3= await HTTPPOST(url,requestRobotDto);
+
+		    url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/robotMoveToHomePosition";
+			int? ResultCode4 = await HTTPPOST(url,new object());
+
+			if (ResultCode1 == 0 || ResultCode2 == 0 || ResultCode3 == 0 || ResultCode4 == 0)
+			{
+				复位_中止_启动.Background = new SolidColorBrush(Colors.Red);
+			}
+			else
+			{				
+				复位_中止_启动.Background = new SolidColorBrush(Colors.LightGray);
+			}
+
+		}
+
+		#endregion
+
+		private void Window_Closed(object sender, EventArgs e)
         {
-            长按2秒程序启动timer.Stop();
-			长按2秒中止程序timer.Stop();
             更新机器人状态timer.AutoReset = false;
             更新机器人状态timer.Enabled = false;
             _RobotExternalControlWindowInstance = null;
         }
-    }
+
+
+	}
 }
