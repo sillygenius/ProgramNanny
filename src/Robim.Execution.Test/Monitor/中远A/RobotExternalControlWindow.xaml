@@ -35,7 +35,7 @@
 		</GroupBox>
 		<GroupBox Header="机器人控制" Margin="253,0,54,13">
 			<Grid>
-				<Button x:Name="程序启动" MouseDown="长按2秒程序启动_MouseDown" MouseUp="长按2秒程序启动_MouseUp" Content="程序启动" HorizontalAlignment="Left" Margin="50,10,0,0" VerticalAlignment="Top" Height="47" Width="130" Click="程序启动_Click">
+				<Button x:Name="程序启动" Content="程序启动" HorizontalAlignment="Left" Margin="50,10,0,0" VerticalAlignment="Top" Height="47" Width="130" Click="程序启动_Click">
 					<Button.Style>
 						<Style TargetType="Button">
 							<!-- 设置按钮的默认背景颜色 -->
@@ -53,7 +53,7 @@
 						</Style>
 					</Button.Style>
 				</Button>
-				<Button x:Name="中止程序" MouseDown="长按2秒中止程序_MouseDown" MouseUp="长按2秒中止程序_MouseUp" Content="中止程序" HorizontalAlignment="Left" Margin="50,70,0,0" VerticalAlignment="Top" Height="47" Width="130" Click="中止程序_Click">
+				<Button x:Name="中止程序" Content="中止程序" HorizontalAlignment="Left" Margin="50,70,0,0" VerticalAlignment="Top" Height="47" Width="130" Click="中止程序_Click">
 					<Button.Style>
 						<Style TargetType="Button">
 							<!-- 设置按钮的默认背景颜色 -->
