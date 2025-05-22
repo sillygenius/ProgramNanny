@@ -248,7 +248,7 @@ namespace Robim.Execution.Test.Monitor
                 else
                 {
                     var pressTime = (DateTime.Now - (DateTime)长按2秒程序启动timer.Tag).TotalSeconds;
-                    if (pressTime >= 2)
+                    if (pressTime >= 0)
                     {
 						长按2秒程序启动.Background = new SolidColorBrush(Colors.Blue);
                         长按2秒程序启动timer.Stop(); 
@@ -302,7 +302,7 @@ namespace Robim.Execution.Test.Monitor
                 else
                 {
                     var pressTime = (DateTime.Now - (DateTime)长按2秒中止程序timer.Tag).TotalSeconds;
-                    if (pressTime >= 2)
+                    if (pressTime >= 0)
                     {
 						长按2秒中止程序.Background = new SolidColorBrush(Colors.Blue);
                         长按2秒中止程序timer.Stop(); 

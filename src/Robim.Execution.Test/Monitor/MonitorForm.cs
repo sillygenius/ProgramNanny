@@ -35,6 +35,9 @@ namespace Robim.Execution.Monitor
             屏蔽向中控发送数据checkBox.Checked = NestWorkflow.DataSentToCentralControllerIsBlocked;
             屏蔽重复向下料视觉发送下料零件信息PartId校验checkBox.Checked = NestWorkflow.RepeatDataSentToUpLoadCamIsBlocked;
             屏蔽进行零件重复加工的判断checkBox.Checked = !NestWorkflow.IsCheckPartDuplicate;
+            跳过型材定位步骤checkBox.Checked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipProfilePositioningStep;
+            跳过点激光测量动作直接读机器人点激光值checkBox.Checked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPointLaserMeasurementStep;
+            跳过推料步骤checkBox.Checked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPushProfile;
 
             NestWorkflow.NestLoadFileWorkflow.NestChanged += (sender, e) =>
             {
@@ -141,6 +144,8 @@ namespace Robim.Execution.Monitor
 
         }
 
+        #region 复选框
+
         private void 工单下切割任务按顺序排序checkBox_CheckedChanged(object sender, EventArgs e)
         {
             NestWorkflow.TaskSequenceEnable = 工单下切割任务按顺序排序checkBox.Checked;
@@ -161,6 +166,28 @@ namespace Robim.Execution.Monitor
             NestWorkflow.IsCheckPartDuplicate = !屏蔽进行零件重复加工的判断checkBox.Checked;
         }
 
+        private void 跳过型材定位步骤checkBox_CheckedChanged(object sender, EventArgs e)
+        {
+            ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipProfilePositioningStep = 跳过型材定位步骤checkBox.Checked;
+        }
+
+        private void 跳过点激光测量动作直接读机器人点激光值checkBox_CheckedChanged(object sender, EventArgs e)
+        {
+            ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPointLaserMeasurementStep = 跳过点激光测量动作直接读机器人点激光值checkBox.Checked;
+        }
+
+        private void 空跑流程checkBox_CheckedChanged(object sender, EventArgs e)
+        {
+            ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).EmptyRunProcess = 空跑流程checkBox.Checked;
+        }
+
+        private void 跳过推料步骤checkBox_CheckedChanged(object sender, EventArgs e)
+        {
+            ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPushProfile = 跳过推料步骤checkBox.Checked;
+        }
+        #endregion
+
+        #region 按钮
         private void OnButtonSelectNestFilebutton_Click(object sender, EventArgs e)
         {
             OpenFileDialog ofd = new OpenFileDialog()
@@ -263,7 +290,7 @@ namespace Robim.Execution.Monitor
             WriteRValueToRobotButton.BackColor = Color.Blue;
             var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
             var intR = cut_robot.RpRobotInterface.WriteVar(R地址textBox.Text.Trim(), R值textBox.Text.Trim(), (int)1);
-            if(intR == 0)
+            if (intR == 0)
             {
                 WriteRValueToRobotButton.BackColor = Color.Green;
             }
@@ -272,5 +299,9 @@ namespace Robim.Execution.Monitor
                 WriteRValueToRobotButton.BackColor = Color.Red;
             }
         }
+        #endregion
+
+
+        
     }
 }
