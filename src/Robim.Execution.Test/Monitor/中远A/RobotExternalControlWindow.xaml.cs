@@ -3,7 +3,6 @@ using Robim.Data.Device;
 using Robim.Execution.ProfileCutting.JingHang;
 using RP.Log;
 using System.Collections.Concurrent;
-using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -16,6 +15,7 @@ using static Robim.Execution.Test.Monitor.RobotExternalControlWindow;
 using Application = System.Windows.Application;
 using Color = System.Windows.Media.Color;
 using ILogger = RP.Log.ILogger;
+using Robim.Execution.Test.DTO;
 
 namespace Robim.Execution.Test.Monitor
 {
@@ -432,31 +432,6 @@ namespace Robim.Execution.Test.Monitor
 			}
 		}
         #endregion
-
-        #region DTO
-        public class RequestRobotDto
-		{
-			/// <summary>
-			/// 请求地址
-			/// </summary>
-			public string Request_Address { get; set; }
-
-			/// <summary>
-			/// 写入值
-			/// </summary>
-			public string Write_Value { get; set; }
-
-		}
-
-		public class WebResponse
-		{
-			public int? Code { set; get; }
-
-			public string? Message { set; get; }
-
-			public object? Data { set; get; }
-		}
-		#endregion
 
 		#region 按钮
 		private async void 暂停_Click(object sender, RoutedEventArgs e)
