@@ -9,6 +9,7 @@ using static Robim.Device.PLC.ProfilePLC;
 using RDP = Robim.Data.Process;
 using Org.BouncyCastle.Ocsp;
 using System.Collections.Generic;
+using Robim.Data.Display.Cmd;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 {
@@ -385,7 +386,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             // 项目号
             string projectNumber = part.ProjectNumber;
-            //projectNumber = "N1131";
+            projectNumber = "N1252";
             //船级社
             string certificate = Nest?.Certificate == "" ? "LR+CCS" : Nest?.Certificate; 
             string txt1 = $"{projectNumber}-{part.SerialNumber}";
@@ -455,24 +456,33 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //}
 
             // 2.1 喷码前先启动在清除（2025/5/16）
-            var res = printer.GetStatus();
-            if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-            {
-                while (true) 
-                {
-                    res = printer.StartPrint();
-                    if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-                        Logger.Error("启动失败");
-                    else
-                        break;
-                }
-                
-                res = printer.ClearBuffer();
-            }
-            else
-            {
-                res = printer.ClearBuffer();
-            }
+            //var res = printer.GetStatus();
+            //Logger.Info("喷码机状态：" + res.ToString());
+            //if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            //{
+            //    while (true) 
+            //    {
+            //        res = printer.StartPrint();
+            //        res = printer.GetStatus();
+            //        if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            //            Logger.Error("启动失败");
+            //        else
+            //            break;
+            //    }
+            //    Task.Delay(4000).Wait();
+            //    res = printer.ClearBuffer();
+            //}
+            //else
+            //{
+            //    res = printer.ClearBuffer();
+            //}
+
+            //var res = printer.ClearBuffer();
+            //if(res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success) 
+            //{
+            //    Logger.Error("喷码前清除失败");
+            //    return ActivityResult.Failed;
+            //}
 
             //判断喷码机是否上电
             var StatusRes = printer.GetStatus();
@@ -535,7 +545,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             });
 
             //喷码完成后停止
-            res = printer.StopPrint();
+            //res = printer.StopPrint();
 
             if (!aRet.IsCompleted)
             {
