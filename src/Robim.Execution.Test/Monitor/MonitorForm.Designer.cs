@@ -53,12 +53,16 @@
             OnButtonSelectNestFilebutton = new Button();
             groupBox4 = new GroupBox();
             groupBox5 = new GroupBox();
+            空跑流程checkBox = new CheckBox();
+            跳过点激光测量动作直接读机器人点激光值checkBox = new CheckBox();
+            跳过型材定位步骤checkBox = new CheckBox();
             groupBox6 = new GroupBox();
             label2 = new Label();
             R值textBox = new TextBox();
             label1 = new Label();
             WriteRValueToRobotButton = new Button();
             R地址textBox = new TextBox();
+            跳过推料步骤checkBox = new CheckBox();
             menuStrip1.SuspendLayout();
             groupBox1.SuspendLayout();
             groupBox2.SuspendLayout();
@@ -306,6 +310,10 @@
             // 
             // groupBox5
             // 
+            groupBox5.Controls.Add(跳过推料步骤checkBox);
+            groupBox5.Controls.Add(空跑流程checkBox);
+            groupBox5.Controls.Add(跳过点激光测量动作直接读机器人点激光值checkBox);
+            groupBox5.Controls.Add(跳过型材定位步骤checkBox);
             groupBox5.Controls.Add(groupBox6);
             groupBox5.Controls.Add(RobotExternalControbutton);
             groupBox5.Location = new Point(442, 31);
@@ -314,6 +322,39 @@
             groupBox5.TabIndex = 5;
             groupBox5.TabStop = false;
             groupBox5.Text = "中远A";
+            // 
+            // 空跑流程checkBox
+            // 
+            空跑流程checkBox.AutoSize = true;
+            空跑流程checkBox.Location = new Point(6, 313);
+            空跑流程checkBox.Name = "空跑流程checkBox";
+            空跑流程checkBox.Size = new Size(75, 21);
+            空跑流程checkBox.TabIndex = 10;
+            空跑流程checkBox.Text = "空跑流程";
+            空跑流程checkBox.UseVisualStyleBackColor = true;
+            空跑流程checkBox.CheckedChanged += 空跑流程checkBox_CheckedChanged;
+            // 
+            // 跳过点激光测量动作直接读机器人点激光值checkBox
+            // 
+            跳过点激光测量动作直接读机器人点激光值checkBox.AutoSize = true;
+            跳过点激光测量动作直接读机器人点激光值checkBox.Location = new Point(6, 286);
+            跳过点激光测量动作直接读机器人点激光值checkBox.Name = "跳过点激光测量动作直接读机器人点激光值checkBox";
+            跳过点激光测量动作直接读机器人点激光值checkBox.Size = new Size(255, 21);
+            跳过点激光测量动作直接读机器人点激光值checkBox.TabIndex = 9;
+            跳过点激光测量动作直接读机器人点激光值checkBox.Text = "跳过点激光测量动作直接读机器人点激光值";
+            跳过点激光测量动作直接读机器人点激光值checkBox.UseVisualStyleBackColor = true;
+            跳过点激光测量动作直接读机器人点激光值checkBox.CheckedChanged += 跳过点激光测量动作直接读机器人点激光值checkBox_CheckedChanged;
+            // 
+            // 跳过型材定位步骤checkBox
+            // 
+            跳过型材定位步骤checkBox.AutoSize = true;
+            跳过型材定位步骤checkBox.Location = new Point(6, 259);
+            跳过型材定位步骤checkBox.Name = "跳过型材定位步骤checkBox";
+            跳过型材定位步骤checkBox.Size = new Size(123, 21);
+            跳过型材定位步骤checkBox.TabIndex = 8;
+            跳过型材定位步骤checkBox.Text = "跳过型材定位步骤";
+            跳过型材定位步骤checkBox.UseVisualStyleBackColor = true;
+            跳过型材定位步骤checkBox.CheckedChanged += 跳过型材定位步骤checkBox_CheckedChanged;
             // 
             // groupBox6
             // 
@@ -324,7 +365,7 @@
             groupBox6.Controls.Add(R地址textBox);
             groupBox6.Location = new Point(6, 56);
             groupBox6.Name = "groupBox6";
-            groupBox6.Size = new Size(309, 145);
+            groupBox6.Size = new Size(301, 152);
             groupBox6.TabIndex = 7;
             groupBox6.TabStop = false;
             groupBox6.Text = "写机器人R寄存器值";
@@ -373,6 +414,17 @@
             R地址textBox.TabIndex = 5;
             R地址textBox.Text = "R[5000]";
             // 
+            // 跳过推料步骤checkBox
+            // 
+            跳过推料步骤checkBox.AutoSize = true;
+            跳过推料步骤checkBox.Location = new Point(6, 232);
+            跳过推料步骤checkBox.Name = "跳过推料步骤checkBox";
+            跳过推料步骤checkBox.Size = new Size(99, 21);
+            跳过推料步骤checkBox.TabIndex = 11;
+            跳过推料步骤checkBox.Text = "跳过推料步骤";
+            跳过推料步骤checkBox.UseVisualStyleBackColor = true;
+            跳过推料步骤checkBox.CheckedChanged += 跳过推料步骤checkBox_CheckedChanged;
+            // 
             // MonitorForm
             // 
             AutoScaleDimensions = new SizeF(7F, 17F);
@@ -396,6 +448,7 @@
             panel.PerformLayout();
             groupBox4.ResumeLayout(false);
             groupBox5.ResumeLayout(false);
+            groupBox5.PerformLayout();
             groupBox6.ResumeLayout(false);
             groupBox6.PerformLayout();
             ResumeLayout(false);
@@ -437,5 +490,11 @@
         private Label label2;
         private TextBox R值textBox;
         private Label label1;
+        private CheckBox checkBox1;
+        private CheckBox 跳过型材定位步骤checkBox;
+        private CheckBox checkBox2;
+        private CheckBox 跳过点激光测量动作直接读机器人点激光值checkBox;
+        private CheckBox 空跑流程checkBox;
+        private CheckBox 跳过推料步骤checkBox;
     }
 }

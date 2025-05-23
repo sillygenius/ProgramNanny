@@ -42,5 +42,25 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return await Task.FromResult(newNest);
         }
         #endregion
+
+        /// <summary>
+        /// 跳过推料步骤
+        /// </summary>
+        public bool SkipPushProfile { get; set; } = false;
+
+        /// <summary>
+        /// 跳过型材定位步骤
+        /// </summary>
+        public bool SkipProfilePositioningStep { get; set; } = false;
+
+        /// <summary>
+        /// 跳过点激光测量动作直接读机器人点激光值
+        /// </summary>
+        public bool SkipPointLaserMeasurementStep { get; set; } = false;
+
+        /// <summary>
+        /// 空跑流程
+        /// </summary>
+        public bool EmptyRunProcess{ get; set; } = false;
     }
 }

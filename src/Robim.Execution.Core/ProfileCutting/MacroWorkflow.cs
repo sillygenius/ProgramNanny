@@ -4215,16 +4215,69 @@ namespace Robim.Execution.ProfileCutting
             }
             if (useProfileOffset)
             {
+
+                double offset = 0;
                 //考虑实际型材长度
-                float offset = 0;
-                if (NestWorkflow.Nest.Profile.ActualLength != null)
-                {
-                    offset = (float)NestWorkflow.Nest.Profile.ActualLength - NestWorkflow.Nest.Profile.RawLength;
-                }
+                //if (NestWorkflow.Nest.Profile.ActualLength != null)
+                //{
+                //    offset = (float)NestWorkflow.Nest.Profile.ActualLength - NestWorkflow.Nest.Profile.RawLength;
+                //}
+                //考虑型材长度补偿、零件长度补偿等作用在推料上的补偿
+                //原始推料
+                double originPushVal = ExtractMacroLastExtVal(macro.PlannedProcess);
+                //前推料值
+                double curtPushVal = ExtractMacroLastExtVal(GetWorkProcess(macro));
+                offset = originPushVal - curtPushVal;
+                double xlowerTemp = xlower;
+                double xupperTemp = xupper;
                 xlower = xlower + offset;
                 xupper = xupper + offset;
+                this.LogInfo($"MacroCountorRange:[{xlowerTemp},{xupperTemp}],MacroCountorRangeOffset:[{xlower},{xupper}],Offset:{offset}，originPushVal:{originPushVal},curtPushVal:{curtPushVal},MacroId:{macro.Id}");
             }
             return new float[] { (float)xlower, (float)xupper };
+        }
+
+        /// <summary>
+        /// 提取切割路径中的最后一个推料值
+        /// </summary>
+        /// <param name="macro"></param>
+        /// <exception cref="NotImplementedException"></exception>
+        private double ExtractMacroLastExtVal(RDP.Process process)
+        {
+            double extValue = 0;
+            ExtractMacroLastExtVal(process, ref extValue);
+            return extValue;
+        }
+
+        /// <summary>
+        /// 提取加工段中的最后一个line
+        /// </summary>
+        /// <param name="process"></param>
+        /// <returns></returns>
+        protected void ExtractMacroLastExtVal(RDP.Process process, ref double extValue)
+        {
+            if (process.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
+            {
+                if (process.ProcessSequence.Name.Contains("HOME"))
+                {
+                    //忽略回home的外部轴
+                    return;
+                }
+                foreach (var subProcss in process.ProcessSequence.ProcessList)
+                {
+                    ExtractMacroLastExtVal(subProcss, ref extValue);
+                }
+            }
+            else if (process.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan)
+            {
+                foreach (var armExecutionData in process.ArmExecutePlan.ArmExecutionData)
+                {
+                    if (armExecutionData.Type == ArmExecutionData.Types.Type.Line)
+                    {
+                        extValue = armExecutionData.TargetPoint.Last().ExternalAxis[0];
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -4233,18 +4286,18 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="macro"></param>
         /// <param name="cutIdx"></param>
         /// <returns></returns>
-        protected float[]? OneCutCountorRange(Macro macro, int cutIdx)
-        {
-            RDP.Process plannedProcess = macro.PlannedProcess;
-            var oneCutProcess = plannedProcess.ProcessSequence.ProcessList[cutIdx];
-            RDC.Parameter? lowerParameter = oneCutProcess.Paramters.FirstOrDefault(x => x.Name == "macro_contour_x_lower");
-            RDC.Parameter? upperParameter = oneCutProcess.Paramters.FirstOrDefault(x => x.Name == "macro_contour_x_upper");
-            if (lowerParameter == null || upperParameter == null)
-            {
-                return null;
-            }
-            return [float.Parse(lowerParameter.Value), float.Parse(upperParameter.Value)];
-        }
+        //protected float[]? OneCutCountorRange(Macro macro, int cutIdx)
+        //{
+        //    RDP.Process plannedProcess = macro.PlannedProcess;
+        //    var oneCutProcess = plannedProcess.ProcessSequence.ProcessList[cutIdx];
+        //    RDC.Parameter? lowerParameter = oneCutProcess.Paramters.FirstOrDefault(x => x.Name == "macro_contour_x_lower");
+        //    RDC.Parameter? upperParameter = oneCutProcess.Paramters.FirstOrDefault(x => x.Name == "macro_contour_x_upper");
+        //    if (lowerParameter == null || upperParameter == null)
+        //    {
+        //        return null;
+        //    }
+        //    return [float.Parse(lowerParameter.Value), float.Parse(upperParameter.Value)];
+        //}
 
         /// <summary>
         /// 计算宏的推料范围
@@ -4452,7 +4505,9 @@ namespace Robim.Execution.ProfileCutting
             }
 
             this.LogInfo($"按照类型【{macroTypeStr}】坡口【{bevelType}】补偿：x={offsetX:F2}, y={offsetY:F2},z={offsetZ:F2}");
+            DumpMsg(process, $"BeforeApplyPositionCompensation.json", true);
             ApplyPositionCompensation(process, offsetX, offsetY, offsetZ, true);
+            DumpMsg(process, $"AfterApplyPositionCompensation.json", true);
 
             return true;
         }
@@ -4478,7 +4533,7 @@ namespace Robim.Execution.ProfileCutting
                 );
 
             //DumpMsg(process, "ApplyPositionCompensation_before.json", false);
-            var compensatedProcess = process.Transform(poseByWorkpiece, false);
+            var compensatedProcess = process.Transform(poseByWorkpiece, selfModify);
             //DumpMsg(compensatedProcess, "ApplyPositionCompensation_after.json", false);
 
             return compensatedProcess;
