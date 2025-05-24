@@ -458,20 +458,31 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             var res = printer.GetStatus();
             if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
             {
-                while (true) 
+                while (true)
                 {
+                    if (CancellationToken.IsCancellationRequested)
+                    {
+                        Logger.Warn("取消喷码操作");
+                        return ActivityResult.Failed;
+                    }
                     res = printer.StartPrint();
                     if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-                        Logger.Error("启动失败");
+                    {
+                        Logger.Error("喷码机重新启动失败！");
+                        Task.Delay(1000).Wait();
+                    }
                     else
+                    {
+                        Logger.Info("喷码机重新启动成功。");
                         break;
+                    }
                 }
-                
-                res = printer.ClearBuffer();
+               
+                //res = printer.ClearBuffer();
             }
             else
             {
-                res = printer.ClearBuffer();
+                //res = printer.ClearBuffer();
             }
 
             //判断喷码机是否上电
