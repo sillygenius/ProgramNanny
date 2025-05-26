@@ -551,15 +551,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             });
 
+            if (!aRet.IsCompleted)
+            {
+                this.LogError($"零件[{partIndex + 1}]喷码失败，返回结果：{aRet}。对喷码机进行复位，等待下次喷码。");
+                // 这里不用await,节省时间让喷码机复位在后台慢慢进行
+                _ = printer.ResetAsync();
+                return aRet;
+            }
+
             // 当最后一个零件喷码完成后停止喷码
             if (IsLastPart)
             {
                 this.LogInfo($"零件[{partIndex + 1}]为最后一个零件，整根型材喷码完成，停止喷码。");
                 res = printer.StopPrint();
-            }
-            if (!aRet.IsCompleted)
-            {
-                return aRet;
             }
 
             return ActivityResult.Completed;
