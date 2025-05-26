@@ -23,24 +23,13 @@ using Stopwatch = System.Diagnostics.Stopwatch;
 namespace Robim.Execution.ProfileCutting
 {
     /// <summary>
-    /// NestNestWorkflow 上下文
-    /// </summary>
-    public class NestContext : ActivityContext<Robim.Data.Process.Cutting.Nest>
-    {
-        //Robim.Data.Process 
-        public NestContext(Nest data) : base(data)
-        {
-        }
-    }
-
-    /// <summary>
     /// Nest加工流程
     /// </summary>
-    public class NestWorkflow : ProfileCuttingWorkflowBase<NestContext, Actions, PartContext>
+    public class NestWorkflow : NestWorklowBase
     {
         #region Properties
-
-        protected Robim.Data.DumpHelper DumpHelper => new Data.DumpHelper(@"Dump/NestWorkflow");
+        Robim.Data.DumpHelper _dumpHelper = new Data.DumpHelper(@"Dump/NestWorkflow");
+        protected new Robim.Data.DumpHelper DumpHelper => _dumpHelper;
 
         public enum ActionStep
         {
@@ -76,14 +65,6 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
-        /// 设备管理器
-        /// </summary>
-        public DeviceManager DeviceManager { get; protected set; }
-        /// <summary>
-        /// 执行器
-        /// </summary>
-        public ProfileCuttingExecutor Executor { get; protected set; }
-        /// <summary>
         /// 宏处理子流程
         /// </summary>
         //public MacroWorkflow MacroWorkflow { get; protected set; }
@@ -107,23 +88,10 @@ namespace Robim.Execution.ProfileCutting
         public NestLoadFileWorkflow NestLoadFileWorkflow { get; protected set; }
 
         /// <summary>
-        /// 工艺客户端
-        /// </summary>
-        public CuttingProcessClient CuttingProcessClient { get; protected set; }
-
-        /// <summary>
         /// 设备通知接口
         /// </summary>
         public IMachineEventHandler MachineEventHandler { get; set; }
 
-        /// <summary>
-        /// Nest改变事件
-        /// </summary>
-        public event EventHandler NestChanged;
-        /// <summary>
-        /// 零件改变事件
-        /// </summary>
-        public event EventHandler CurPartChanged;
         /// <summary>
         /// 宏改变事件
         /// </summary>
@@ -216,7 +184,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 当前加工的Nest
         /// </summary>
-        public Nest? Nest
+        public virtual Nest? Nest
         {
             get
             {
@@ -231,7 +199,8 @@ namespace Robim.Execution.ProfileCutting
 
                 ((NestContext)Context).Data = newNest;
 
-                NestChanged?.Invoke(this, EventArgs.Empty);
+                //NestChanged?.Invoke(this, EventArgs.Empty);
+                RaiseNestChanged();
 
                 Reset();
 
@@ -421,7 +390,8 @@ namespace Robim.Execution.ProfileCutting
                 {
                     _curPartIndex = value;
                     PartWorkflow.Part = CurPart;
-                    CurPartChanged?.Invoke(this, EventArgs.Empty);
+                    //CurPartChanged?.Invoke(this, EventArgs.Empty);
+                    RaiseCurPartChanged();
                     //CurMacroIndex = 0;
                 }
             }
@@ -449,34 +419,6 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
-        /// <summary>
-        /// 零件数量
-        /// </summary>
-        public int PartCount
-        {
-            get
-            {
-                if (Nest == null)
-                    return 0;
-                return Nest.Parts.Count;
-            }
-        }
-
-        /// <summary>
-        /// 当前切割零件
-        /// </summary>
-        public Part CurPart
-        {
-            get
-            {
-                if (Nest == null)
-                    return null;
-                if (PartCount <= CurPartIndex)
-                    return null;
-                // 加工顺序按零件顺序！ 不用倒序
-                return Nest.Parts[CurPartIndex];
-            }
-        }
 
         /// <summary>
         /// 当前零件的宏数量
@@ -515,27 +457,6 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
-        /// <summary>
-        /// 当前是否为最后一个零件
-        /// </summary>
-        public bool IsLastPart
-        {
-            get
-            {
-                return CurPartIndex + 1 >= PartCount;
-            }
-        }
-
-        /// <summary>
-        /// 当前是否为第一个零件
-        /// </summary>
-        public bool IsFirstPart
-        {
-            get
-            {
-                return CurPartIndex == 0;
-            }
-        }
 
         /// <summary>
         /// 当前是否为最后一个零件中的最后一个宏
@@ -590,51 +511,7 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
-        /// <summary>
-        /// 返回需要加工的第一个零件
-        /// </summary>
-        public Part FirstPart
-        {
-            get
-            {
-                if (Nest == null)
-                    return null;
-                if (Nest.Parts.Count < 1)
-                    return null;
 
-                return Nest.Parts[0];
-            }
-        }
-
-        /// <summary>
-        /// 上一个零件
-        /// </summary>
-        public Part PrePart
-        {
-            get
-            {
-                if (Nest == null)
-                    return null;
-                if (IsFirstPart)
-                    return null;
-                return Nest.Parts[CurPartIndex - 1];
-            }
-        }
-
-        /// <summary>
-        /// 下一个零件
-        /// </summary>
-        public Part NextPart
-        {
-            get
-            {
-                if (Nest == null)
-                    return null;
-                if (IsLastPart)
-                    return null;
-                return Nest.Parts[CurPartIndex + 1];
-            }
-        }
 
         /// <summary>
         /// 全局的上一个宏

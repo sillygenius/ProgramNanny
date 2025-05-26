@@ -1,0 +1,215 @@
+﻿using Robim.Execution.Workflow;
+using Robim.Data.Process.Cutting;
+using Robim.Device;
+using RP.Log;
+
+
+namespace Robim.Execution.ProfileCutting
+{
+    /// <summary>
+    /// NestNestWorkflow 上下文
+    /// </summary>
+    public class NestContext : ActivityContext<Robim.Data.Process.Cutting.Nest>
+    {
+        //Robim.Data.Process 
+        public NestContext(Nest data) : base(data)
+        {
+        }
+    }
+    public abstract class NestWorklowBase : ProfileCuttingWorkflowBase<NestContext, Actions, PartContext>
+    {
+        #region Properties
+        
+        Robim.Data.DumpHelper _dumpHelper = new Data.DumpHelper(@"Dump/NestWorklowBase");
+        protected new Robim.Data.DumpHelper DumpHelper => _dumpHelper;
+
+        /// <summary>
+        /// 设备管理器
+        /// </summary>
+        public virtual DeviceManager DeviceManager { get; protected set; }
+        /// <summary>
+        /// 执行器
+        /// </summary>
+        public virtual ProfileCuttingExecutor Executor { get; protected set; }
+
+        /// <summary>
+        /// 工艺客户端
+        /// </summary>
+        public virtual CuttingProcessClient CuttingProcessClient { get; protected set; }
+
+        /// <summary>
+        /// Nest改变事件
+        /// </summary>
+        public virtual event EventHandler NestChanged;
+
+        /// <summary>
+        /// 零件改变事件
+        /// </summary>
+        public virtual event EventHandler CurPartChanged;
+
+        /// <summary>
+        /// 请求Nest数据
+        /// </summary>
+        public virtual Func<string, bool, Task<Nest>> FeedNestRequest { get; set; }
+
+        /// <summary>
+        /// 当前加工的Nest
+        /// </summary>
+        public virtual Nest Nest { get; set; }
+
+        /// <summary>
+        /// 零件数量
+        /// </summary>
+        public virtual int PartCount
+        {
+            get
+            {
+                if (Nest == null)
+                    return 0;
+                return Nest.Parts.Count;
+            }
+        }
+
+
+        int _curPartIndex = 0;
+        /// <summary>
+        /// 当前加工零件索引
+        /// </summary>
+        public virtual int CurPartIndex
+        {
+            get
+            {
+                return _curPartIndex;
+            }
+            set
+            {
+                if (value >= 0 && value < PartCount)
+                {
+                    //if (_curPartIndex != value)
+                    {
+                        _curPartIndex = value;
+                        CurPartChanged?.Invoke(this, EventArgs.Empty);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// 当前切割零件
+        /// </summary>
+        public virtual Part CurPart
+        {
+            get
+            {
+                if (Nest == null)
+                    return null;
+                if (PartCount <= CurPartIndex)
+                    return null;
+                // 加工顺序按零件顺序！ 不用倒序
+                return Nest.Parts[CurPartIndex];
+            }
+        }
+
+        /// <summary>
+        /// 当前是否为最后一个零件
+        /// </summary>
+        public virtual bool IsLastPart
+        {
+            get
+            {
+                return CurPartIndex + 1 >= PartCount;
+            }
+        }
+
+        /// <summary>
+        /// 当前是否为第一个零件
+        /// </summary>
+        public virtual bool IsFirstPart
+        {
+            get
+            {
+                return CurPartIndex == 0;
+            }
+        }
+
+        /// <summary>
+        /// 返回需要加工的第一个零件
+        /// </summary>
+        public Part FirstPart
+        {
+            get
+            {
+                if (Nest == null)
+                    return null;
+                if (Nest.Parts.Count < 1)
+                    return null;
+
+                return Nest.Parts[0];
+            }
+        }
+
+        /// <summary>
+        /// 上一个零件
+        /// </summary>
+        public Part PrePart
+        {
+            get
+            {
+                if (Nest == null)
+                    return null;
+                if (IsFirstPart)
+                    return null;
+                return Nest.Parts[CurPartIndex - 1];
+            }
+        }
+
+        /// <summary>
+        /// 下一个零件
+        /// </summary>
+        public Part NextPart
+        {
+            get
+            {
+                if (Nest == null)
+                    return null;
+                if (IsLastPart)
+                    return null;
+                return Nest.Parts[CurPartIndex + 1];
+            }
+        }
+
+        #endregion  Properties
+
+        #region Constructor
+        /// <summary>
+        /// NestWorklowBase 构造函数
+        /// </summary>
+        public NestWorklowBase()
+            : base()
+        {
+        }
+
+        public virtual bool Init()
+        {
+            return true;
+        }
+
+        #endregion  Constructor
+
+        public virtual void RaiseNestChanged()
+        {
+            if (NestChanged != null)
+            {
+                NestChanged(this, EventArgs.Empty);
+            }
+        }
+
+        public virtual void RaiseCurPartChanged()
+        {
+            if (CurPartChanged != null)
+            {
+                CurPartChanged(this, EventArgs.Empty);
+            }
+        }
+    }
+}

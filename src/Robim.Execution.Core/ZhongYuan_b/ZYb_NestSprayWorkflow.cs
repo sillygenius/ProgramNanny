@@ -547,6 +547,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             });
 
             //喷码完成后停止
+
+            //if(CurPartIndex)
             //res = printer.StopPrint();
 
             if (!aRet.IsCompleted)
