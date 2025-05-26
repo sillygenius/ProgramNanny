@@ -259,6 +259,7 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
+                return false;
                 lock (this)
                 {
                     return ((this.State == ActivityState.InProgress) ||
