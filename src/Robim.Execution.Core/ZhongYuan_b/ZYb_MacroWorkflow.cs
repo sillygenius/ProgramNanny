@@ -305,6 +305,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 case "MU":
                 case "WM":
                 case "WW":
+                case "U3U":
+                case "U4":
+                case "S3U":
+                case "S2U":
                     return 2;
                 case "U":
                 case "LU":
@@ -477,7 +481,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                                         ProgName = scriptProcess.ProcessSequence.Name,
                                         ProfileRestLen = restLen,
                                         //等零件下料完成
-                                        WaitPartDischarge = partTranslate
+                                        //WaitPartDischarge = partTranslate
                                     }.Print().ToString()
                                 }
                             }

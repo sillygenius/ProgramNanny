@@ -9,6 +9,7 @@ using static Robim.Device.PLC.ProfilePLC;
 using RDP = Robim.Data.Process;
 using Org.BouncyCastle.Ocsp;
 using System.Collections.Generic;
+using Robim.Data.Display.Cmd;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 {
@@ -146,6 +147,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     ret = await WritePlcNestInfoAsync((NestContext)Context);
                     bret = plc.WriteValue(NodeID_上位机喷码状态字节, (Byte)上位机喷码状态字节_Value.执行完成, true);
                     this.LogInfo($"写上位机喷码状态字节={(Byte)上位机喷码状态字节_Value.执行完成},信息发送完成");
+
+                    // 启动喷码
+                    this.LogInfo($"型材初始后先启动喷码。");
+                    var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+                    printer.StartPrint();
                     return;
                     break;
 
@@ -385,7 +391,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             // 项目号
             string projectNumber = part.ProjectNumber;
-            //projectNumber = "N1131";
+            projectNumber = "N1252";
             //船级社
             string certificate = Nest?.Certificate == "" ? "LR+CCS" : Nest?.Certificate; 
             string txt1 = $"{projectNumber}-{part.SerialNumber}";
@@ -458,20 +464,31 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             var res = printer.GetStatus();
             if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
             {
-                while (true) 
+                while (true)
                 {
+                    if (CancellationToken.IsCancellationRequested)
+                    {
+                        Logger.Warn("取消喷码操作");
+                        return ActivityResult.Failed;
+                    }
                     res = printer.StartPrint();
                     if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-                        Logger.Error("启动失败");
+                    {
+                        Logger.Error("喷码机重新启动失败！");
+                        Task.Delay(1000).Wait();
+                    }
                     else
+                    {
+                        Logger.Info("喷码机重新启动成功。");
                         break;
+                    }
                 }
-                
-                res = printer.ClearBuffer();
+               
+                //res = printer.ClearBuffer();
             }
             else
             {
-                res = printer.ClearBuffer();
+                //res = printer.ClearBuffer();
             }
 
             //判断喷码机是否上电
@@ -534,12 +551,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             });
 
-            //喷码完成后停止
-            res = printer.StopPrint();
-
             if (!aRet.IsCompleted)
             {
+                this.LogError($"零件[{partIndex + 1}]喷码失败，返回结果：{aRet}。对喷码机进行复位，等待下次喷码。");
+                // 这里不用await,节省时间让喷码机复位在后台慢慢进行
+                _ = printer.ResetAsync();
                 return aRet;
+            }
+
+            // 当最后一个零件喷码完成后停止喷码
+            if (IsLastPart)
+            {
+                this.LogInfo($"零件[{partIndex + 1}]为最后一个零件，整根型材喷码完成，停止喷码。");
+                res = printer.StopPrint();
             }
 
             return ActivityResult.Completed;
