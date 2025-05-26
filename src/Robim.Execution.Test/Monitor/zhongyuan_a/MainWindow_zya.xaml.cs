@@ -35,6 +35,8 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
         public MainWindow_zya()
         {
             InitializeComponent();
+			var userControl = new DebuggingWindowUserControl_zya();
+			MainContentArea.Content = userControl;
         }
 		private void Window_Closed(object sender, EventArgs e)
 		{
@@ -68,5 +70,6 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 		}
 		#endregion
 
+		
 	}
 }

@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Robim.Execution.Test.Monitor.zhongyuan_a"
         mc:Ignorable="d"
-        Title="MainWindow_zya" Height="642" Width="961">
+        Title="MainWindow_zya" Height="642" Width="961" Closed="Window_Closed">
 	<Grid>
 		<!-- 定义菜单栏 -->
 		<Menu VerticalAlignment="Top" HorizontalAlignment="Stretch">
