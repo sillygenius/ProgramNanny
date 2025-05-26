@@ -456,33 +456,35 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //}
 
             // 2.1 喷码前先启动在清除（2025/5/16）
-            //var res = printer.GetStatus();
-            //Logger.Info("喷码机状态：" + res.ToString());
-            //if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-            //{
-            //    while (true) 
-            //    {
-            //        res = printer.StartPrint();
-            //        res = printer.GetStatus();
-            //        if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-            //            Logger.Error("启动失败");
-            //        else
-            //            break;
-            //    }
-            //    Task.Delay(4000).Wait();
-            //    res = printer.ClearBuffer();
-            //}
-            //else
-            //{
-            //    res = printer.ClearBuffer();
-            //}
-
-            //var res = printer.ClearBuffer();
-            //if(res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success) 
-            //{
-            //    Logger.Error("喷码前清除失败");
-            //    return ActivityResult.Failed;
-            //}
+            var res = printer.GetStatus();
+            if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                while (true)
+                {
+                    if (CancellationToken.IsCancellationRequested)
+                    {
+                        Logger.Warn("取消喷码操作");
+                        return ActivityResult.Failed;
+                    }
+                    res = printer.StartPrint();
+                    if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                    {
+                        Logger.Error("喷码机重新启动失败！");
+                        Task.Delay(1000).Wait();
+                    }
+                    else
+                    {
+                        Logger.Info("喷码机重新启动成功。");
+                        break;
+                    }
+                }
+               
+                //res = printer.ClearBuffer();
+            }
+            else
+            {
+                //res = printer.ClearBuffer();
+            }
 
             //判断喷码机是否上电
             var StatusRes = printer.GetStatus();
