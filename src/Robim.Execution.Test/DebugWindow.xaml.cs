@@ -22,6 +22,7 @@ using ILogger = RP.Log.ILogger;
 using ILoggerHost = RP.Log.ILoggerHost;
 using System.Net.Sockets;
 using Robim.Device.Plasma;
+using Robim.Execution.Test.Monitor.zhongyuan_a;
 
 namespace Robim.Execution.Test
 {
@@ -58,6 +59,14 @@ namespace Robim.Execution.Test
             get
             {
                 return MonitorForm.MonitorFormInstance;
+            }
+        }
+
+        public MainWindow_zya MainWindow_zya
+        {
+            get
+            {
+                return MainWindow_zya.MainWindow_zyaInstance;
             }
         }
 
@@ -1466,13 +1475,35 @@ namespace Robim.Execution.Test
         {
             if (cbShowMonitorWindow.IsChecked == true)
             {
-                //MonitorWindow.Show();
-                MonitorForm.Show();
+                if(NestWorkflow.Instance.ConfigName.Contains("xn"))
+                {
+                    //MonitorWindow.Show();
+                    MonitorForm.Show();
+                }
+                else if(NestWorkflow.Instance.ConfigName == "ZhongYuan" || NestWorkflow.Instance.ConfigName == "ZhongYuan_sim")
+                {
+                    MainWindow_zya.Show();
+                }
+                else
+                {
+                    MonitorForm.Show();
+                }
             }
             else
             {
-                //MonitorWindow.Hide();
-                MonitorForm.Hide();
+                if (NestWorkflow.Instance.ConfigName.Contains("xn"))
+                {
+                    //MonitorWindow.Hide();
+                    MonitorForm.Hide();
+                }
+                else if(NestWorkflow.Instance.ConfigName == "ZhongYuan" || NestWorkflow.Instance.ConfigName == "ZhongYuan_sim")
+                {
+                    MainWindow_zya.Hide();
+                }
+                else
+                {
+                     MonitorForm.Hide();
+                }
             }
         }
 

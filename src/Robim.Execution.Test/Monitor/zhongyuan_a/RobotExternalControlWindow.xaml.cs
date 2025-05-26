@@ -25,6 +25,17 @@ namespace Robim.Execution.Test.Monitor
 	public partial class RobotExternalControlWindow : Window, RP.Log.ILoggerHost
 	{
 		private static volatile RobotExternalControlWindow _RobotExternalControlWindowInstance;
+		 public static RobotExternalControlWindow RobotExternalControlInstance
+		{
+			get
+			{
+				if (_RobotExternalControlWindowInstance == null)
+				{
+					_RobotExternalControlWindowInstance = new RobotExternalControlWindow();
+				}
+				return _RobotExternalControlWindowInstance;
+			}
+		}
 		public ILogger Logger { get; set; }
 
 		RequestRobotDto requestRobotDto = new RequestRobotDto();
@@ -81,17 +92,7 @@ namespace Robim.Execution.Test.Monitor
             }, "Red")
         };
 
-        public static RobotExternalControlWindow RobotExternalControlInstance
-		{
-			get
-			{
-				if (_RobotExternalControlWindowInstance == null)
-				{
-					_RobotExternalControlWindowInstance = new RobotExternalControlWindow();
-				}
-				return _RobotExternalControlWindowInstance;
-			}
-		}
+       
 
 		public RobotExternalControlWindow()
 		{

@@ -1,0 +1,72 @@
+﻿using Robim.Execution.Monitor;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+
+namespace Robim.Execution.Test.Monitor.zhongyuan_a
+{
+    /// <summary>
+    /// MainWindow_zya.xaml 的交互逻辑
+    /// </summary>
+    public partial class MainWindow_zya : Window
+    {
+        private static volatile MainWindow_zya _MainWindow_zyaInstance;
+		 public static MainWindow_zya MainWindow_zyaInstance
+		{
+			get
+			{
+				if (_MainWindow_zyaInstance == null)
+				{
+					_MainWindow_zyaInstance = new MainWindow_zya();
+				}
+				return _MainWindow_zyaInstance;
+			}
+		}
+        public MainWindow_zya()
+        {
+            InitializeComponent();
+        }
+		private void Window_Closed(object sender, EventArgs e)
+		{
+			_MainWindow_zyaInstance = null;
+		}
+
+		#region 菜单栏
+		private void RobimExecutionLog查询_Click(object sender, RoutedEventArgs e)
+		{
+			RobimExecutionLogQueryForm robimExecutionLogQueryForm = new RobimExecutionLogQueryForm();
+            robimExecutionLogQueryForm.Show();
+        }
+
+		private void RobimLog查询_Click(object sender, RoutedEventArgs e)
+		{
+			RobimLogQueryForm robimLogQueryForm = new RobimLogQueryForm();
+            robimLogQueryForm.Show();
+		}
+
+		
+		private void 机器人外部控制_Click(object sender, RoutedEventArgs e)
+		{
+			var userControl = new RobotExternalControlUserControl();
+			MainContentArea.Content = userControl;
+		}
+
+		private void 调试窗口_Click(object sender, RoutedEventArgs e)
+		{
+			var userControl = new DebuggingWindowUserControl_zya();
+			MainContentArea.Content = userControl;
+		}
+		#endregion
+
+	}
+}
