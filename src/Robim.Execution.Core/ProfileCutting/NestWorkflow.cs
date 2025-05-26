@@ -184,7 +184,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 当前加工的Nest
         /// </summary>
-        public virtual Nest? Nest
+        public override Nest? Nest
         {
             get
             {
