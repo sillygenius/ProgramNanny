@@ -374,11 +374,11 @@ namespace Robim.Execution.ProfileCutting
         protected Nest? _preloadNest = null;
         protected ManualResetEventSlim _preloadEvent = new ManualResetEventSlim(true);
 
-		int _curPartIndex = 0;
+		//int _curPartIndex = 0;
         /// <summary>
         /// 当前加工零件索引
         /// </summary>
-        public int CurPartIndex
+        public override int CurPartIndex
         {
             get
             {
