@@ -294,24 +294,37 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
             switch (PartWorkflow.Part?.WorkingLacation)
             {
+            //1.小组 1号框 （C、S开头）                                                               
                 case "SU":
                 case "SW":
+                case "SS":
+                case "S1M":
+
                 case "CS":
                 case "CW":
-                case "SS":
-                    return 1;
-                case "LW":
-                case "WU":
+                   return 1;
+                //2.中组 2号框 （M开头）
                 case "MU":
+                case "M1U":
+                case "WU":
                 case "WM":
                 case "WW":
+
                 case "U3U":
                 case "U4":
+
                 case "S3U":
                 case "S2U":
+                case "S1U":
+
+                case "LW":
                     return 2;
+            //3.大组 3号框 （U开头）\E开头：散件
                 case "U":
+                case "U2":
+
                 case "LU":
+
                 case "E":
                     return 3;
                 default:
