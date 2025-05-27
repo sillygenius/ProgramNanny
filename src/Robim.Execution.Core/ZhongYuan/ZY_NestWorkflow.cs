@@ -44,9 +44,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         #endregion
 
         /// <summary>
-        /// 跳过推料步骤
+        /// 跳过推料至切割房前传感器位
         /// </summary>
-        public bool SkipPushProfile { get; set; } = false;
+        public bool SkipPushProfileToCuttinRoomSensorPosition { get; set; } = false;
+
+        /// <summary>
+        /// 跳过推料至点激光测量粗定位
+        /// </summary>
+        public bool SkipPushProfileToLaserMeasurementRoughPositioning{ get; set; } = false;
 
         /// <summary>
         /// 跳过型材定位步骤

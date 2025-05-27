@@ -47,15 +47,21 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             InitializeComponent();
 			跳过型材定位步骤.IsChecked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipProfilePositioningStep;
             跳过点激光测量动作直接读机器人点激光值.IsChecked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPointLaserMeasurementStep;
-            跳过推料步骤.IsChecked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPushProfile;
+            跳过推料至切割房前传感器位.IsChecked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPushProfileToCuttinRoomSensorPosition;
+			跳过推料至点激光测量粗定位.IsChecked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPushProfileToLaserMeasurementRoughPositioning;
             空跑流程.IsChecked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).EmptyRunProcess;
         }
 
         #region 复选框
-        private void 跳过推料步骤_Click(object sender, RoutedEventArgs e)
+        private void 跳过推料至切割房前传感器位_Click(object sender, RoutedEventArgs e)
 		{
-			((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPushProfile = (bool)跳过推料步骤.IsChecked;
+			((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPushProfileToCuttinRoomSensorPosition = (bool)跳过推料至切割房前传感器位.IsChecked;
         }
+
+		private void 跳过推料至点激光测量粗定位_Click(object sender, RoutedEventArgs e)
+		{
+			((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPushProfileToLaserMeasurementRoughPositioning = (bool)跳过推料至点激光测量粗定位.IsChecked;
+		}
 		private void 跳过型材定位步骤_Click(object sender, RoutedEventArgs e)
 		{
 			((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipProfilePositioningStep = (bool)跳过型材定位步骤.IsChecked;
@@ -89,6 +95,6 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             }
 		}
 
-        
-    }
+		
+	}
 }
