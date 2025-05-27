@@ -71,7 +71,7 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
-        int _curPartIndex = 0;
+        protected int _curPartIndex = 0;
         /// <summary>
         /// 当前加工零件索引
         /// </summary>
