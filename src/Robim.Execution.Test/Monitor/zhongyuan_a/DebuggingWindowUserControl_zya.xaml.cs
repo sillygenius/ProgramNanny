@@ -51,22 +51,22 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             空跑流程.IsChecked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).EmptyRunProcess;
         }
 
-		#region 复选框
-		private void 跳过推料步骤_Checked(object sender, RoutedEventArgs e)
+        #region 复选框
+        private void 跳过推料步骤_Click(object sender, RoutedEventArgs e)
 		{
 			((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPushProfile = (bool)跳过推料步骤.IsChecked;
         }
-		private void 跳过型材定位步骤_Checked(object sender, RoutedEventArgs e)
+		private void 跳过型材定位步骤_Click(object sender, RoutedEventArgs e)
 		{
 			((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipProfilePositioningStep = (bool)跳过型材定位步骤.IsChecked;
 		}
 
-		private void 跳过点激光测量动作直接读机器人点激光值_Checked(object sender, RoutedEventArgs e)
+		private void 跳过点激光测量动作直接读机器人点激光值_Click(object sender, RoutedEventArgs e)
 		{
 			((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPointLaserMeasurementStep = (bool)跳过点激光测量动作直接读机器人点激光值.IsChecked;
 		}
 
-		private void 空跑流程_Checked(object sender, RoutedEventArgs e)
+		private void 空跑流程_Click(object sender, RoutedEventArgs e)
 		{
 			((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).EmptyRunProcess = (bool)空跑流程.IsChecked;
 		}
@@ -89,6 +89,6 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             }
 		}
 
-		
-	}
+        
+    }
 }
