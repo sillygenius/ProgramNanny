@@ -8,10 +8,10 @@
 	<Grid Margin="0,0,18,5">
 		<GroupBox Header="复选框" Margin="10,0,375,6">
 			<Grid Margin="0,0,10,0">
-				<CheckBox x:Name="跳过推料步骤" Content="跳过推料步骤" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,10,0,0" Height="26" Width="168" FontSize="18" Checked="跳过推料步骤_Checked"/>
-				<CheckBox x:Name="跳过型材定位步骤" Content="跳过型材定位步骤" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,40,0,0" Height="26" Width="168" FontSize="18" Checked="跳过型材定位步骤_Checked"/>
-				<CheckBox x:Name="跳过点激光测量动作直接读机器人点激光值" Content="跳过点激光测量动作直接读机器人点激光值" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,70,0,0" Height="26" Width="395" FontSize="18" Checked="跳过点激光测量动作直接读机器人点激光值_Checked"/>
-				<CheckBox x:Name="空跑流程" Content="空跑流程" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,100,0,0" Height="26" Width="168" FontSize="18" Checked="空跑流程_Checked"/>
+				<CheckBox x:Name="跳过推料步骤" Content="跳过推料步骤" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,10,0,0" Height="26" Width="168" FontSize="18" Click="跳过推料步骤_Click"/>
+				<CheckBox x:Name="跳过型材定位步骤" Content="跳过型材定位步骤" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,40,0,0" Height="26" Width="168" FontSize="18" Click="跳过型材定位步骤_Click"/>
+				<CheckBox x:Name="跳过点激光测量动作直接读机器人点激光值" Content="跳过点激光测量动作直接读机器人点激光值" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,70,0,0" Height="26" Width="395" FontSize="18" Click="跳过点激光测量动作直接读机器人点激光值_Click"/>
+				<CheckBox x:Name="空跑流程" Content="空跑流程" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,100,0,0" Height="26" Width="168" FontSize="18" Click="空跑流程_Click"/>
 			</Grid>
 		</GroupBox>
 		<GroupBox Header="写机器人R寄存器值" Margin="540,0,7,6">
