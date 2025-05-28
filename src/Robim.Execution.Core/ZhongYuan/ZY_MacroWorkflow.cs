@@ -1486,7 +1486,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                     //使用推料的轴值
                                                     ExternalAxis = { targetPoint.ExternalAxis[0], pushExtVal },
                                                     Positions = { targetPoint.Positions},
-                                                    Cnt = cnt
+                                                    Cnt = cnt,
+                                                    Velocity = i == 0 ? 5 : 10
                                                 }
                                             }
                                 });
@@ -1518,6 +1519,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
                         {
                             Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
+                            AddOffset(fabProcess);
                             cutProcess.ProcessSequence.ProcessList.Add(fabProcess);
                         }
 
@@ -1528,6 +1530,62 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
 
             return allScriptProces;
+        }
+
+        /// <summary>
+        /// 为Line点添加偏移
+        /// </summary>
+        /// <param name="process"></param>
+        private static void AddOffset(RDP.Process process)
+        {
+            List<TargetPoint> points = new List<TargetPoint>();
+            CollectLineTargetPoint(process, ArmExecutionData.Types.Type.Line, points);
+            if (points.Count <= 1)
+            {
+                return;
+            }
+            for (int i = 0; i < points.Count - 1; i++)
+            {
+                points[i].ArmOffset = new ArmOffset()
+                {
+                    //基于用户坐标系
+                    RefType = ArmOffsetRefType.User,
+                    //范围偏移
+                    ScopeType = ArmOffsetScopeType.Range,
+                    //偏移变量
+                    VarPack = new VariablePack()
+                    {
+                        //位置寄存器地址
+                        Address = 53,
+                    }
+                };
+            }
+        }
+
+        /// <summary>
+        /// 提取点
+        /// </summary>
+        /// <param name="process"></param>
+        /// <param name="points"></param>
+        private static void CollectLineTargetPoint(RDP.Process process, ArmExecutionData.Types.Type type, List<TargetPoint> points)
+        {
+            if (process.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
+            {
+                foreach (var subProcess in process.ProcessSequence.ProcessList)
+                {
+                    CollectLineTargetPoint(subProcess, type, points);
+                }
+            }
+            else if (process.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan)
+            {
+                foreach (var armExecutionData in process.ArmExecutePlan.ArmExecutionData)
+                {
+                    if (armExecutionData.Type == type)
+                    {
+                        points.AddRange(armExecutionData.TargetPoint);
+                    }
+                }
+            }
         }
     }
 
