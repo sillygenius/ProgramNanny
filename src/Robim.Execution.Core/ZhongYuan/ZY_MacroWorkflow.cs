@@ -43,7 +43,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 this.LogError($"回Home规划失败！");
                 return ActivityResult.Failed;
             }
-
+            List<TargetPoint> targetPoints = new List<TargetPoint>();
+            CollectTargetPoint(p.Process, ArmExecutionData.Types.Type.Ptp, targetPoints);
+            foreach (TargetPoint point in targetPoints)
+            {
+                point.Velocity = 10;
+            }
             var ar = NestWorkflow.Executor.DoProcess(p.Process, "", CancellationToken);
             return await Task.FromResult(Activity.ToActivityResult(ar));
 
@@ -1539,7 +1544,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         private static void AddOffset(RDP.Process process)
         {
             List<TargetPoint> points = new List<TargetPoint>();
-            CollectLineTargetPoint(process, ArmExecutionData.Types.Type.Line, points);
+            CollectTargetPoint(process, ArmExecutionData.Types.Type.Line, points);
             if (points.Count <= 1)
             {
                 return;
@@ -1567,13 +1572,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// </summary>
         /// <param name="process"></param>
         /// <param name="points"></param>
-        private static void CollectLineTargetPoint(RDP.Process process, ArmExecutionData.Types.Type type, List<TargetPoint> points)
+        private static void CollectTargetPoint(RDP.Process process, ArmExecutionData.Types.Type type, List<TargetPoint> points)
         {
             if (process.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
             {
                 foreach (var subProcess in process.ProcessSequence.ProcessList)
                 {
-                    CollectLineTargetPoint(subProcess, type, points);
+                    CollectTargetPoint(subProcess, type, points);
                 }
             }
             else if (process.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan)
