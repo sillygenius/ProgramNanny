@@ -151,7 +151,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     // 启动喷码
                     this.LogInfo($"型材初始后先启动喷码。");
                     var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
-                    printer.StartPrint();
+                    var res = printer.GetStatus();
+                    if(res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                        res = printer.StartPrint();
                     return;
                     break;
 

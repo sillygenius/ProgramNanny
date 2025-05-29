@@ -2012,8 +2012,10 @@ namespace Robim.Execution.ProfileCutting
                                 }
                                 else
                                 {
+
                                     double firstExtAxisVal = armExecutionData.TargetPoint.First().ExternalAxis[0];
-                                    double lastExtAxisVal = armExecutionData.TargetPoint.Last().ExternalAxis[0];
+                                    //double lastExtAxisVal = armExecutionData.TargetPoint.Last().ExternalAxis[0];
+                                    double lastExtAxisVal = ExtractMacroPreparePushVal(fabProcess, 0);
                                     if (Math.Abs(firstExtAxisVal - lastExtAxisVal) > 0.001)
                                     {
                                         //推料前压辊控制
@@ -2053,7 +2055,7 @@ namespace Robim.Execution.ProfileCutting
                                         //bool rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
                                         //第几个脱手宏
                                         //int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, macro, 0);
-                                        this.LogInfo($"多刀间推料，第{cutIdx + 1}刀，PrePushVal:{prePushVal}，是否是脱手宏={rightUnclamped}，第{releaseHandNum}个脱手宏");
+                                        this.LogInfo($"多刀间推料，第{cutIdx + 1}刀，上一次推料值:{prePushVal}，当前推料值：{lastExtAxisVal}, 是否是脱手宏={rightUnclamped}，第{releaseHandNum}个脱手宏");
                                         int hole = MacroHoleType(macro);
                                         int preHole = preMacro == null ? 0 : MacroHoleType(preMacro);
                                         //if (macro.Position == Macro.Types.Position.Mid)
@@ -2134,7 +2136,41 @@ namespace Robim.Execution.ProfileCutting
                                                 scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(157, (int)preCutType));
                                             }
                                         }
-                                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
+                                        //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
+                                        //推料到开弧点的外部轴位置
+                                        TargetPoint firstPtpPoint = armExecutionData.TargetPoint[0];
+                                        TargetPoint pushPtpPoint = firstPtpPoint.Clone();
+                                        pushPtpPoint.Cnt = 0;
+                                        pushPtpPoint.ExternalAxis[0] = pushAxisVal;
+                                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process()
+                                        {
+                                            ArmExecutePlan = new ProcArmExecutePlan()
+                                            {
+                                                ArmExecutionData = {
+                                                    new ArmExecutionData
+                                                    {
+                                                        TargetPoint = { pushPtpPoint },
+                                                        Type = ArmExecutionData.Types.Type.Ptp,
+                                                    }
+                                                }
+                                            }
+                                        });
+                                        //靠近时外部轴不动
+                                        foreach (var targetPoint in armExecutionData.TargetPoint)
+                                        {
+                                            targetPoint.ExternalAxis[0] = pushAxisVal;    
+                                        }
+                                        if (fabProcess.ArmExecutePlan.ArmExecutionData.Count > 1)
+                                        {
+                                            if (fabProcess.ArmExecutePlan.ArmExecutionData[1].Type == ArmExecutionData.Types.Type.Line)
+                                            {
+                                                ArmExecutionData approchLineData = fabProcess.ArmExecutePlan.ArmExecutionData[1];
+                                                foreach (var p in approchLineData.TargetPoint)
+                                                {
+                                                    p.ExternalAxis[0] = pushAxisVal;
+                                                }
+                                            }
+                                        }
                                         //推料后压辊控制
                                         int inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
                                         int inHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
@@ -2266,6 +2302,7 @@ namespace Robim.Execution.ProfileCutting
             }
             //scriptProcess.SetParam("group_mask", groupMask);
             scriptProcess.Paramters.Add(new RDC.Parameter() { Name = "group_mask", Value = groupMask });
+            DumpMsg(scriptProcess, $"cut_script_process_{macro.Id}.json", true);
             return scriptProcess;
         }
 
