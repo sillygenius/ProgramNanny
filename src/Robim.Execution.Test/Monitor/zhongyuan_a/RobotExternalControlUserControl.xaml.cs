@@ -46,7 +46,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 
 		RequestRobotDto requestRobotDto = new RequestRobotDto();
 
-		private System.Timers.Timer 更新机器人状态timer;
+		public System.Timers.Timer 更新机器人状态timer;
 
 		ConcurrentDictionary<string, Object> subscribeDict_ = new ConcurrentDictionary<string, Object>();
 		// 定义状态映射配置
