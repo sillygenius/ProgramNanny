@@ -75,6 +75,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 			debuggingWindowUserControl_zya = null;
             robotExternalControlUserControl = RobotExternalControlUserControl.RobotExternalControlUserControlInstance;
 			MainContentArea.Content = robotExternalControlUserControl;
+			winFormsHost.Child = null;
 		}
 
         DebuggingWindowUserControl_zya debuggingWindowUserControl_zya;
@@ -87,9 +88,19 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             robotExternalControlUserControl =null;
             debuggingWindowUserControl_zya = new DebuggingWindowUserControl_zya();
 			MainContentArea.Content = debuggingWindowUserControl_zya;
+			winFormsHost.Child = null;
 		}
+
 		#endregion
 
-		
+		private void MainContentChanged(object sender, DependencyPropertyChangedEventArgs e)
+		{
+			winFormsHost.Child = null;
+		}
+
+		private void winFormsHostChanged(object sender, ChildChangedEventArgs e)
+		{
+			MainContentArea.Content = null;	
+		}
 	}
 }
