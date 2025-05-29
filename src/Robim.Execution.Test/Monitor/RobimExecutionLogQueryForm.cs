@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.Extensions.Logging.Abstractions;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -29,7 +30,7 @@ namespace Robim.Execution.Monitor
 		// 封装InvokeRequired检查
 		private void InvokeIfRequired(Delegate action)
 		{
-			if(!this.IsHandleCreated) return;
+			//if(!this.IsHandleCreated) return;
 			if (richTextBox1.InvokeRequired)
 			{
 				richTextBox1.Invoke(action);
@@ -76,14 +77,11 @@ namespace Robim.Execution.Monitor
 		{
 			try
 			{
-				if (InvokeRequired)
+				InvokeIfRequired(new Action(() =>
 				{
-					Invoke(new Action(() => richTextBox1.Clear()));
-				}
-				else
-				{
+					if(!richTextBox1.IsHandleCreated) return;
 					richTextBox1.Clear();
-				}
+				}));
 
 				string path = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
 				string logDirectory = Path.Combine(path, "Logs", "Execution");
@@ -98,17 +96,11 @@ namespace Robim.Execution.Monitor
 
 				// 计算文件总数并显示
 				int totalFiles = files.Count();
-				if (InvokeRequired)
+				InvokeIfRequired(new Action(() =>
 				{
-					Invoke(new Action(() =>
-					{
-						fileCountLabel.Text = $"总文件数: {totalFiles}";
-					}));
-				}
-				else
-				{
+					if(!fileCountLabel.IsHandleCreated) return;
 					fileCountLabel.Text = $"总文件数: {totalFiles}";
-				}
+				}));
 
 				string pattern = $@"^(.*){Regex.Escape(targetString)}(.*)$";
 				Regex regex = new Regex(pattern, RegexOptions.Multiline);
@@ -119,21 +111,13 @@ namespace Robim.Execution.Monitor
 				int queryLimitDown = int.Parse(QueryResultDisplayedDownLineTextBox.Text.Trim());
 
 				// 设置进度条
-				if (InvokeRequired)
+				InvokeIfRequired(new Action(() =>
 				{
-					Invoke(new Action(() =>
-					{
-						progressBar1.Minimum = 0;
-						progressBar1.Maximum = queryLimit;
-						progressBar1.Value = 0;
-					}));
-				}
-				else
-				{
+					if(!progressBar1.IsHandleCreated) return;
 					progressBar1.Minimum = 0;
 					progressBar1.Maximum = queryLimit;
 					progressBar1.Value = 0;
-				}
+				}));
 
 				int processedFiles = 0; // 用于跟踪已处理的文件数量
 
@@ -202,7 +186,11 @@ namespace Robim.Execution.Monitor
 									}
 
 									// 更新进度
-									InvokeIfRequired(new Action(() => progressBar1.Value = foundCount));
+									InvokeIfRequired(new Action(() =>
+									{
+										if(!progressBar1.IsHandleCreated) return;
+										progressBar1.Value = foundCount;
+									}));
 								}
 							}
 						}
@@ -227,17 +215,11 @@ namespace Robim.Execution.Monitor
 
 					// 更新已处理文件计数
 					processedFiles++;
-					if (InvokeRequired)
-					{
-						Invoke(new Action(() =>
-						{
-							fileCountLabel.Text = $"总文件数: {totalFiles}, 已处理: {processedFiles}，查询到结果：{foundCount}";
-						}));
-					}
-					else
-					{
-						fileCountLabel.Text = $"总文件数: {totalFiles}, 已处理: {processedFiles}，查询到结果：{foundCount}";
-					}
+					InvokeIfRequired(new Action(() =>
+				    {
+					  if(!fileCountLabel.IsHandleCreated) return;
+					  fileCountLabel.Text = $"总文件数: {totalFiles}, 已处理: {processedFiles}，查询到结果：{foundCount}";
+				    }));
 				}
 
 				if (foundCount == 0 && !cancellationToken.IsCancellationRequested)
@@ -245,26 +227,18 @@ namespace Robim.Execution.Monitor
 					InsertLogEntryWithHighlighting($"未搜索到你要找的内容", System.Drawing.Color.Red);
 				}
 
-				if (InvokeRequired)
+				
+				InvokeIfRequired(new Action(() =>
 				{
-					Invoke(new Action(() => progressBar1.Value = queryLimit));
-				}
-				else
-				{
+					if(!progressBar1.IsHandleCreated) return;
 					progressBar1.Value = queryLimit;
-				}
+				}));
 
-				if (InvokeRequired)
+				InvokeIfRequired(new Action(() =>
 				{
-					Invoke(new Action(() =>
-					{
-						fileCountLabel.Text = $"总文件数: {totalFiles}, 已处理: {processedFiles}，查询到结果：{foundCount},查询结束";
-					}));
-				}
-				else
-				{
+					if(!fileCountLabel.IsHandleCreated) return;
 					fileCountLabel.Text = $"总文件数: {totalFiles}, 已处理: {processedFiles}，查询到结果：{foundCount}，查询结束";
-				}
+				}));
 			}
 			catch (Exception ex)
 			{
@@ -276,12 +250,12 @@ namespace Robim.Execution.Monitor
 		// 插入带高亮的日志条目
 		private void InsertLogEntryWithHighlighting(string logEntry, System.Drawing.Color? color = null)
 		{
-			if(!this.IsHandleCreated) return;
+			if(!richTextBox1.IsHandleCreated) return;
 			
 				var finalColor = color ?? System.Drawing.Color.Black;
 				InvokeIfRequired(new Action(() =>
 				{
-					if(!this.IsHandleCreated) return;
+					//if(!this.IsHandleCreated) return;
 					richTextBox1.SelectionStart = richTextBox1.TextLength;
 					richTextBox1.SelectionLength = 0;
 					richTextBox1.SelectionColor = finalColor;

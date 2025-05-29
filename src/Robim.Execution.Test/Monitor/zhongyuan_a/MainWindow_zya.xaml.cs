@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
+using System.Windows.Forms.Integration;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -46,8 +47,14 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 		#region 菜单栏
 		private void RobimExecutionLog查询_Click(object sender, RoutedEventArgs e)
 		{
-			RobimExecutionLogQueryForm robimExecutionLogQueryForm = new RobimExecutionLogQueryForm();
-            robimExecutionLogQueryForm.Show();
+			// 实例化 WinForm 窗体
+			RobimExecutionLogQueryForm winForm = new RobimExecutionLogQueryForm();
+
+            // 提取窗体中的某个控件（例如 Panel）
+            System.Windows.Forms.Control winFormControl = winForm.Controls["panel1"];;
+
+			// 将 WinForm 控件添加到容器
+			winFormsHost.Child = winFormControl;
         }
 
 		private void RobimLog查询_Click(object sender, RoutedEventArgs e)
