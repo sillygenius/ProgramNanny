@@ -41,7 +41,13 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 		private void Window_Closed(object sender, EventArgs e)
 		{
 			_MainWindow_zyaInstance = null;
-		}
+            if (robotExternalControlUserControl == null)
+            {
+                robotExternalControlUserControl.更新机器人状态timer.Enabled = false;
+            }
+            robotExternalControlUserControl =null;
+            debuggingWindowUserControl_zya = null;
+        }
 
 		#region 菜单栏
 		private void RobimExecutionLog查询_Click(object sender, RoutedEventArgs e)
@@ -56,17 +62,24 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             robimLogQueryForm.Show();
 		}
 
-		
-		private void 机器人外部控制_Click(object sender, RoutedEventArgs e)
+        RobotExternalControlUserControl robotExternalControlUserControl;
+        private void 机器人外部控制_Click(object sender, RoutedEventArgs e)
 		{
-			var userControl = new RobotExternalControlUserControl();
-			MainContentArea.Content = userControl;
+			debuggingWindowUserControl_zya = null;
+            robotExternalControlUserControl = RobotExternalControlUserControl.RobotExternalControlUserControlInstance;
+			MainContentArea.Content = robotExternalControlUserControl;
 		}
 
-		private void 调试窗口_Click(object sender, RoutedEventArgs e)
+        DebuggingWindowUserControl_zya debuggingWindowUserControl_zya;
+        private void 调试窗口_Click(object sender, RoutedEventArgs e)
 		{
-			var userControl = new DebuggingWindowUserControl_zya();
-			MainContentArea.Content = userControl;
+			if(robotExternalControlUserControl == null)
+			{
+                robotExternalControlUserControl.更新机器人状态timer.Enabled = false;
+            }
+            robotExternalControlUserControl =null;
+            debuggingWindowUserControl_zya = new DebuggingWindowUserControl_zya();
+			MainContentArea.Content = debuggingWindowUserControl_zya;
 		}
 		#endregion
 
