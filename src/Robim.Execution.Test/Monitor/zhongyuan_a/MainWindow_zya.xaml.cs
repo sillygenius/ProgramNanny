@@ -41,7 +41,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 		private void Window_Closed(object sender, EventArgs e)
 		{
 			_MainWindow_zyaInstance = null;
-            if (robotExternalControlUserControl == null)
+            if (robotExternalControlUserControl != null)
             {
                 robotExternalControlUserControl.更新机器人状态timer.Enabled = false;
             }
@@ -73,7 +73,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
         DebuggingWindowUserControl_zya debuggingWindowUserControl_zya;
         private void 调试窗口_Click(object sender, RoutedEventArgs e)
 		{
-			if(robotExternalControlUserControl == null)
+			if(robotExternalControlUserControl != null)
 			{
                 robotExternalControlUserControl.更新机器人状态timer.Enabled = false;
             }
