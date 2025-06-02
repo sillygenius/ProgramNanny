@@ -879,15 +879,17 @@ namespace Robim.Execution.ProfileCutting
             bool? carOverInVerticalRoller = CarOverInVerticalRoller(macro);
             //推料次数
             int pushNum = MacroPushNum(macro);
+            //是否联动切割
+            bool? isCoordCut = IsCoordCut(Macro, 0);
             var scriptProcess = CreatePrePushRollerControlScript(activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth,
-                prePushVal, releaseHandNum, prepartlen, preHole, carOverInVerticalRoller, pushNum);
+                prePushVal, releaseHandNum, prepartlen, preHole, carOverInVerticalRoller, pushNum, isCoordCut);
             this.LogInfo($"End 生成推料前压辊控制处理.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             return scriptProcess;
         }
 
         protected RDP.Process CreatePrePushRollerControlScript(MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType,
             float profileHeight, float profileWidth, float prePushVal, int releaseHandNo, float prepartlen, int preHole, bool? carOverInVerticalRoller,
-            int pushNum)
+            int pushNum, bool? isCoordCut)
         {
             this.LogDebug("Start 组装推料前压辊控制处理process.");
             RDP.ProcExecuteSrc procSrc = new RDP.ProcExecuteSrc()
@@ -932,6 +934,8 @@ namespace Robim.Execution.ProfileCutting
                         RDP.ProcessExtension.CreateProcSetVar(148, 1),
                         //推料次数
                         RDP.ProcessExtension.CreateProcSetVar(162, pushNum),
+                        //是否联动
+                        RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1: 2),
                     }
                 }
             };
