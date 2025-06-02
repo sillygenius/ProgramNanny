@@ -46,18 +46,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
         }
 
-        public override bool IsUnclamped()
-        {
-            //当前推料轴值
-            float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(Macro), 0);
-            //是否是脱手宏
-            var rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
-            if (rightUnclamped)
-            {
-                DumpMsg(GetWorkProcess(Macro), "IsUnclamped_out.json", true);
-            }
-            return rightUnclamped;
-        }
+        //public override bool IsUnclamped()
+        //{
+        //    //当前推料轴值
+        //    float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(Macro), 0);
+        //    //是否是脱手宏
+        //    var rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
+        //    if (rightUnclamped)
+        //    {
+        //        DumpMsg(GetWorkProcess(Macro), "IsUnclamped_out.json", true);
+        //    }
+        //    return rightUnclamped;
+        //}
 
         /// <summary>
         /// 小车是否超过进料垂直压辊
