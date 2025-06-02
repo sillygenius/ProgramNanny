@@ -2147,41 +2147,41 @@ namespace Robim.Execution.ProfileCutting
                                                 scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(157, (int)preCutType));
                                             }
                                         }
-                                        //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
-                                        //推料到开弧点的外部轴位置
-                                        TargetPoint firstPtpPoint = armExecutionData.TargetPoint[0];
-                                        TargetPoint pushPtpPoint = firstPtpPoint.Clone();
-                                        pushPtpPoint.Cnt = 0;
-                                        pushPtpPoint.ExternalAxis[0] = pushAxisVal;
-                                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process()
-                                        {
-                                            ArmExecutePlan = new ProcArmExecutePlan()
-                                            {
-                                                ArmExecutionData = {
-                                                    new ArmExecutionData
-                                                    {
-                                                        TargetPoint = { pushPtpPoint },
-                                                        Type = ArmExecutionData.Types.Type.Ptp,
-                                                    }
-                                                }
-                                            }
-                                        });
-                                        //靠近时外部轴不动
-                                        foreach (var targetPoint in armExecutionData.TargetPoint)
-                                        {
-                                            targetPoint.ExternalAxis[0] = pushAxisVal;    
-                                        }
-                                        if (fabProcess.ArmExecutePlan.ArmExecutionData.Count > 1)
-                                        {
-                                            if (fabProcess.ArmExecutePlan.ArmExecutionData[1].Type == ArmExecutionData.Types.Type.Line)
-                                            {
-                                                ArmExecutionData approchLineData = fabProcess.ArmExecutePlan.ArmExecutionData[1];
-                                                foreach (var p in approchLineData.TargetPoint)
-                                                {
-                                                    p.ExternalAxis[0] = pushAxisVal;
-                                                }
-                                            }
-                                        }
+                                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
+                                        ////推料到开弧点的外部轴位置
+                                        //TargetPoint firstPtpPoint = armExecutionData.TargetPoint[0];
+                                        //TargetPoint pushPtpPoint = firstPtpPoint.Clone();
+                                        //pushPtpPoint.Cnt = 0;
+                                        //pushPtpPoint.ExternalAxis[0] = pushAxisVal;
+                                        //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process()
+                                        //{
+                                        //    ArmExecutePlan = new ProcArmExecutePlan()
+                                        //    {
+                                        //        ArmExecutionData = {
+                                        //            new ArmExecutionData
+                                        //            {
+                                        //                TargetPoint = { pushPtpPoint },
+                                        //                Type = ArmExecutionData.Types.Type.Ptp,
+                                        //            }
+                                        //        }
+                                        //    }
+                                        //});
+                                        ////靠近时外部轴不动
+                                        //foreach (var targetPoint in armExecutionData.TargetPoint)
+                                        //{
+                                        //    targetPoint.ExternalAxis[0] = pushAxisVal;    
+                                        //}
+                                        //if (fabProcess.ArmExecutePlan.ArmExecutionData.Count > 1)
+                                        //{
+                                        //    if (fabProcess.ArmExecutePlan.ArmExecutionData[1].Type == ArmExecutionData.Types.Type.Line)
+                                        //    {
+                                        //        ArmExecutionData approchLineData = fabProcess.ArmExecutePlan.ArmExecutionData[1];
+                                        //        foreach (var p in approchLineData.TargetPoint)
+                                        //        {
+                                        //            p.ExternalAxis[0] = pushAxisVal;
+                                        //        }
+                                        //    }
+                                        //}
                                         //推料后压辊控制
                                         int inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
                                         int inHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
@@ -2311,10 +2311,10 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             }
-            else if (pushNum > 1)
-            {
-                groupMask = "1,*,1,*,*";
-            }
+            //else if (pushNum > 1)
+            //{
+            //    groupMask = "1,*,1,*,*";
+            //}
             //scriptProcess.SetParam("group_mask", groupMask);
             scriptProcess.Paramters.Add(new RDC.Parameter() { Name = "group_mask", Value = groupMask });
             DumpMsg(scriptProcess, $"cut_script_process_{macro.Id}.json", true);
