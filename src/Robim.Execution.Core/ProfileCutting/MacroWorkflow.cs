@@ -2290,7 +2290,7 @@ namespace Robim.Execution.ProfileCutting
             OpenCutMonitor(scriptProcess);
             //组掩码
             string groupMask = "1,*,*,*,*";
-            if (isCoordinateCut || pushNum > 1)
+            if (isCoordinateCut)
             {
                 if (macro.Position == Macro.Types.Position.Right)
                 {
@@ -2310,6 +2310,10 @@ namespace Robim.Execution.ProfileCutting
                         groupMask = "1,1,1,*,*";
                     }
                 }
+            }
+            else if (pushNum > 1)
+            {
+                groupMask = "1,*,1,*,*";
             }
             //scriptProcess.SetParam("group_mask", groupMask);
             scriptProcess.Paramters.Add(new RDC.Parameter() { Name = "group_mask", Value = groupMask });
