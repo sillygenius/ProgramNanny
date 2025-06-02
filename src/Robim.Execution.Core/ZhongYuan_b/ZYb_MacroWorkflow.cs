@@ -351,6 +351,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //3.大组 3号框 （U开头）\E开头：散件
                 case "U":
                 case "U2":
+                case "U3":
 
                 case "LU":
 
@@ -523,7 +524,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                                         ProgName = scriptProcess.ProcessSequence.Name,
                                         ProfileRestLen = restLen,
                                         //等零件下料完成
-                                        WaitPartDischarge = partTranslate
+                                        //WaitPartDischarge = partTranslate
                                     }.Print().ToString()
                                 }
                             }
