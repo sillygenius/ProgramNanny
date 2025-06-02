@@ -1962,7 +1962,7 @@ namespace Robim.Execution.ProfileCutting
                 {
                     //联动切割标志
                     scriptProcess.AddTag("coord");
-                    this.LogInfo($"联动切割推料轴范围:({extRange[0]}，{extRange[1]})，宏编号：{macro.SerialNumber},宏Id:{macro.Id}");
+                    this.LogInfo($"联动切割推料轴范围:({extRange[0]}，{extRange[1]})，第{i + 1}刀，宏编号：{macro.SerialNumber},宏Id:{macro.Id}");
                     break;
                 }
             }
