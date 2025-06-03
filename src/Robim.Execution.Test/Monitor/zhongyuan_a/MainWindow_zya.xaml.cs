@@ -42,13 +42,13 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 		private void Window_Closed(object sender, EventArgs e)
 		{
 			_MainWindow_zyaInstance = null;
-            if (robotExternalControlUserControl != null)
-            {
-                robotExternalControlUserControl.更新机器人状态timer.Enabled = false;
-            }
-            robotExternalControlUserControl =null;
-            debuggingWindowUserControl_zya = null;
-        }
+			if (robotExternalControlUserControl != null)
+			{
+				robotExternalControlUserControl.更新机器人状态timer.Enabled = false;
+			}
+			robotExternalControlUserControl = null;
+			debuggingWindowUserControl_zya = null;
+		}
 
 		#region 菜单栏
 		private void RobimExecutionLog查询_Click(object sender, RoutedEventArgs e)
@@ -61,34 +61,37 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 
 			// 将 WinForm 控件添加到容器
 			winFormsHost.Child = winFormControl;
+			MainContentArea.Content = null;	
         }
 
 		private void RobimLog查询_Click(object sender, RoutedEventArgs e)
 		{
 			RobimLogQueryForm robimLogQueryForm = new RobimLogQueryForm();
             robimLogQueryForm.Show();
+			
 		}
 
         RobotExternalControlUserControl robotExternalControlUserControl;
         private void 机器人外部控制_Click(object sender, RoutedEventArgs e)
 		{
 			debuggingWindowUserControl_zya = null;
-            robotExternalControlUserControl = RobotExternalControlUserControl.RobotExternalControlUserControlInstance;
-			MainContentArea.Content = robotExternalControlUserControl;
 			winFormsHost.Child = null;
+			robotExternalControlUserControl = RobotExternalControlUserControl.RobotExternalControlUserControlInstance;
+			MainContentArea.Content = robotExternalControlUserControl;
 		}
 
         DebuggingWindowUserControl_zya debuggingWindowUserControl_zya;
         private void 调试窗口_Click(object sender, RoutedEventArgs e)
 		{
-			if(robotExternalControlUserControl != null)
+			if (robotExternalControlUserControl != null)
 			{
-                robotExternalControlUserControl.更新机器人状态timer.Enabled = false;
-            }
-            robotExternalControlUserControl =null;
-            debuggingWindowUserControl_zya = new DebuggingWindowUserControl_zya();
-			MainContentArea.Content = debuggingWindowUserControl_zya;
+				robotExternalControlUserControl.更新机器人状态timer.Enabled = false;
+			}
+			robotExternalControlUserControl = null;
 			winFormsHost.Child = null;
+			debuggingWindowUserControl_zya = new DebuggingWindowUserControl_zya();
+			MainContentArea.Content = debuggingWindowUserControl_zya;
+			
 		}
 
 		#endregion
