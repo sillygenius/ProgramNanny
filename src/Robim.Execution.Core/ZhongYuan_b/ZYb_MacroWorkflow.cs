@@ -63,14 +63,22 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// 小车是否超过进料垂直压辊
         /// </summary>
         /// <returns></returns>
-        protected override bool? CarOverInVerticalRoller(Macro macro)
+        protected override bool? CarOverInVerticalRoller(Macro macro, int? cutIndex)
         {
-            //可能会联动，取最大推料值
-            var maxPushVaule = ExtractMacroMaxPushVal(GetWorkProcess(macro), 0);
-            bool b = maxPushVaule >= CAR_OVER_IN_ROLLER_THRESHOD;
-            if (b)
+            //最大推料值
+            double maxPushVaule;
+            if (cutIndex == null)
             {
-                this.LogInfo($"小车{maxPushVaule}超进料压辊({CAR_OVER_IN_ROLLER_THRESHOD})");
+                maxPushVaule = ExtractMacroMaxPushVal(GetWorkProcess(macro), 0);
+            }
+            else
+            {
+                maxPushVaule = MacroCutExtRange(macro, (int)cutIndex, 0)[1];
+            }
+            bool b = maxPushVaule >= CAR_OVER_IN_ROLLER_THRESHOD;
+            if (maxPushVaule >= CAR_OVER_IN_ROLLER_THRESHOD)
+            {
+                this.LogInfo($"第{cutIndex + 1}刀，小车{maxPushVaule}超进料压辊({CAR_OVER_IN_ROLLER_THRESHOD})");
             }
             return b;
         }
@@ -96,14 +104,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return true;
         }
 
-        protected override ProfileCutPushScript GeneratePushScript(MacroContext activityContext)
+        protected override ProfileCutPushScript GeneratePushScript(MacroContext activityContext, int? cutIndex)
         {
             Macro preMacro = PartWorkflow.GetMacro(PartWorkflow.CurMacroIndex - 1);
-            ProfileCutPushScript profileCutPushScript = base.GeneratePushScript(activityContext);
+            ProfileCutPushScript profileCutPushScript = base.GeneratePushScript(activityContext, cutIndex);
             //等待零件出料完成信号
             profileCutPushScript.WaitPartTrslateSignalDiCondition = profileCutPushScript.WaitPartTrslateSignal;
             //小车是否超进料压辊
-            bool? carOverInVerticalRoller = CarOverInVerticalRoller(Macro);
+            bool? carOverInVerticalRoller = CarOverInVerticalRoller(Macro, cutIndex);
             //小车夹爪和宏的距离是否安全
             bool? carSafe = CarCutEdgeDistanceSafe(Macro);
             profileCutPushScript.CarSafe = carSafe;
@@ -113,7 +121,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             if (preMacro != null)
             {
                 //上一个宏小车是否超压辊
-                bool? preCarOverInVerticalRoller = CarOverInVerticalRoller(preMacro);
+                bool? preCarOverInVerticalRoller = CarOverInVerticalRoller(preMacro, null);
                 if (preCarOverInVerticalRoller == true)
                 {
                     //上一个宏小车超压辊
@@ -149,7 +157,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return profileCutPushScript;
         }
 
-        protected override RDP.Process CreatePostPushRollerControlScript(MacroContext activityContext)
+        protected override RDP.Process CreatePostPushRollerControlScript(MacroContext activityContext, int? cutIndex)
         {
             this.LogInfo($"Start 生成推料后压辊控制处理..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             int inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
@@ -195,7 +203,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
 
             //小车是否超进料压辊
-            bool? carOverInRoller = CarOverInVerticalRoller(Macro);
+            bool? carOverInRoller = CarOverInVerticalRoller(Macro, cutIndex);
             if (carOverInRoller != null)
             {
                 inVerticalSignal = carOverInRoller == true ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
@@ -203,7 +211,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 this.LogInfo($"推料后压辊控制，小车超进料压辊, MacroId:{activityContext.Data.Id}");
             }
             //是否联动
-            bool? isCoordCut = IsCoordCut(Macro, 0);
+            bool? isCoordCut = IsCoordCut(Macro, 0, 0);
             var ret = CreatePostPushRollerControlScript(activityContext, inVerticalSignal, inHorizontalSignal, outVerticalSignal, outHorizontalSignal, isCoordCut);
             this.LogInfo($"End 生成推料后压辊控制处理. {ret}");
             return ret;
@@ -215,27 +223,42 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <param name="macro"></param>
         /// <param name="extIdx"></param>
         /// <returns></returns>
-        protected override bool? IsCoordCut(Macro macro, int extIdx)
+        protected override bool? IsCoordCut(Macro macro, int extIdx, int? cutIndex)
         {
             bool isCoordCut = false;
             RDP.Process macroProcess = GetWorkProcess(macro);
-            bool isCoordinateCut = false;
-            for (int i = 0; i < macroProcess.ProcessSequence.ProcessList.Count; i++)
+            //
+            if (cutIndex == null || cutIndex < 0 || cutIndex > macroProcess.ProcessSequence.ProcessList.Count - 1)
             {
-                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[i];
-                if (oneCutGroupProcess.ProcessSequence.Name.Contains("RP_GO_HOME"))
+                for (int i = 0; i < macroProcess.ProcessSequence.ProcessList.Count; i++)
                 {
-                    continue;
+                    var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[i];
+                    if (oneCutGroupProcess.ProcessSequence.Name.Contains("RP_GO_HOME"))
+                    {
+                        continue;
+                    }
+                    //每一刀的推料范围
+                    double[] extRange = MacroCutExtRange(macro, i, 0);
+                    isCoordCut = Math.Abs(extRange[0] - extRange[1]) > 0.01;
+                    if (isCoordCut)
+                    {
+                        this.LogInfo($"联动切割推料轴范围:({extRange[0]}，{extRange[1]})，第{i + 1}刀，宏编号：{macro.SerialNumber},宏Id:{macro.Id}");
+                        break;
+                    }
                 }
-                //每一刀的推料范围
-                double[] extRange = MacroCutExtRange(macro, i, 0);
-                isCoordinateCut = Math.Abs(extRange[0] - extRange[1]) > 0.01;
-                if (isCoordinateCut)
-                {
-                    isCoordCut = true;
-                    this.LogInfo($"联动切割推料轴范围:({extRange[0]}，{extRange[1]})，第{i + 1}刀，宏编号：{macro.SerialNumber},宏Id:{macro.Id}");
-                    break;
-                }
+                return isCoordCut;
+            }
+            int currentCutIndex = (int)cutIndex;
+            var currentCutGroupProcess = macroProcess.ProcessSequence.ProcessList[currentCutIndex];
+            if (currentCutGroupProcess.ProcessSequence.Name.Contains("RP_GO_HOME"))
+            {
+                return false;
+            }
+            double[] currentExtRange = MacroCutExtRange(macro, currentCutIndex, 0);
+            isCoordCut = Math.Abs(currentExtRange[0] - currentExtRange[1]) > 0.01;
+            if (isCoordCut)
+            {
+                this.LogInfo($"联动切割推料轴范围2:({currentExtRange[0]}，{currentExtRange[1]})，第{currentCutIndex + 1}刀，宏编号：{macro.SerialNumber},宏Id:{macro.Id}");
             }
             return isCoordCut;
         }

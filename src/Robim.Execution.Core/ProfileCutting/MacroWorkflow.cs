@@ -611,80 +611,80 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="releaseHandNo">脱手宏序号</param>
         /// <param name="carOverInVerticalRoller">小车是否超进料压辊</param>
         /// <returns></returns>
-        protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType,
-            float profileHeight, float profileWidth, float prePushVal, int releaseHandNo, float prepartlen, int preHole, bool? carOverInVerticalRoller)
-        {
-            this.LogDebug("Start PressureRollerAutoOp.");
+        //protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType,
+        //    float profileHeight, float profileWidth, float prePushVal, int releaseHandNo, float prepartlen, int preHole, bool? carOverInVerticalRoller)
+        //{
+        //    this.LogDebug("Start PressureRollerAutoOp.");
 
-            RDP.ProcExecuteSrc procSrc = new RDP.ProcExecuteSrc()
-            {
-                Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
-                Src = new RDP.SrcFile
-                {
-                    Name = "a_air_cylider_judgment_f"
-                }
-            };
-            int hole = MacroHoleType(activityContext.Data);
-            //if (macroType == 2)
-            //{
-            //    hole = HOLE_MACRO.Contains(activityContext.Data.SerialNumber) ? 2 : 1;
-            //}
-            RDP.Process process = new RDP.Process()
-            {
-                ProcessSequence = new RDP.ProcessSequence()
-                {
-                    Name = scriptName,
-                    ProcessList =
-                    {
-                        // 是否脱手切割,1：脱手；2：非脱手
-                        RDP.ProcessExtension.CreateProcSetVar(113, rightUnclamped?1:2),
-                        RDP.ProcessExtension.CreateProcSetVar(143, releaseHandNo),
-                        //上一次的推料值
-                        RDP.ProcessExtension.CreateProcSetVar(144, prePushVal),
-                        // 型材序号	1：第一个宏；2：不是第一个宏；3：最后一个宏
-                        RDP.ProcessExtension.CreateProcSetVar(114, macroPosition),
-                        // 零件序号	1：左端宏；2：中间宏；3：右端宏
-                        RDP.ProcessExtension.CreateProcSetVar(115, macroType),
-                        //是否是穿孔
-                        RDP.ProcessExtension.CreateProcSetVar(145, hole),
-                        //上一个宏是否是穿孔
-                        RDP.ProcessExtension.CreateProcSetVar(155, preHole),
-                        // 型材界面高度
-                        RDP.ProcessExtension.CreateProcSetVar(117, profileHeight),
-                        // 型材界面宽度
-                        RDP.ProcessExtension.CreateProcSetVar(118, profileWidth),
-                        //上一次零件长度
-                        RDP.ProcessExtension.CreateProcSetVar(140, prepartlen),
-                        //当前是第几刀
-                        RDP.ProcessExtension.CreateProcSetVar(148, 1),
-                        // 执行后处理
-                        //new RDP.Process
-                        //{
-                        //    ExecuteSrc = procSrc,
-                        //}
-                    }
-                }
-            };
-            //1:小车超进料压辊 2：不超压辊
-            if (carOverInVerticalRoller != null)
-            {
-                process.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(119, (bool)carOverInVerticalRoller ? 1 : 2));
-            }
-            //调用子程序
-            process.ProcessSequence.ProcessList.Add(
-                new RDP.Process
-                {
-                    ExecuteSrc = procSrc,
-                }
-            );
-            DumpMsg(process, "PressureRollerAutoOp_out.json", true);
+        //    RDP.ProcExecuteSrc procSrc = new RDP.ProcExecuteSrc()
+        //    {
+        //        Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
+        //        Src = new RDP.SrcFile
+        //        {
+        //            Name = "a_air_cylider_judgment_f"
+        //        }
+        //    };
+        //    int hole = MacroHoleType(activityContext.Data);
+        //    //if (macroType == 2)
+        //    //{
+        //    //    hole = HOLE_MACRO.Contains(activityContext.Data.SerialNumber) ? 2 : 1;
+        //    //}
+        //    RDP.Process process = new RDP.Process()
+        //    {
+        //        ProcessSequence = new RDP.ProcessSequence()
+        //        {
+        //            Name = scriptName,
+        //            ProcessList =
+        //            {
+        //                // 是否脱手切割,1：脱手；2：非脱手
+        //                RDP.ProcessExtension.CreateProcSetVar(113, rightUnclamped?1:2),
+        //                RDP.ProcessExtension.CreateProcSetVar(143, releaseHandNo),
+        //                //上一次的推料值
+        //                RDP.ProcessExtension.CreateProcSetVar(144, prePushVal),
+        //                // 型材序号	1：第一个宏；2：不是第一个宏；3：最后一个宏
+        //                RDP.ProcessExtension.CreateProcSetVar(114, macroPosition),
+        //                // 零件序号	1：左端宏；2：中间宏；3：右端宏
+        //                RDP.ProcessExtension.CreateProcSetVar(115, macroType),
+        //                //是否是穿孔
+        //                RDP.ProcessExtension.CreateProcSetVar(145, hole),
+        //                //上一个宏是否是穿孔
+        //                RDP.ProcessExtension.CreateProcSetVar(155, preHole),
+        //                // 型材界面高度
+        //                RDP.ProcessExtension.CreateProcSetVar(117, profileHeight),
+        //                // 型材界面宽度
+        //                RDP.ProcessExtension.CreateProcSetVar(118, profileWidth),
+        //                //上一次零件长度
+        //                RDP.ProcessExtension.CreateProcSetVar(140, prepartlen),
+        //                //当前是第几刀
+        //                RDP.ProcessExtension.CreateProcSetVar(148, 1),
+        //                // 执行后处理
+        //                //new RDP.Process
+        //                //{
+        //                //    ExecuteSrc = procSrc,
+        //                //}
+        //            }
+        //        }
+        //    };
+        //    //1:小车超进料压辊 2：不超压辊
+        //    if (carOverInVerticalRoller != null)
+        //    {
+        //        process.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(119, (bool)carOverInVerticalRoller ? 1 : 2));
+        //    }
+        //    //调用子程序
+        //    process.ProcessSequence.ProcessList.Add(
+        //        new RDP.Process
+        //        {
+        //            ExecuteSrc = procSrc,
+        //        }
+        //    );
+        //    DumpMsg(process, "PressureRollerAutoOp_out.json", true);
 
-            Robim.Data.Process.ActionResult ret =
-                await Task.FromResult(activityContext.Executor.DoProcess(process, "", CancellationToken));
+        //    Robim.Data.Process.ActionResult ret =
+        //        await Task.FromResult(activityContext.Executor.DoProcess(process, "", CancellationToken));
 
-            this.LogDebug("End PressureRollerAutoOp.");
-            return ToActivityResult(ret);
-        }
+        //    this.LogDebug("End PressureRollerAutoOp.");
+        //    return ToActivityResult(ret);
+        //}
 
         /// <summary>
         /// 判断当前宏是否为脱手宏
@@ -876,11 +876,11 @@ namespace Robim.Execution.ProfileCutting
             int releaseHandNum = CalcReleaseHandMacroNo(profileMacros, activityContext.Data, 0);
             this.LogInfo($"生成推料前压辊控制处理.PrePushVal:{prePushVal}，是否是脱手宏={rightUnclamped}，第{releaseHandNum}个脱手宏");
             //小车是否超进料压辊
-            bool? carOverInVerticalRoller = CarOverInVerticalRoller(macro);
+            bool? carOverInVerticalRoller = CarOverInVerticalRoller(macro, 0);
             //推料次数
             int pushNum = MacroPushNum(macro);
             //是否联动切割
-            bool? isCoordCut = IsCoordCut(Macro, 0);
+            bool? isCoordCut = IsCoordCut(Macro, 0, 0);
             var scriptProcess = CreatePrePushRollerControlScript(activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth,
                 prePushVal, releaseHandNum, prepartlen, preHole, carOverInVerticalRoller, pushNum, isCoordCut);
             this.LogInfo($"End 生成推料前压辊控制处理.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
@@ -975,7 +975,7 @@ namespace Robim.Execution.ProfileCutting
         /// 小车是否超过进料垂直压辊
         /// </summary>
         /// <returns></returns>
-        protected virtual bool? CarOverInVerticalRoller(Macro macro)
+        protected virtual bool? CarOverInVerticalRoller(Macro macro, int? cutIndex)
         {
             //新能不需要
             return null;
@@ -996,8 +996,9 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="macro"></param>
         /// <param name="extIdx"></param>
+        /// <param name="cutIndex">第几刀，否则任意一刀联动就返回true</param>
         /// <returns></returns>
-        protected virtual bool? IsCoordCut(Macro macro, int extIdx)
+        protected virtual bool? IsCoordCut(Macro macro, int extIdx, int? cutIndex)
         {
             return null;
         }
@@ -1234,12 +1235,12 @@ namespace Robim.Execution.ProfileCutting
             //退料前压辊控制
             RDP.Process prePushRollerContolScript = CreatePrePushRollerControlScript(activityContext);
             //推料
-            RDP.Process pushScriptProcess = GeneratePushScriptProcess(activityContext);
+            RDP.Process pushScriptProcess = GeneratePushScriptProcess(activityContext, 0);
             float curtPushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(Macro), 0, out Pose refSys);
             this.LogInfo($"零件[{NestWorkflow.CurPartIndex + 1}]宏[{PartWorkflow.CurMacroIndex + 1}]推料值:{pushScriptProcess:F2}, 推料+refSys.Z={curtPushAxisVal + refSys.Position.Z:F2}");
 
             //推料后压辊控制
-            RDP.Process postPushRollerControlScript = CreatePostPushRollerControlScript(activityContext);
+            RDP.Process postPushRollerControlScript = CreatePostPushRollerControlScript(activityContext, 0);
 
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
@@ -1286,9 +1287,9 @@ namespace Robim.Execution.ProfileCutting
             return ToActivityResult(ret);
         }
 
-        protected virtual RDP.Process GeneratePushScriptProcess(MacroContext activityContext)
+        protected virtual RDP.Process GeneratePushScriptProcess(MacroContext activityContext, int? cutIndex)
         {
-            ProfileCutPushScript pushScript = GeneratePushScript(activityContext);
+            ProfileCutPushScript pushScript = GeneratePushScript(activityContext, cutIndex);
             Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
             pushScriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(120, 0));
@@ -1330,7 +1331,7 @@ namespace Robim.Execution.ProfileCutting
         private int partIdx;
         //当前宏零件索引
         private int macroIdx;
-        protected virtual ProfileCutPushScript GeneratePushScript(MacroContext activityContext)
+        protected virtual ProfileCutPushScript GeneratePushScript(MacroContext activityContext, int? cutIndex)
         {
             Robim.Data.Process.Process macroProcess = GetWorkProcess(Macro);
             //零件索引
@@ -1620,7 +1621,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected virtual RDP.Process CreatePostPushRollerControlScript(MacroContext activityContext)
+        protected virtual RDP.Process CreatePostPushRollerControlScript(MacroContext activityContext, int? cutIndex)
         {
             this.LogInfo($"Start 生成推料后压辊控制处理..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             int inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
@@ -1673,7 +1674,7 @@ namespace Robim.Execution.ProfileCutting
             }
 
             //中远B，小车是否超进料压辊
-            bool? carOverInRoller = CarOverInVerticalRoller(Macro);
+            bool? carOverInRoller = CarOverInVerticalRoller(Macro, cutIndex);
             if (carOverInRoller != null)
             {
                 inVerticalSignal = carOverInRoller == true ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
@@ -1681,7 +1682,7 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"推料后压辊控制，小车超进料压辊, MacroId:{activityContext.Data.Id}");
             }
             //是否联动
-            bool? isCoordCut = IsCoordCut(Macro, 0);
+            bool? isCoordCut = IsCoordCut(Macro, 0, 0);
             var ret = CreatePostPushRollerControlScript(activityContext, inVerticalSignal, inHorizontalSignal, outVerticalSignal, outHorizontalSignal, isCoordCut);
             this.LogInfo($"End 生成推料后压辊控制处理. {ret}");
             return ret;
@@ -2100,7 +2101,7 @@ namespace Robim.Execution.ProfileCutting
                                         //当前是第几刀
                                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(148, cutIdx + 1));
                                         //小车是否超进料压辊
-                                        bool? carOverInVerticalRoller = CarOverInVerticalRoller(macro);
+                                        bool? carOverInVerticalRoller = CarOverInVerticalRoller(macro, cutIdx);
                                         if (carOverInVerticalRoller != null)
                                         {
                                             //1:小车超进料压辊 2：不超压辊
@@ -2126,7 +2127,7 @@ namespace Robim.Execution.ProfileCutting
                                         if (preMacro != null)
                                         {
                                             //上一个宏，小车是否超进料压辊
-                                            bool? preCarOverInVerticalRoller = CarOverInVerticalRoller(preMacro);
+                                            bool? preCarOverInVerticalRoller = CarOverInVerticalRoller(preMacro, null);
                                             //上一个宏，小车夹爪和宏的距离是否安全
                                             bool? preCarSafe = CarCutEdgeDistanceSafe(preMacro);
                                             //上一个宏的切割方式
@@ -2220,7 +2221,7 @@ namespace Robim.Execution.ProfileCutting
                                         inVerticalSignal = rightUnclamped ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
                                         inHorizontalSignal = rightUnclamped ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
                                         //中远B，小车是否超进料压辊
-                                        bool? carOverInRoller = CarOverInVerticalRoller(Macro);
+                                        bool? carOverInRoller = CarOverInVerticalRoller(Macro, cutIdx);
                                         if (carOverInRoller != null)
                                         {
                                             inVerticalSignal = carOverInRoller == true ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
@@ -2235,9 +2236,8 @@ namespace Robim.Execution.ProfileCutting
                                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(8, outVerticalSignal));
                                         // 出料口水平压辊
                                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(9, outHorizontalSignal));
-                                        scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(9, outHorizontalSignal));
                                         //1：联动 2：不联动
-                                        bool? isCoordCut = IsCoordCut(Macro, 0);
+                                        bool? isCoordCut = IsCoordCut(Macro, 0, cutIdx);
                                         if (isCoordCut != null)
                                         {
                                             scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1 : 2));
