@@ -1205,6 +1205,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 for (int idx = 0; idx < ptpExecutionData.TargetPoint.Count; idx++)
                 {
                     TargetPoint ptpPoint = ptpExecutionData.TargetPoint[idx];
+                    ptpPoint.Velocity = 10;
                     if (idx >= ptpExecutionData.TargetPoint.Count - 1)
                     {
                         ptpPoint.Cnt = 0;
@@ -1450,6 +1451,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                 foreach (var targetPoint in executigData.TargetPoint)
                                 {
                                     targetPoint.Cnt = 100;
+                                    targetPoint.Velocity = 10;
                                 }
                             }
                         }
