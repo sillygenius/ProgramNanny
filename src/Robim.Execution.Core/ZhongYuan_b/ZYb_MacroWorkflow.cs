@@ -46,6 +46,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
         }
 
+        //public override bool IsUnclamped()
+        //{
+        //    //当前推料轴值
+        //    float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(Macro), 0);
+        //    //是否是脱手宏
+        //    var rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
+        //    if (rightUnclamped)
+        //    {
+        //        DumpMsg(GetWorkProcess(Macro), "IsUnclamped_out.json", true);
+        //    }
+        //    return rightUnclamped;
+        //}
+
         /// <summary>
         /// 小车是否超过进料垂直压辊
         /// </summary>
@@ -204,11 +217,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <returns></returns>
         protected override bool? IsCoordCut(Macro macro, int extIdx)
         {
-            //当前宏的推料值
-            double[] curtMacroExtRange = MacroCutExtRange(macro, 0);
-            //推料值变了就认为是联动
-            bool coordCut = Math.Abs(curtMacroExtRange[0] - curtMacroExtRange[1]) > 0.01;
-            return coordCut;
+            bool isCoordCut = false;
+            RDP.Process macroProcess = GetWorkProcess(macro);
+            bool isCoordinateCut = false;
+            for (int i = 0; i < macroProcess.ProcessSequence.ProcessList.Count; i++)
+            {
+                var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[i];
+                if (oneCutGroupProcess.ProcessSequence.Name.Contains("RP_GO_HOME"))
+                {
+                    continue;
+                }
+                //每一刀的推料范围
+                double[] extRange = MacroCutExtRange(macro, i, 0);
+                isCoordinateCut = Math.Abs(extRange[0] - extRange[1]) > 0.01;
+                if (isCoordinateCut)
+                {
+                    isCoordCut = true;
+                    this.LogInfo($"联动切割推料轴范围:({extRange[0]}，{extRange[1]})，第{i + 1}刀，宏编号：{macro.SerialNumber},宏Id:{macro.Id}");
+                    break;
+                }
+            }
+            return isCoordCut;
         }
 
         /// <summary>
@@ -322,6 +351,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //3.大组 3号框 （U开头）\E开头：散件
                 case "U":
                 case "U2":
+                case "U3":
 
                 case "LU":
 
