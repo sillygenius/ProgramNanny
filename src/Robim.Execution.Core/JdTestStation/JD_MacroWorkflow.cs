@@ -25,6 +25,7 @@ namespace Robim.Execution.ProfileCutting.JdTestStation
             AddChildActivity(Actions.CustomCompensation, CustomCompensation, false);
             // enable=fasle代表不会在流程中执行，只能手动执行
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, true);
+            AddChildActivity(Actions.ApplyCompensationParam, ApplyCompensationParam, false);
             AddChildActivity(Actions.ApproachArm, ApproachArm);
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
@@ -45,6 +46,60 @@ namespace Robim.Execution.ProfileCutting.JdTestStation
         {
             this.LogDebug($"宏执行结束。");
             return await base.OnStop(activityContext);
+        }
+
+        /// <summary>
+        /// 机械臂靠近
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected virtual async Task<ActivityResult> ApproachArm(MacroContext activityContext)
+        {
+            this.LogInfo($"Start ApproachArm..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            if (NestWorkflow.IsLastPart)
+            {
+                // 最后两个宏执行点激光
+                //if (PartWorkflow.CurMacroIndex+2 >= PartWorkflow.MacroCount)
+                //{
+                //    this.LogInfo($"最后零件，宏[{PartWorkflow.CurMacroIndex+1}], 自动执行点激光补偿。。。");
+                //    //var retR = await NestWorkflow.ProcessGeneration((NestContext)NestWorkflow.Context);
+                //    var retR = await RunAsync(Actions.MeasureLaserPoint);
+                //    //等待型材下料后处理执行完成
+                //    NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
+                //}
+            }
+
+            //Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(WorkProcess, CancellationToken);
+
+            var oneCutGroupProcess = WorkProcess.ProcessSequence.ProcessList[0];
+            Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+            ArmExecutionData approchArmExecutionData = armExecutionData[0];
+            approchArmExecutionData.TargetPoint.RemoveAt(approchArmExecutionData.TargetPoint.Count - 1);
+
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(WorkProcess, CancellationToken);
+            //activityContext.Data
+            Sleep();
+            if (ret.Ret == ErrorCode.Ok)
+            {
+                // 一边靠近一边上传切割后处理
+                RDP.Process cutProcess = CuttingProcess;
+                var cutSrc = NestWorkflow.Executor.CutRobot.GenerateRobotProgram(cutProcess);
+                this.LogInfo($"生成切割后处理{cutSrc.Name},开始上传...");
+                var bret = NestWorkflow.Executor.CutRobot.UploadScript(cutSrc);
+                if (!bret)
+                {
+                    this.LogError($"切割后处理{cutSrc.Name}上传失败！停止切割。");
+                    ret.Ret = ErrorCode.Error;
+                }
+                else
+                {
+                    this.LogInfo($"切割后处理{cutSrc.Name},上传成功。");
+                }
+            }
+
+            this.LogInfo($"End ApproachArm. {ret}");
+            return ToActivityResult(ret);
+            //return ActivityResult.Completed;
         }
 
 

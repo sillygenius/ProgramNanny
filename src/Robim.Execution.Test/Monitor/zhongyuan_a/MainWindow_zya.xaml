@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Robim.Execution.Test.Monitor.zhongyuan_a"
         mc:Ignorable="d"
-        Title="MainWindow_zya" Height="642" Width="961" Closed="Window_Closed" Icon="pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png">
+        Title="MainWindow_zya" Height="679" Width="1233" Closed="Window_Closed" Icon="pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png">
 	<Grid>
 		<!-- 定义菜单栏 -->
 		<Menu VerticalAlignment="Top" HorizontalAlignment="Stretch">
@@ -18,12 +18,11 @@
 		</Menu>
 
 		<!-- 子页面显示区域 -->
-		<ContentControl x:Name="MainContentArea" Margin="10,26,10,10">
-		</ContentControl>
+		<ContentControl x:Name="MainContentArea" Margin="0,24,0,10" DataContextChanged="MainContentChanged"/>
+
 
 		<!-- 这里用来显示 WinForm -->
-		<!--
-        <WindowsFormsHost x:Name="winFormHost" Margin="10,25,10,10"/>-->
-
+		<WindowsFormsHost Name="winFormsHost" Margin="0,24,0,10" ChildChanged="winFormsHostChanged"/>
+		
 	</Grid>
 </Window>
