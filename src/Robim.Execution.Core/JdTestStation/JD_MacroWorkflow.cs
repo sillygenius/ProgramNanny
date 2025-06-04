@@ -25,6 +25,7 @@ namespace Robim.Execution.ProfileCutting.JdTestStation
             AddChildActivity(Actions.CustomCompensation, CustomCompensation, false);
             // enable=fasle代表不会在流程中执行，只能手动执行
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, true);
+            AddChildActivity(Actions.ApplyCompensationParam, ApplyCompensationParam, false);
             AddChildActivity(Actions.ApproachArm, ApproachArm);
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
