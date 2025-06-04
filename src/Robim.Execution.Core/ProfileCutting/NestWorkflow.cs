@@ -780,7 +780,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="productionLineInfo"></param>
         /// <returns></returns>
-        public bool Init(Robim.Data.Device.ProductionLineInfo productionLineInfo = null)
+        public virtual bool Init(Robim.Data.Device.ProductionLineInfo productionLineInfo = null)
         {
             if(null != productionLineInfo)
             {
