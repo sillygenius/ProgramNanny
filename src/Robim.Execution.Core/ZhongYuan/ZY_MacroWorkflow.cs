@@ -721,60 +721,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                         {
                                             if (targetPoint.Pose != null)
                                             {
-                                                switch (position)
-                                                {
-                                                    case Macro.Types.Position.Left:
-                                                        switch (loc)
-                                                        {
-                                                            case FaceType.ProfileHRight:
-                                                                //左端宏右翼板
-                                                                targetPoint.Pose.Position.X += 7;
-                                                                targetPoint.Pose.Position.Z -= 0.5;
-                                                                targetPoint.Pose.Position.Y -= 0;
-                                                                break;
-                                                            case FaceType.ProfileHLeft:
-                                                                //左端宏左翼板
-                                                                targetPoint.Pose.Position.Z -= 4.5;
-                                                                targetPoint.Pose.Position.Y -= 3;
-                                                                break;
-                                                            case FaceType.ProfileHMid:
-                                                                //左端宏腹板
-                                                                targetPoint.Pose.Position.X += 5;
-                                                                targetPoint.Pose.Position.Y -= 1;
-                                                                break;
-                                                            default:
-                                                                break;
-                                                        }
-                                                        break;
-                                                    case Macro.Types.Position.Mid:
-                                                        break;
-                                                    case Macro.Types.Position.Right:
-                                                        switch (loc)
-                                                        {
-                                                            case FaceType.ProfileHRight:
-                                                                //右端宏右翼板
-                                                                targetPoint.Pose.Position.X += 7;
-                                                                targetPoint.Pose.Position.Z += 0;
-                                                                targetPoint.Pose.Position.Y -= 2;
-                                                                break;
-                                                            case FaceType.ProfileHLeft:
-                                                                //右端宏左翼板
-                                                                targetPoint.Pose.Position.Z -= 4;
-                                                                targetPoint.Pose.Position.Y -= 3;
-                                                                break;
-                                                            case FaceType.ProfileHMid:
-                                                                //右端宏腹板
-                                                                targetPoint.Pose.Position.X += 5;
-                                                                targetPoint.Pose.Position.Y -= 4;
-                                                                break;
-                                                            default:
-                                                                break;
-                                                        }
-                                                        break;
-                                                    default:
-                                                        break;
-                                                }
-                                                targetPoint.Pose.Position.Y += 1;
+                                                var com = this.Nest.Compensation.HCompensation.HardCompensationList.FirstOrDefault(x => x.Positon == (float)position && x.FaceType == (float)loc);
+                                                //左端宏右翼板
+                                                targetPoint.Pose.Position.X += (double)com.OffsetX;
+                                                targetPoint.Pose.Position.Y += (double)com.OffsetY;
+                                                targetPoint.Pose.Position.Z += (double)com.OffsetZ;
                                             }
                                         }
                                     }
