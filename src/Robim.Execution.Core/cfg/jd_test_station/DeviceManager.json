@@ -12,7 +12,7 @@
       "name": "robot",
       "connection_info": {
         "type": "IPV4",
-        "address": "192.168.2.16",
+        "address": "192.168.100.50",
         "port": 11002,
         "account": "anonymous",
         "password": ""
@@ -130,7 +130,8 @@
               {
                 "name": "E1",
                 "type": 1,
-                "index": 0
+                "index": 0,
+                "default_value": "0"
               }
             ]
           },
