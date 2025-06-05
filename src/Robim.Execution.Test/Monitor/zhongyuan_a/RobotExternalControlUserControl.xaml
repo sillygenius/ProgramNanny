@@ -221,9 +221,48 @@ BorderThickness="{TemplateBinding BorderThickness}">
 						</Style>
 					</Button.Style>
 				</Button>
+                <Button x:Name="线程开始" Content="线程开始" HorizontalAlignment="Left" Margin="200,250,0,0" VerticalAlignment="Top" Height="47" Width="140" Click="线程开始_Click">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <!-- 设置按钮的默认背景颜色 -->
+                            <Setter Property="Background" Value="LightGray"/>
+                            <!-- 重置控件模板以避免默认或其他样式带来的鼠标悬停颜色变化 -->
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}" 
+BorderBrush="{TemplateBinding BorderBrush}" 
+BorderThickness="{TemplateBinding BorderThickness}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button x:Name="线程停止" Content="线程停止" HorizontalAlignment="Left" Margin="200,310,0,0" VerticalAlignment="Top" Height="47" Width="140" Click="线程停止_Click">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <!-- 设置按钮的默认背景颜色 -->
+                            <Setter Property="Background" Value="LightGray"/>
+                            <!-- 重置控件模板以避免默认或其他样式带来的鼠标悬停颜色变化 -->
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}" 
+BorderBrush="{TemplateBinding BorderBrush}" 
+BorderThickness="{TemplateBinding BorderThickness}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Button.Style>
+                </Button>
 
-
-			</Grid>
+            </Grid>
 		</GroupBox>
 	</Grid>
 </UserControl>

@@ -77,7 +77,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 			debuggingWindowUserControl_zya = null;
 			winFormsHost.Child = null;
 			robotExternalControlUserControl = RobotExternalControlUserControl.RobotExternalControlUserControlInstance;
-            robotExternalControlUserControl.更新机器人状态timer.Enabled = true;
+            robotExternalControlUserControl.更新机器人状态timer.Enabled = false;
             MainContentArea.Content = robotExternalControlUserControl;
 		}
 

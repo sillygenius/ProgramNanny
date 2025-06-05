@@ -22,6 +22,10 @@ using Color = System.Windows.Media.Color;
 using Robim.Execution.ProfileCutting;
 using Robim.Data.Device;
 using Application = System.Windows.Application;
+using System.IO;
+using System.Net.Http.Headers;
+using System.Reflection.Metadata;
+using HtmlAgilityPack;
 
 namespace Robim.Execution.Test.Monitor.zhongyuan_a
 {
@@ -103,28 +107,28 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 			更新机器人状态timer = new System.Timers.Timer(500);
 			更新机器人状态timer.Elapsed += 更新机器人状态timer_Tick;
 			更新机器人状态timer.AutoReset = true;
-			更新机器人状态timer.Enabled = true;
+			更新机器人状态timer.Enabled = false;
         }
-		
-		 #region 定时器更新机器人状态显示
-        private async void 更新机器人状态timer_Tick(object? sender, EventArgs e)
+
+		#region 定时器更新机器人状态显示
+		private async void 更新机器人状态timer_Tick(object? sender, EventArgs e)
 		{
 			var devMng = Robim.Execution.ProfileCutting.NestWorkflow.Instance.DeviceManager;
 			var status = await devMng.GetDeviceStateAsync(Robim.Data.Device.DeviceName.CuttingRobot);
 
 			if (status == DeviceStatus.Normal)
 			{
-                SetElementProperty("连接状态", Colors.Green);
+				SetElementProperty("连接状态", Colors.Green);
 
 				var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
 
-				
+
 
 				SetElementProperty("运行倍率", cut_robot.RpRobotInterface.ReadVar("R[437]", 1));
 
 
-                // 执行状态更新
-                foreach (var config in 状态映射配置)
+				// 执行状态更新
+				foreach (var config in 状态映射配置)
 				{
 					var register = config.Value.Register;
 					var mappings = config.Value.映射;
@@ -136,30 +140,31 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 					{
 						foreach (var (elementName, color) in elementColors)
 						{
-                            SetElementProperty(elementName, color);
+							SetElementProperty(elementName, color);
 						}
 					}
 					else
 					{
-                        var defaultBrush = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(defaultColor));
-                        if (register == "T1T2AUTO")
+						var defaultBrush = new SolidColorBrush((Color)System.Windows.Media.ColorConverter.ConvertFromString(defaultColor));
+						if (register == "T1T2AUTO")
 						{
-                            SetElementProperty("T1", defaultBrush.Color);
-                            SetElementProperty("T2", defaultBrush.Color);
-                            SetElementProperty("自动", defaultBrush.Color);
-                        }
+							SetElementProperty("T1", defaultBrush.Color);
+							SetElementProperty("T2", defaultBrush.Color);
+							SetElementProperty("自动", defaultBrush.Color);
+						}
 						else
-						{                            
-                            SetElementProperty(config.Key, defaultBrush.Color);
-                        }
+						{
+							SetElementProperty(config.Key, defaultBrush.Color);
+						}
 					}
 				}
 			}
 			else
 			{
-                SetElementProperty("连接状态", Colors.Red);
+				SetElementProperty("连接状态", Colors.Red);
 			}
 		}
+		#endregion
 
         /// <summary>
         /// 设置状态元素显示
@@ -203,12 +208,11 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
                 textBox.Text = text;
             }
         }
-        #endregion
 
         #region 按钮
 		private async void 程序启动_Click(object sender, RoutedEventArgs e)
 		{
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
+            string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
 			requestRobotDto.Request_Address = "R[420]";
 			requestRobotDto.Write_Value = "10";
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
@@ -273,7 +277,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 
 		private async void 复位_Click(object sender, RoutedEventArgs e)
 		{
-			复位.Background = new SolidColorBrush(Colors.Blue);
+            复位.Background = new SolidColorBrush(Colors.Blue);
 			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
 			requestRobotDto.Request_Address = "R[419]";
 			requestRobotDto.Write_Value = "10";
@@ -465,5 +469,173 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 			}
 		}
         #endregion
+
+        #region
+        private static readonly HttpClient client = new HttpClient();
+
+		private async void http()
+		{
+
+		}
+
+        private async void ReadRobotVariableLoop1(int ThreadlocalIndex)
+        {
+            string logFilePath = $"C:\\Logs\\Thread{ThreadlocalIndex}Log";
+            string logDir = System.IO.Path.GetDirectoryName(logFilePath);
+            if (!Directory.Exists(logDir))
+                Directory.CreateDirectory(logDir);
+            StreamWriter _logWriter = new StreamWriter(logFilePath, append: true)
+            {
+                AutoFlush = true // 每次写入都立即刷新到磁盘
+            };
+            int _count = 0;
+            string robot = "robot";
+            if (ThreadlocalIndex == 4)
+            {
+                robot = "robot1";
+
+            }
+            else
+            {
+                robot = "robot";
+            }
+            while (_isRunning)
+            {
+                try
+                {
+                    _count++;
+                    string startTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff");
+                    string startMessage = $"Thread{ThreadlocalIndex}开始读时间:{startTime}, Count: {_count}, Value of R[437]";
+                    _logWriter.WriteLine(startMessage);
+
+                    Console.WriteLine(startMessage);
+
+
+					var temp =await ReadNumRegisterAsync("192.168.10.102",437);
+
+                    string endTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff");
+                    string endMessage = $"Thread{ThreadlocalIndex}读结束时间:{endTime}, Count: {_count}, Value of R[437]={temp}";
+                    _logWriter.WriteLine(endMessage);
+
+                    Console.WriteLine(endMessage);
+                }
+                catch (Exception ex)
+                {
+                    string errorMessage = $"Error reading robot variable: {ex.Message}";
+                    Console.WriteLine(errorMessage);
+                }
+
+                //Thread.Sleep(500);
+            }
+            _logWriter.Close();
+        }
+
+        public async Task<int> ReadNumRegisterAsync(string host, int addr)
+        {
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+            string url = $"http://{host}/karel/ComGet?sFc=28";
+            var httpClient = new HttpClient();
+            HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(url);
+            if (httpResponseMessage.StatusCode != System.Net.HttpStatusCode.OK)
+            {
+                //约定-1未特殊值
+                return -1;
+            }
+            byte[] bytes = await httpResponseMessage.Content.ReadAsByteArrayAsync();
+            string html = Encoding.GetEncoding("GB2312").GetString(bytes);
+            //解析寄存器值
+            HtmlAgilityPack.HtmlDocument doc = new HtmlAgilityPack.HtmlDocument();
+            doc.LoadHtml(html);
+            HtmlNode inputNode = doc.DocumentNode.SelectSingleNode($"//body//form//table//tr[{addr + 1}]//td[3]/p/input");
+            int registerVal = inputNode.GetAttributeValue("value", -1);
+            return registerVal;
+        }
+
+        #endregion
+
+        #region
+        private bool _isRunning = true;
+
+
+        public void StartReadingInMultipleThreads(int threadCount)
+        {
+            for (int i = 0; i < threadCount; i++)
+            {
+                int ThreadlocalIndex = i; //创建局部变量，防止闭包捕获
+                Task.Run(() => ReadRobotVariableLoop1(ThreadlocalIndex));
+            }
+        }
+
+        private void ReadRobotVariableLoop(int ThreadlocalIndex)
+        {
+			string logFilePath = $"C:\\Logs\\Thread{ThreadlocalIndex}Log";
+            string logDir = System.IO.Path.GetDirectoryName(logFilePath);
+            if (!Directory.Exists(logDir))
+                Directory.CreateDirectory(logDir);
+            StreamWriter _logWriter = new StreamWriter(logFilePath, append: true)
+            {
+                AutoFlush = true // 每次写入都立即刷新到磁盘
+            };
+            int _count = 0;
+            string robot = "robot";
+            //if (ThreadlocalIndex == 4)
+            //{
+            //    robot = "robot1";
+
+            //}
+            //else
+            //{
+            //    robot = "robot";
+            //}
+            while (_isRunning)
+            {
+				try
+				{
+					_count++;
+					string startTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff");
+					string startMessage = $"Thread{ThreadlocalIndex}开始读时间:{startTime}, Count: {_count}, Value of R[437]";
+					_logWriter.WriteLine(startMessage);
+
+					Console.WriteLine(startMessage);
+
+					var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>(robot);
+					var temp = cut_robot.RpRobotInterface.ReadVar("R[437]", 1);
+                    var temp2 = cut_robot.RpRobotInterface.ReadVarPose($"PR[2]");
+
+                    string endTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff");
+					string endMessage = $"Thread{ThreadlocalIndex}读结束时间:{endTime}, Count: {_count}, Value of R[437]={temp}";
+					_logWriter.WriteLine(endMessage);
+
+					Console.WriteLine(endMessage);
+				}
+                catch (Exception ex)
+                {
+                    string errorMessage = $"Error reading robot variable: {ex.Message}";
+                    Console.WriteLine(errorMessage);
+                }
+
+                //Thread.Sleep(500);
+            }
+            _logWriter.Close();
+        }
+
+        public void Stop()
+        {
+            _isRunning = false;
+        }
+
+        private void 线程开始_Click(object sender, RoutedEventArgs e)
+        {
+            _isRunning = true;
+            StartReadingInMultipleThreads(10);
+        }
+
+        private void 线程停止_Click(object sender, RoutedEventArgs e)
+        {
+            Stop();
+        }
+        #endregion
+
+
     }
 }
