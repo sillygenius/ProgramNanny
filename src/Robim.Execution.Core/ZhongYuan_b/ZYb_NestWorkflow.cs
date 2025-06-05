@@ -347,6 +347,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <returns></returns>
         protected async Task<int> OnUnloadCmd(int cmd)
         {
+            this.LogInfo($"OnUnloadCmd下料执行服务:开始");
             // Step1 读取 下料参数
             int partIdx = await UnloadService.ReadValueAsync<Int16>(ZYB_NodeID_出料工位零件索引);
             //int macroIdx = await UnloadService.ReadValueAsync<Int16>(NodeID_切割工位宏索引);
@@ -388,6 +389,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
                 }
                 status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.型材出料失败;
+            }
+            else
+            {
+                this.LogWarn($"不支持的下料参数={param}, 无法执行。");
+                status = 上位机切割状态字节_Value.参数不支持;
+                return (int)status;
             }
 
             // 等待机械臂执行完成
