@@ -1508,7 +1508,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 return;
             }
-            for (int i = 0; i < points.Count - 1; i++)
+            for (int i = 0; i < points.Count; i++)
             {
                 points[i].ArmOffset = new ArmOffset()
                 {
