@@ -1157,6 +1157,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 {
                     TargetPoint ptpPoint = ptpExecutionData.TargetPoint[idx];
                     ptpPoint.Velocity = 10;
+                    ptpPoint.Acceleration = 10;
                     if (idx >= ptpExecutionData.TargetPoint.Count - 1)
                     {
                         ptpPoint.Cnt = 0;
