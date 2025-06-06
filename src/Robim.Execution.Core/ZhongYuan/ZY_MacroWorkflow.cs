@@ -1450,7 +1450,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                     ExternalAxis = { targetPoint.ExternalAxis[0], pushExtVal },
                                                     Positions = { targetPoint.Positions},
                                                     Cnt = cnt,
-                                                    Velocity = i == 0 ? 5 : 10,
+                                                    Velocity = 10,
                                                     Acceleration = 10,
                                                 }
                                             }
