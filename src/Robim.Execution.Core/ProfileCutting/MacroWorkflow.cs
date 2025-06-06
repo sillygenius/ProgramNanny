@@ -2659,6 +2659,24 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"End 零件下料--------------. {ret}");
                 return ToActivityResult(ret);
             }
+
+            // 如果是最后一个零件
+            if(NestWorkflow.IsLastPart)
+            {
+                // 中远B余料废料不走出料逻辑，所以最后一个零件出料后直接设置状态为型材全部完成
+                if (NestWorkflow.Config.ProjectNamespace == "ZhongYuan_b")
+                {
+                    // 余料长度
+                    float restLen = Nest.Profile.ActualLength - Nest.Profile.UsedLength;
+                    if (restLen < 500)  // 废料
+                    {
+                        this.LogInfo($"余料为废料不需要下料，余料长度:{restLen:F2}.整根型材加工完成。");
+                        NestWorkflow.State = ActivityState.AllCompleted;
+                        NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+                    }
+                }
+            }
+
             this.LogInfo($"End 零件下料-不需要下料--------------");
             return ActivityResult.Completed;
         }
