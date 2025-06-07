@@ -351,7 +351,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             // Step1 读取 下料参数
             int partIdx = await UnloadService.ReadValueAsync<Int16>(ZYB_NodeID_出料工位零件索引);
             //int macroIdx = await UnloadService.ReadValueAsync<Int16>(NodeID_切割工位宏索引);
-            int macroIdx = 1;
+            //int macroIdx = 0;
             byte param = await UnloadService.ReadValueAsync<Byte>(ZYB_NodeID_出料参数字节);
 
             上位机切割状态字节_Value status = 上位机切割状态字节_Value.状态正常;
@@ -361,7 +361,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             if (1 == param)
             {
                 this.LogInfo($"执行零件出料。不会等待完成就会并行执行下一个宏切割（节拍优化需要）");
-                ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
+                ret = await ProcessMacro(partIdx - 1, -1, false);
                 if (!IsSimulationMode)
                 {
                     ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
@@ -377,7 +377,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             else if (2 == param)
             {
                 this.LogInfo($"执行型材出料。");
-                ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
+                ret = await ProcessMacro(partIdx - 1, -1, false);
                 if (!IsSimulationMode)
                 {
                     ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);

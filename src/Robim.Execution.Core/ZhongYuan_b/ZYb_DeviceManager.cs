@@ -39,7 +39,7 @@ namespace Robim.Device.ZhongYuan_b
             var printer = GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
             var plc = GetDevice<Robim.Device.PLC.ProfilePLC>();
             bool isConnected = printer.IsConnected;
-            var bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.ZYB_NodeID_喷码机连接状态, isConnected, true);
+            //var bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.ZYB_NodeID_喷码机连接状态, isConnected, true);
         }
 
         /// <summary>

@@ -1458,7 +1458,7 @@ namespace Robim.Execution.ProfileCutting
         /// 加工一个指定的宏
         /// </summary>
         /// <param name="partIndex">零件索引</param>
-        /// <param name="macroIndex">宏索引</param>
+        /// <param name="macroIndex">宏索引，-1表示最后一个宏</param>
         /// <param name="runProcess">是否进行加工</param>
         /// <param name="setLaserCfg">是否进行设置点激光使能配置</param>
         /// <returns></returns>
@@ -1478,6 +1478,10 @@ namespace Robim.Execution.ProfileCutting
                     }
                     CurPartIndex = partIndex;
                     this.LogInfo($"切换到第{partIndex + 1}个零件。");
+                }
+                if(-1 == macroIndex)    // -1表示最后一个宏
+                {
+                    macroIndex = CurPartMacroCount - 1;
                 }
                 if (macroIndex != CurMacroIndex)
                 {
@@ -2045,7 +2049,10 @@ namespace Robim.Execution.ProfileCutting
 
         private void Plc_CutControlByteChanged(object? sender, int e)
         {
-            OnPlcCutControlByteChangedAsync(sender, e);
+            Task.Run(() =>
+            {
+                OnPlcCutControlByteChangedAsync(sender, e);
+            });
         }
 
         /// <summary>
