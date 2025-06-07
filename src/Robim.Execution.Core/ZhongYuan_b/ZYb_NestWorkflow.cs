@@ -400,18 +400,38 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             // 等待机械臂执行完成
             // R130=1 AND R146=3 表示出料完成
             // R130=0 表示出料未完成
+            // R161=10 表示出料异常,上位机写入20表示状态确认
             var robot = Executor.CutRobot;
-            await UnloadService.WaitForConditionAsync(
-                async () => await Task.FromResult(robot.RpRobotInterface.ReadVarInt("R[130]")),
-                async (int x) => await Task.FromResult(x == 1)
+            int r130 = 0;
+            int r146 = 0;
+            int r161 = 0;
+            var waitRet = await UnloadService.WaitForConditionAsync(
+                async () =>
+                {
+                    r130 = robot.RpRobotInterface.ReadVarInt("R[130]");
+                    r146 = robot.RpRobotInterface.ReadVarInt("R[146]");
+                    r161 = robot.RpRobotInterface.ReadVarInt("R[161]");
+                    if (10 == r161)
+                    {
+                        this.LogError($"机械臂出料异常，R[161]={r161},R[130]={r130},R[146]={r146},写入R[161]=20表示收到10的反馈。");
+                        var ret2 = robot.RpRobotInterface.WriteVar("R[161]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                        throw new Exception($"机械臂出料异常，R[161]={r161},R[130]={r130},R[146]={r146}。");
+                    }
+                    return await Task.FromResult(r130);
+                },
+                async (int x) => await Task.FromResult((r130 == 1) && (r146 == 3))
             );
+
+            if(!waitRet)
+            {
+                this.LogError($"等待机械臂出料完成失败，R[130]={r130},R[146]={r146}, R[161]={r161}。");
+                status = (1 == param) ?  上位机切割状态字节_Value.零件出料失败 : 上位机切割状态字节_Value.型材出料失败;
+                return (int)status;
+            }
 
             //return (int)Device.PLC.PlcHostService.状态字节_Value.执行完成;
             return (int)status;
         }
-
-
-
 
         #endregion EventHandler
 
