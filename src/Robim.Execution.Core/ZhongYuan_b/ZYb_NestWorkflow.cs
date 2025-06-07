@@ -419,7 +419,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     }
                     return await Task.FromResult(r130);
                 },
-                async (int x) => await Task.FromResult((r130 == 1) && (r146 == 3))
+                async (int x) => await Task.FromResult((r130 == 1) && (r146 == 3)),
+                cancellationToken: CancellationToken
             );
 
             if(!waitRet)
