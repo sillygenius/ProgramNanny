@@ -405,17 +405,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             int r130 = 0;
             int r146 = 0;
             int r161 = 0;
+            //执行之前先清0
+            robot.RpRobotInterface.WriteVar("R[161]", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             var waitRet = await UnloadService.WaitForConditionAsync(
                 async () =>
                 {
-                    r130 = robot.RpRobotInterface.ReadVarInt("R[130]");
-                    r146 = robot.RpRobotInterface.ReadVarInt("R[146]");
-                    r161 = robot.RpRobotInterface.ReadVarInt("R[161]");
-                    if (10 == r161)
+                    while (true) 
                     {
-                        this.LogError($"机械臂出料异常，R[161]={r161},R[130]={r130},R[146]={r146},写入R[161]=20表示收到10的反馈。");
-                        var ret2 = robot.RpRobotInterface.WriteVar("R[161]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
-                        throw new Exception($"机械臂出料异常，R[161]={r161},R[130]={r130},R[146]={r146}。");
+                        r130 = robot.RpRobotInterface.ReadVarInt("R[130]");
+                        r146 = robot.RpRobotInterface.ReadVarInt("R[146]");
+                        r161 = robot.RpRobotInterface.ReadVarInt("R[161]");
+                        if (10 == r161)
+                        {
+                            this.LogError($"机械臂出料异常，R[161]={r161},R[130]={r130},R[146]={r146},写入R[161]=20表示收到10的反馈。");
+                            var ret2 = robot.RpRobotInterface.WriteVar("R[161]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                            throw new Exception($"机械臂出料异常，R[161]={r161},R[130]={r130},R[146]={r146}。");
+                        }
+                        //Logger.Info($"等待R[146] = 3;当前值：{r146},R[130] = 1, 当前值：{r130}");
+                        if (r146 == 3 && r130 == 1) 
+                        {
+                            break;
+                        } 
                     }
                     return await Task.FromResult(r130);
                 },
