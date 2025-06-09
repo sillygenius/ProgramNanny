@@ -1880,6 +1880,7 @@ namespace Robim.Execution.ProfileCutting
                 else
                 {
                     this.LogInfo($"切割后处理{cutSrc.Name},上传成功。");
+                    Macro.Tags.Add("CUT_UPLOADED");
                 }
             }
 
@@ -1900,6 +1901,29 @@ namespace Robim.Execution.ProfileCutting
             ////Robim.Data.Process.ActionResult ret = activityContext.Executor.Cut(WorkProcess);
             //RDP.Process scriptProcess = GetCuttingProcess(activityContext.Data);
             //Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            ActivityResult aRet = ActivityResult.Completed;
+            if (!Macro.Tags.HasTag("CUT_UPLOADED"))
+            {
+                // 后处理没上传，先上传再执行
+                RDP.Process cutProcess = CuttingProcess;
+                var cutSrc = NestWorkflow.Executor.CutRobot.GenerateRobotProgram(cutProcess);
+                this.LogInfo($"生成切割后处理{cutSrc.Name},开始上传...");
+                var bret = NestWorkflow.Executor.CutRobot.UploadScript(cutSrc);
+                if (!bret)
+                {
+                    this.LogError($"切割后处理{cutSrc.Name}上传失败！停止切割。");
+                    aRet = new ActivityResult(ActivityState.Failed, $"切割后处理{cutSrc.Name}上传失败！停止切割。");
+                }
+                else
+                {
+                    this.LogInfo($"切割后处理{cutSrc.Name},上传成功。");
+                    Macro.Tags.Add("CUT_UPLOADED");
+                    aRet = ActivityResult.Completed;
+                }
+            }
+            if (!aRet.IsCompleted)
+                return aRet;
+
             var ret = NestWorkflow.Executor.CutRobot.RunScript("RP_CUT", CancellationToken);
             //activityContext.Data
             Sleep();
