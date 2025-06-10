@@ -934,11 +934,14 @@ namespace Robim.Execution.ProfileCutting
                         RDP.ProcessExtension.CreateProcSetVar(148, 1),
                         //推料次数
                         RDP.ProcessExtension.CreateProcSetVar(162, pushNum),
-                        //是否联动
-                        RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1: 2),
                     }
                 }
             };
+            if (isCoordCut != null)
+            {
+                //是否联动
+                RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1 : 2);
+            }
             //1:小车超进料压辊 2：不超压辊
             if (carOverInVerticalRoller != null)
             {
