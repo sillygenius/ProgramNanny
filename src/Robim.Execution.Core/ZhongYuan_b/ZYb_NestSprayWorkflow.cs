@@ -464,10 +464,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             // 2.1 喷码前先启动在清除（2025/5/16）
             var res = printer.GetStatus();
+            int i = 0;
             if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
             {
                 while (true)
                 {
+                    i++;
                     if (CancellationToken.IsCancellationRequested)
                     {
                         Logger.Warn("取消喷码操作");
@@ -483,6 +485,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     {
                         Logger.Info("喷码机重新启动成功。");
                         break;
+                    }
+                    if(i> 5) 
+                    {
+                        Logger.Error("喷码机重新启动超时");
+                        return ActivityResult.Failed;
                     }
                 }
                
@@ -562,17 +569,21 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
 
             // 当最后一个零件喷码完成后停止喷码
-            if (IsLastPart)
-            {
-                this.LogInfo($"零件[{partIndex + 1}]为最后一个零件，整根型材喷码完成，停止喷码。");
-                res = printer.StopPrint();
-            }
+            //if (IsLastPart)
+            //{
+            //    this.LogInfo($"零件[{partIndex + 1}]为最后一个零件，整根型材喷码完成，停止喷码。");
+            //    res = printer.StopPrint();
+            //}
 
             return ActivityResult.Completed;
         }
 
         public async Task<ActivityResult> RobotGoHome()
         {
+            //回Home的时候再发停止
+            var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            printer.StopPrint();
+
             return await CallPostScript("喷码回Home", "RP_ROBOT_GO_HOME", "A_HOME_ALL");
         }
 
