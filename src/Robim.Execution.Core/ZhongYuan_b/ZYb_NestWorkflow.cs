@@ -346,7 +346,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
             unloadPartIdx = await UnloadService.ReadValueAsync<Int16>(ZYB_NodeID_出料工位零件索引);
             unloadParam = await UnloadService.ReadValueAsync<Byte>(ZYB_NodeID_出料参数字节);
-
+            this.LogInfo($"读取到[出料工位零件索引]={unloadPartIdx},[出料参数字节]={unloadParam}。");
             return 0;
         }
         /// <summary>
