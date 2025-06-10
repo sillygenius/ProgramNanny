@@ -342,8 +342,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// 1：1号短料框；2：2号短料框；3：3号短料框
         /// </summary>
         /// <returns></returns>
-        int GetShortPartBinNum()
+        async Task<int> GetShortPartBinNumAsync()
         {
+            string frameNumStr = await NestWorkflow.HttpRequest<string>("http://localhost:8081/web-cam/api/materialFrame/matchFrame", new { WorkingLocation = PartWorkflow.Part?.WorkingLacation });
+            this.LogInfo($"web_cam匹配料框返回值：{frameNumStr}");
+            int frameNum = int.Parse(frameNumStr);
+            if (frameNum > 0)
+            {
+                return frameNum;
+            }
+            this.LogInfo($"web_cam匹配料框失败：{frameNum}, 执行默认匹配规则");
             switch (PartWorkflow.Part?.WorkingLacation)
             {
             //1.小组 1号框 （C、S开头）                                                               
@@ -385,7 +393,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             return 1;
         }
-        
+
 
         /// <summary>
         /// 零件下料
@@ -446,6 +454,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 float partlen = NestWorkflow.Nest.Parts[partIdx].Length;
                 //bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
                 bool partTranslate = true;
+                int frameNum = await GetShortPartBinNumAsync();
                 aret = await NestWorkflow.CallPostScript($"零件[{partIdx + 1}]出料", "RP_PART_UNLOAD", "",
                     (Robim.Data.Process.Process scriptProcess) =>
                     {
@@ -455,7 +464,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         AddSetVar(scriptProcess, 109, NestWorkflow.IsLastMacro ? 1 : 0, "是否是最后一个宏");
                         AddCustomCommand(scriptProcess, "  WAIT((R[164]=0) AND (R[167]=0))");
                         AddSetVar(scriptProcess, 167, 1, "");
-                        AddSetVar(scriptProcess, 147, GetShortPartBinNum(), $"流向[{PartWorkflow.Part?.BlockCode}]短料框编号");
+                        AddSetVar(scriptProcess, 147, frameNum, $"流向[{PartWorkflow.Part?.BlockCode}]短料框编号");
                         AddCustomCommand(scriptProcess, "  RUN A_Job_Transfer");
                     }, "robot");
 
