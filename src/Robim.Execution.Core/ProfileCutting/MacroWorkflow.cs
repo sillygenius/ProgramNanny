@@ -1003,7 +1003,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual bool? IsCoordCut(Macro macro, int extIdx, int? cutIndex)
         {
-            return false;
+            return null;
         }
 
         /// <summary>
