@@ -988,7 +988,7 @@ namespace Robim.Execution.ProfileCutting
         /// 小车夹爪和宏的距离是否安全
         /// </summary>
         /// <returns></returns>
-        protected virtual bool? CarCutEdgeDistanceSafe(Macro macro)
+        public virtual bool? CarCutEdgeDistanceSafe(Macro macro)
         {
             //新能不需要
             return null;
@@ -1045,14 +1045,14 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <param name="maxExtVal"></param>
-        protected float ExtractMacroMaxPushVal(Robim.Data.Process.Process process, int idx)
+        public static float ExtractMacroMaxPushVal(Robim.Data.Process.Process process, int idx)
         {
             float[] extArr = new float[] { -99999999 };
             ExtractMacroMaxPushVal(process, extArr, idx);
             return extArr[0];
         }
 
-        protected void ExtractMacroMaxPushVal(Robim.Data.Process.Process process, float[] maxExtVal, int idx)
+        protected static  void ExtractMacroMaxPushVal(Robim.Data.Process.Process process, float[] maxExtVal, int idx)
         {
             if (process.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
             {
@@ -4303,7 +4303,7 @@ namespace Robim.Execution.ProfileCutting
         //    return [float.Parse(lowerParameter.Value), float.Parse(upperParameter.Value)];
         //}
 
-        protected float[]? MacroCountorRange(Macro macro, bool useProfileOffset = false)
+        public static float[]? MacroCountorRange(Macro macro, bool useProfileOffset = false)
         {
             RDP.Process craftProcess = macro.Process;
             if (craftProcess == null)
@@ -4374,7 +4374,7 @@ namespace Robim.Execution.ProfileCutting
                 double xupperTemp = xupper;
                 xlower = xlower + offset;
                 xupper = xupper + offset;
-                this.LogInfo($"MacroCountorRange:[{xlowerTemp},{xupperTemp}],MacroCountorRangeOffset:[{xlower},{xupper}],Offset:{offset}，originPushVal:{originPushVal},curtPushVal:{curtPushVal},MacroId:{macro.Id}");
+                log.Info($"MacroCountorRange:[{xlowerTemp},{xupperTemp}],MacroCountorRangeOffset:[{xlower},{xupper}],Offset:{offset}，originPushVal:{originPushVal},curtPushVal:{curtPushVal},MacroId:{macro.Id}");
             }
             return new float[] { (float)xlower, (float)xupper };
         }
@@ -4384,7 +4384,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="macro"></param>
         /// <exception cref="NotImplementedException"></exception>
-        private double ExtractMacroLastExtVal(RDP.Process process)
+        private static double ExtractMacroLastExtVal(RDP.Process process)
         {
             double extValue = 0;
             ExtractMacroLastExtVal(process, ref extValue);
@@ -4396,7 +4396,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <returns></returns>
-        protected void ExtractMacroLastExtVal(RDP.Process process, ref double extValue)
+        protected static void ExtractMacroLastExtVal(RDP.Process process, ref double extValue)
         {
             if (process.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
             {

@@ -1,0 +1,457 @@
+﻿using Org.BouncyCastle.Ocsp;
+using Robim.Data.Process;
+using Robim.Data.Process.Cutting;
+using Robim.Device;
+using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
+using Robim.Execution.Workflow;
+using RP.Log;
+using System.Runtime.CompilerServices;
+using static Robim.Device.PLC.ProfilePLC;
+using RDP = Robim.Data.Process;
+
+namespace Robim.Execution.ProfileCutting.ZhongYuan_b
+{
+    /// <summary>
+    /// Nest加工流程
+    /// </summary>
+    public class NestUloadWorkflow : NestWorklowBase
+    {
+        #region Properties
+        protected Robim.Device.PLC.PlcHostService UnloadService = new Robim.Device.PLC.PlcHostService();
+
+        NestWorkflow NestWorkflow;
+        #endregion  Properties
+
+
+        #region Constructor
+        /// <summary>
+        /// NestUloadWorkflow 构造函数
+        /// </summary>
+        public NestUloadWorkflow()
+            : base()
+        {
+
+        }
+
+        public override void Initialize()
+        {
+            base.Initialize();
+
+            // 初始化下料服务
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd);
+        }
+
+        //public override bool Init(Robim.Data.Device.ProductionLineInfo productionLineInfo = null)
+        //{
+        //    var ret = base.Init(productionLineInfo);
+
+        //    // 初始化下料服务
+        //    var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+        //    UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd);
+
+        //    return ret;
+        //}
+
+        #endregion  Constructor
+
+
+        /// <summary>
+        /// 切换零件
+        /// </summary>
+        /// <param name="partIndex"></param>
+        /// <returns></returns>
+        public async Task<ActivityResult> SwitchPart(int partIndex)
+        {
+            try
+            {
+                if (partIndex != CurPartIndex)
+                {
+                    if (partIndex < 0 || partIndex + 1 > PartCount)
+                    {
+                        this.LogError($"切换零件{partIndex + 1}失败。零件数量{PartCount}");
+                        return ActivityResult.Failed;
+                    }
+                    CurPartIndex = partIndex;
+                    this.LogInfo($"切换到第{partIndex + 1}个零件。");
+                }
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"切换零件{partIndex + 1}失败。{ex.Message}");
+                return ActivityResult.Failed;
+            }
+            finally
+            {
+            }
+
+            return ActivityResult.Completed;
+        }
+
+        /// <summary>
+        /// 写零件下料信息到plc
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> WriteUnloadPartToPlc(int partIndex)
+        {
+            ActionResult ret = new ActionResult { Ret = ErrorCode.Ok };
+            //当前Nest是否是工单最后一个Nest
+            var isLastNestAndPart = Nest.IsLastNest && IsLastPart;
+            var plc = Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            if (plc != null)
+            {
+                bool retTemp = false;
+                this.LogInfo($"零件切割完成，准备把零件信息写入PLC");
+                retTemp = plc.WriteBlankPartDataToPlc(Nest, partIndex, isLastNestAndPart);
+                if (retTemp == true)
+                {
+                    this.LogInfo($"零件切割完成，零件信息写入PLC完成");
+                }
+                else
+                {
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件信息写入PLC失败" };
+                }
+            }
+            else
+            {
+                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"零件下料，plc设备为null" };
+            }
+            return ToActivityResult(ret);
+        }
+
+        /// <summary>
+        /// 这里给PLC写余料(废料)下料信息
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> WriteUnloadProfileToPlc()
+        {
+            ActionResult ret = new ActionResult { Ret = ErrorCode.Ok };
+
+            var plc = Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            if (plc != null)
+            {
+                bool retTemp = false;
+                this.LogInfo($"型材下料完成，准备把型材下料信息写入PLC");
+                retTemp = plc.WriteBlankProfileDataToPlc(Nest);
+                if (retTemp == true)
+                {
+                    this.LogInfo($"型材下料完成，型材下料信息写入PLC完成");
+                }
+                else
+                {
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料完成，型材下料信息写入PLC失败" };
+                }
+            }
+            else
+            {
+                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料，plc设备为null" };
+            }
+
+            return await Task.FromResult(ToActivityResult(ret));
+        }
+
+        /// <summary>
+        /// 零件下料
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> UnloadPart(Part part, int partIndex)
+        {
+            log.Info($"start -----------------零件下料.PartId:{part.Id}");
+
+            // 触发零件线体节拍切割完成消息
+            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.EndCutting);
+
+            // WebCam消息
+            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
+
+            // 触发零件开始下料消息
+            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.StartUnloading);
+
+
+            //Macro macro = activityContext.Data;
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_PART_UNLOAD";
+            //Robim.Data.Process.Process macroProcess = WorkProcess;
+            Robim.Data.Process.Process macroProcess = MacroWorkflow.GetWorkProcess(part.LeftMacro);
+            //推料值
+            float pushVal = MacroWorkflow.ExtractMacroMaxPushVal(macroProcess, 0);
+            //零件左端值
+            //float partLeftOriginDis = pushVal + profileRestLen;
+            //同步执行零件出料
+            //bool unloadPart = false;
+
+            ActivityResult aret = ActivityResult.Completed;
+            float partlen = part.Length;
+            string partName = partIndex >= 0 ? $"{partIndex + 1}" : "";
+            aret = await NestWorkflow.CallPostScript($"零件[{partName}]出料", "RP_PART_UNLOAD", "",
+                    (Robim.Data.Process.Process scriptProcess) =>
+                    {
+                        var nest = Nest;
+                        AddSetVar(scriptProcess, 120, 0, "");
+                        AddSetVar(scriptProcess, 141, partlen, "零件长度");
+                        AddSetVar(scriptProcess, 109, NestWorkflow.IsLastMacro ? 1 : 0, "是否是最后一个宏");
+                        AddCustomCommand(scriptProcess, "  WAIT((R[164]=0) AND (R[167]=0))");
+                        AddSetVar(scriptProcess, 167, 1, "");
+                        AddSetVar(scriptProcess, 147, MacroWorkflow.GetShortPartBinNumAsync(part).Result, $"流向[{part.BlockCode}]短料框编号");
+                        AddCustomCommand(scriptProcess, "  RUN A_Job_Transfer");
+                    }, "robot");
+
+            //Sleep();
+
+            //当前Nest是否是工单最后一个Nest
+            var isLastNestAndPart = this.NestWorkflow.Nest.IsLastNest && NestWorkflow.IsLastPart;
+
+            //Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            if (!aret.IsCompleted)
+            {
+                return aret;
+            }
+            // TODO: 这里给PLC写零件下料信息
+            aret = await WriteUnloadPartToPlc(partIndex);
+
+            // 如果是最后一个零件
+            if (NestWorkflow.IsLastPart)
+            {
+                // 中远B余料废料不走出料逻辑，所以最后一个零件出料后直接设置状态为型材全部完成
+                if (NestWorkflow.Config.ProjectNamespace == "ZhongYuan_b")
+                {
+                    // 余料长度
+                    float restLen = Nest.Profile.ActualLength - Nest.Profile.UsedLength;
+                    if (restLen < 500)  // 废料
+                    {
+                        this.LogInfo($"余料为废料不需要下料，余料长度:{restLen:F2}.整根型材加工完成。");
+                        NestWorkflow.State = ActivityState.AllCompleted;
+                        NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+                    }
+                }
+            }
+            this.LogInfo($"End 零件下料--------------. {aret}");
+            return aret;
+
+        }
+
+
+        /// <summary>
+        /// 型材下料
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> UnloadProfile()
+        {
+            this.LogInfo($"Start -----------------------型材下料NestId:{Nest.Id}");
+            //零件
+            Part part = Nest.Parts.Last();
+            Macro macro = part.LeftMacro;
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_PROFILE_UNLOAD";
+            Robim.Data.Process.Process macroProcess = MacroWorkflow.GetWorkProcess(macro);
+
+            //余料长度
+            //float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
+            //推料值
+            float pushVal = MacroWorkflow.ExtractMacroMaxPushVal(macroProcess, 0);
+            //同步执行零件出料
+            bool unloadProfile = false;
+
+            float partlen = part.Length;
+            bool partTranslate = true;
+            //型材下料
+
+            float restLen = NestWorkflow.ProfileRestLength;
+            //角钢工艺的边距、零件间隔和套料不一致，这里通过宏路径的计算余料长度
+            //计算宏轮廓的X范围
+            float[]? countorRange = MacroWorkflow.MacroCountorRange(macro, true);
+            if (countorRange != null)
+            {
+                restLen = countorRange[0];
+                this.LogInfo($"型材下料zyb,根据宏路径计算余料，宏路径X范围:({countorRange[0]},{countorRange[1]})");
+            }
+            unloadProfile = NestWorkflow.MacroWorkflow.CarCutEdgeDistanceSafe(macro) ?? false;
+            this.LogInfo($"型材下料zyb,余料长度:{restLen},是否下料：{unloadProfile}");
+            if (unloadProfile)
+            {
+                //保证后处理中和PLC中的余料长度一致
+                NestWorkflow.Nest.Profile.UsedLength = NestWorkflow.Nest.Profile.ActualLength - restLen;
+                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process()
+                {
+                    ExecuteSrc = new RDP.ProcExecuteSrc()
+                    {
+                        Src = new RDP.SrcFile()
+                        {
+                            Name = scriptProcess.ProcessSequence.Name,
+                            Content = new ProfileCutNestDischargeScript()
+                            {
+                                ProgName = scriptProcess.ProcessSequence.Name,
+                                ProfileRestLen = restLen,
+                                //等零件下料完成
+                                //WaitPartDischarge = partTranslate
+                            }.Print().ToString()
+                        }
+                    }
+                });
+                unloadProfile = true;
+            }
+
+
+            Robim.Data.Process.ActionResult ret;
+            ActivityResult ar = ActivityResult.Completed;
+            if (unloadProfile)
+            {
+                ret = await Task.FromResult(Executor.DoProcess(scriptProcess, "", CancellationToken));
+                if (ret.Ret != ErrorCode.Ok)
+                {
+                    return ToActivityResult(ret);
+                }
+                //等待型材下料后处理执行完成
+                NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
+                // TODO: 这里给PLC写余料(废料)下料信息
+                var aret = await WriteUnloadProfileToPlc();
+                if (!aret.IsCompleted)
+                {
+                    ret = ToActionResult(aret);
+                }
+
+                this.LogInfo($"End 型材下料zyb-----------------------. {ret}");
+                ar = ToActivityResult(ret);
+            }
+            else
+            {
+                this.LogInfo($"End 型材下料zyb-不需要下料-----------------------");
+            }
+
+            // 型材加工结束
+            NestWorkflow.State = ActivityState.AllCompleted;
+            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+
+            return ar;
+        }
+
+
+        #region EventHandler
+
+
+        int unloadPartIdx = -1;
+        byte unloadParam = 0;
+        protected async Task<int> OnBeforeUnloadCmdAck(int cmd)
+        {
+            unloadPartIdx = await UnloadService.ReadValueAsync<Int16>(ZYB_NodeID_出料工位零件索引);
+            unloadParam = await UnloadService.ReadValueAsync<Byte>(ZYB_NodeID_出料参数字节);
+            this.LogInfo($"读取到[出料工位零件索引]={unloadPartIdx},[出料参数字节]={unloadParam}。");
+            return 0;
+        }
+
+        /// <summary>
+        /// 下料命令处理
+        /// </summary>
+        /// <param name="cmd"></param>
+        /// <returns></returns>
+        protected async Task<int> OnUnloadCmd(int cmd)
+        {
+            this.LogInfo($"OnUnloadCmd下料执行服务:开始");
+            // Step1 读取 下料参数
+            //int partIdx = await UnloadService.ReadValueAsync<Int16>(ZYB_NodeID_出料工位零件索引);
+            //byte param = await UnloadService.ReadValueAsync<Byte>(ZYB_NodeID_出料参数字节);
+            int partIdx = unloadPartIdx;
+            byte param = unloadParam;
+
+            上位机切割状态字节_Value status = 上位机切割状态字节_Value.状态正常;
+            ActivityResult ret = ActivityResult.Completed;
+            // 1   零件出料
+            // 2   余料出料
+            if (1 == param)
+            {
+                this.LogInfo($"执行零件出料。不会等待完成就会并行执行下一个宏切割（节拍优化需要）");
+                ret = await SwitchPart(partIdx - 1);
+                if (!IsSimulationMode)
+                {
+                    //ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
+                    ret = await UnloadPart(CurPart, partIdx);
+                    //WaitForRobotFinish(ret, false);
+                }
+                else
+                {
+                    this.LogWarn($"仿真模式，零件出料不会实际执行。");
+
+                }
+                status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.零件出料失败;
+            }
+            else if (2 == param)
+            {
+                this.LogInfo($"执行型材出料。");
+                ret = await SwitchPart(partIdx - 1);
+                if (!IsSimulationMode)
+                {
+                    //ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
+                    ret = await UnloadProfile();
+                    //await WaitForRobotFinish(ret, false);
+                }
+                else
+                {
+                    this.LogWarn($"仿真模式，型材出料不会实际执行。");
+
+                }
+                status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.型材出料失败;
+            }
+            else
+            {
+                this.LogWarn($"不支持的下料参数={param}, 无法执行。");
+                status = 上位机切割状态字节_Value.参数不支持;
+                return (int)status;
+            }
+
+            // 等待机械臂执行完成
+            // R130=1 AND R146=3 表示出料完成
+            // R130=0 表示出料未完成
+            // R161=10 表示出料异常,上位机写入20表示状态确认
+            var robot = Executor.CutRobot;
+            int r130 = 0;
+            int r146 = 0;
+            int r161 = 0;
+            //执行之前先清0
+            robot.RpRobotInterface.WriteVar("R[161]", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            var waitRet = await UnloadService.WaitForConditionAsync(
+                async () =>
+                {
+                    while (true) 
+                    {
+                        r130 = robot.RpRobotInterface.ReadVarInt("R[130]");
+                        r146 = robot.RpRobotInterface.ReadVarInt("R[146]");
+                        r161 = robot.RpRobotInterface.ReadVarInt("R[161]");
+                        if (10 == r161)
+                        {
+                            this.LogError($"机械臂出料异常，R[161]={r161},R[130]={r130},R[146]={r146},写入R[161]=20表示收到10的反馈。");
+                            var ret2 = robot.RpRobotInterface.WriteVar("R[161]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                            throw new Exception($"机械臂出料异常，R[161]={r161},R[130]={r130},R[146]={r146}。");
+                        }
+                        //Logger.Info($"等待R[146] = 3;当前值：{r146},R[130] = 1, 当前值：{r130}");
+                        if (r146 == 3 && r130 == 1) 
+                        {
+                            break;
+                        } 
+                    }
+                    return await Task.FromResult(r130);
+                },
+                async (int x) => await Task.FromResult((r130 == 1) && (r146 == 3)),
+                cancellationToken: CancellationToken
+            );
+
+            if(!waitRet)
+            {
+                this.LogError($"等待机械臂出料完成失败，R[130]={r130},R[146]={r146}, R[161]={r161}。");
+                status = (1 == param) ?  上位机切割状态字节_Value.零件出料失败 : 上位机切割状态字节_Value.型材出料失败;
+                return (int)status;
+            }
+
+            //return (int)Device.PLC.PlcHostService.状态字节_Value.执行完成;
+            return (int)status;
+        }
+
+        #endregion EventHandler
+
+    }
+}

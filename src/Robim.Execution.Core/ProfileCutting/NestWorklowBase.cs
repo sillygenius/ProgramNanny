@@ -24,6 +24,11 @@ namespace Robim.Execution.ProfileCutting
         protected new Robim.Data.DumpHelper DumpHelper => _dumpHelper;
 
         /// <summary>
+        /// 是否为模拟模式
+        /// </summary>
+        public bool IsSimulationMode { get; set; } = false;
+
+        /// <summary>
         /// 设备管理器
         /// </summary>
         public virtual DeviceManager DeviceManager { get; protected set; }

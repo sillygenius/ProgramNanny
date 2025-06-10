@@ -156,9 +156,6 @@ namespace Robim.Execution.ProfileCutting
         string currentTaktName_ = "";
         Stopwatch _taktStopwatch = new Stopwatch();
 
-
-        public bool IsSimulationMode { get; set; } = false;
-
         public bool IsLaserEnable { get; set; } = false;
 
         /// <summary>
@@ -2795,7 +2792,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="url"></param>
         /// <param name="requestBody"></param>
         /// <returns></returns>
-        public async Task<T> HttpRequest<T>(string url, object requestBody)
+        public static async Task<T> HttpRequest<T>(string url, object requestBody)
         {
             using (var client = new HttpClient())
             {
@@ -2837,12 +2834,12 @@ namespace Robim.Execution.ProfileCutting
                     }
                     else
                     {
-                        this.LogError($"{url}请求失败，状态码：" + response.StatusCode);
+                        log.Error($"{url}请求失败，状态码：" + response.StatusCode);
                     }
                 }
                 catch (Exception e)
                 {
-                    this.LogError($"{url}请求异常：" + e.Message);
+                    log.Error($"{url}请求异常：" + e.Message);
                 }
             }
             return default;

@@ -87,7 +87,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// 小车夹爪和宏的距离是否安全
         /// </summary>
         /// <returns></returns>
-        protected override bool? CarCutEdgeDistanceSafe(Macro macro)
+        public override bool? CarCutEdgeDistanceSafe(Macro macro)
         {
             //计算宏轮廓的X范围
             float[]? countorRange = MacroCountorRange(macro, true);
@@ -342,17 +342,25 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// 1：1号短料框；2：2号短料框；3：3号短料框
         /// </summary>
         /// <returns></returns>
-        async Task<int> GetShortPartBinNumAsync()
+        public int GetShortPartBinNum()
         {
-            string frameNumStr = await NestWorkflow.HttpRequest<string>("http://localhost:8081/web-cam/api/materialFrame/matchFrame", new { WorkingLocation = PartWorkflow.Part?.WorkingLacation });
-            this.LogInfo($"web_cam匹配料框返回值：{frameNumStr}");
+            return GetShortPartBinNumAsync(PartWorkflow.Part).Result;
+        }
+        public async Task<int> GetShortPartBinNumAsync()
+        {
+            return await GetShortPartBinNumAsync(PartWorkflow.Part);
+        }
+        public static async Task<int> GetShortPartBinNumAsync(Part? part)
+        {
+            string frameNumStr = await Robim.Execution.ProfileCutting.NestWorkflow.HttpRequest<string>("http://localhost:8081/web-cam/api/materialFrame/matchFrame", new { WorkingLocation = part?.WorkingLacation });
+            log.Info($"web_cam匹配料框返回值：{frameNumStr}");
             int frameNum = int.Parse(frameNumStr);
             if (frameNum > 0)
             {
                 return frameNum;
             }
-            this.LogInfo($"web_cam匹配料框失败：{frameNum}, 执行默认匹配规则");
-            switch (PartWorkflow.Part?.WorkingLacation)
+            log.Info($"web_cam匹配料框失败：{frameNum}, 执行默认匹配规则");
+            switch (part?.WorkingLacation)
             {
             //1.小组 1号框 （C、S开头）                                                               
                 case "SU":
