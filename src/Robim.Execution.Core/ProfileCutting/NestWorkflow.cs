@@ -275,7 +275,7 @@ namespace Robim.Execution.ProfileCutting
                     //Thread.Sleep(1000 * 20);
                 }
 
-                    bool needRecalculateGeomery = false;
+                bool needRecalculateGeomery = false;
                 bool needRecalculateProcess = false;
 
                 if (null == newNest.Profile)
@@ -290,7 +290,7 @@ namespace Robim.Execution.ProfileCutting
                 {
                     this.LogWarn($"Nest:{newNest.SerialNumber}.CutParamList.Count=0!");
                 }
-                if (newNest.Profile.Planes.Count < 1)
+                if (newNest.Profile?.Planes.Count < 1)
                 {
                     //if (Config.ProjectNamespace.StartsWith("JingHang"))
                     {
@@ -298,7 +298,7 @@ namespace Robim.Execution.ProfileCutting
                         needRecalculateGeomery = true;
                     }
                 }
-                if (newNest.Profile.FlangeProjectionWidth  < 0.01 || newNest.Profile.WebProjectionWidth < 0.01)
+                if (newNest.Profile?.FlangeProjectionWidth  < 0.01 || newNest.Profile?.WebProjectionWidth < 0.01)
                 {
                     //if (Config.ProjectNamespace.StartsWith("JingHang"))
                     {
@@ -1089,7 +1089,7 @@ namespace Robim.Execution.ProfileCutting
                     this.LogInfo($"Part[{i}].TagPose.X={part.TagPose.Position.X:F2}, {part.SerialNumber}");
                 }
             }
-            log.Debug($"nest.Profile.IdealWidth={nest.Profile.IdealWidth:F2},nest.Profile.IdealHeight={nest.Profile.IdealHeight:F2}");
+            log.Debug($"nest.Profile.IdealWidth={nest?.Profile?.IdealWidth:F2},nest.Profile.IdealHeight={nest?.Profile?.IdealHeight:F2}");
         }
 
         public async Task<Nest?> ProcessGenerationAsync(Nest? inNest)

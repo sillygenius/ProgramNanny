@@ -42,7 +42,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             // 初始化下料服务
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd);
+            UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd, OnBeforeUnloadCmdAck);
         }
 
         public override bool Init(Robim.Data.Device.ProductionLineInfo productionLineInfo = null)
@@ -51,7 +51,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             // 初始化下料服务
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd);
+            UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd, OnBeforeUnloadCmdAck);
 
             return ret;
         }
@@ -340,6 +340,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ActivityResult.Failed;
         }
 
+        int unloadPartIdx = -1;
+        byte unloadParam = 0;
+        protected async Task<int> OnBeforeUnloadCmdAck(int cmd)
+        {
+            unloadPartIdx = await UnloadService.ReadValueAsync<Int16>(ZYB_NodeID_出料工位零件索引);
+            unloadParam = await UnloadService.ReadValueAsync<Byte>(ZYB_NodeID_出料参数字节);
+            this.LogInfo($"读取到[出料工位零件索引]={unloadPartIdx},[出料参数字节]={unloadParam}。");
+            return 0;
+        }
         /// <summary>
         /// 下料命令处理
         /// </summary>
@@ -349,10 +358,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
             this.LogInfo($"OnUnloadCmd下料执行服务:开始");
             // Step1 读取 下料参数
-            int partIdx = await UnloadService.ReadValueAsync<Int16>(ZYB_NodeID_出料工位零件索引);
-            //int macroIdx = await UnloadService.ReadValueAsync<Int16>(NodeID_切割工位宏索引);
-            //int macroIdx = 0;
-            byte param = await UnloadService.ReadValueAsync<Byte>(ZYB_NodeID_出料参数字节);
+            //int partIdx = await UnloadService.ReadValueAsync<Int16>(ZYB_NodeID_出料工位零件索引);
+            //byte param = await UnloadService.ReadValueAsync<Byte>(ZYB_NodeID_出料参数字节);
+            int partIdx = unloadPartIdx;
+            byte param = unloadParam;
 
             上位机切割状态字节_Value status = 上位机切割状态字节_Value.状态正常;
             ActivityResult ret = ActivityResult.Completed;
