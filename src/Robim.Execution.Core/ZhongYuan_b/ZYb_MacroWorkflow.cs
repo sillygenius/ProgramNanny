@@ -525,6 +525,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         protected override async Task<ActivityResult> UnloadProfile(MacroContext activityContext)
         {
             this.LogInfo($"Start -----------------------型材下料zyb..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            await WaitRobotUnload();
             Macro macro = activityContext.Data;
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
@@ -618,6 +619,45 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
 
             return ar;
+        }
+
+        protected Robim.Device.PLC.PlcHostService UnloadService = new Robim.Device.PLC.PlcHostService();
+        private async Task<bool> WaitRobotUnload()
+        {
+            int r146 = 0;
+            int r160 = 0;
+            var robot = NestWorkflow.Executor.CutRobot;
+            Logger.Info("等待r146 >= 1 && r160 == 0");
+            while (true)
+            {
+                r146 = robot.RpRobotInterface.ReadVarInt("R[146]");
+                r160 = robot.RpRobotInterface.ReadVarInt("R[160]");
+                if (1 <= r146 && r160 == 0)
+                {
+                    break;
+                }
+            }
+            Logger.Info("r146 >= 1 && r160 == 0");
+            //var waitRet = await UnloadService.WaitForConditionAsync(
+            //    async () =>
+            //    {
+            //        while (true)
+            //        {
+            //            Logger.Info("等待r146 >= 1 && r160 == 0");
+            //            r146 = robot.RpRobotInterface.ReadVarInt("R[146]");
+            //            r160 = robot.RpRobotInterface.ReadVarInt("R[160]");
+            //            if (1 <= r146 && r160 == 0)
+            //            {
+            //                break;
+            //            }
+            //        }
+            //        return await Task.FromResult(r146);
+            //    },
+            //    async (int x) => await Task.FromResult((r146 >= 1) && (r160 == 0)),
+            //    cancellationToken: CancellationToken
+            //);
+
+            return true;
         }
 
 #if false
