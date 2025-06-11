@@ -70,13 +70,13 @@ namespace Robim.Execution.ProfileCutting.JdTestStation
             }
 
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(WorkProcess, CancellationToken);
-
-            var oneCutGroupProcess = WorkProcess.ProcessSequence.ProcessList[0];
+            RDP.Process planData = WorkProcess.Clone();
+            var oneCutGroupProcess = planData.ProcessSequence.ProcessList[0];
             Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
             ArmExecutionData approchArmExecutionData = armExecutionData[0];
             approchArmExecutionData.TargetPoint.RemoveAt(approchArmExecutionData.TargetPoint.Count - 1);
 
-            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(WorkProcess, CancellationToken);
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(planData, CancellationToken);
             //activityContext.Data
             Sleep();
             if (ret.Ret == ErrorCode.Ok)
