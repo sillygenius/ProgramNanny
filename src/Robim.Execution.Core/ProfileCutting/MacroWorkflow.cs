@@ -4303,6 +4303,22 @@ namespace Robim.Execution.ProfileCutting
         //    return [float.Parse(lowerParameter.Value), float.Parse(upperParameter.Value)];
         //}
 
+
+        /// <summary>
+        /// 获取真实余料长度
+        /// </summary>   
+        public virtual float GetRemnantLength(Nest nest)
+        {
+            return (nest.Profile.ActualLength - nest.Profile.UsedLength);
+        }
+
+        // 0:废料  1:长料 2:短料  3:超短料
+        public virtual int GettWorkpieceLengthType(float len)
+        {
+            return 0;
+        }
+
+
         public static float[]? MacroCountorRange(Macro macro, bool useProfileOffset = false)
         {
             RDP.Process craftProcess = macro.Process;
