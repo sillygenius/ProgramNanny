@@ -14,7 +14,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
     /// <summary>
     /// Nest加工流程
     /// </summary>
-    public class NestUloadWorkflow : NestWorklowBase
+    public class NestUnloadWorkflow : NestWorklowBase
     {
         #region Properties
         protected Robim.Device.PLC.PlcHostService UnloadService = new Robim.Device.PLC.PlcHostService();
@@ -25,9 +25,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         #region Constructor
         /// <summary>
-        /// NestUloadWorkflow 构造函数
+        /// NestUnloadWorkflow 构造函数
         /// </summary>
-        public NestUloadWorkflow(NestWorkflow nestWorklow)
+        public NestUnloadWorkflow(NestWorkflow nestWorklow)
             : base()
         {
             NestWorkflow = nestWorklow;

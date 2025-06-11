@@ -18,7 +18,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         #region Properties
         //protected Robim.Device.PLC.PlcHostService UnloadService = new Robim.Device.PLC.PlcHostService();
 
-        public NestUloadWorkflow UnloadWorkflow { get; protected set; }
+        public NestUnloadWorkflow UnloadWorkflow { get; protected set; }
 
         #endregion  Properties
 
@@ -47,7 +47,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             var ret = base.Init(productionLineInfo);
 
             // 初始化下料服务
-            UnloadWorkflow = new NestUloadWorkflow(this);
+            UnloadWorkflow = new NestUnloadWorkflow(this);
             UnloadWorkflow.Initialize();
             return ret;
         }
