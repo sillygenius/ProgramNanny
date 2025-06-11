@@ -1835,7 +1835,7 @@ namespace Robim.Execution.ProfileCutting
                 if (isCoordinateCut)
                 {
                     //联动切割标志
-                    scriptProcess.AddTag("coord");
+                    //scriptProcess.AddTag("coord");
                     this.LogInfo($"联动切割推料轴范围:({extRange[0]}，{extRange[1]})，第{i + 1}刀，宏编号：{macro.SerialNumber},宏Id:{macro.Id}");
                     break;
                 }
@@ -1872,6 +1872,8 @@ namespace Robim.Execution.ProfileCutting
                     //后续每一刀也可能有推料、靠近，没有在流程中控制，直接写在了切割程序中了
                     cutStartIdx = 0;
                 }
+                //当前刀是否联动 1：联动 2：不联动
+                bool? curtCutIsCoord = IsCoordCut(Macro, 0, cutIdx);
                 for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
                 {
                     Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
@@ -2021,11 +2023,9 @@ namespace Robim.Execution.ProfileCutting
                                                 scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(157, (int)preCutType));
                                             }
                                         }
-                                        //1：联动 2：不联动
-                                        bool? isCoordCut = IsCoordCut(Macro, 0, cutIdx);
-                                        if (isCoordCut != null)
+                                        if (curtCutIsCoord != null)
                                         {
-                                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1 : 2));
+                                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(132, (bool)curtCutIsCoord ? 1 : 2));
                                         }
                                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
                                         ////推料到开弧点的外部轴位置
@@ -2137,6 +2137,14 @@ namespace Robim.Execution.ProfileCutting
                     if (oneCutGroupProcess.ProcessSequence.Name.Contains("RP_GO_HOME"))
                     {
 
+                    }
+                    if (curtCutIsCoord != null)
+                    {
+                        if ((bool)curtCutIsCoord)
+                        {
+                            //标记当前刀为联动切割
+                            fabProcess.AddTag("coord");
+                        }
                     }
                     scriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
                 }
