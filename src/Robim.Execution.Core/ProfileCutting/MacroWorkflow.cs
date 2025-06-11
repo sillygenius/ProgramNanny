@@ -534,159 +534,6 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
-        /// 操作压辊
-        /// </summary>
-        /// <param name="activityContext"></param>
-        /// <param name="inV">进料口垂直压辊  1：打开、2：关闭</param>
-        /// <param name="inH">进料口水平压辊  1：打开、2：关闭</param>
-        /// <param name="outV">出料口垂直压辊  1：打开、2：关闭</param>
-        /// <param name="outH">出料口水平压辊  1：打开、2：关闭</param>
-        /// <param name="outH">是否联动 1：联动 2：不联动</param>
-        /// <returns></returns>
-        protected async Task<ActivityResult> PressureRollerOp(string scriptName, MacroContext activityContext, int inV, int inH, int outV, int outH, bool? isCoordCut)
-        {
-            this.LogDebug("Start PressureRollerOp.");
-
-            RDP.ProcExecuteSrc procSrc = new RDP.ProcExecuteSrc()
-            {
-                Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
-                Src = new RDP.SrcFile
-                {
-                    Name = "a_air_cylider_judgment_q"
-                }
-            };
-
-            RDP.Process process = new RDP.Process()
-            {
-                ProcessSequence = new RDP.ProcessSequence()
-                {
-                    Name = scriptName,
-                    ProcessList =
-                    {
-                        // 进料口垂直压辊  1：关闭、2：打开
-                        RDP.ProcessExtension.CreateProcSetVar(6, inV),
-                        // 进料口水平压辊
-                        RDP.ProcessExtension.CreateProcSetVar(7, inH),
-                        // 出料口垂直压辊
-                        RDP.ProcessExtension.CreateProcSetVar(8, outV),
-                        // 出料口水平压辊
-                        RDP.ProcessExtension.CreateProcSetVar(9, outH),
-                        // 执行后处理
-                        //new RDP.Process
-                        //{
-                        //    ExecuteSrc = procSrc,
-                        //}
-                    }
-                }
-            };
-            //是否联动 1：联动 2：不联动
-            if (isCoordCut != null)
-            {
-                process.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1 : 2));
-            }
-            process.ProcessSequence.ProcessList.Add(new RDP.Process
-            {
-                ExecuteSrc = procSrc,
-            });
-            DumpMsg(process, "PressureRollerOp_out.json", true);
-
-            Robim.Data.Process.ActionResult ret =
-                await Task.FromResult(activityContext.Executor.DoProcess(process, "", CancellationToken));
-
-            this.LogDebug("End PressureRollerOp.");
-            return ToActivityResult(ret);
-        }
-
-        /// <summary>
-        /// 压辊自动操作
-        /// </summary>
-        /// <param name="scriptName"></param>
-        /// <param name="activityContext"></param>
-        /// <param name="rightUnclamped">是否脱手切割</param>
-        /// <param name="macroPosition">型材序号	1：第一个宏；2：不是第一个宏；3：最后一个宏</param>
-        /// <param name="macroType">零件序号	1：左端宏；2：中间宏；3：右端宏</param>
-        /// <param name="profileHeight">型材界面高度</param>
-        /// <param name="profileWidth">型材界面宽度</param>
-        /// <param name="prePushVal">上一次的推料值</param>
-        /// <param name="releaseHandNo">脱手宏序号</param>
-        /// <param name="carOverInVerticalRoller">小车是否超进料压辊</param>
-        /// <returns></returns>
-        //protected async Task<ActivityResult> PressureRollerAutoOp(string scriptName, MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType,
-        //    float profileHeight, float profileWidth, float prePushVal, int releaseHandNo, float prepartlen, int preHole, bool? carOverInVerticalRoller)
-        //{
-        //    this.LogDebug("Start PressureRollerAutoOp.");
-
-        //    RDP.ProcExecuteSrc procSrc = new RDP.ProcExecuteSrc()
-        //    {
-        //        Operation = RDP.ProcExecuteSrc.Types.Operation.Run,
-        //        Src = new RDP.SrcFile
-        //        {
-        //            Name = "a_air_cylider_judgment_f"
-        //        }
-        //    };
-        //    int hole = MacroHoleType(activityContext.Data);
-        //    //if (macroType == 2)
-        //    //{
-        //    //    hole = HOLE_MACRO.Contains(activityContext.Data.SerialNumber) ? 2 : 1;
-        //    //}
-        //    RDP.Process process = new RDP.Process()
-        //    {
-        //        ProcessSequence = new RDP.ProcessSequence()
-        //        {
-        //            Name = scriptName,
-        //            ProcessList =
-        //            {
-        //                // 是否脱手切割,1：脱手；2：非脱手
-        //                RDP.ProcessExtension.CreateProcSetVar(113, rightUnclamped?1:2),
-        //                RDP.ProcessExtension.CreateProcSetVar(143, releaseHandNo),
-        //                //上一次的推料值
-        //                RDP.ProcessExtension.CreateProcSetVar(144, prePushVal),
-        //                // 型材序号	1：第一个宏；2：不是第一个宏；3：最后一个宏
-        //                RDP.ProcessExtension.CreateProcSetVar(114, macroPosition),
-        //                // 零件序号	1：左端宏；2：中间宏；3：右端宏
-        //                RDP.ProcessExtension.CreateProcSetVar(115, macroType),
-        //                //是否是穿孔
-        //                RDP.ProcessExtension.CreateProcSetVar(145, hole),
-        //                //上一个宏是否是穿孔
-        //                RDP.ProcessExtension.CreateProcSetVar(155, preHole),
-        //                // 型材界面高度
-        //                RDP.ProcessExtension.CreateProcSetVar(117, profileHeight),
-        //                // 型材界面宽度
-        //                RDP.ProcessExtension.CreateProcSetVar(118, profileWidth),
-        //                //上一次零件长度
-        //                RDP.ProcessExtension.CreateProcSetVar(140, prepartlen),
-        //                //当前是第几刀
-        //                RDP.ProcessExtension.CreateProcSetVar(148, 1),
-        //                // 执行后处理
-        //                //new RDP.Process
-        //                //{
-        //                //    ExecuteSrc = procSrc,
-        //                //}
-        //            }
-        //        }
-        //    };
-        //    //1:小车超进料压辊 2：不超压辊
-        //    if (carOverInVerticalRoller != null)
-        //    {
-        //        process.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(119, (bool)carOverInVerticalRoller ? 1 : 2));
-        //    }
-        //    //调用子程序
-        //    process.ProcessSequence.ProcessList.Add(
-        //        new RDP.Process
-        //        {
-        //            ExecuteSrc = procSrc,
-        //        }
-        //    );
-        //    DumpMsg(process, "PressureRollerAutoOp_out.json", true);
-
-        //    Robim.Data.Process.ActionResult ret =
-        //        await Task.FromResult(activityContext.Executor.DoProcess(process, "", CancellationToken));
-
-        //    this.LogDebug("End PressureRollerAutoOp.");
-        //    return ToActivityResult(ret);
-        //}
-
-        /// <summary>
         /// 判断当前宏是否为脱手宏
         /// </summary>
         /// <returns></returns>
@@ -940,7 +787,7 @@ namespace Robim.Execution.ProfileCutting
             if (isCoordCut != null)
             {
                 //是否联动
-                RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1 : 2);
+                process.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1 : 2));
             }
             //1:小车超进料压辊 2：不超压辊
             if (carOverInVerticalRoller != null)
@@ -1719,11 +1566,6 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             };
-            //是否联动 1：联动 2：不联动
-            if (isCoordCut != null)
-            {
-                process.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1 : 2));
-            }
             process.ProcessSequence.ProcessList.Add(new RDP.Process
             {
                 ExecuteSrc = procSrc,
@@ -2179,6 +2021,12 @@ namespace Robim.Execution.ProfileCutting
                                                 scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(157, (int)preCutType));
                                             }
                                         }
+                                        //1：联动 2：不联动
+                                        bool? isCoordCut = IsCoordCut(Macro, 0, cutIdx);
+                                        if (isCoordCut != null)
+                                        {
+                                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1 : 2));
+                                        }
                                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
                                         ////推料到开弧点的外部轴位置
                                         //TargetPoint firstPtpPoint = armExecutionData.TargetPoint[0];
@@ -2263,12 +2111,6 @@ namespace Robim.Execution.ProfileCutting
                                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(8, outVerticalSignal));
                                         // 出料口水平压辊
                                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(9, outHorizontalSignal));
-                                        //1：联动 2：不联动
-                                        bool? isCoordCut = IsCoordCut(Macro, 0, cutIdx);
-                                        if (isCoordCut != null)
-                                        {
-                                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(132, (bool)isCoordCut ? 1 : 2));
-                                        }
                                         // 执行后处理
                                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" CALL a_air_cylider_judgment_q" } });
                                     }
