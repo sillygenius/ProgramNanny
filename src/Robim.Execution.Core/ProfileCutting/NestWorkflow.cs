@@ -3074,7 +3074,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="len"></param>
         /// <param name="isRemnant">是否为余料</param>
         /// <returns></returns>
-        public virtual WorkpieceLengthType GettWorkpieceLengthType(float len, bool isRemnant)
+        public virtual WorkpieceLengthType GetWorkpieceLengthType(float len, bool isRemnant)
         {
             // 0:废料  1:长料 2:短料  3:超短料
             // 如果是余料，并且长度小于800，表示废料，partLenType = 0
@@ -3128,11 +3128,11 @@ namespace Robim.Execution.ProfileCutting
             var plcNest = nest.Clone();
             foreach (var part in plcNest.Parts)
             {
-                part.LengthType = GettWorkpieceLengthType(part.Length, false);
+                part.LengthType = GetWorkpieceLengthType(part.Length, false);
             }
             // 余料信息
             float remnantLength = MacroWorkflow.GetRemnantLength(plcNest);
-            var renmantLengthType = GettWorkpieceLengthType(remnantLength, true);
+            var renmantLengthType = GetWorkpieceLengthType(remnantLength, true);
             var remnantPart = new Part
             {
                 Id = "offcut",
