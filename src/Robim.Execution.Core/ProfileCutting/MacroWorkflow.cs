@@ -4309,7 +4309,15 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>   
         public virtual float GetRemnantLength(Nest nest)
         {
-            return (nest.Profile.ActualLength - nest.Profile.UsedLength);
+            float restLen = nest.Profile.ActualLength - nest.Profile.UsedLength;
+            Macro macro = NestWorkflow.GetLastMacro(nest);
+            float[]? countorRange = MacroCountorRange(macro, true);
+            if (countorRange != null)
+            {
+                restLen = countorRange[0];
+                this.LogInfo($"型材下料,根据宏路径计算余料，宏路径X范围:({countorRange[0]},{countorRange[1]})");
+            }
+            return restLen;
         }
 
         // 0:废料  1:长料 2:短料  3:超短料

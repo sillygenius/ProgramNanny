@@ -98,7 +98,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             if (countorRange[0] <= CAR_MACRO_SAFE_DISTANCE_THRESHOD)
             {
-                this.LogInfo($"小车和宏的距离不安全,宏范围：{countorRange[0]},{countorRange[1]},宏:{Macro.SerialNumber},宏id:{Macro.Id}");
+                this.LogInfo($"小车和宏的距离不安全,宏范围：{countorRange[0]},{countorRange[1]},阈值：{CAR_MACRO_SAFE_DISTANCE_THRESHOD}, 宏:{Macro.SerialNumber},宏id:{Macro.Id}");
                 return false;
             }
             return true;
@@ -499,7 +499,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     if (NestWorkflow.Config.ProjectNamespace == "ZhongYuan_b")
                     {
                         // 余料长度
-                        float restLen = Nest.Profile.ActualLength - Nest.Profile.UsedLength;
+                        float restLen = GetRemnantLength(NestWorkflow.Nest);
                         if (restLen < 500)  // 废料
                         {
                             this.LogInfo($"余料为废料不需要下料，余料长度:{restLen:F2}.整根型材加工完成。");
@@ -556,15 +556,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //型材下料
                 if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
                 {
-                    float restLen = NestWorkflow.ProfileRestLength;
-                    //角钢工艺的边距、零件间隔和套料不一致，这里通过宏路径的计算余料长度
-                    //计算宏轮廓的X范围
-                    float[]? countorRange = MacroCountorRange(macro, true);
-                    if (countorRange != null)
-                    {
-                        restLen = countorRange[0];
-                        this.LogInfo($"型材下料zyb,根据宏路径计算余料，宏路径X范围:({countorRange[0]},{countorRange[1]})");
-                    }
+                    //余料长度
+                    float restLen = GetRemnantLength(NestWorkflow.Nest);
+                    //小车是否已经脱手
                     unloadProfile = CarCutEdgeDistanceSafe(macro) ?? false;
                     this.LogInfo($"型材下料zyb,余料长度:{restLen},是否下料：{unloadProfile}");
                     if (unloadProfile)
