@@ -38,6 +38,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             base.Initialize();
 
             DeviceManager = NestWorkflow.DeviceManager;
+            Executor = NestWorkflow.Executor;
+            CuttingProcessClient = NestWorkflow.CuttingProcessClient;
+
             // 初始化下料服务
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
             UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd, OnBeforeUnloadCmdAck);
