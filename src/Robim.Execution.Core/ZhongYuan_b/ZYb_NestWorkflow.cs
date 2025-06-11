@@ -16,13 +16,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
     public class NestWorkflow : Robim.Execution.ProfileCutting.NestWorkflow
     {
         #region Properties
-        protected Robim.Device.PLC.PlcHostService UnloadService = new Robim.Device.PLC.PlcHostService();
-        //    ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, null,
-        //        async(int cmd) =>
-        //        {
-        //            return await OnUnloadCmd(cmd);
-        //    //return (int)Device.PLC.PlcHostService.状态字节_Value.执行完成;
-        //}, null);
+        //protected Robim.Device.PLC.PlcHostService UnloadService = new Robim.Device.PLC.PlcHostService();
+
+        public NestUloadWorkflow UnloadWorkflow { get; protected set; }
+
         #endregion  Properties
 
 
@@ -41,8 +38,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             base.Initialize();
 
             // 初始化下料服务
-            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd, OnBeforeUnloadCmdAck);
+            //var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            //UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd, OnBeforeUnloadCmdAck);
         }
 
         public override bool Init(Robim.Data.Device.ProductionLineInfo productionLineInfo = null)
@@ -50,9 +47,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             var ret = base.Init(productionLineInfo);
 
             // 初始化下料服务
-            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd, OnBeforeUnloadCmdAck);
-
+            UnloadWorkflow = new NestUloadWorkflow(this);
+            UnloadWorkflow.Initialize();
             return ret;
         }
 
@@ -323,6 +319,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             });
         }
 
+
+#if false
         public async Task<ActivityResult> WriteNestInfoToPLC(NestContext nest) 
         {
             Robim.Device.PLC.ProfilePLC profilePLC = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
@@ -452,8 +450,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //return (int)Device.PLC.PlcHostService.状态字节_Value.执行完成;
             return (int)status;
         }
-
-        #endregion EventHandler
+#endif
+#endregion EventHandler
 
     }
 }

@@ -4162,13 +4162,6 @@ namespace Robim.Execution.ProfileCutting
             return restLen;
         }
 
-        // 0:废料  1:长料 2:短料  3:超短料
-        public virtual int GettWorkpieceLengthType(float len)
-        {
-            return 0;
-        }
-
-
         public static float[]? MacroCountorRange(Macro macro, bool useProfileOffset = false)
         {
             RDP.Process craftProcess = macro.Process;

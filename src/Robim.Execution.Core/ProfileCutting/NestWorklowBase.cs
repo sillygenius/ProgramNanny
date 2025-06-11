@@ -277,5 +277,45 @@ namespace Robim.Execution.ProfileCutting
             // 返回最后一个宏
             return GetLastPart(nest)?.LeftMacro;
         }
+
+
+        /// <summary>
+        /// 根据型材ID获取型材信息
+        /// </summary>
+        /// <param name="nestId">如果id为空，则获取一个新的nest</param>
+        /// <returns></returns>
+        public virtual async Task<Nest?> GetNestAsync(string? nestId = null)
+        {
+            log.Info("喷码型材到位ProfileFeed 信号触发.");
+
+            // 获取当前调用堆栈信息
+            //var stackTrace = new System.Diagnostics.StackTrace(true);
+            //this.LogDebug($"{stackTrace.ToString()}");
+
+            if (FeedNestRequest == null)
+            {
+                log.Error("未设置FeedNestRequest！");
+                return null;
+            }
+            try
+            {
+                var newNest = await FeedNestRequest.Invoke(nestId, true);
+                if (null == newNest)
+                {
+                    log.Warn($"FeedNestRequest得到Nest为null！");
+                }
+                else
+                {
+                    log.Info($"FeedNestRequest得到newNest.ID={newNest.Id}");
+                }
+                return newNest;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"获取型材信息异常:{ex.Message}，{ex.StackTrace},InnerException={ex.InnerException}");
+            }
+
+            return null;
+        }
     }
 }

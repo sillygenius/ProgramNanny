@@ -19,7 +19,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         #region Properties
         protected Robim.Device.PLC.PlcHostService UnloadService = new Robim.Device.PLC.PlcHostService();
 
-        NestWorkflow NestWorkflow;
+        public NestWorkflow NestWorkflow { get; set; }
         #endregion  Properties
 
 
@@ -27,19 +27,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <summary>
         /// NestUloadWorkflow 构造函数
         /// </summary>
-        public NestUloadWorkflow()
+        public NestUloadWorkflow(NestWorkflow nestWorklow)
             : base()
         {
-
+            NestWorkflow = nestWorklow;
         }
 
         public override void Initialize()
         {
             base.Initialize();
 
+            DeviceManager = NestWorkflow.DeviceManager;
             // 初始化下料服务
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-            UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd);
+            UnloadService.Init(ZYB_NodeID_出料控制字节, ZYB_NodeID_出料上位机状态字节, plc, OnUnloadCmd, OnBeforeUnloadCmdAck);
         }
 
         //public override bool Init(Robim.Data.Device.ProductionLineInfo productionLineInfo = null)
@@ -103,7 +104,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             {
                 bool retTemp = false;
                 this.LogInfo($"零件切割完成，准备把零件信息写入PLC");
-                retTemp = plc.WriteBlankPartDataToPlc(Nest, partIndex, isLastNestAndPart);
+                var plcNest = NestWorkflow.GetNestInfoToPlc(Nest);
+                retTemp = plc.WriteBlankPartDataToPlc(plcNest, partIndex, isLastNestAndPart);
                 if (retTemp == true)
                 {
                     this.LogInfo($"零件切割完成，零件信息写入PLC完成");
@@ -134,7 +136,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             {
                 bool retTemp = false;
                 this.LogInfo($"型材下料完成，准备把型材下料信息写入PLC");
-                retTemp = plc.WriteBlankProfileDataToPlc(Nest);
+                var plcNest = NestWorkflow.GetNestInfoToPlc(Nest);
+                retTemp = plc.WriteBlankProfileDataToPlc(plcNest);
                 if (retTemp == true)
                 {
                     this.LogInfo($"型材下料完成，型材下料信息写入PLC完成");
@@ -220,8 +223,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 if (NestWorkflow.Config.ProjectNamespace == "ZhongYuan_b")
                 {
                     // 余料长度
-                    float restLen = Nest.Profile.ActualLength - Nest.Profile.UsedLength;
-                    if (restLen < 500)  // 废料
+                    float restLen = NestWorkflow.MacroWorkflow.GetRemnantLength(NestWorkflow.Nest);
+                    var lenType = NestWorkflow.GettWorkpieceLengthType(restLen, true);
+                    if (lenType == WorkpieceLengthType.WorkpieceLengthScrap)  // 废料
                     {
                         this.LogInfo($"余料为废料不需要下料，余料长度:{restLen:F2}.整根型材加工完成。");
                         NestWorkflow.State = ActivityState.AllCompleted;
@@ -337,12 +341,48 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         int unloadPartIdx = -1;
         byte unloadParam = 0;
+        string unloadNestId = "";
         protected async Task<int> OnBeforeUnloadCmdAck(int cmd)
         {
             unloadPartIdx = await UnloadService.ReadValueAsync<Int16>(ZYB_NodeID_出料工位零件索引);
             unloadParam = await UnloadService.ReadValueAsync<Byte>(ZYB_NodeID_出料参数字节);
-            this.LogInfo($"读取到[出料工位零件索引]={unloadPartIdx},[出料参数字节]={unloadParam}。");
+            unloadNestId = await UnloadService.ReadValueAsync<string>(ZYB_NodeID_出料工位型材ID);
+            this.LogInfo($"读取到[出料工位零件索引]={unloadPartIdx},[出料参数字节]={unloadParam}, [出料工位型材ID]={unloadNestId}。");
             return 0;
+        }
+
+        /// <summary>
+        /// 检查并获取Nest
+        /// </summary>
+        /// <returns></returns>
+        bool CheckNest(string nestId)
+        {
+            if (Nest?.Id == nestId)
+                return true;
+
+            if(NestWorkflow.Nest?.Id == nestId)
+            {
+                Nest = NestWorkflow.Nest;
+                log.Info($"使用NestWorkflow.Nest");
+                return true;
+            }
+            else
+            {
+                var newNest = GetNestAsync(nestId).GetAwaiter().GetResult();
+                if (newNest == null)
+                {
+                    log.Error($"获取Nest.Id= {nestId} 失败。");
+                    return false;
+                }
+                else
+                {
+                    Nest = newNest;
+                    log.Info($"使用GetNestAsync获取的Nest.Id= {nestId}。");
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -369,6 +409,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 ret = await SwitchPart(partIdx - 1);
                 if (!IsSimulationMode)
                 {
+                    if(!CheckNest(unloadNestId))
+                    {
+                        this.LogError($"Nest.Id={unloadNestId} 不存在，无法执行零件出料。");
+                        status = 上位机切割状态字节_Value.零件出料失败;
+                        return (int)status;
+                    }
                     //ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
                     ret = await UnloadPart(CurPart, partIdx);
                     //WaitForRobotFinish(ret, false);
@@ -382,10 +428,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             else if (2 == param)
             {
-                this.LogInfo($"执行型材出料。");
+                this.LogInfo($"执行型材余料出料。");
                 ret = await SwitchPart(partIdx - 1);
                 if (!IsSimulationMode)
                 {
+                    if (!CheckNest(unloadNestId))
+                    {
+                        this.LogError($"Nest.Id={unloadNestId} 不存在，无法执行型材余料出料。");
+                        status = 上位机切割状态字节_Value.型材出料失败;
+                        return (int)status;
+                    }
                     //ret = await MacroWorkflow.RunAsync(Actions.UnloadProfile);
                     ret = await UnloadProfile();
                     //await WaitForRobotFinish(ret, false);

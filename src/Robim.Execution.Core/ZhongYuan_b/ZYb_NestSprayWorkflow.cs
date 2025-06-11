@@ -10,6 +10,7 @@ using RDP = Robim.Data.Process;
 using Org.BouncyCastle.Ocsp;
 using System.Collections.Generic;
 using Robim.Data.Display.Cmd;
+using System.Diagnostics;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 {
@@ -244,6 +245,25 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
 
         #region ExecuteMethod
+        /// <summary>
+        /// 写Nest信息到Plc
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        public override async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
+        {
+            this.LogDebug("Start WritePlcNestInfo.");
+
+            // 生成一个新的Nest数据，把零件长度信息和余料信息写入
+            var writeNest = NestWorkflow.GetNestInfoToPlc(activityContext.Data);
+
+            var ret = await Task.Run(() => Executor.WritePlcNestInfo(writeNest));
+
+            this.LogDebug("End WritePlcNestInfo.");
+
+            return ToActivityResult(ret);
+        }
+
 
         public async Task<ActivityResult> MeasurePrintProfileSize()
         {

@@ -473,7 +473,7 @@ namespace Robim.Execution.Test
                         this.LogError($"这不是中远B的项目！");
                         return;
                     }
-                    activityResult = await ZYbNestWorkflow.WriteNestInfoToPLC((NestContext)NestWorkflow.Context);
+                    activityResult = await ZYbNestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.Context);
                     action = ProfileCutting.Actions.PushToCuttingPosition;
                     break;
                 case "推料后压辊":
@@ -1017,7 +1017,7 @@ namespace Robim.Execution.Test
         {
             if (NestWorkflow.Instance is Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow zybNestWorkflow)
             {
-                await zybNestWorkflow.WriteNestInfoToPLC((NestContext)NestWorkflow.Context);
+                await zybNestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.Context);
             }
 
             this.LogInfo($"点击[切割当前宏]按钮。");
@@ -1052,7 +1052,7 @@ namespace Robim.Execution.Test
 
             if (NestWorkflow.Instance is Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow zybNestWorkflow)
             {
-                await zybNestWorkflow.WriteNestInfoToPLC((NestContext)NestWorkflow.Context);
+                await zybNestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.Context);
             }
 
             if (NestWorkflow.PartWorkflow.State == ActivityState.AllCompleted)

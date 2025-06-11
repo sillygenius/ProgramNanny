@@ -1297,16 +1297,16 @@ namespace Robim.Execution.ProfileCutting
             MachineEventHandler.OnMachineNotifications(MachineNotifications.Unkown, "nestID", 0, 0, "");
         }
 
-        public async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
-        {
-            this.LogDebug("Start WritePlcNestInfo.");
+        //public async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
+        //{
+        //    this.LogDebug("Start WritePlcNestInfo.");
 
-            var ret = await Task.Run(() => Executor.WritePlcNestInfo(Nest));
+        //    var ret = await Task.Run(() => Executor.WritePlcNestInfo(Nest));
 
-            this.LogDebug("End WritePlcNestInfo.");
+        //    this.LogDebug("End WritePlcNestInfo.");
 
-            return ToActivityResult(ret);
-        }
+        //    return ToActivityResult(ret);
+        //}
 
         public async Task<string> WriteBlankingPartData(Dictionary<string, object> inputValues)
         {
@@ -3065,6 +3065,83 @@ namespace Robim.Execution.ProfileCutting
             }
 
             return false;
+        }
+
+        // 0:废料  1:长料 2:短料  3:超短料
+        /// <summary>
+        /// 获取零件长度类型
+        /// </summary>
+        /// <param name="len"></param>
+        /// <param name="isRemnant">是否为余料</param>
+        /// <returns></returns>
+        public virtual WorkpieceLengthType GettWorkpieceLengthType(float len, bool isRemnant)
+        {
+            // 0:废料  1:长料 2:短料  3:超短料
+            // 如果是余料，并且长度小于800，表示废料，partLenType = 0
+            //  就是余料是这么区分的：
+            // 1、余料小于500: 机器人脱手切完之后掉入废料框，无需出料。
+            // 2、余料大于等于500小于等于850: 机器人无法夹持型材送出切割室，只能夹持型材拉出切割室，无需出料。
+            // 3、余料大于850: 机器人夹持型材送出切割房，需要出料。
+            //      （1）、大于850小于3000: 短余料出料。
+            //      （2）、余料大于等于3000；长余料出料。
+
+
+            WorkpieceLengthConfig cfg = Config.WorkpieceLengthConfig;
+            if (isRemnant)
+            {
+                //if (null == part)
+                //{
+                //    if(restLen < 500)
+                //        partLenType = 0;    // 0:废料
+                //    else if(restLen < 1000)
+                //        partLenType = 3;    // 3:超短料
+                //}
+
+                if (len < cfg.ScrapThreshold)   // 500
+                    return WorkpieceLengthType.WorkpieceLengthScrap;    
+                else if (len < cfg.UltraShortThreshold) // 1000
+                    return WorkpieceLengthType.WorkpieceLengthUltraShort;   
+                else if (len < cfg.ShortThreshold)  // 3000
+                    return WorkpieceLengthType.WorkpieceLengthShort;        
+            }
+            else
+            {
+                //int partLenType = partLen >= 3000 ? 1 : 2;   // 0:废料  1:长料 2:短料  3:超短料
+                if (len < cfg.ShortThreshold)
+                    return WorkpieceLengthType.WorkpieceLengthShort;    // 小于3000短料
+                else
+                    return WorkpieceLengthType.WorkpieceLengthStandard; // 长料
+            }
+
+            return WorkpieceLengthType.WorkpieceLengthStandard;
+        }
+
+        /// <summary>
+        /// 生成给PLC用的nest信息，主要更新零件长度类型和余料信息
+        /// (目前只给中远B用)
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <returns></returns>
+        public Nest GetNestInfoToPlc(Nest nest)
+        {
+            // 生成一个新的Nest数据，把零件长度信息和余料信息写入
+            var plcNest = nest.Clone();
+            foreach (var part in plcNest.Parts)
+            {
+                part.LengthType = GettWorkpieceLengthType(part.Length, false);
+            }
+            // 余料信息
+            float remnantLength = MacroWorkflow.GetRemnantLength(plcNest);
+            var renmantLengthType = GettWorkpieceLengthType(remnantLength, true);
+            var remnantPart = new Part
+            {
+                Id = "offcut",
+                Length = remnantLength,
+                LengthType = renmantLengthType,
+            };
+            plcNest.Parts.Add(remnantPart);
+
+            return plcNest;
         }
 
         public void test()

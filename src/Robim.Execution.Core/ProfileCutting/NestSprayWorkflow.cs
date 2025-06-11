@@ -129,7 +129,12 @@ namespace Robim.Execution.ProfileCutting
 
         #region PLC
 
-        public async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
+        /// <summary>
+        /// 写Nest信息到Plc
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
         {
             //DumpHelper.DumpMsg(Nest, $"Nest_{Nest.SerialNumber}.json", true);
             //return ActivityResult.Completed;
