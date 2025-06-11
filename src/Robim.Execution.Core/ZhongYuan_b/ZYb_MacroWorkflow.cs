@@ -598,7 +598,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //等待型材下料后处理执行完成
                 NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
                 // TODO: 这里给PLC写余料(废料)下料信息
-                var aret = await WriteUnloadProfileToPlc(activityContext);
+                //var aret = await WriteUnloadProfileToPlc(activityContext);
+                var aret = await ((ZhongYuan_b.NestWorkflow)NestWorkflow).UnloadWorkflow.WriteUnloadProfileToPlc(Nest);
                 if (!aret.IsCompleted)
                 {
                     ret = ToActionResult(aret);
@@ -619,5 +620,40 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ar;
         }
 
+#if false
+        /// <summary>
+        /// 这里给PLC写余料(废料)下料信息
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected override async Task<ActivityResult> WriteUnloadProfileToPlc(MacroContext activityContext)
+        {
+            ActionResult ret = new ActionResult { Ret = ErrorCode.Ok };
+
+            var plc = activityContext.Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+            if (plc != null)
+            {
+                bool retTemp = false;
+                this.LogInfo($"型材下料完成，准备把型材下料信息写入PLC");
+                // ---------- 中远B 余料信息生成到 Nest中 ------------------
+                var plcNest = NestWorkflow.GetNestInfoToPlc(Nest);
+                retTemp = plc.WriteBlankProfileDataToPlc(plcNest);
+                if (retTemp == true)
+                {
+                    this.LogInfo($"型材下料完成，型材下料信息写入PLC完成");
+                }
+                else
+                {
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料完成，型材下料信息写入PLC失败" };
+                }
+            }
+            else
+            {
+                ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料，plc设备为null" };
+            }
+
+            return ToActivityResult(ret);
+        }
+#endif
     }
 }

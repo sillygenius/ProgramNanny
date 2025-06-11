@@ -97,7 +97,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> WriteUnloadPartToPlc(int partIndex)
+        public virtual async Task<ActivityResult> WriteUnloadPartToPlc(int partIndex)
         {
             ActionResult ret = new ActionResult { Ret = ErrorCode.Ok };
             //当前Nest是否是工单最后一个Nest
@@ -130,8 +130,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// </summary>
         /// <param name="activityContext"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> WriteUnloadProfileToPlc()
+        public async Task<ActivityResult> WriteUnloadProfileToPlc(Nest? nest = null)
         {
+            nest ??= Nest;
             ActionResult ret = new ActionResult { Ret = ErrorCode.Ok };
 
             var plc = Executor.DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
@@ -139,7 +140,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             {
                 bool retTemp = false;
                 this.LogInfo($"型材下料完成，准备把型材下料信息写入PLC");
-                var plcNest = NestWorkflow.GetNestInfoToPlc(Nest);
+                var plcNest = NestWorkflow.GetNestInfoToPlc(nest);
                 retTemp = plc.WriteBlankProfileDataToPlc(plcNest);
                 if (retTemp == true)
                 {
