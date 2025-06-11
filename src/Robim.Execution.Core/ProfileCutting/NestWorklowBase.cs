@@ -140,18 +140,13 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 返回需要加工的第一个零件
         /// </summary>
-        public Part FirstPart
-        {
-            get
-            {
-                if (Nest == null)
-                    return null;
-                if (Nest.Parts.Count < 1)
-                    return null;
+        public Part? FirstPart => GetFirstPart(Nest);
 
-                return Nest.Parts[0];
-            }
-        }
+        /// <summary>
+        /// 返回需要加工的最后一个零件
+        /// </summary>
+        public Part? LastPart => GetLastPart(Nest);
+
 
         /// <summary>
         /// 上一个零件
@@ -182,6 +177,16 @@ namespace Robim.Execution.ProfileCutting
                 return Nest.Parts[CurPartIndex + 1];
             }
         }
+
+        /// <summary>
+        /// 返回需要加工的第一个宏
+        /// </summary>
+        public Macro? FirstMacro => GetFirstMacro(Nest);
+
+        /// <summary>
+        /// 返回需要加工的最后一个宏
+        /// </summary>
+        public Macro? LastMacro => GetLastMacro(Nest);
 
         #endregion  Properties
 
@@ -215,6 +220,62 @@ namespace Robim.Execution.ProfileCutting
             {
                 CurPartChanged(this, EventArgs.Empty);
             }
+        }
+
+
+        /// <summary>
+        /// 获取第一个零件
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <returns></returns>
+        public virtual Part? GetFirstPart(Nest? nest)
+        {
+            if (nest == null || nest.Parts == null || nest.Parts.Count < 1)
+            {
+                return null;
+            }
+
+            // 返回第一个零件
+            return nest.Parts[0];
+        }
+
+
+        /// <summary>
+        /// 获取最后一个零件
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <returns></returns>
+        public virtual Part? GetLastPart(Nest? nest)
+        {
+            if (nest == null || nest.Parts == null || nest.Parts.Count < 1)
+            {
+                return null;
+            }
+
+            // 返回最后一个零件
+            return nest.Parts[nest.Parts.Count - 1];
+        }
+
+        /// <summary>
+        /// 获取第一个宏
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <returns></returns>
+        public virtual Macro? GetFirstMacro(Nest? nest)
+        {
+            // 返回第一个宏
+            return GetFirstPart(nest)?.RightMacro;
+        }
+
+        /// <summary>
+        /// 获取最后一个宏
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <returns></returns>
+        public virtual Macro? GetLastMacro(Nest? nest)
+        {
+            // 返回最后一个宏
+            return GetLastPart(nest)?.LeftMacro;
         }
     }
 }
