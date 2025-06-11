@@ -224,7 +224,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 {
                     // 余料长度
                     float restLen = NestWorkflow.MacroWorkflow.GetRemnantLength(NestWorkflow.Nest);
-                    var lenType = NestWorkflow.GettWorkpieceLengthType(restLen, true);
+                    var lenType = NestWorkflow.GetWorkpieceLengthType(restLen, true);
                     if (lenType == WorkpieceLengthType.WorkpieceLengthScrap)  // 废料
                     {
                         this.LogInfo($"余料为废料不需要下料，余料长度:{restLen:F2}.整根型材加工完成。");
