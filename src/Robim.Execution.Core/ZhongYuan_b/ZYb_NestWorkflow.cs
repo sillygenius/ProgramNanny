@@ -297,6 +297,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 }
             }
 
+            if (上位机切割状态字节_Value.执行完成 == status)
+            {
+                // 切割完成之前把余料信息更新一哈，这样plc才可以判断是否执行余料下料
+                switch (param)
+                {
+                    case ZY_切割参数字节_Value.切割当前宏:
+                    case ZY_切割参数字节_Value.重复切割当前宏:
+                    case ZY_切割参数字节_Value.跳点切割:
+                        log.Info($"切割完成之前把余料信息更新一哈，这样PLC才可以判断是否执行余料下料。");
+                        var aret = await UnloadWorkflow.WriteUnloadProfileToPlc(Nest);
+                        break;
+                    default:
+                        break;
+                }
+
+            }
+
             // 这里放在一个线程里写[切割状态字节]是因为PLC收到[切割状态字节]后有可能会立刻发送下一条指令
             // 如果此消息函数不及时退出，会导致丢失后续指令消息
             int waitSec = 2000 - (int)sw.Elapsed.TotalMilliseconds;
