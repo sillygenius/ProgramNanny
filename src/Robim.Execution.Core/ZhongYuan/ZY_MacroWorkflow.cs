@@ -1459,6 +1459,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                             ArmExecutionData lineArmExecutionData = firstArmExecutionData[1];
                             actionProcess.ArmExecutePlan.ArmExecutionData.Add(lineArmExecutionData);
+                            AddOffset(actionProcess);
 
                             approchProcess.ProcessSequence.ProcessList.Add(actionProcess);
                             approchProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = "  LBL[1]" } });
