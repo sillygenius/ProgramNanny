@@ -314,7 +314,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     return ToActivityResult(ret);
                 }
                 //等待型材下料后处理执行完成
-                NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
+                //await NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
+                await Task.Delay(500);
+                if(!await WaitForUnloadCompleted())
+                {
+                    log.Error($"等待下料结束出错。");
+                    ar = ActivityResult.Failed;
+                    return ar;
+                }
+
                 // TODO: 这里给PLC写余料(废料)下料信息
                 var aret = await WriteUnloadProfileToPlc();
                 if (!aret.IsCompleted)
@@ -458,6 +466,21 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return (int)status;
             }
 
+            var waitRet = await WaitForUnloadCompleted();
+
+            if (!waitRet)
+            {
+                this.LogError($"等待机械臂出料完成失败。");
+                status = (1 == param) ?  上位机切割状态字节_Value.零件出料失败 : 上位机切割状态字节_Value.型材出料失败;
+                return (int)status;
+            }
+
+            //return (int)Device.PLC.PlcHostService.状态字节_Value.执行完成;
+            return (int)status;
+        }
+
+        public async Task<bool> WaitForUnloadCompleted()
+        {
             // 等待机械臂执行完成
             // R130=1 AND R146=3 表示出料完成
             // R130=0 表示出料未完成
@@ -471,7 +494,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             var waitRet = await UnloadService.WaitForConditionAsync(
                 async () =>
                 {
-                    while (true) 
+                    while (true)
                     {
                         r130 = robot.RpRobotInterface.ReadVarInt("R[130]");
                         r146 = robot.RpRobotInterface.ReadVarInt("R[146]");
@@ -483,10 +506,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                             throw new Exception($"机械臂出料异常，R[161]={r161},R[130]={r130},R[146]={r146}。");
                         }
                         //Logger.Info($"等待R[146] = 3;当前值：{r146},R[130] = 1, 当前值：{r130}");
-                        if (r146 == 3 && r130 == 1) 
+                        if (r146 == 3 && r130 == 1)
                         {
                             break;
-                        } 
+                        }
+                        await Task.Delay(300);
                     }
                     return await Task.FromResult(r130);
                 },
@@ -494,15 +518,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 cancellationToken: CancellationToken
             );
 
-            if(!waitRet)
+            if(waitRet)
             {
-                this.LogError($"等待机械臂出料完成失败，R[130]={r130},R[146]={r146}, R[161]={r161}。");
-                status = (1 == param) ?  上位机切割状态字节_Value.零件出料失败 : 上位机切割状态字节_Value.型材出料失败;
-                return (int)status;
+                log.Info($"等待机械臂出料完成成功。R[161]={r161},R[130]={r130},R[146]={r146}。");
+            }
+            else
+            {
+                log.Error($"等待机械臂出料完成失败！R[161]={r161},R[130]={r130},R[146]={r146}。");
             }
 
-            //return (int)Device.PLC.PlcHostService.状态字节_Value.执行完成;
-            return (int)status;
+            return waitRet;
         }
 
         #endregion EventHandler
