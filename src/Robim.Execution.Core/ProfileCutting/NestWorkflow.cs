@@ -905,6 +905,16 @@ namespace Robim.Execution.ProfileCutting
         public void TriggerNestWorkflowStateChanged(NestWorkflowEventType eventType, ActivityEvent activityEvent)
         {
             NestWorkflowEventArgs nwe = new NestWorkflowEventArgs(this, eventType, activityEvent);
+            // 如果是Nest完成了所有的活动，则将PartResult和MacroResult设置为NestResult
+            if (activityEvent == ActivityEvent.AllCompleted && eventType == NestWorkflowEventType.Nest)
+            {
+                if (nwe.PartResult != nwe.NestResult)
+                {
+                    nwe.PartResult = nwe.NestResult;
+                    log.Warn($"PartResult={nwe.PartResult} != NestResult(AllCompleted). Force set it to AllCompleted");
+                }
+                nwe.MacroResult = nwe.NestResult;
+            }
             TriggerNestWorkflowStateChanged(nwe);
         }
         /// <summary>

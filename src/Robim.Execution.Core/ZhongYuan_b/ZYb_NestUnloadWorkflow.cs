@@ -164,7 +164,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <returns></returns>
         protected async Task<ActivityResult> UnloadPart(Part part, int partIndex)
         {
-            log.Info($"start -----------------零件下料.PartId:{part.Id}");
+            log.Info($"start -----------------零件[{partIndex + 1}]下料. PartId:{part.Id},");
 
             // 触发零件线体节拍切割完成消息
             NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.EndCutting);
@@ -426,7 +426,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         return (int)status;
                     }
                     //ret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
-                    ret = await UnloadPart(CurPart, partIdx);
+                    ret = await UnloadPart(CurPart, CurPartIndex);
                     //WaitForRobotFinish(ret, false);
                 }
                 else

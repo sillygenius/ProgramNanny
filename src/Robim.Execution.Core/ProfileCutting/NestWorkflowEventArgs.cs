@@ -111,6 +111,34 @@ namespace Robim.Execution.ProfileCutting
             MacroResult = NestWorkflow.PartWorkflow.MacroWorkflow.Result.Clone();
             MacroSubResult = NestWorkflow.PartWorkflow.MacroWorkflow.SubResult.Clone();
 
+            // 对状态做一些校验修正
+            ActivityState? expectState = null;
+            switch (activityEvent)
+            {
+                case ActivityEvent.Started:
+                    expectState = ActivityState.InProgress;
+                    break;
+                case ActivityEvent.AllCompleted:
+                    expectState = ActivityState.AllCompleted;
+                    break;
+                default:
+                    break;
+            }
+            switch (eventType)
+            {
+                case NestWorkflowEventType.Nest:
+                    if (expectState != null) NestResult.State = expectState.Value;
+                    break;
+                case NestWorkflowEventType.Part:
+                    if (expectState != null) PartResult.State = expectState.Value;
+                    break;
+                case NestWorkflowEventType.Macro:
+                    if (expectState != null) MacroResult.State = expectState.Value;
+                    break;
+                default:
+                    break;
+            }
+
             CurrentAction = NestWorkflow.CurrentActivity?.ActionType ?? Actions.Unknown;
             NextAction = NestWorkflow.PartWorkflow.MacroWorkflow.NextAction;
         }
