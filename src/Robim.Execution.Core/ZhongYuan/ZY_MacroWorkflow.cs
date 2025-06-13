@@ -690,9 +690,22 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             if (!System.IO.Directory.Exists(directory))
                 Directory.CreateDirectory(directory);
             var path = Path.Combine(directory, $"{name}_in.json");
+
+            var h = 0d;
+            switch (this.Nest.Profile.Type)
+            {
+                case Profile.Types.ShapeType.H:
+                    h = this.Nest.Profile.IdealHeight / 2 + this.Nest.Profile.ParamD / 2;
+                    break;
+                case Profile.Types.ShapeType.U:
+                    h = this.Nest.Profile.IdealHeight;
+                    break;
+                default:
+                    throw new Exception("不支持的型材类型");
+            }
+
             (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, Matrix<double> middleTransform, double height, double width) =
-                compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth,
-                this.Nest.Profile.IdealHeight / 2 + this.Nest.Profile.ParamD / 2);
+                compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth, h);
             return (leftTransform, middleTransform, rightTransform);
         }
 
