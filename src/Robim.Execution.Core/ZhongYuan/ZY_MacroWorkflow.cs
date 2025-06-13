@@ -337,10 +337,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
 
-            var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
+            //var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
 
-            //对点激光补偿进行二次补偿
-            SinglePointHardCompensation(workeProcess, this.Macro.Position);
+            ////对点激光补偿进行二次补偿
+            //SinglePointHardCompensation(workeProcess, this.Macro.Position);
 
 
             if (leftFirePose == null || rightFirePose == null)
@@ -354,10 +354,25 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             leftFirePose = ChangeToUserFrame(leftFirePose, leftPose);
             rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
 
-            //SinglePointAutoCompensation(workeProcess,
-            //                                this.Macro.Position,
-            //                                leftFirePose,
-            //                                rightFirePose);
+            var lp = workeProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1];
+            var rp = workeProcess.ProcessSequence.ProcessList[1].ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1];
+
+            leftPose.Position.X += leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
+            leftPose.Position.Y -= leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
+            leftPose.Position.Z -= leftFirePose.Position.Z - lp.Pose.MoveZ(10).Position.Z;
+
+            foreach (var item in midQueue)
+            {
+                item.Position.X += leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
+                item.Position.Y -= leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
+                item.Position.Z -= leftFirePose.Position.Z - lp.Pose.MoveZ(10).Position.Z;
+            }
+
+            rightPose.Position.X += rightFirePose.Position.X - rp.Pose.MoveZ(10).Position.X;
+            rightPose.Position.Y -= rightFirePose.Position.Y - rp.Pose.MoveZ(10).Position.Y;
+            rightPose.Position.Z -= rightFirePose.Position.Z - rp.Pose.MoveZ(10).Position.Z;
+
+            var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
 
             WorkProcess = workeProcess;
 
