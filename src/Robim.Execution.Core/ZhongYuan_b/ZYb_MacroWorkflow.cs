@@ -295,8 +295,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                                 ArmExecutePlan = new RDP.ProcArmExecutePlan()
                                 {
                                     ArmExecutionData = { firstCutPointArmExecutionData },
-                                }
+                                },
                             };
+                            firstCutPointProcess.AddTag("coord");
                             //先走到第一个点
                             scriptProcess.ProcessSequence.ProcessList.Insert(i, firstCutPointProcess);
                             //开弧
