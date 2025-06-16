@@ -318,6 +318,21 @@
                         Click="btnReconn_click"
                         Background="LavenderBlush"
                         Grid.Column="1"/>
+                <Expander Header="中远b手动触发异常" Margin="0,5" 
+                          Background="Aqua" BorderThickness="2" 
+                          BorderBrush="AliceBlue" FontWeight="Bold"
+                          FontSize="11">
+                    <StackPanel Orientation="Vertical">
+                        <Button Content="触发异常" Click="TriggerException" Margin="5"/>
+                        <ComboBox x:Name="ExceptionType"
+                                  SelectedIndex="0" 
+                                  Margin="5">
+                            <ComboBoxItem Content="切割异常"/>
+                            <ComboBoxItem Content="零件出料异常"/>
+                            <ComboBoxItem Content="喷码异常"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
         </ScrollViewer>
         <!--<TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>-->

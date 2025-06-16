@@ -1658,6 +1658,30 @@ namespace Robim.Execution.Test
             res = await device.reconnect();
             this.LogInfo("喷码机重连：" + res);
         }
+
+        private async void TriggerException(object o, RoutedEventArgs e) 
+        {
+            int selectResult = ExceptionType.SelectedIndex;
+            var devicePLC = NestWorkflow.DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
+            bool res = false;
+            switch (selectResult)
+            {
+                case 0:
+                    Logger.Info("切割异常");
+                    res = devicePLC.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, 201);                  
+                    break;
+                case 1:
+                    Logger.Info("零件出料异常");
+                    res = devicePLC.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_型材出料上位机状态字节, 206);
+                    break;
+                case 2:
+                    Logger.Info("喷码异常");
+                    res = devicePLC.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_上位机喷码状态字节, 100);
+                    break;
+            }
+            if (res != true) 
+                Logger.Error("写入失败");
+        }
         #endregion
 
         private void On_cbLaserIsTeachingMode(object sender, RoutedEventArgs e)
