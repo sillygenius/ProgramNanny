@@ -104,6 +104,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return true;
         }
 
+        public override bool? CarCutEdgeDistanceSafe(Macro macro, int cutIndex)
+        {
+            //计算宏轮廓的X范围
+            float[]? countorRange = MacroCountorRange(macro, true, cutIndex);
+            if (countorRange == null)
+            {
+                this.LogInfo("提取的宏轮廓为空2，默认小车和宏的距离安全");
+                return true;
+            }
+            if (countorRange[0] <= CAR_MACRO_SAFE_DISTANCE_THRESHOD)
+            {
+                this.LogInfo($"小车和宏的距离不安全2,第{cutIndex}刀，宏范围：{countorRange[0]},{countorRange[1]},阈值：{CAR_MACRO_SAFE_DISTANCE_THRESHOD}, 宏:{Macro.SerialNumber},宏id:{Macro.Id}");
+                return false;
+            }
+            return true;
+        }
+
         protected override ProfileCutPushScript GeneratePushScript(MacroContext activityContext, int? cutIndex)
         {
             Macro preMacro = PartWorkflow.GetMacro(PartWorkflow.CurMacroIndex - 1);
