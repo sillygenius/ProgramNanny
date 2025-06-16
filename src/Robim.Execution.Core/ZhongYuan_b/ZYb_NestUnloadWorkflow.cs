@@ -219,7 +219,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             aret = await WriteUnloadPartToPlc(partIndex);
 
             // 如果是最后一个零件
-            if (NestWorkflow.IsLastPart)
+            if (IsLastPart)
             {
                 // 中远B余料废料不走出料逻辑，所以最后一个零件出料后直接设置状态为型材全部完成
                 if (NestWorkflow.Config.ProjectNamespace == "ZhongYuan_b")
@@ -231,6 +231,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     {
                         this.LogInfo($"余料为废料不需要下料，余料长度:{restLen:F2}.整根型材加工完成。");
                         NestWorkflow.State = ActivityState.AllCompleted;
+                        // TODO: 这里如果切割Nest和下料Nest不是同一个，会有bug，日后要独立一个切割Workflow
                         NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
                     }
                 }
