@@ -317,7 +317,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //等待型材下料后处理执行完成
                 //await NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
                 await Task.Delay(500);
-                if(!await WaitForUnloadCompleted())
+                // 等待余料（型材）下料完成
+                if(!await WaitForUnloadCompleted(false))
                 {
                     log.Error($"等待下料结束出错。");
                     ar = ActivityResult.Failed;
@@ -467,7 +468,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return (int)status;
             }
 
-            var waitRet = await WaitForUnloadCompleted();
+            // 1   零件出料
+            // 2   余料出料
+            // 等待出料完成
+            var waitRet = await WaitForUnloadCompleted(1 == param);
 
             if (!waitRet)
             {
@@ -480,52 +484,81 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return (int)status;
         }
 
-        public async Task<bool> WaitForUnloadCompleted()
+        /// <summary>
+        /// 等待机械臂出料完成
+        /// </summary>
+        /// <param name="isPartUnload">true表示零件下料， false表示余料(型材)下料</param>
+        /// <returns></returns>
+        /// <exception cref="Exception"></exception>
+        public async Task<bool> WaitForUnloadCompleted(bool isPartUnload)
         {
             // 等待机械臂执行完成
             // R130=1 AND R146=3 表示出料完成
             // R130=0 表示出料未完成
             // R161=10 表示出料异常,上位机写入20表示状态确认
+
+            // ------- 2025-06-17 修改 ------ //
+            // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACaFEtAxRAgAE%3D
+            // 为了对应之前沟通的逻辑这样来区分
+            // 1、零件出料（异常：R161 = 10）、（完成：R130 = 1 AND R146 = 3）
+            // 2、型材出料(异常：R160 = 10）、（完成：R131 = 1 AND R154 = 3）
+            // 4、其他（异常：R160 = 10）、（完成：R160 = 100 - 0）
+
             var robot = Executor.CutRobot;
-            int r130 = 0;
-            int r146 = 0;
-            int r161 = 0;
+
+            string statusVar = isPartUnload ? "R[161]" : "R[160]";
+            string waitVar1 = isPartUnload ? "R[130]" : "R[131]";
+            string waitVar2 = isPartUnload ? "R[146]" : "R[154]";
+            string actionName = isPartUnload ? "零件出料" : "型材出料";
+
+            //int r130 = 0;
+            //int r146 = 0;
+            //int r161 = 0;
+            int statusValue = 0;
+            int waitValue1 = 0;
+            int waitValue2 = 0;
+
             //执行之前先清0
-            robot.RpRobotInterface.WriteVar("R[161]", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            //robot.RpRobotInterface.WriteVar("R[161]", "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            robot.RpRobotInterface.WriteVar(statusVar, "0", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+
             var waitRet = await UnloadService.WaitForConditionAsync(
                 async () =>
                 {
                     while (true)
                     {
-                        r130 = robot.RpRobotInterface.ReadVarInt("R[130]");
-                        r146 = robot.RpRobotInterface.ReadVarInt("R[146]");
-                        r161 = robot.RpRobotInterface.ReadVarInt("R[161]");
-                        if (10 == r161)
+                        //r130 = robot.RpRobotInterface.ReadVarInt("R[130]");
+                        //r146 = robot.RpRobotInterface.ReadVarInt("R[146]");
+                        //r161 = robot.RpRobotInterface.ReadVarInt("R[161]");
+                        statusValue = robot.RpRobotInterface.ReadVarInt(statusVar);
+                        waitValue1 = robot.RpRobotInterface.ReadVarInt(waitVar1);
+                        waitValue2 = robot.RpRobotInterface.ReadVarInt(waitVar2);
+                        if (10 == statusValue)
                         {
-                            this.LogError($"机械臂出料异常，R[161]={r161},R[130]={r130},R[146]={r146},写入R[161]=20表示收到10的反馈。");
-                            var ret2 = robot.RpRobotInterface.WriteVar("R[161]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
-                            throw new Exception($"机械臂出料异常，R[161]={r161},R[130]={r130},R[146]={r146}。");
+                            this.LogError($"机械臂{actionName}异常，{statusVar}={statusValue},{waitVar1}={waitValue1},{waitVar2}={waitValue2},写入{statusVar}=20表示收到10的反馈。");
+                            var ret2 = robot.RpRobotInterface.WriteVar(statusVar, "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                            throw new Exception($"机械臂{actionName}异常，{statusVar}={statusValue},{waitVar1}={waitValue1},{waitVar2}={waitValue2}。");
                         }
                         //Logger.Info($"等待R[146] = 3;当前值：{r146},R[130] = 1, 当前值：{r130}");
-                        if (r146 == 3 && r130 == 1)
+                        if (waitValue1 == 1 && waitValue2 == 3)
                         {
                             break;
                         }
                         await Task.Delay(300);
                     }
-                    return await Task.FromResult(r130);
+                    return await Task.FromResult(statusValue);
                 },
-                async (int x) => await Task.FromResult((r130 == 1) && (r146 == 3)),
+                async (int x) => await Task.FromResult((waitValue1 == 1) && (waitValue2 == 3)),
                 cancellationToken: CancellationToken
             );
 
             if(waitRet)
             {
-                log.Info($"等待机械臂出料完成成功。R[161]={r161},R[130]={r130},R[146]={r146}。");
+                log.Info($"机械臂{actionName}成功。{statusVar}={statusValue},{waitVar1}={waitValue1},{waitVar2}={waitValue2}。");
             }
             else
             {
-                log.Error($"等待机械臂出料完成失败！R[161]={r161},R[130]={r130},R[146]={r146}。");
+                log.Error($"机械臂{actionName}失败！{statusVar}={statusValue},{waitVar1}={waitValue1},{waitVar2}={waitValue2}。");
             }
 
             return waitRet;

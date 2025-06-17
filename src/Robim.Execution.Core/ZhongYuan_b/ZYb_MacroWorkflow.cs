@@ -432,6 +432,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <returns></returns>
         protected override async Task<ActivityResult> UnloadPart(MacroContext activityContext)
         {
+            log.Warn($"通过MacroWorkflow执行零件下料！（正常应该走UnloadService)");
+
             this.LogInfo($"start -----------------零件下料..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             if (PartWorkflow.IsLastMacro)
             {
@@ -547,6 +549,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         protected override async Task<ActivityResult> UnloadProfile(MacroContext activityContext)
         {
             this.LogInfo($"Start -----------------------型材下料zyb..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            log.Warn($"通过MacroWorkflow执行型材下料！UnloadProfile");
+
+            // 等待零件出料中再下发型材出料后处理
+            // 是拿这个来卡零件和型材出料的先后
+            // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACaFE6v2cBQAI%3D
             await WaitRobotUnload();
             Macro macro = activityContext.Data;
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
