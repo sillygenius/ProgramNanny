@@ -391,6 +391,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
                 case "CS":
                 case "CW":
+                case "CE":
                    return 1;
                 //2.中组 2号框 （M开头）
                 case "MU":

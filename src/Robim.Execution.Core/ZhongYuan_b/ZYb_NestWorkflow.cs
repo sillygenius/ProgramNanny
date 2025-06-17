@@ -298,23 +298,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 }
             }
 
-            if (上位机切割状态字节_Value.执行完成 == status && IsLastMacro)
+            if (上位机切割状态字节_Value.执行完成 == status && IsLastMacro && Nest != null)
             {
-                // 切割完成之前把余料信息更新一哈，这样plc才可以判断是否执行余料下料
-                switch (param)
-                {
-                    case ZY_切割参数字节_Value.切割当前宏:
-                    case ZY_切割参数字节_Value.重复切割当前宏:
-                    case ZY_切割参数字节_Value.跳点切割:
-                        log.Info($"切割完成之前把余料信息更新一哈，这样PLC才可以判断是否执行余料下料。");
-                        Stopwatch swWritePlc = Stopwatch.StartNew();
-                        var aret = await UnloadWorkflow.WriteUnloadProfileToPlc(Nest);
-                        swWritePlc.Stop();
-                        log.Info($"写余料信息完成，耗时{swWritePlc}");
-                        break;
-                    default:
-                        break;
-                }
+                Stopwatch swWritePlc = Stopwatch.StartNew();
+                var aret = await UnloadWorkflow.WriteUnloadProfileToPlc(Nest);
+                swWritePlc.Stop();
+                log.Info($"写余料信息完成，耗时{swWritePlc}");
+                //// 切割完成之前把余料信息更新一哈，这样plc才可以判断是否执行余料下料
+                //switch (param)
+                //{
+                //    case ZY_切割参数字节_Value.切割当前宏:
+                //    case ZY_切割参数字节_Value.重复切割当前宏:
+                //    case ZY_切割参数字节_Value.跳点切割:
+                //        log.Info($"切割完成之前把余料信息更新一哈，这样PLC才可以判断是否执行余料下料。");
+                //        Stopwatch swWritePlc = Stopwatch.StartNew();
+                //        var aret = await UnloadWorkflow.WriteUnloadProfileToPlc(Nest);
+                //        swWritePlc.Stop();
+                //        log.Info($"写余料信息完成，耗时{swWritePlc}");
+                //        break;
+                //    default:
+                //        break;
+                //}
 
             }
 

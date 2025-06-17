@@ -3134,6 +3134,10 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         public Nest GetNestInfoToPlc(Nest nest)
         {
+            if(nest == null)
+            {
+                throw new InvalidOperationException("未加载nest数据！！！");
+            }
             // 生成一个新的Nest数据，把零件长度信息和余料信息写入
             var plcNest = nest.Clone();
             foreach (var part in plcNest.Parts)

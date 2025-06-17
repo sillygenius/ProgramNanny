@@ -1667,20 +1667,24 @@ namespace Robim.Execution.Test
             switch (selectResult)
             {
                 case 0:
-                    Logger.Info("切割异常");
-                    res = devicePLC.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, 201);                  
+                    Logger.Warn("手动触发切割异常");
+                    res = devicePLC.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (byte)201, true);                  
                     break;
                 case 1:
-                    Logger.Info("零件出料异常");
-                    res = devicePLC.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_型材出料上位机状态字节, 206);
+                    Logger.Warn("手动触发零件出料异常");
+                    res = devicePLC.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_型材出料上位机状态字节, (byte)206, true);
                     break;
                 case 2:
-                    Logger.Info("喷码异常");
-                    res = devicePLC.WriteValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_上位机喷码状态字节, 100);
+                    Logger.Warn("手动触发喷码异常");
+                    res = devicePLC.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机喷码状态字节, (byte)100, true);
+                    break;
+                case 3:
+                    Logger.Warn("手动触发型材出料异常");
+                    res = devicePLC.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_型材出料上位机状态字节, (byte)207, true);
                     break;
             }
             if (res != true) 
-                Logger.Error("写入失败");
+                Logger.Error("触发异常失败：" + res);
         }
         #endregion
 

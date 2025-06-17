@@ -330,6 +330,7 @@
                             <ComboBoxItem Content="切割异常"/>
                             <ComboBoxItem Content="零件出料异常"/>
                             <ComboBoxItem Content="喷码异常"/>
+                            <ComboBoxItem Content="型材出料异常"/>
                         </ComboBox>
                     </StackPanel>
                 </Expander>
