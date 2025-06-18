@@ -298,7 +298,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 }
             }
 
-            if (上位机切割状态字节_Value.执行完成 == status && IsLastMacro && Nest != null)
+            // 最后一个宏 或者倒数第二个宏执行完成后，写余料信息到PLC
+            if (上位机切割状态字节_Value.执行完成 == status && (IsLastMacro || CurMacroIndex + 2 >= PartWorkflow.MacroCount) && Nest != null)
             {
                 Stopwatch swWritePlc = Stopwatch.StartNew();
                 var aret = await UnloadWorkflow.WriteUnloadProfileToPlc(Nest);
