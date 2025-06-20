@@ -11,6 +11,7 @@ using RDP = Robim.Data.Process;
 using RDC = Robim.Data.Common;
 using System.Text.Json;
 using Robim.Data;
+using static Microsoft.AspNetCore.Hosting.Internal.HostingApplication;
 
 namespace Robim.Execution.ProfileCutting
 {
@@ -436,6 +437,27 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
+        /// 偏移所有宏的推料值
+        /// </summary>
+        /// <param name="nest"></param>
+        public static void ProfileLenOffset(Nest nest)
+        {
+            float offsetLen = nest.Profile.RawLength - nest.Profile.RawLength;
+            foreach (var part in nest.Parts)
+            {
+                OffsetPushAxis(part.RightMacro.PlannedProcess, offsetLen);
+                if (part.MidMacros != null && part.MidMacros.Count > 0)
+                {
+                    foreach (var midMacro in part.MidMacros)
+                    {
+                        OffsetPushAxis(midMacro.PlannedProcess, offsetLen);
+                    }
+                }
+                OffsetPushAxis(part.LeftMacro.PlannedProcess, offsetLen);
+            }
+        }
+
+        /// <summary>
         /// 型材长度对比
         /// </summary>
         /// <param name="context"></param>
@@ -462,47 +484,47 @@ namespace Robim.Execution.ProfileCutting
                 NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.Started);
             }
 
-            //零件索引
-            int partIdx = CalcPartIndex(NestWorkflow.Nest, context.Data);
-            //型材理论剩余长度
-            float profileRestLen = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
-            //读取测量结果
-            string? compareVal = NestWorkflow.Executor.CutRobot.ReadVar("R[45]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
-            if (compareVal.IsNullOrEmpty())
-            {
-                this.LogInfo($"ProfileLenOffset：读取型材长度校验结果失败.零件[{partIdx}]型材剩余长度 ={profileRestLen:F2},读取测量结果R[45]={compareVal}");
-                return ActivityResult.Failed;
-            }
-            this.LogInfo($"ProfileLenOffset 型材长度校验结果:{compareVal}");
-            if (compareVal.Equals("2"))
-            {
-                return ActivityResult.Failed;
-            }
-            string? realProfileLenStr = NestWorkflow.Executor.CutRobot.ReadVar("R[94]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
-            //realProfileLenStr = NestWorkflow.Nest.Profile.RawLength.ToString();
-            if (realProfileLenStr.IsNullOrEmpty())
-            {
-                this.LogInfo($"ProfileLenOffset：读取型材实测长度失败");
-                return ActivityResult.Failed;
-            }
-            this.LogInfo($"ProfileLenOffset,理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr},理论剩余长度:{profileRestLen}");
-            float realProfileLen = float.Parse(realProfileLenStr);
-            //校验
-            float offsetLen = NestWorkflow.Nest.Profile.RawLength - realProfileLen;
-            //实际长度短 && 余料长度不够用
-            //if (offsetLen > 0 && offsetLen >= profileRestLen)
+            ////零件索引
+            //int partIdx = CalcPartIndex(NestWorkflow.Nest, context.Data);
+            ////型材理论剩余长度
+            //float profileRestLen = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
+            ////读取测量结果
+            //string? compareVal = NestWorkflow.Executor.CutRobot.ReadVar("R[45]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            //if (compareVal.IsNullOrEmpty())
             //{
-            //    this.LogInfo($"ProfileLenOffset，余料长度不足，偏移值：{offsetLen} >= 型材剩余长度：{profileRestLen}");
+            //    this.LogInfo($"ProfileLenOffset：读取型材长度校验结果失败.零件[{partIdx}]型材剩余长度 ={profileRestLen:F2},读取测量结果R[45]={compareVal}");
             //    return ActivityResult.Failed;
             //}
-            //偏移
-            float pushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(context.Data), 0);
-            OffsetPushAxis(GetWorkProcess(context.Data), offsetLen);
-            float pushAxisVal2 = ExtractMacroPreparePushVal(GetWorkProcess(context.Data), 0);
-            this.LogInfo($"End ProfileLenOffset.旧推料值:{pushAxisVal},新推料值:{pushAxisVal2}");
-            //记录型材实际长度
-            NestWorkflow.Nest.Profile.ActualLength = realProfileLen;
-            DumpMsg(GetWorkProcess(context.Data), "ProfileLenOffset_out.json", true);
+            //this.LogInfo($"ProfileLenOffset 型材长度校验结果:{compareVal}");
+            //if (compareVal.Equals("2"))
+            //{
+            //    return ActivityResult.Failed;
+            //}
+            //string? realProfileLenStr = NestWorkflow.Executor.CutRobot.ReadVar("R[94]", Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            ////realProfileLenStr = NestWorkflow.Nest.Profile.RawLength.ToString();
+            //if (realProfileLenStr.IsNullOrEmpty())
+            //{
+            //    this.LogInfo($"ProfileLenOffset：读取型材实测长度失败");
+            //    return ActivityResult.Failed;
+            //}
+            //this.LogInfo($"ProfileLenOffset,理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr},理论剩余长度:{profileRestLen}");
+            //float realProfileLen = float.Parse(realProfileLenStr);
+            ////校验
+            //float offsetLen = NestWorkflow.Nest.Profile.RawLength - realProfileLen;
+            ////实际长度短 && 余料长度不够用
+            ////if (offsetLen > 0 && offsetLen >= profileRestLen)
+            ////{
+            ////    this.LogInfo($"ProfileLenOffset，余料长度不足，偏移值：{offsetLen} >= 型材剩余长度：{profileRestLen}");
+            ////    return ActivityResult.Failed;
+            ////}
+            ////偏移
+            //float pushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(context.Data), 0);
+            //OffsetPushAxis(GetWorkProcess(context.Data), offsetLen);
+            //float pushAxisVal2 = ExtractMacroPreparePushVal(GetWorkProcess(context.Data), 0);
+            //this.LogInfo($"End ProfileLenOffset.旧推料值:{pushAxisVal},新推料值:{pushAxisVal2}");
+            ////记录型材实际长度
+            //NestWorkflow.Nest.Profile.ActualLength = realProfileLen;
+            //DumpMsg(GetWorkProcess(context.Data), "ProfileLenOffset_out.json", true);
             return ActivityResult.Completed;
         }
 
@@ -512,7 +534,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="plannedProcess"></param>
         /// <param name="offsetLen"></param>
         /// <exception cref="NotImplementedException"></exception>
-        private void OffsetPushAxis(RDP.Process plannedProcess, float offset)
+        private static void OffsetPushAxis(RDP.Process plannedProcess, float offset)
         {
             if (plannedProcess.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
             {
