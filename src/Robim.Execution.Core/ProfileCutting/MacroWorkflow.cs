@@ -454,15 +454,15 @@ namespace Robim.Execution.ProfileCutting
             float offsetLen = nest.Profile.RawLength - nest.Profile.RawLength;
             foreach (var part in nest.Parts)
             {
-                OffsetPushAxis(part.RightMacro.PlannedProcess, offsetLen);
+                OffsetPushAxis(GetWorkProcess(part.RightMacro), offsetLen);
                 if (part.MidMacros != null && part.MidMacros.Count > 0)
                 {
                     foreach (var midMacro in part.MidMacros)
                     {
-                        OffsetPushAxis(midMacro.PlannedProcess, offsetLen);
+                        OffsetPushAxis(GetWorkProcess(midMacro), offsetLen);
                     }
                 }
-                OffsetPushAxis(part.LeftMacro.PlannedProcess, offsetLen);
+                OffsetPushAxis(GetWorkProcess(part.LeftMacro), offsetLen);
             }
             log.Info($"完成执行偏移所有宏的推料值。");
         }
