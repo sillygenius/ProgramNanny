@@ -314,6 +314,14 @@ namespace Robim.Execution.ProfileCutting
                 }
                 //await NestWorkflow.StopAsync();
             }
+            else
+            {
+                // 在型材长度测量完，统一把所有宏执行偏移的动作
+                if (Actions.ProfileLenMeasure == CurrentActivity.ActionType)
+                {
+                    ProfileLenOffset(Nest);
+                }
+            }
             return await base.OnAfterExecuteChild(childActivity);
         }
 
@@ -442,6 +450,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="nest"></param>
         public static void ProfileLenOffset(Nest nest)
         {
+            log.Info($"开始执行偏移所有宏的推料值。");
             float offsetLen = nest.Profile.RawLength - nest.Profile.RawLength;
             foreach (var part in nest.Parts)
             {
@@ -455,6 +464,7 @@ namespace Robim.Execution.ProfileCutting
                 }
                 OffsetPushAxis(part.LeftMacro.PlannedProcess, offsetLen);
             }
+            log.Info($"完成执行偏移所有宏的推料值。");
         }
 
         /// <summary>

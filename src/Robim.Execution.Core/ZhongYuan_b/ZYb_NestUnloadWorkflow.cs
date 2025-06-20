@@ -137,16 +137,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             if (plc != null)
             {
                 bool retTemp = false;
-                this.LogInfo($"型材下料完成，准备把型材下料信息写入PLC");
+                this.LogInfo($"开始把型材下料信息写入PLC");
                 var plcNest = NestWorkflow.GetNestInfoToPlc(nest);
                 retTemp = plc.WriteBlankProfileDataToPlc(plcNest);
                 if (retTemp == true)
                 {
-                    this.LogInfo($"型材下料完成，型材下料信息写入PLC完成");
+                    this.LogInfo($"型材下料信息写入PLC完成");
                 }
                 else
                 {
-                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料完成，型材下料信息写入PLC失败" };
+                    ret = new ActionResult { Ret = ErrorCode.Error, Info = $"型材下料信息写入PLC失败！" };
                 }
             }
             else
