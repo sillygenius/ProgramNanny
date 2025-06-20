@@ -359,11 +359,26 @@ namespace Robim.Execution.Workflow
             ActivityResult r = null;
             try
             {
-                if(null == activityContext)
+                // 开始执行
+                Result = await OnBeforeExecuteChild(CurrentActivity);
+                if (!Result.IsCompleted)
+                {
+                    Result.Message += $"{CurrentActivity.ActionType} OnBeforeExecuteChild Failed.";
+                    return Result;
+                }
+
+                if (null == activityContext)
                 {
                     activityContext = childActivityContext_;
                 }
                 r = await CurrentActivity.RunAsync(activityContext);
+
+                Result = await OnAfterExecuteChild(CurrentActivity);
+                if (!Result.IsCompleted)
+                {
+                    Result.Message += $"{CurrentActivity.ActionType} OnAfterExecuteChild Failed.";
+                    return Result;
+                }
             }
             catch(Exception ex)
             {
