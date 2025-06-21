@@ -216,24 +216,26 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return aret;
             }
             // TODO: 这里给PLC写零件下料信息
-            aret = await WriteUnloadPartToPlc(partIndex);
+            // ！！！不写余料信息，只在切割倒数第二个零件前写！！！
+            //aret = await WriteUnloadPartToPlc(partIndex);
+            var cutNestId = NestWorkflow.Nest?.Id;
+            if(unloadNestId != cutNestId)
+            {
+                log.Warn($"下料型材为{Nest.No},id={Nest.Id},切割型材为{NestWorkflow.Nest?.No},id={NestWorkflow.Nest?.Id}，为了节拍优化出料没完成，下一根型材就上来了👍。");
+            }
 
             // 如果是最后一个零件
             if (IsLastPart)
             {
-                // 中远B余料废料不走出料逻辑，所以最后一个零件出料后直接设置状态为型材全部完成
-                if (NestWorkflow.Config.ProjectNamespace == "ZhongYuan_b")
+                // 余料长度
+                float restLen = NestWorkflow.MacroWorkflow.GetRemnantLength(NestWorkflow.Nest);
+                var lenType = NestWorkflow.GetWorkpieceLengthType(restLen, true);
+                if (lenType == WorkpieceLengthType.WorkpieceLengthScrap)  // 废料
                 {
-                    // 余料长度
-                    float restLen = NestWorkflow.MacroWorkflow.GetRemnantLength(NestWorkflow.Nest);
-                    var lenType = NestWorkflow.GetWorkpieceLengthType(restLen, true);
-                    if (lenType == WorkpieceLengthType.WorkpieceLengthScrap)  // 废料
-                    {
-                        this.LogInfo($"余料为废料不需要下料，余料长度:{restLen:F2}.整根型材加工完成。");
-                        NestWorkflow.State = ActivityState.AllCompleted;
-                        // TODO: 这里如果切割Nest和下料Nest不是同一个，会有bug，日后要独立一个切割Workflow
-                        NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
-                    }
+                    this.LogInfo($"余料为废料不需要下料，余料长度:{restLen:F2}.整根型材加工完成。");
+                    NestWorkflow.State = ActivityState.AllCompleted;
+                    // TODO: 这里如果切割Nest和下料Nest不是同一个，会有bug，日后要独立一个切割Workflow
+                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
                 }
             }
             this.LogInfo($"End 零件下料--------------. {aret}");
@@ -326,11 +328,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 }
 
                 // TODO: 这里给PLC写余料(废料)下料信息
-                var aret = await WriteUnloadProfileToPlc();
-                if (!aret.IsCompleted)
-                {
-                    ret = ToActionResult(aret);
-                }
+                // ！！！不写余料信息，只在切割倒数第二个零件前写！！！
+                //var aret = await WriteUnloadProfileToPlc();
+                //if (!aret.IsCompleted)
+                //{
+                //    ret = ToActionResult(aret);
+                //}
 
                 this.LogInfo($"End 型材下料zyb-----------------------. {ret}");
                 ar = ToActivityResult(ret);

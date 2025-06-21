@@ -629,11 +629,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 NestWorkflow.Executor.CutRobot.WaitForScriptFinish(CancellationToken);
                 // TODO: 这里给PLC写余料(废料)下料信息
                 //var aret = await WriteUnloadProfileToPlc(activityContext);
-                var aret = await ((ZhongYuan_b.NestWorkflow)NestWorkflow).UnloadWorkflow.WriteUnloadProfileToPlc(Nest);
-                if (!aret.IsCompleted)
-                {
-                    ret = ToActionResult(aret);
-                }
+                // ！！！不写余料信息，只在切割倒数第二个零件前写！！！
+                //var aret = await ((ZhongYuan_b.NestWorkflow)NestWorkflow).UnloadWorkflow.WriteUnloadProfileToPlc(Nest);
+                //if (!aret.IsCompleted)
+                //{
+                //    ret = ToActionResult(aret);
+                //}
 
                 this.LogInfo($"End 型材下料zyb-----------------------. {ret}");
                 ar = ToActivityResult(ret);
