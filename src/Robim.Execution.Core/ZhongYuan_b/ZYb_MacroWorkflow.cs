@@ -392,7 +392,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 case "CS":
                 case "CW":
                 case "CE":
-                   return 1;
+
+                case "S3U":
+                case "S2U":
+                case "S1U":
+                    return 1;
                 //2.中组 2号框 （M开头）
                 case "MU":
                 case "M1U":
@@ -402,10 +406,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
                 case "U3U":
                 case "U4":
-
-                case "S3U":
-                case "S2U":
-                case "S1U":
 
                 case "LW":
                     return 2;
