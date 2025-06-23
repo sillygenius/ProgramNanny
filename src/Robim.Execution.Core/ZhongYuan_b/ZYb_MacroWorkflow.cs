@@ -5,6 +5,7 @@ using Robim.Device.Robot.ArmScript.Act.Fanuc;
 using Robim.Execution.Workflow;
 using RP.Log;
 using RDP = Robim.Data.Process;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 {
@@ -689,6 +690,32 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             return true;
         }
+
+        /// <summary>
+        /// 型材长度补偿
+        /// </summary>
+        /// <param name="context"></param>
+        /// <returns></returns>
+        protected override async Task<ActivityResult> ProfileLenOffset(MacroContext context)
+        {
+            var aret = await base.ProfileLenOffset(context);
+            if(!aret.IsCompleted)
+            {
+                return aret;
+            }
+
+            // 倒数第二个宏型材长度补偿后，更新余料信息到PLC
+            if (NestWorkflow.IsLastPart && (PartWorkflow.CurMacroIndex+2== PartWorkflow.MacroCount))
+            {
+                log.Info($"倒数第二个宏型材长度补偿后，更新余料信息到PLC，这样PLC才可以判断是否执行余料下料。");
+                Stopwatch swWritePlc = Stopwatch.StartNew();
+                aret = await ((NestWorkflow)NestWorkflow).UnloadWorkflow.WriteUnloadProfileToPlc(Nest);
+                swWritePlc.Stop();
+                log.Info($"写余料信息完成，耗时{swWritePlc}");
+            }
+            return aret;
+        }
+
 
 #if false
         /// <summary>
