@@ -474,7 +474,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="context"></param>
         /// <returns></returns>
-        protected async Task<ActivityResult> ProfileLenOffset(MacroContext context)
+        protected virtual async Task<ActivityResult> ProfileLenOffset(MacroContext context)
         {
             this.LogInfo("Start ProfileLenOffset.");
             // 如果是第一个宏则触发一条开始零件切割的消息
