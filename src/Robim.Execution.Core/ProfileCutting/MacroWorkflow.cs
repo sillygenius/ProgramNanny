@@ -283,8 +283,9 @@ namespace Robim.Execution.ProfileCutting
 
         protected override async Task<ActivityResult> OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
         {
-            System.Diagnostics.StackTrace stackTrace = new (true); // 传入true获取文件名、行号等信息
-            log.Debug($"MacroWorkflow.OnAfterExecuteChild({childActivity.ActionType}).\n {stackTrace.ToString()}");
+            //System.Diagnostics.StackTrace stackTrace = new(true); // 传入true获取文件名、行号等信息
+            //log.Debug($"MacroWorkflow.OnAfterExecuteChild({childActivity.ActionType}).\n {stackTrace.ToSt
+            log.Debug($"MacroWorkflow.OnAfterExecuteChild({childActivity.ActionType}).");
             if (null != Macro)
             {
                 Macro.Tags.AddTag(childActivity.ActionType.ToString());
@@ -293,6 +294,12 @@ namespace Robim.Execution.ProfileCutting
             if (Actions.UnloadPart == CurrentActivity.ActionType)
             {
                 this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType}).零件下料不等待结束，节拍优化继续推料。");
+                return await base.OnAfterExecuteChild(childActivity);
+            }
+
+            if (Actions.NextPointArc == CurrentActivity.ActionType)
+            {
+                this.LogDebug($"OnAfterExecuteChild({childActivity.ActionType})无需等待机械臂结束。");
                 return await base.OnAfterExecuteChild(childActivity);
             }
 
@@ -3945,21 +3952,21 @@ namespace Robim.Execution.ProfileCutting
             var cutSrc = robot.GenerateRobotProgram(CuttingProcess);
             this.LogInfo($"生成切割后处理{cutSrc.Name},开始上传...");
             var bret = robot.UploadScript(cutSrc);
-            ActivityResult ar = ActivityResult.Completed;
+            ActivityResult aret = ActivityResult.Completed;
             if (!bret)
             {
                 this.LogError($"切割后处理{cutSrc.Name}上传失败！停止切割。");
-                ar = ActivityResult.Failed;
+                aret = ActivityResult.Failed;
             }
             else
             {
                 this.LogInfo($"切割后处理{cutSrc.Name},上传成功。执行跳点起弧切割。");
                 //ar = await Cut(activityContext);
-                ar = await RunAsync(Actions.Cut, true);
+                aret = await RunAsync(Actions.Cut, true);
             }
 
-            this.LogInfo("End NextPointArc. ");
-            return ActivityResult.Completed;
+            this.LogInfo($"End NextPointArc. ret={aret}");
+            return aret;
         }
 
 
