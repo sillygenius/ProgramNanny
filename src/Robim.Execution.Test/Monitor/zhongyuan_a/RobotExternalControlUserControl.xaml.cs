@@ -1,8 +1,21 @@
-﻿using Robim.Execution.Test.DTO;
+﻿using HtmlAgilityPack;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
+using Robim.Data.Device;
+using Robim.Execution.ProfileCutting;
+using Robim.Execution.Test.DTO;
+using RP.Log;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Mail;
+using System.Reflection.Metadata;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -15,17 +28,11 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
-using ILogger = RP.Log.ILogger;
-using RP.Log;
-using System.Collections.Concurrent;
-using Color = System.Windows.Media.Color;
-using Robim.Execution.ProfileCutting;
-using Robim.Data.Device;
 using Application = System.Windows.Application;
-using System.IO;
-using System.Net.Http.Headers;
-using System.Reflection.Metadata;
-using HtmlAgilityPack;
+using Color = System.Windows.Media.Color;
+using ILogger = RP.Log.ILogger;
+using SmtpClient = MailKit.Net.Smtp.SmtpClient;
+using WebResponse = Robim.Execution.Test.DTO.WebResponse;
 
 namespace Robim.Execution.Test.Monitor.zhongyuan_a
 {
@@ -634,8 +641,73 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
         {
             Stop();
         }
-        #endregion
 
+		#endregion
 
-    }
+		private async void 测试_Click(object sender, RoutedEventArgs e)
+		{
+			// 1. 构建邮件内容
+			var message = new MimeMessage();
+			message.From.Add(new MailboxAddress("发件人名称", "3111928696@qq.com"));
+			message.To.Add(MailboxAddress.Parse("xiaochuang_pan@roboticplus.com"));
+			message.Subject = "这是带有多个JSON附件的测试邮件";
+
+			// 2. 创建邮件正文
+			var bodyBuilder = new BodyBuilder
+			{
+				TextBody = "你好，这是一封测试邮件，包含多个 JSON 文件附件，请查收。"
+			};
+
+			// 3. 多个附件路径（可以是任意数量）
+			List<string> attachmentFilePaths = new List<string>
+		    {
+                @"C:\Users\12940\Desktop\浏览器下载\7e78ca21-bb00-4e38-aed9-758a6a77e885_-1.zip",
+                @"D:\DJ\project\zhongyuanA\web_cam\bin\Debug\net8.0-windows\Resources\ProtobufFiles\ProtobufNestFiles\3185f966-f645-43b3-88ae-c4fc46d2cbc5_-1_20250623111916050.json",
+                @"D:\DJ\project\zhongyuanA\web_cam\bin\Debug\net8.0-windows\Resources\ProtobufFiles\ProtobufNestFiles\3185f966-f645-43b3-88ae-c4fc46d2cbc5_-1_20250623105813334.json"
+            };
+
+			// 4. 检查每个文件是否存在并添加为附件
+			foreach (var filePath in attachmentFilePaths)
+			{
+				if (File.Exists(filePath))
+				{
+					bodyBuilder.Attachments.Add(filePath);
+					Console.WriteLine($"✅ 已添加附件: {System.IO.Path.GetFileName(filePath)}");
+				}
+				else
+				{
+					Console.WriteLine($"❌ 文件不存在，跳过: {filePath}");
+				}
+			}
+
+			message.Body = bodyBuilder.ToMessageBody();
+
+			// 5. 发送邮件
+			using (var client = new SmtpClient())
+			{
+				try
+				{
+					await client.ConnectAsync("smtp.qq.com", 587, SecureSocketOptions.StartTls);
+
+					// 替换为你的 QQ 邮箱地址和授权码
+					await client.AuthenticateAsync("3111928696@qq.com", "wfifdzcbcqqfdghe");
+
+					await client.SendAsync(message);
+					Console.WriteLine("✅ 邮件发送成功！");
+				}
+				catch (Exception ex)
+				{
+					Console.WriteLine($"❌ 发送失败: {ex.Message}");
+					if (ex.InnerException != null)
+					{
+						Console.WriteLine($"内部异常: {ex.InnerException.Message}");
+					}
+				}
+				finally
+				{
+					await client.DisconnectAsync(true);
+				}
+			}
+		}
+	}
 }

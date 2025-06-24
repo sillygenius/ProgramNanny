@@ -25,6 +25,7 @@
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="log4net" Version="2.0.15" />
+		<PackageReference Include="MailKit" Version="4.12.1" />
 	</ItemGroup>
 	<ItemGroup>
 	  <Resource Include="Image\LOGO_1.png">

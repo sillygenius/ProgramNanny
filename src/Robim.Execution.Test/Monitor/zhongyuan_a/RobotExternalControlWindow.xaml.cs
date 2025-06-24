@@ -1,9 +1,13 @@
 ﻿using Org.BouncyCastle.Asn1.X509;
 using Robim.Data.Device;
 using Robim.Execution.ProfileCutting.JingHang;
+using Robim.Execution.Test.DTO;
 using RP.Log;
 using System.Collections.Concurrent;
+using System.IO;
+using System.Net;
 using System.Net.Http;
+using System.Net.Mail;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
@@ -15,7 +19,7 @@ using static Robim.Execution.Test.Monitor.RobotExternalControlWindow;
 using Application = System.Windows.Application;
 using Color = System.Windows.Media.Color;
 using ILogger = RP.Log.ILogger;
-using Robim.Execution.Test.DTO;
+using WebResponse = Robim.Execution.Test.DTO.WebResponse;
 
 namespace Robim.Execution.Test.Monitor
 {
@@ -471,6 +475,49 @@ namespace Robim.Execution.Test.Monitor
             _RobotExternalControlWindowInstance = null;
         }
 
+        private void 测试_Click(object sender, RoutedEventArgs e)
+        {
+            // 邮件发送信息
+            string fromEmail = "xiaochuang_pan@roboticplus.com";
+            string toEmail = "xiaochuang_pan@roboticplus.com";
+            string subject = "附件测试 - JSON/TXT 文件";
+            string body = "这是附带的文件，请查收。";
 
-	}
+            // 要发送的附件路径（支持 JSON 或 TXT）
+            string attachmentPath = @"D:\DJ\project\zhongyuanA\web_cam\bin\Debug\net8.0-windows\Resources\ProtobufFiles\ProtobufNestFiles\3185f966-f645-43b3-88ae-c4fc46d2cbc5_-1_20250623113553340.json"; // 或者 .txt 文件
+
+            // 创建邮件消息
+            MailMessage mail = new MailMessage(fromEmail, toEmail, subject, body);
+
+            // 添加附件
+            if (File.Exists(attachmentPath))
+            {
+                Attachment attachment = new Attachment(attachmentPath);
+                mail.Attachments.Add(attachment);
+            }
+            else
+            {
+                Console.WriteLine("附件文件不存在！");
+                return;
+            }
+
+            // 设置SMTP客户端
+            SmtpClient smtpClient = new SmtpClient("smtp.example.com")
+            {
+                Port = 587,
+                Credentials = new NetworkCredential("xiaochuang_pan@roboticplus.com", "aA3.1415926"),
+                EnableSsl = true,
+            };
+
+            try
+            {
+                smtpClient.Send(mail);
+                Console.WriteLine("邮件发送成功！");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("发送邮件失败: " + ex.Message);
+            }
+        }
+    }
 }
