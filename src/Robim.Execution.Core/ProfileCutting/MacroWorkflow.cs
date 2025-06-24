@@ -3894,6 +3894,7 @@ namespace Robim.Execution.ProfileCutting
                 },
                 Tags = { "ShiftArcStart" }
             };
+            newApproachProc.Tags.AddRange(processSequence2.ProcessList[cutIndex].Tags);
             //DumpMsg(newApproach, "newApproach_after.json");
 
             // 如果已经移位过一次了，则替换上次的移位Process
@@ -3936,6 +3937,7 @@ namespace Robim.Execution.ProfileCutting
             // 读取R[151]
             var robot = NestWorkflow.Executor.CutRobot;
             int arcNum = robot.RpRobotInterface.ReadVarInt("R[151]");
+            arcNum = 1;
             this.LogInfo($"R[151]={arcNum},表示第{arcNum}刀开弧。");
             // 如果当前暂存的切割路径起始刀索引和获取的不一样，则设置
             if (CurStartArcIndex != arcNum)
