@@ -436,7 +436,8 @@ namespace Robim.Execution.ProfileCutting
 
             #endregion 对比结果
 
-
+            //记录型材实际长度
+            NestWorkflow.Nest.Profile.ActualLength = realProfileLen;
             this.LogInfo("End ProfileLenMeasure.------------------------------------------");
             return ActivityResult.Completed;
         }
@@ -460,7 +461,7 @@ namespace Robim.Execution.ProfileCutting
         public static void ProfileLenOffset(Nest nest)
         {
             log.Info($"开始执行偏移所有宏的推料值。");
-            float offsetLen = nest.Profile.RawLength - nest.Profile.RawLength;
+            float offsetLen = nest.Profile.RawLength - nest.Profile.ActualLength;
             foreach (var part in nest.Parts)
             {
                 OffsetPushAxis(GetWorkProcess(part.RightMacro), offsetLen);
@@ -537,6 +538,8 @@ namespace Robim.Execution.ProfileCutting
             //    return ActivityResult.Failed;
             //}
             //偏移
+            this.LogInfo($"ProfileLenOffset,理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr},理论剩余长度:{profileRestLen},offsetLen:{offsetLen}");
+            DumpMsg(GetWorkProcess(context.Data), "ProfileLenOffset_in.json", true);
             float pushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(context.Data), 0);
             OffsetPushAxis(GetWorkProcess(context.Data), offsetLen);
             float pushAxisVal2 = ExtractMacroPreparePushVal(GetWorkProcess(context.Data), 0);
