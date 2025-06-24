@@ -19,6 +19,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\robim_data\src\Robim.Data.Wpf\Robim.Data.Wpf.csproj" />
+		<ProjectReference Include="..\..\..\robim_data\src\Robim.Service.Core\Robim.Service.Core.csproj" />
 		<ProjectReference Include="..\..\..\robim_device\src\Robim.Device.Core\Robim.Device.Core.csproj" />
 		<ProjectReference Include="..\..\..\robim_resource\src\Robim.Robot.Simulation\Robim.Robot.Simulation.csproj" />
 		<ProjectReference Include="..\Robim.Execution.Core\Robim.Execution.Core.csproj" />
