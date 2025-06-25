@@ -3,14 +3,9 @@ using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
 using RP.Log;
-using static Org.BouncyCastle.Math.EC.ECCurve;
 using System.Runtime.CompilerServices;
 using static Robim.Device.PLC.ProfilePLC;
 using RDP = Robim.Data.Process;
-using Org.BouncyCastle.Ocsp;
-using System.Collections.Generic;
-using Robim.Data.Display.Cmd;
-using System.Diagnostics;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 {
