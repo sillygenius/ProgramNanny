@@ -3937,7 +3937,6 @@ namespace Robim.Execution.ProfileCutting
             // 读取R[151]
             var robot = NestWorkflow.Executor.CutRobot;
             int arcNum = robot.RpRobotInterface.ReadVarInt("R[151]");
-            arcNum = 1;
             this.LogInfo($"R[151]={arcNum},表示第{arcNum}刀开弧。");
             // 如果当前暂存的切割路径起始刀索引和获取的不一样，则设置
             if (CurStartArcIndex != arcNum)
