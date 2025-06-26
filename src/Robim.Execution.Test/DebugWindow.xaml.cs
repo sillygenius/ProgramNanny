@@ -1650,6 +1650,10 @@ namespace Robim.Execution.Test
         #region 重连
         private async void btnReconn_click(object obj, RoutedEventArgs e)
         {
+            NestWorkflow.State = ActivityState.AllCompleted;
+            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
+            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+            return;
             this.LogInfo("设备重连");
             var device = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
             var device_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>();
