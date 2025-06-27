@@ -292,8 +292,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.机器人回维修位失败;
                         break;
                     case ZY_切割参数字节_Value.跳过零件:
-                        this.LogInfo($"跳过零件。");
-                        ret = ActivityResult.Completed;
+                        this.LogInfo($"跳过零件:{partIdx}。");
+                        // 先切换到对应的零件
+                        ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
+                        // 触发零件线体节拍切割完成消息
+                        TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.EndCutting);
+                        // WebCam零件完成消息
+                        TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, Workflow.ActivityEvent.AllCompleted);
+                        if(IsLastPart)
+                        {
+                            // WebCam型材完成消息
+                            TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, Workflow.ActivityEvent.AllCompleted);
+                        }
+
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.跳过零件失败;
                         break;
                     default:
