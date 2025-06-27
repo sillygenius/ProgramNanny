@@ -291,6 +291,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         ret = await RobotGoToRepairPosition((NestContext)Context);
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.机器人回维修位失败;
                         break;
+                    case ZY_切割参数字节_Value.跳过零件:
+                        this.LogInfo($"跳过零件。");
+                        ret = ActivityResult.Completed;
+                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.跳过零件失败;
+                        break;
                     default:
                         this.LogWarn($"不支持的切割命令参数:{param}({(int)param}).");
                         status = 上位机切割状态字节_Value.参数不支持;
