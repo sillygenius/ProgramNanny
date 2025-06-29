@@ -187,7 +187,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     case ZY_切割参数字节_Value.切割当前宏:
                         this.LogInfo($"执行正常切割零件[{partIdx}]宏[{macroIdx}]。");
                         ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
-                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.切割当前宏失败;
+                        bret = await WaitForRobotFinish(ret, false);
+                        status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.切割当前宏失败;
                         break;
                     case ZY_切割参数字节_Value.重复切割当前宏:
                         this.LogInfo($"执行重复切割当前宏：零件[{partIdx}]宏[{macroIdx}]。");
@@ -268,28 +269,32 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     case ZY_切割参数字节_Value.小车寻料夹料:
                         this.LogInfo($"执行小车寻料夹料。");
                         ret = await PickWorkpiece((NestContext)Context);
-                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.小车寻料夹料失败;
+                        bret = await WaitForRobotFinish(ret, false);
+                        status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.小车寻料夹料失败;
                         break;
                     case ZY_切割参数字节_Value.小车推料:
                         this.LogInfo($"执行小车推料。");
                         ret = await PushWorkpiece((NestContext)Context);
-                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.小车推料失败;
+                        bret = await WaitForRobotFinish(ret, false);
+                        status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.小车推料失败;
                         break;
                     case ZY_切割参数字节_Value.夹料小车回原点:
                         this.LogInfo($"执行夹料小车回原点。");
                         ret = await CartGoHome((NestContext)Context);
-                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.夹料小车回原点失败;
+                        bret = await WaitForRobotFinish(ret, false);
+                        status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.夹料小车回原点失败;
                         break;
                     case ZY_切割参数字节_Value.机器人无料回HOME:
                         this.LogInfo($"执行机器人无料回HOME。");
                         ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
-                        await WaitForRobotFinish(ret, false);
-                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.机器人无料回HOME失败;
+                        bret = await WaitForRobotFinish(ret, false);
+                        status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.机器人无料回HOME失败;
                         break;
                     case ZY_切割参数字节_Value.机器人回维修位:
                         this.LogInfo($"机器人回维修位。");
                         ret = await RobotGoToRepairPosition((NestContext)Context);
-                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.机器人回维修位失败;
+                        bret = await WaitForRobotFinish(ret, false);
+                        status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.机器人回维修位失败;
                         break;
                     case ZY_切割参数字节_Value.跳过零件:
                         this.LogInfo($"跳过零件:{partIdx}。");
