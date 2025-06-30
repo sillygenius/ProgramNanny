@@ -234,10 +234,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
         /// <summary>
-        /// 是否联动
+        /// 是否联动切割
         /// </summary>
         /// <param name="macro"></param>
-        /// <param name="extIdx"></param>
+        /// <param name="extIdx">推料轴值索引</param>
+        /// <param name="cutIndex">第几刀，否则任意一刀联动就返回true</param>
         /// <returns></returns>
         protected override bool? IsCoordCut(Macro macro, int extIdx, int? cutIndex)
         {

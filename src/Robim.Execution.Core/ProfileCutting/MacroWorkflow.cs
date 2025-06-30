@@ -903,7 +903,7 @@ namespace Robim.Execution.ProfileCutting
         /// 是否联动切割
         /// </summary>
         /// <param name="macro"></param>
-        /// <param name="extIdx"></param>
+        /// <param name="extIdx">推料轴值索引</param>
         /// <param name="cutIndex">第几刀，否则任意一刀联动就返回true</param>
         /// <returns></returns>
         protected virtual bool? IsCoordCut(Macro macro, int extIdx, int? cutIndex)
@@ -4248,11 +4248,25 @@ namespace Robim.Execution.ProfileCutting
         {
             float restLen = nest.Profile.ActualLength - nest.Profile.UsedLength;
             Macro macro = NestWorkflow.GetLastMacro(nest);
+            restLen = GetRemnantLength(nest, macro);
+            this.LogInfo($"余料长度：{restLen}，宏id:{macro.Id},套料编号:{nest.SerialNumber},套料id:{nest.Id}");
+            return restLen;
+        }
+
+        /// <summary>
+        /// 计算指定宏后的余料长度
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <param name="macro"></param>
+        /// <returns></returns>
+        public float GetRemnantLength(Nest nest, Macro macro)
+        {
+            float restLen = nest.Profile.ActualLength - nest.Profile.UsedLength;
             float[]? countorRange = MacroCountorRange(macro, true);
             if (countorRange != null)
             {
                 restLen = countorRange[0];
-                this.LogInfo($"根据宏路径计算余料，宏路径X范围:({countorRange[0]},{countorRange[1]})");
+                this.LogInfo($"计算指定宏后的剩余长度，宏路径X范围:({countorRange[0]},{countorRange[1]}),宏id:{macro.Id},套料编号:{nest.SerialNumber},套料id:{nest.Id}");
             }
             return restLen;
         }
