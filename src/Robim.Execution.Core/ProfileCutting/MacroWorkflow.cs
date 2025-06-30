@@ -709,6 +709,8 @@ namespace Robim.Execution.ProfileCutting
             {
                 prepartlen = NestWorkflow.Nest.Parts[prepartIdx].Length;
             }
+            //当前零件长度
+            float partLen = NestWorkflow.Nest.Parts[curpartIdx].Length;
             // 余料长度
             float offcuts = NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength;
             // 是否脱手宏
@@ -775,13 +777,13 @@ namespace Robim.Execution.ProfileCutting
             //是否联动切割
             bool? isCoordCut = IsCoordCut(Macro, 0, 0);
             var scriptProcess = CreatePrePushRollerControlScript(activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth,
-                prePushVal, releaseHandNum, prepartlen, preHole, carOverInVerticalRoller, pushNum, isCoordCut);
+                prePushVal, releaseHandNum, prepartlen, partLen, preHole, carOverInVerticalRoller, pushNum, isCoordCut);
             this.LogInfo($"End 生成推料前压辊控制处理.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             return scriptProcess;
         }
 
         protected RDP.Process CreatePrePushRollerControlScript(MacroContext activityContext, bool rightUnclamped, int macroPosition, int macroType,
-            float profileHeight, float profileWidth, float prePushVal, int releaseHandNo, float prepartlen, int preHole, bool? carOverInVerticalRoller,
+            float profileHeight, float profileWidth, float prePushVal, int releaseHandNo, float prepartlen, float partlen, int preHole, bool? carOverInVerticalRoller,
             int pushNum, bool? isCoordCut)
         {
             this.LogDebug("Start 组装推料前压辊控制处理process.");
@@ -823,6 +825,8 @@ namespace Robim.Execution.ProfileCutting
                         RDP.ProcessExtension.CreateProcSetVar(118, profileWidth),
                         //上一次零件长度
                         RDP.ProcessExtension.CreateProcSetVar(140, prepartlen),
+                        //当前零件长度
+                        RDP.ProcessExtension.CreateProcSetVar(141, partlen),
                         //当前是第几刀
                         RDP.ProcessExtension.CreateProcSetVar(148, 1),
                         //推料次数
