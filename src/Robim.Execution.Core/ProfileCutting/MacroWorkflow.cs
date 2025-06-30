@@ -579,9 +579,11 @@ namespace Robim.Execution.ProfileCutting
 
         /// <summary>
         /// 判断当前宏是否为脱手宏
+        /// 新能：推料值，寄存器地址：R113
+        /// 中远B：宏相对小车的实际距离(余料长度), 寄存器地址：R119
         /// </summary>
         /// <returns></returns>
-        public bool IsUnclamped()
+        public virtual bool IsUnclamped()
         {
             //当前推料轴值
             float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(Macro), 0);
@@ -4250,11 +4252,19 @@ namespace Robim.Execution.ProfileCutting
             if (countorRange != null)
             {
                 restLen = countorRange[0];
-                this.LogInfo($"型材下料,根据宏路径计算余料，宏路径X范围:({countorRange[0]},{countorRange[1]})");
+                this.LogInfo($"根据宏路径计算余料，宏路径X范围:({countorRange[0]},{countorRange[1]})");
             }
             return restLen;
         }
 
+        /// <summary>
+        /// 计算宏轮廓X范围
+        /// </summary>
+        /// <param name="macro"></param>
+        /// <param name="useProfileOffset">是否考虑作用在推料上的补偿</param>
+        /// <param name="cutIndex"></param>
+        /// <returns></returns>
+        /// <exception cref="Exception"></exception>
         public static float[]? MacroCountorRange(Macro macro, bool useProfileOffset = false, int? cutIndex = null)
         {
             RDP.Process craftProcess = macro.Process;

@@ -47,18 +47,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
         }
 
-        //public override bool IsUnclamped()
-        //{
-        //    //当前推料轴值
-        //    float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(Macro), 0);
-        //    //是否是脱手宏
-        //    var rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
-        //    if (rightUnclamped)
-        //    {
-        //        DumpMsg(GetWorkProcess(Macro), "IsUnclamped_out.json", true);
-        //    }
-        //    return rightUnclamped;
-        //}
+        /// <summary>
+        /// 是否是脱手宏，判断小车是否超过进料垂直压辊
+        /// </summary>
+        /// <returns></returns>
+        public override bool IsUnclamped()
+        {
+            bool carOverInVerticalRoller = CarOverInVerticalRoller(Macro, null) ?? false;
+            this.LogInfo($"是否是脱手宏zyb:{carOverInVerticalRoller}");
+            return carOverInVerticalRoller;
+        }
 
         /// <summary>
         /// 小车是否超过进料垂直压辊
@@ -212,13 +210,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 outVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
             }
             //是否是脱手宏
-            bool isReleaseHandMacro = IsUnclamped();
-            if (isReleaseHandMacro)
-            {
-                //脱手宏，开进料垂直、水平压辊
-                inVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
-                inHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
-            }
+            //bool isReleaseHandMacro = IsUnclamped();
+            //if (isReleaseHandMacro)
+            //{
+            //    //脱手宏，开进料垂直、水平压辊
+            //    inVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+            //    inHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+            //}
 
             //小车是否超进料压辊
             bool? carOverInRoller = CarOverInVerticalRoller(Macro, cutIndex);
