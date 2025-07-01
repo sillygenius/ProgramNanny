@@ -107,6 +107,11 @@ namespace Robim.Execution.ProfileCutting
 
     public class MacroWorkflow : ProfileCuttingWorkflowBase<MacroContext, Actions, MacroContext>
     {
+        //跳过
+        public const string TAG_SKIP_MACRO = "skip_macro";
+        //脱手联动
+        public const string TAG_UNCLAMPED_COORD = "unclamped_coord";
+
         /// <summary>
         /// 脱手宏推料阈值
         /// </summary>
@@ -329,6 +334,10 @@ namespace Robim.Execution.ProfileCutting
                 if (Actions.ProfileLenMeasure == CurrentActivity.ActionType)
                 {
                     ProfileLenOffset(Nest);
+                    //标记自动跳过的宏
+                    MarkUnclampedCoordMacro(Nest);
+                    //计算实际零件长度, 考虑跳过的端宏
+                    UpdatePartLength(Nest);
                 }
             }
             return await base.OnAfterExecuteChild(childActivity);
@@ -452,6 +461,49 @@ namespace Robim.Execution.ProfileCutting
             }
             partMacros.Add(part.LeftMacro);
             return partMacros;
+        }
+
+        /// <summary>
+        /// 标记脱手联动宏
+        /// </summary>
+        /// <param name="nest"></param>
+        public void MarkUnclampedCoordMacro(Nest nest)
+        {
+            foreach (var part in nest.Parts)
+            {
+                MarkUnclampedCoordMacro(part.RightMacro);
+                if (part.MidMacros != null && part.MidMacros.Count > 0)
+                {
+                    foreach (var midMacro in part.MidMacros)
+                    {
+                        MarkUnclampedCoordMacro(midMacro);
+                    }
+                }
+                MarkUnclampedCoordMacro(part.LeftMacro);
+            }
+        }
+
+        public void MarkUnclampedCoordMacro(Macro macro)
+        {
+            bool unclamped = IsUnclamped(macro);
+            if (unclamped)
+            {
+                bool? coord = IsCoordCut(macro, 0, null);
+                if (coord != null && coord == true)
+                {
+                    if (!macro.Tags.Contains(TAG_UNCLAMPED_COORD))
+                    {
+                        //标记为脱手联动
+                        macro.Tags.Add(TAG_UNCLAMPED_COORD);
+                    }
+                    if (!macro.Tags.Contains(TAG_SKIP_MACRO))
+                    {
+                        //自动标记为跳过
+                        macro.Tags.Add(TAG_SKIP_MACRO);
+                    }
+                    log.Info($"联动脱手宏，宏编号:{macro.SerialNumber}, 宏id:{macro.Id}");
+                }
+            }
         }
 
         /// <summary>
@@ -585,8 +637,22 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         public virtual bool IsUnclamped()
         {
+            ////当前推料轴值
+            //float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(Macro), 0);
+            ////是否是脱手宏
+            //var rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
+            //if (rightUnclamped)
+            //{
+            //    DumpMsg(GetWorkProcess(Macro), "IsUnclamped_out.json", true);
+            //}
+            //return rightUnclamped;
+            return IsUnclamped(Macro);
+        }
+
+        public virtual bool IsUnclamped(Macro macro)
+        {
             //当前推料轴值
-            float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(Macro), 0);
+            float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(macro), 0);
             //是否是脱手宏
             var rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
             if (rightUnclamped)
@@ -4251,9 +4317,31 @@ namespace Robim.Execution.ProfileCutting
         public virtual float GetRemnantLength(Nest nest)
         {
             float restLen = nest.Profile.ActualLength - nest.Profile.UsedLength;
-            Macro macro = NestWorkflow.GetLastMacro(nest);
-            restLen = GetRemnantLength(nest, macro);
-            this.LogInfo($"余料长度：{restLen}，宏id:{macro.Id},套料编号:{nest.SerialNumber},套料id:{nest.Id}");
+            //Macro macro = NestWorkflow.GetLastMacro(nest);
+            //最后一个切过的端宏
+            Macro? lastCutEndMacro = null;
+            for (int i = nest.Parts.Count - 1; i >= 0; i--)
+            {
+                Part part = nest.Parts[i];
+                if (!part.LeftMacro.Tags.Contains(TAG_SKIP_MACRO))
+                {
+                    lastCutEndMacro = part.LeftMacro;
+                    break;
+                }
+                if (!part.RightMacro.Tags.Contains(TAG_SKIP_MACRO))
+                {
+                    lastCutEndMacro = part.RightMacro;
+                    break;
+                }
+            }
+            if (lastCutEndMacro == null)
+            {
+                restLen = nest.Profile.ActualLength;
+                this.LogInfo($"余料长度：{restLen}，最后一个切割的端宏为空，返回整根型材的长度, 套料编号:{nest.SerialNumber}, 套料id:{nest.Id}");
+                return restLen;
+            }
+            restLen = GetRemnantLength(nest, lastCutEndMacro);
+            this.LogInfo($"余料长度：{restLen}，最后一个切割的端宏：宏编号:{lastCutEndMacro.SerialNumber},宏id:{lastCutEndMacro.Id},套料编号:{nest.SerialNumber},套料id:{nest.Id}");
             return restLen;
         }
 
@@ -4269,10 +4357,129 @@ namespace Robim.Execution.ProfileCutting
             float[]? countorRange = MacroCountorRange(macro, true);
             if (countorRange != null)
             {
-                restLen = countorRange[0];
-                this.LogInfo($"计算指定宏后的剩余长度，宏路径X范围:({countorRange[0]},{countorRange[1]}),宏id:{macro.Id},套料编号:{nest.SerialNumber},套料id:{nest.Id}");
+                if (macro.Position == Macro.Types.Position.Left)
+                {
+                    restLen = countorRange[0];
+                }
+                else
+                {
+                    restLen = countorRange[1];
+                }
+                this.LogInfo($"计算指定宏后的剩余长度，宏路径X范围:({countorRange[0]},{countorRange[1]}),宏编号：{macro.SerialNumber}，宏id:{macro.Id},套料编号:{nest.SerialNumber},套料id:{nest.Id}");
             }
             return restLen;
+        }
+
+        /// <summary>
+        /// 更新零件长度
+        /// </summary>
+        /// <param name="nest"></param>
+        public void UpdatePartLength(Nest nest)
+        {
+            foreach (var part in nest.Parts)
+            {
+                float partLength = GetPartLength(nest, part);
+                part.ActualLength = partLength;
+            }
+        }
+
+        /// <summary>
+        /// 计算零件长度，考虑跳过的宏，取距离当前零件最近的两端，差值作为实际零件长度
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <param name="part">当前零件</param>
+        /// <returns></returns>
+        /// <exception cref="Exception"></exception>
+        public float GetPartLength(Nest nest, Part part)
+        {
+            //this.LogInfo($"计算零件长度, 零件编号:{part.SerialNumber}，零件id:{part.Id}, 套料编号:{nest.SerialNumber}, 套料id:{nest.Id}");
+            float partLen = part.Length;
+            if (nest.Parts.Count <= 0)
+            {
+                throw new Exception($"计算零件长度失败，套料中零件为空, 套料编号:{nest.SerialNumber}, 套料id:{nest.Id}");
+            }
+            //当前零件左右端都切了
+            if (!part.RightMacro.Tags.Contains(TAG_SKIP_MACRO) && !part.LeftMacro.Tags.Contains(TAG_SKIP_MACRO))
+            {
+                this.LogInfo($"计算零件长度，没有跳过的宏，零件长度：{part.Length}, 零件编号:{part.SerialNumber}，零件id:{part.Id}, 套料编号:{nest.SerialNumber}, 套料id:{nest.Id}");
+                return part.Length;
+            }
+            //当前零件右端宏之前的最后一个切割的端宏
+            Macro? leftMacro = null;
+            //当前零件左端宏之后的第一个切割的端宏
+            Macro? rightMacro = null;
+            //当前零件索引
+            int curtPartIdx = -1;
+            for (int i = 0; curtPartIdx < nest.Parts.Count; i++)
+            {
+                if (nest.Parts[i].Id == part.Id)
+                {
+                    curtPartIdx = i;
+                    break;
+                }
+            }
+            if (curtPartIdx < 0)
+            {
+                throw new Exception($"计算零件长度失败，零件不在当前套料中, 零件编号:{part.SerialNumber}，零件id:{part.Id}, 套料编号:{nest.SerialNumber}, 套料id:{nest.Id}");
+            }
+            if (!part.RightMacro.Tags.Contains(TAG_SKIP_MACRO))
+            {
+                leftMacro = part.RightMacro;
+            }
+            else if (curtPartIdx > 0)
+            {
+                for (int i = 0; i < curtPartIdx; i++)
+                {
+                    Part prePart = nest.Parts[i];
+                    if (!prePart.RightMacro.Tags.Contains(TAG_SKIP_MACRO))
+                    {
+                        leftMacro = part.RightMacro;
+                    }
+                    if (!prePart.LeftMacro.Tags.Contains(TAG_SKIP_MACRO))
+                    {
+                        leftMacro = part.LeftMacro;
+                    }
+                }
+            }
+            if (!part.LeftMacro.Tags.Contains(TAG_SKIP_MACRO))
+            {
+                rightMacro = part.LeftMacro;
+            }
+            else if (curtPartIdx + 1 <= nest.Parts.Count)
+            {
+                for (int i = curtPartIdx + 1; i < nest.Parts.Count; i++)
+                {
+                    Part nextPart = nest.Parts[i];
+                    if (!nextPart.RightMacro.Tags.Contains(TAG_SKIP_MACRO))
+                    {
+                        rightMacro = part.RightMacro;
+                        break;
+                    }
+                    if (!nextPart.LeftMacro.Tags.Contains(TAG_SKIP_MACRO))
+                    {
+                        rightMacro = part.LeftMacro;
+                        break;
+                    }
+                }
+            }
+            //零件实际左右端的X, 左大右小
+            float leftX = nest.Profile.ActualLength;
+            float rightX = 0;
+            if (leftMacro != null)
+            {
+                float[]? leftXRangeArr = MacroCountorRange(leftMacro, true);
+                //取轮廓最左端
+                leftX = leftXRangeArr[1];
+            }
+            if (rightMacro != null)
+            {
+                float[]? leftXRangeArr = MacroCountorRange(rightMacro, true);
+                //取轮廓最右端
+                leftX = leftXRangeArr[0];
+            }
+            partLen = Math.Abs(leftX - rightX);
+            this.LogInfo($"计算零件长度，有跳过的宏，零件长度：{partLen}=({leftX} - {rightX}), leftMacro:{leftMacro?.SerialNumber},{leftMacro?.Id}, rightMacro:{rightMacro?.SerialNumber},{rightMacro?.Id}, 零件编号:{part.SerialNumber}，零件id:{part.Id}, 套料编号:{nest.SerialNumber}, 套料id:{nest.Id}");
+            return partLen;
         }
 
         /// <summary>
