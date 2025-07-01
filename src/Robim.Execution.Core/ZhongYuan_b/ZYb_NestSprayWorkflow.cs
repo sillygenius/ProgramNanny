@@ -564,16 +564,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //R[56]:喷码Z
                 //R[57]:型材角度
                 //float tagLen = 125;    // 喷码长度
-                AddScriptParam(scriptProcess, part, measureResult);
-
+                double angleFlange = AddScriptParam(scriptProcess, part, measureResult);
+                double angleWeb = 90 - angleFlange;
                 //AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X - (tagLen / 2), "喷码X");
                 AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X , "喷码X");
 
                 float saftyMargin = NestWorkflow.Config.InjetPrinterSafetyMargin;
+                float saftyMarginY = (float)(saftyMargin * Math.Cos(angleWeb * Math.PI / 180));
                 float y = (float)part.TagPose.Position.Y;
-                if(y< saftyMargin)
+                log.Debug($"面板水平夹角={angleFlange:F2}°，腹板水平夹角={angleWeb:F2}");
+                log.Debug($"安全边距={saftyMargin:F2}，安全边距Y轴投影={saftyMarginY:F2}, 喷码Y坐标为{y:F2}");
+                if (y< saftyMarginY)
                 {
-                    log.Warn($"喷码Y坐标为{y:F2},小于安全边距，强制y={saftyMargin:F2}");
+                    log.Warn($"喷码Y坐标为{y:F2},小于安全边距Y轴投影，强制y={saftyMarginY:F2}");
                     y = saftyMargin;
                 }
                 AddSetVar(scriptProcess, 55, -y, "喷码Y(取负值）");
@@ -725,7 +728,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <param name="scriptProcess"></param>
         /// <param name="part"></param>
         /// <param name="measureResult"></param>
-        void AddScriptParam(RDP.Process scriptProcess, Part part, float measureResult)
+        double AddScriptParam(RDP.Process scriptProcess, Part part, float measureResult)
         {
             //R[53]:喷码位喷码轴值=460+喷码位置-R[101]
             //R[50]:型材面板投影
@@ -761,6 +764,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             double oppositeLeg = Math.Sqrt(webLen * webLen + webThick * webThick);
             double angleFlange = Math.Atan(oppositeLeg / adjacentLeg) / Math.PI * 180;
             AddSetVar(scriptProcess, 57, (float)angleFlange, "型材角度(Degree)");
+
+            return angleFlange;
         }
 
         /// <summary>
