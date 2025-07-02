@@ -577,7 +577,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 if (y< saftyMarginY)
                 {
                     log.Warn($"喷码Y坐标为{y:F2},小于安全边距Y轴投影，强制y={saftyMarginY:F2}");
-                    y = saftyMargin;
+                    y = saftyMarginY;
                 }
                 AddSetVar(scriptProcess, 55, -y, "喷码Y(取负值）");
                 AddSetVar(scriptProcess, 56, (float)part.TagPose.Position.Z, "喷码Z");
