@@ -522,7 +522,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     return aret;
                 }
                 // TODO: 这里给PLC写零件下料信息
-                aret = await WriteUnloadPartToPlc(activityContext);
+                // ！！！不写余料信息，只在切割倒数第二个零件前写！！！
+                //aret = await WriteUnloadPartToPlc(activityContext);
 
                 // 如果是最后一个零件
                 if (NestWorkflow.IsLastPart)

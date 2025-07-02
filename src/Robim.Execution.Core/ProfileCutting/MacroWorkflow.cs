@@ -1821,6 +1821,16 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> ApproachArm(MacroContext activityContext)
         {
             this.LogInfo($"Start ApproachArm..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+
+            var aRet = ActivityResult.Completed;
+            var macro = activityContext.Data;
+            if (macro.Tags.Contains(TAG_SKIP_MACRO))
+            {
+                log.Warn($"宏[{macro.Id}]标记了{TAG_SKIP_MACRO},自动跳过，不靠近和切割。");
+                log.Info($"End ApproachArm. {aRet}");
+                return aRet;
+            }
+
             if (NestWorkflow.IsLastPart)
             {
                 // 最后两个宏执行点激光
@@ -1875,6 +1885,14 @@ namespace Robim.Execution.ProfileCutting
             //RDP.Process scriptProcess = GetCuttingProcess(activityContext.Data);
             //Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             ActivityResult aRet = ActivityResult.Completed;
+            var macro = activityContext.Data;
+            if (macro.Tags.Contains(TAG_SKIP_MACRO))
+            {
+                log.Warn($"宏[{macro.Id}]标记了{TAG_SKIP_MACRO},自动跳过，不切割。");
+                log.Info($"End Cut. {aRet}");
+                return aRet;
+            }
+
             if (!Macro.Tags.HasTag("CUT_UPLOADED"))
             {
                 // 后处理没上传，先上传再执行
@@ -3084,6 +3102,15 @@ namespace Robim.Execution.ProfileCutting
         {
             this.LogInfo($"Start MeasureLaserPoint.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
 
+            var aRet = ActivityResult.Completed;
+            var macro = activityContext.Data;
+            if (macro.Tags.Contains(TAG_SKIP_MACRO))
+            {
+                log.Warn($"宏[{macro.Id}]标记了{TAG_SKIP_MACRO},自动跳过，不进行点激光、靠近和切割。");
+                log.Info($"End MeasureLaserPoint. {aRet}");
+                return aRet;
+            }
+
             if (!NestWorkflow.IsLaserEnable)
             {
                 this.LogInfo("点激光已经禁止。NestWorkflow.IsLaserEnable=false");
@@ -3123,7 +3150,6 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_LASER_MEASURE";
-            RDP.Cutting.Macro macro = activityContext.Data;
             int laserHeightRegisterAddr = 60;
             int laserPoseRegisterAddr = 230;
             // 读取当前轴位置
