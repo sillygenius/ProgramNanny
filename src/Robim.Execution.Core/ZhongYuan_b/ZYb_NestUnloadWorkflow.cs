@@ -165,6 +165,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         protected async Task<ActivityResult> UnloadPart(Part part, int partIndex)
         {
             log.Info($"start -----------------零件[{partIndex + 1}]下料. PartId:{part.Id},");
+            // 不脱手的，最后一个宏，机器人回home，小车再回home，再下料
 
             // 触发零件线体节拍切割完成消息
             NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.EndCutting);
@@ -468,6 +469,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             {
                 this.LogWarn($"不支持的下料参数={param}, 无法执行。");
                 status = 上位机切割状态字节_Value.参数不支持;
+                return (int)status;
+            }
+
+            // 写入后处理正在执行状态
+            var bret = await UnloadService.WriteStatusByteAsync((byte)上位机切割状态字节_Value.正在执行后处理);
+            if(!bret)
+            {
+                status = 上位机切割状态字节_Value.执行错误;
                 return (int)status;
             }
 
