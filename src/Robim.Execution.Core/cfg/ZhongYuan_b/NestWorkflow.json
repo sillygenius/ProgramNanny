@@ -1,7 +1,7 @@
 {
   "project_namespace": "ZhongYuan_b",
     "injet_printer_ext_axis_origin": "660",
-  "injet_printer_safety_margin": 98.5,
+  "injet_printer_safety_margin": 78.5,
   "workpiece_length_config": {
     "scrap_threshold": 500,
     "ultra_short_threshold": 1000,
