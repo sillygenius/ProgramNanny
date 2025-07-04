@@ -892,7 +892,7 @@ namespace Robim.Execution.ProfileCutting
                         //上一次零件长度
                         RDP.ProcessExtension.CreateProcSetVar(140, prepartlen),
                         //当前零件长度
-                        RDP.ProcessExtension.CreateProcSetVar(141, partlen),
+                       //RDP.ProcessExtension.CreateProcSetVar(141, partlen),
                         //当前是第几刀
                         RDP.ProcessExtension.CreateProcSetVar(148, 1),
                         //推料次数
