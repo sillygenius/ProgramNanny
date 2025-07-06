@@ -331,6 +331,10 @@
                             <ComboBoxItem Content="零件出料异常"/>
                             <ComboBoxItem Content="喷码异常"/>
                             <ComboBoxItem Content="型材出料异常"/>
+                            <ComboBoxItem Content="小车推料异常"/>
+                            <ComboBoxItem Content="寻料夹料异常"/>
+                            <ComboBoxItem Content="机器人回Home异常"/>
+                            <ComboBoxItem Content="型材对比异常"/>
                         </ComboBox>
                     </StackPanel>
                 </Expander>

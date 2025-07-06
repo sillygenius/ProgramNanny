@@ -1686,6 +1686,22 @@ namespace Robim.Execution.Test
                     Logger.Warn("手动触发型材出料异常");
                     res = devicePLC.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_型材出料上位机状态字节, (byte)207, true);
                     break;
+                case 4:
+                    Logger.Warn("手动触发小车推料异常");
+                    res = devicePLC.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (byte)215, true);
+                    break;
+                case 5:
+                    Logger.Warn("手动触发寻料夹料异常");
+                    res = devicePLC.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (byte)214, true);
+                    break;
+                case 6:
+                    Logger.Warn("手动触发机器人回Home异常");
+                    res = devicePLC.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (byte)205, true);
+                    break;
+                case 7:
+                    Logger.Warn("手动触发型材对比异常");
+                    res = devicePLC.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (byte)216, true);
+                    break;
             }
             if (res != true) 
                 Logger.Error("触发异常失败：" + res);
