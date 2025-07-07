@@ -172,6 +172,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     break;
                 case 喷码参数字节_Value.回Home:
                     this.LogInfo($"{param} - 执行中");
+                    ret = await RobotGoHomeAll();
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.回Home失败;
+                    break;
+                case 喷码参数字节_Value.本体回Home:
+                    this.LogInfo($"{param} - 执行中");
                     ret = await RobotGoHome();
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.回Home失败;
                     break;
@@ -604,13 +609,22 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ActivityResult.Completed;
         }
 
+        public async Task<ActivityResult> RobotGoHomeAll()
+        {
+            //回Home的时候再发停止
+            var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            printer.StopPrint();
+
+            return await CallPostScript("喷码回Home", "RP_GO_HOME", "A_HOME_ALL");
+        }
+
         public async Task<ActivityResult> RobotGoHome()
         {
             //回Home的时候再发停止
             var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
             printer.StopPrint();
 
-            return await CallPostScript("喷码回Home", "RP_ROBOT_GO_HOME", "A_HOME_ALL");
+            return await CallPostScript("喷码本体回Home", "RP_ROBOT_GO_HOME", "A_HOME");
         }
 
 
