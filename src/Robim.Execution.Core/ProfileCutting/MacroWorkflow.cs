@@ -4014,6 +4014,10 @@ namespace Robim.Execution.ProfileCutting
             // 把移位点之前的ArmExecutePlan项目去掉
             var oldSequence = processSequence.ProcessList.Clone();
             processSequence.ProcessList.Clear();
+            // 协调指令的上一条运动指令需要的点动指令, 要不然直接走带COORD的会报错
+            // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACaHSeJX%2BZwBM%3D
+            AddCustomCommand(processSequence, "PR[60] = LPOS");
+            AddCustomCommand(processSequence, "L PR[60] 100mm/sec CNT100");
             processSequence.ProcessList.AddRange(oldSequence.Where((x, i) =>
             {
                 return (i >= preMoveIndex) || (x.ProcessCase != RDP.Process.ProcessOneofCase.ArmExecutePlan);
