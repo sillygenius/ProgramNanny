@@ -1650,6 +1650,10 @@ namespace Robim.Execution.Test
         #region 重连
         private async void btnReconn_click(object obj, RoutedEventArgs e)
         {
+            var ret = await MacroWorkflow.RunAsync(Actions.NextPointArc);
+            //ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
+            var bret = await NestWorkflow.WaitForRobotFinish(ret, false);
+            return;
             NestWorkflow.State = ActivityState.AllCompleted;
             NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
             NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
