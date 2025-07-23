@@ -186,7 +186,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 {
                     case ZY_切割参数字节_Value.切割当前宏:
                         this.LogInfo($"执行正常切割零件[{partIdx}]宏[{macroIdx}]。");
-                        ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
+                        ret = await ProcessMacroWithRetry(partIdx - 1, macroIdx - 1);
                         bret = await WaitForRobotFinish(ret, false);
                         status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.切割当前宏失败;
                         break;
@@ -198,7 +198,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         bret = await WaitForRobotFinish(ret, false);
                         // 再继续切割
                         this.LogInfo($"再继续切割。");
-                        ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
+                        ret = await ProcessMacroWithRetry(partIdx - 1, macroIdx - 1);
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.重复切割当前宏失败;
                         break;
                     case ZY_切割参数字节_Value.跳过切割当前宏:

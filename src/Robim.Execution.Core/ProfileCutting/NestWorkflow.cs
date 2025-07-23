@@ -1565,6 +1565,51 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
+        /// 带重试的宏加工
+        /// </summary>
+        /// <param name="partIndex"></param>
+        /// <param name="macroIndex"></param>
+        /// <param name="runProcess"></param>
+        /// <param name="setLaserCfg"></param>
+        /// <param name="maxRetries"></param>
+        /// <returns></returns>
+        public async Task<ActivityResult> ProcessMacroWithRetry(int partIndex, int macroIndex, bool runProcess = true, bool setLaserCfg = false, int maxRetries = 3)
+        {
+            ActivityResult result = ActivityResult.Failed;
+            int retryCount = 0;
+            while (retryCount < maxRetries)
+            {
+                result = await ProcessMacro(partIndex, macroIndex, runProcess, setLaserCfg);
+                bool bret = await WaitForRobotFinish(result, false);
+                if (bret)
+                {
+                    return result;
+                }
+
+                var robot = Executor.CutRobot;
+                // R[169]起弧失败起弧状态状态字 -  10:起弧失败  20:起弧失败异常反馈
+                string? arcFlag = robot.RpRobotInterface.ReadVar("R[169]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                log.Debug($"R[169]={arcFlag}");
+                // 只有是起弧失败才重试
+                if ("10" != arcFlag)
+                {
+                    return result;
+                }
+                var ret2 = robot.RpRobotInterface.WriteVar($"R[169]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                log.Info($"读取到R[169]={arcFlag}, 写入反馈R[169]=20");
+
+                log.Warn($"零件[{partIndex + 1}]宏[{macroIndex + 1}]加工失败，正在跳点重试... {retryCount}/{maxRetries}");
+                var ret = await MacroWorkflow.RunAsync(Actions.NextPointArc);
+                bret = await WaitForRobotFinish(ret, false);
+
+                retryCount++;
+            }
+            log.Error($"零件[{partIndex + 1}]宏[{macroIndex + 1}]加工失败，已达到最大重试次数{maxRetries}。");
+            return result;
+        }
+
+
+        /// <summary>
         /// 加工一个指定的零件
         /// </summary>
         /// <param name="partIndex">零件索引</param>
