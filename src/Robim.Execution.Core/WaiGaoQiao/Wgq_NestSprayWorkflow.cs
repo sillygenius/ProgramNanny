@@ -1,0 +1,880 @@
+﻿using Robim.Data.Process;
+using Robim.Data.Process.Cutting;
+using Robim.Device;
+using Robim.Execution.Workflow;
+using RP.Log;
+using System.Runtime.CompilerServices;
+using static Robim.Device.PLC.ProfilePLC;
+using RDP = Robim.Data.Process;
+
+namespace Robim.Execution.ProfileCutting.WaiGaoQiao
+{
+    /// <summary>
+    /// 喷码Nest加工流程
+    /// </summary>
+    public class NestSprayWorkflow : Robim.Execution.ProfileCutting.NestSprayWorkflow
+    {
+        #region Properties
+
+        #endregion  Properties
+
+
+        #region Constructor
+        /// <summary>
+        /// NestWorkflow 构造函数
+        /// </summary>
+        public NestSprayWorkflow(NestWorkflow nw)
+            : base(nw)
+        {
+
+        }
+        #endregion  Constructor
+
+        public override bool Init()
+        {
+            var plc0 = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
+            Robim.Device.PLC.ProfilePLC plc = plc0 as Robim.Device.PLC.ProfilePLC;
+            if (null != plc)
+            {
+                //plc.SprayStatusChanged += Plc_SprayStatusChanged;
+                plc.SprayControlByteChanged += Plc_SprayControlByteChanged;
+            }
+            else
+            {
+                this.LogError("未正确配置PLC设备");
+            }
+
+            return true;
+        }
+        #region EventHandler
+
+
+        private async void Plc_SprayControlByteChanged(object? sender, int e)
+        {
+            // 只处理 喷码控制字节 为 请求执行 的
+            if ((int)喷码控制字节_Value.请求执行 != e)
+            {
+                this.LogDebug($"喷码控制字节 = {e} 不等于 {喷码控制字节_Value.请求执行}({(int)喷码控制字节_Value.请求执行}), 忽略 。。。");
+                //ret = ActivityResult.Failed;
+                return;
+            }
+
+            System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+            ActivityResult ret = ActivityResult.Completed;
+            bool bret = false;
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+
+            // Step1 读取喷码控制字节和参数
+            int partIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位零件索引, true);
+            Robim.Device.PLC.ProfilePLC.喷码参数字节_Value param = (Robim.Device.PLC.ProfilePLC.喷码参数字节_Value)plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_喷码参数字节, true);
+            this.LogInfo($"收到喷码控制字节={e},partIdx={partIdx}, 喷码参数字节={param}({(int)param})");
+            int controlByte = await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_喷码控制字节, true);
+            if (controlByte != e)
+            {
+                this.LogWarn($"读取实际控制字节为{controlByte},OPCUA库误报了吧？忽略本次PLC请求。");
+                //ret = ActivityResult.Failed;
+                return;
+            }
+
+            // Step2 写入收到控制字节信号等待等待喷码控制字节清零OK
+            bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机喷码状态字节, (Byte)Robim.Device.PLC.ProfilePLC.上位机喷码状态字节_Value.收到控制字节, true);
+            this.LogInfo($"写入上位机喷码状态字节={(int)Robim.Device.PLC.ProfilePLC.上位机喷码状态字节_Value.收到控制字节},表示上位机收到喷码控制字节。并等待控制字节清零。。。");
+            controlByte = e;
+            if ((CancellationToken.IsCancellationRequested))
+            {
+                CancellationTokenSource = new CancellationTokenSource();
+            }
+            while (controlByte != 0 && !CancellationToken.IsCancellationRequested)
+            {
+                Thread.Sleep(100);
+                controlByte = await plc.ReadValueAsync<Byte>(Robim.Device.PLC.ProfilePLC.NodeID_喷码控制字节, true);
+            }
+            this.LogInfo($"等待喷码控制字节清零OK.继续执行。");
+
+
+            // Step3 进行nest id校验
+            //string plcNestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位型材ID, true);
+            //if (null == Nest)
+            //{
+            //    this.LogWarn($"上位机喷码Nest为空，从WebCam获取Nest。plcNestID={plcNestID}");
+            //    if (null == await OnProfileFeedAsync())
+            //        ret = ActivityResult.Failed;
+            //}
+            //else if (Nest.Id != plcNestID)
+            //{
+            //    this.LogWarn($"plcNestID={plcNestID},但是上位机喷码NestId={Nest.Id}, No={Nest.No}. 以plc为准从WebCam获取Nest。");
+            //    if (null == await OnProfileFeedAsync())
+            //    {
+            //        ret = ActivityResult.Failed;
+            //    }
+            //}
+
+            //if (ret.IsCompleted == false)
+            //{
+            //    this.LogError(message: $"获取plcNestID={plcNestID}失败，无法加工。");
+            //    bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机喷码状态字节, (Byte)20, true);
+            //    this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。ret={ret},ret.Tags={ret.Tags.ToString()}");
+            //    return;
+            //}
+
+            // Step4 根据控制字节执行喷码流程
+            //if ((int)Robim.Device.PLC.ProfilePLC.喷码控制字节_Value.请求执行 != controlByte)
+            //{
+            //    this.LogWarn($"控制字节={controlByte}不是请求执行({(int)喷码控制字节_Value.请求执行})，忽略。");
+            //    return;
+            //}
+
+            上位机喷码状态字节_Value status = 上位机喷码状态字节_Value.状态正常;
+            switch (param)
+            {
+                case Device.PLC.ProfilePLC.喷码参数字节_Value.请求型材信息:
+                    this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
+                    //this.Nest = await FeedNestRequest.Invoke();
+                    var newNest = await OnProfileFeedAsync();
+                    if (null == newNest)
+                    {
+                        this.LogError($"获取Nest信息失败，无法发送喷码信息。");
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机喷码状态字节, (Byte)上位机喷码状态字节_Value.获取Nest信息失败, true);
+                        this.LogInfo($"写上位机喷码状态字节={(Byte)上位机喷码状态字节_Value.获取Nest信息失败},信息发送完成");
+                        return;
+                    }
+                    NestWorkflow.TriggerNestWorkflowStateChanged(newNest, NestWorkflowEventType.Nest, ProductionLineEvent.StartLoading);
+
+                    ret = await WritePlcNestInfoAsync((NestContext)Context);
+                    bret = plc.WriteValue(NodeID_上位机喷码状态字节, (Byte)上位机喷码状态字节_Value.执行完成, true);
+                    this.LogInfo($"写上位机喷码状态字节={(Byte)上位机喷码状态字节_Value.执行完成},信息发送完成");
+
+                    // 启动喷码
+                    this.LogInfo($"型材初始后先启动喷码。");
+                    var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+                    var res = printer.GetStatus();
+                    if(res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                        res = printer.StartPrint();
+                    return;
+                    break;
+
+
+                case 喷码参数字节_Value.寻找端面:
+                    this.LogInfo($"{param} - 执行中");
+                    ret = await FindProfilePosition();
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.寻找端面失败;
+                    break;
+                case 喷码参数字节_Value.型材对比:
+                    this.LogInfo($"{param} - 执行中");
+                    ret = await MeasurePrintProfileSize();
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.型材对比失败;
+                    break;
+                case 喷码参数字节_Value.喷码:
+                    this.LogInfo($"{param} - 执行中");
+                    // PLC给的索引从1开始，这里从0开始要减1
+                    ret = await PrintQRCode(partIdx - 1);
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.喷码失败;
+                    break;
+                case 喷码参数字节_Value.回Home:
+                    this.LogInfo($"{param} - 执行中");
+                    ret = await RobotGoHomeAll();
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.回Home失败;
+                    break;
+                case 喷码参数字节_Value.本体回Home:
+                    this.LogInfo($"{param} - 执行中");
+                    ret = await RobotGoHome();
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.回Home失败;
+                    break;
+                default:
+                    this.LogWarn($"不支持的喷码参数:{param}({(int)param}).");
+                    status = 上位机喷码状态字节_Value.参数不支持;
+                    break;
+            }
+
+            bret = plc.WriteValue(NodeID_上位机喷码状态字节, (Byte)status, true);
+            if (上位机喷码状态字节_Value.执行完成 == status)
+            {
+                this.LogInfo($"{param} - 执行完成，写入[上位机喷码状态字节]={status}({(Byte)status}),信息发送完成");
+            }
+            else
+            {
+                this.LogError($"{param} - 执行失败，写入[上位机喷码状态字节]={status}({(Byte)status}),信息发送完成");
+            }
+        }
+
+
+        public async Task Plc_SprayStatusChanged(object? sender, int e)
+        {
+            ActivityResult ret = ActivityResult.Completed;
+            bool bret = false;
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+
+            switch (e)
+            {
+                case 1:
+                    this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
+                    break;
+                case 2:
+                    break;
+                case 3:
+                    this.LogInfo($"喷码状态字节={e},端面测量程序中");
+                    break;
+                case 4:
+                    this.LogInfo($"喷码状态字节={e},宽度测量程序中");
+                    break;
+                case 5:
+                    this.LogInfo($"喷码状态字节={e},机器人喷码姿态调整中");
+                    break;
+                case 6:
+                    this.LogInfo($"喷码状态字节={e},喷码中");
+                    NestWorkflow.TriggerNestWorkflowStateChanged(Nest, NestWorkflowEventType.Nest, ProductionLineEvent.EndLoading);
+                    NestWorkflow.TriggerNestWorkflowStateChanged(Nest, NestWorkflowEventType.Nest, ProductionLineEvent.StartSpray);
+                    break;
+                case 7:
+                    this.LogInfo($"喷码状态字节={e},喷码完成");
+                    NestWorkflow.TriggerNestWorkflowStateChanged(Nest, NestWorkflowEventType.Nest, ProductionLineEvent.EndSpray);
+                    break;
+                case 100:
+                    this.LogInfo($"喷码状态字节={e},型材比对OK");
+                    break;
+                case 101:
+                    this.LogInfo($"喷码状态字节={e},型材比对NG");
+                    break;
+                default:
+                    this.LogInfo($"喷码状态字节={e}.");
+                    break;
+            }
+        }
+        #endregion EventHandler
+
+
+
+        #region ExecuteMethod
+        /// <summary>
+        /// 写Nest信息到Plc
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        public override async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
+        {
+            this.LogDebug("Start WritePlcNestInfo.");
+
+            // 生成一个新的Nest数据，把零件长度信息和余料信息写入
+            var writeNest = NestWorkflow.GetNestInfoToPlc(activityContext.Data);
+
+            var ret = await Task.Run(() => Executor.WritePlcNestInfo(writeNest));
+
+            this.LogDebug("End WritePlcNestInfo.");
+
+            return ToActivityResult(ret);
+        }
+
+
+        public async Task<ActivityResult> MeasurePrintProfileSize()
+        {
+            float totalProjection = 0;
+            var aRet = await CallPostScript("型材对比", "RP_MEASURE_PRINT_PROFILE", "A_HEIGHT_CALCULATION_AUTO",
+                (Robim.Data.Process.Process scriptProcess) =>
+                {
+                    var nest = Nest;
+                    // R[50]:型材面板投影
+                    // R[51]:型材腹板投影
+                    // R[52]:型材总投影
+                    // 数据输出
+                    // R[100]:宽度测量结果
+                    AddSetVar(scriptProcess, 50, (float)nest.Profile.FlangeProjectionWidth, "型材面板投影");
+                    AddSetVar(scriptProcess, 51, (float)nest.Profile.WebProjectionWidth, "型材腹板投影");
+                    totalProjection = (float)(nest.Profile.FlangeProjectionWidth + nest.Profile.WebProjectionWidth);
+                    AddSetVar(scriptProcess, 52, totalProjection, "型材总投影");
+                });
+
+            if (!aRet.IsCompleted)
+            {
+                return aRet;
+            }
+            //型材对比执行前清理一次喷码缓存，喷码信息发送就不用清了
+            var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            //printer.ClearBuffer();
+
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            this.LogDebug($"开始读取R[100]");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[100]");
+            this.LogDebug($"读取R[100]型材测量结果={measureResult:F2}");
+
+            float errorValue = measureResult - totalProjection;
+            const float errorValueLimit = 5;
+            bool isOK = Math.Abs(errorValue) <= errorValueLimit;
+            if (isOK)
+            {
+                this.LogInfo($"型材理论投影宽度={totalProjection:F2},实际测量{measureResult:F2}，实际误差为{errorValue:F2}<误差范围{errorValueLimit:F2}, 结果OK");
+                this.LogInfo("完成型材对比。MeasurePrintProfileSize。");
+            }
+            else
+            {
+                this.LogError($"型材理论投影宽度={totalProjection:F2},实际测量{measureResult:F2}，实际误差为{errorValue:F2}>误差范围{errorValueLimit:F2}, 结果失败!");
+                this.LogInfo("完成型材对比。MeasurePrintProfileSize。");
+            }
+
+            ActivityResult ar = isOK ? ActivityResult.Completed : ActivityResult.Failed;
+            return ar;
+        }
+
+        public async Task<ActivityResult> FindProfilePosition()
+        {
+            var aRet = await CallPostScript("寻找端面", "RP_FIND_PROFILE_POS", "A_END_FACE_CALCULATION_AUTO",
+                (Robim.Data.Process.Process scriptProcess) =>
+                {
+                    var nest = Nest;
+                });
+
+            if (!aRet.IsCompleted)
+            {
+                return aRet;
+            }
+
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            this.LogDebug($"开始读取R[101]");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
+            this.LogDebug($"读取R[101]型材端面测量差={measureResult:F2}");
+
+            this.LogInfo("完成寻找端面。FindProfilePosition。");
+
+            return ActivityResult.Completed;
+        }
+
+        public async Task<ActivityResult> CallPostScript(
+            string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
+            string robotName = "spray_robot",
+            [CallerMemberName] string memberName = ""
+        )
+        {
+            return await Task.Run(() =>
+            {
+                return CallPostScript2(taskName, processName, postScriptName, procAction, robotName, memberName);
+            });
+        }
+
+        public async Task<ActivityResult> CallPostScript2(
+            string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
+            string robotName = "spray_robot",
+            [CallerMemberName] string memberName = ""
+        )
+        {
+            // A_AUTO_PICK_WORKPIECE
+            // A_AUTO_PUSH_WORK
+
+            this.LogInfo($"开始[{taskName}]。{memberName}。");
+
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>(robotName);
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = processName;
+
+            if (procAction is not null)
+            {
+                procAction(scriptProcess);
+            }
+
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL {postScriptName}" } });
+
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(Executor.DoProcess(scriptProcess, robotName, CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                this.LogError($"机械臂执行失败：{ret.Ret}");
+                this.LogInfo($"完成[{taskName}]。{memberName}。");
+                return ActivityResult.Failed;
+            }
+
+            // 等待后处理执行完成
+            this.LogInfo($"等待[{taskName}]后处理执行完成 ...");
+            var wr = await printRobot.WaitForScriptFinish(CancellationToken);
+            if (Device.Robot.Robot.WaitResult.Ok != wr)
+            {
+                this.LogError($"等待机械臂执行失败：{wr}");
+                this.LogInfo($"完成[{taskName}]。{memberName}。");
+                return ActivityResult.Failed;
+            }
+            this.LogInfo($"完成[{taskName}]。{memberName}。");
+
+            return ActivityResult.Completed;
+
+        }
+
+        public string GetSprayStr(int partIndex = -1)
+        {
+            var nest = Nest;
+            var part = Nest.Parts[partIndex];
+            string timeString = DateTime.Now.ToString("yyMMddHHmm");
+            //string sprayStr = $"@PrintData|1.zhl@TXT1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},QR1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},TXT2/|Dest:{part.WorkingLacation},TXT3/|Dev:QGJ01,TXT4/|Time:{timeString}";
+            // @PrintData|2.zhl@TXT1/|N1131-DH2P-LB37B-S3,QR1/|0-0-123,TXT2/|U-DNV/A36,TXT3/|250x9x14x16x12000,TXT4/|2503B0058\r\n
+            // 项目号-分段号-零件编号
+            // 二维码
+            // 流向-船级社-材质
+            // 型材尺寸x零件长度
+            // 钢号
+
+            // 分段号先不要了
+            // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ9efiGmqgAI%3D
+
+            // 项目号
+            string projectNumber = part.ProjectNumber;
+            //projectNumber = "N1252";
+            //船级社
+            string certificate = Nest?.Certificate == "" ? "LR+CCS" : Nest?.Certificate; 
+            string txt1 = $"{projectNumber}-{part.SerialNumber}";
+            string txt2 = $"{part.WorkingLacation}-{certificate}/{part.Quality}";
+            //string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
+            string txt3 = $"{Nest?.Profile.Dimension}x{part.MLength}";
+            string txt4 = $"{Nest?.SteelNumber}";
+            txt4 = txt4 == "" ? "000" : $"{Nest?.SteelNumber}";
+            string txt5 = part.Length <= 500 ? "1.zhl" : "2.zhl";
+            string sprayStr = $"@PrintData|{txt5}@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
+            return sprayStr;
+        }
+
+        public async Task<ActivityResult> WritePrinterContent(int partIndex = -1)
+        {
+            if (null == Nest)
+            {
+                this.LogError("没加载喷码Nest");
+                return ActivityResult.Failed;
+            }
+
+            string sprayStr = GetSprayStr(partIndex);
+            var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            //printer.ClearBuffer();
+            this.LogInfo($"发送零件[{partIndex+1}]喷码命令:{sprayStr}");
+            var ret = printer.SendCmd(sprayStr);
+            return (ret == Device.InkjetPrinter.XinShanLianPUV.RetValue.Success) ? ActivityResult.Completed : ActivityResult.Failed;
+        }
+
+        /// <summary>
+        /// 进行二维码喷码
+        /// </summary>
+        /// <param name="partIndex">索引从0开始，-1表示使用NestWorkflow当前零件索引</param>
+        /// <returns>返回执行结果</returns>
+        public async Task<ActivityResult> PrintQRCode(int partIndex = -1)
+        {
+            if (null == Nest)
+            {
+                this.LogError("没加载喷码Nest");
+                this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintQRCode。");
+                return ActivityResult.Failed;
+            }
+            var nest = Nest;
+
+            if (-1 == partIndex)
+            {
+                partIndex = CurPartIndex;
+            }
+
+            if(partIndex >= nest.Parts.Count)
+            {
+                this.LogError($"零件索引[{partIndex}]超出范围");
+                this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintQRCode。");
+                return ActivityResult.Failed;
+            }
+            CurPartIndex = partIndex;
+
+            var part = nest.Parts[partIndex];
+            this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}");
+
+            var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            //// 1.喷码软件停止
+            //var printRet = printer.StopPrint();
+            //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            //{
+            //    log.Warn($"喷码软件停止失败，返回值={printRet}");
+            //}
+
+            // 2.1 喷码前先启动在清除（2025/5/16）
+            var res = printer.GetStatus();
+            int i = 0;
+            if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                while (true)
+                {
+                    i++;
+                    if (CancellationToken.IsCancellationRequested)
+                    {
+                        Logger.Warn("取消喷码操作");
+                        return ActivityResult.Failed;
+                    }
+                    res = printer.StartPrint();
+                    if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                    {
+                        Logger.Error("喷码机重新启动失败！");
+                        Task.Delay(1000).Wait();
+                    }
+                    else
+                    {
+                        Logger.Info("喷码机重新启动成功。");
+                        break;
+                    }
+                    if(i> 5) 
+                    {
+                        Logger.Error("喷码机重新启动超时");
+                        return ActivityResult.Failed;
+                    }
+                }
+               
+                //res = printer.ClearBuffer();
+            }
+            else
+            {
+                //res = printer.ClearBuffer();
+            }
+
+            //判断喷码机是否上电
+            var StatusRes = printer.GetStatus();
+            if(StatusRes != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success) 
+            {
+                Logger.Error($"喷码机未就绪，返回值={StatusRes}");
+                return ActivityResult.Failed;
+            }
+                
+            // 2.切换分页打印模式
+            var printRet = printer.PrintMethodPaging();
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Error($"切换分页打印模式失败，返回值={printRet}");
+                return ActivityResult.Failed;
+            }
+            //// 3.喷码软件启动
+            //printRet = printer.StartPrint();
+            //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            //{
+            //    log.Error($"喷码软件启动失败，返回值={printRet}");
+            //    return ActivityResult.Failed;
+            //}
+
+            // 4.发送喷码内容
+            var aRet = await WritePrinterContent(partIndex);
+            if (!aRet.IsCompleted)
+            {
+                return aRet;
+            }
+
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+
+            aRet = await CallPostScript($"零件[{partIndex + 1}]喷码", "RP_PRINT_QRCODE", "A_INKJET_AUTO",
+            (Robim.Data.Process.Process scriptProcess) =>
+            {
+                this.LogDebug($"开始读取R[101]");
+                float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
+                this.LogDebug($"读取R[101]型材端面测量差={measureResult:F2}");
+
+
+                //R[53]:喷码位喷码轴值=660+喷码位置-R[101]
+                //R[50]:型材面板投影
+                //R[51]:型材腹板投影
+                //R[52]:型材总投影
+                //R[54]:喷码X
+                //R[55]:喷码Y(取负值）
+                //R[56]:喷码Z
+                //R[57]:型材角度
+                //float tagLen = 125;    // 喷码长度
+                double angleFlange = AddScriptParam(scriptProcess, part, measureResult);
+                double angleWeb = 90 - angleFlange;
+                //AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X - (tagLen / 2), "喷码X");
+                AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X , "喷码X");
+
+                float saftyMargin = NestWorkflow.Config.InjetPrinterSafetyMargin;
+                float saftyMarginY = (float)(saftyMargin * Math.Cos(angleWeb * Math.PI / 180));
+                float y = (float)part.TagPose.Position.Y;
+                log.Debug($"面板水平夹角={angleFlange:F2}°，腹板水平夹角={angleWeb:F2}");
+                log.Debug($"安全边距={saftyMargin:F2}，安全边距Y轴投影={saftyMarginY:F2}, 喷码Y坐标为{y:F2}");
+                if (y< saftyMarginY)
+                {
+                    log.Warn($"喷码Y坐标为{y:F2},小于安全边距Y轴投影，强制y={saftyMarginY:F2}");
+                    y = saftyMarginY;
+                }
+                AddSetVar(scriptProcess, 55, -y, "喷码Y(取负值）");
+                AddSetVar(scriptProcess, 56, (float)part.TagPose.Position.Z, "喷码Z");
+                AddSetVar(scriptProcess, 65, (float)part.Length, "零件长度");
+                AddSetVar(scriptProcess, 66, (float)part.Length <= 500 ? 1 : 2, "喷码模板");
+
+            });
+
+            if (!aRet.IsCompleted)
+            {
+                this.LogError($"零件[{partIndex + 1}]喷码失败，返回结果：{aRet}。对喷码机进行复位，等待下次喷码。");
+                // 这里不用await,节省时间让喷码机复位在后台慢慢进行
+                _ = printer.ResetAsync();
+                return aRet;
+            }
+
+            // 当最后一个零件喷码完成后停止喷码
+            //if (IsLastPart)
+            //{
+            //    this.LogInfo($"零件[{partIndex + 1}]为最后一个零件，整根型材喷码完成，停止喷码。");
+            //    res = printer.StopPrint();
+            //}
+
+            return ActivityResult.Completed;
+        }
+
+        public async Task<ActivityResult> RobotGoHomeAll()
+        {
+            //回Home的时候再发停止
+            var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            printer.StopPrint();
+
+            return await CallPostScript("喷码回Home", "RP_GO_HOME", "A_HOME_ALL");
+        }
+
+        public async Task<ActivityResult> RobotGoHome()
+        {
+            //回Home的时候再发停止
+            var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            printer.StopPrint();
+
+            return await CallPostScript("喷码本体回Home", "RP_ROBOT_GO_HOME", "A_HOME");
+        }
+
+
+        /// <summary>
+        /// 从工件坐标到打印坐标
+        /// </summary>
+        /// <param name="pose"></param>
+        /// <param name="selfModify"></param>
+        /// <returns></returns>
+        public RDP.Pose WorkpieceToPrint(RDP.Pose pose, bool selfModify = false)
+        {
+            RDP.Pose newPose = selfModify ? pose : pose.Clone();
+
+            log.Debug($"x={newPose.Position.X:F2} -> {Nest.Profile.UsedLength - newPose.Position.X:F2}");
+            newPose.Position.X = Nest.Profile.UsedLength - newPose.Position.X;
+            newPose.Position.Y = -newPose.Position.Y - Nest.Profile.ParamB / 2;
+            return newPose;
+        }
+
+        /// <summary>
+        /// 打印逆直线
+        /// </summary>
+        /// <param name="partIndex"></param>
+        /// <returns></returns>
+        public async Task<ActivityResult> PrintBendingLine(int partIndex = -1)
+        {
+            if (null == Nest)
+            {
+                this.LogError("没加载喷码Nest");
+                this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintQRCode。");
+                return ActivityResult.Failed;
+            }
+            var nest = Nest;
+
+            if (-1 == partIndex)
+            {
+                partIndex = CurPartIndex;
+            }
+
+            if (partIndex >= nest.Parts.Count)
+            {
+                this.LogError($"零件索引[{partIndex}]超出范围");
+                this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintBendingLine。");
+                return ActivityResult.Failed;
+            }
+            CurPartIndex = partIndex;
+
+            var part = nest.Parts[partIndex];
+            this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}");
+
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            this.LogDebug($"开始读取R[101]");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
+            this.LogDebug($"读取R[101]型材端面测量差={measureResult:F2}");
+
+
+            var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+            //// 1.喷码软件停止
+            //var printRet = printer.StopPrint();
+            //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            //{
+            //    log.Warn($"喷码软件停止失败，返回值={printRet}");
+            //}
+            // 2.切换连续打印模式
+            var printRet = printer.PrintMethodContinuous();
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Error($"切换分页打印模式失败，返回值={printRet}");
+                return ActivityResult.Failed;
+            }
+            //// 3.喷码软件启动
+            //printRet = printer.StartPrint();
+            //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            //{
+            //    log.Error($"喷码软件启动失败，返回值={printRet}");
+            //    return ActivityResult.Failed;
+            //}
+            //// 4.发送逆直线模板
+            string sprayStr = $"@PrintData|3.zhl@";
+            this.LogInfo($"发送零件[{partIndex + 1}]喷逆直线模板命令:{sprayStr}");
+            printRet = printer.SendCmd(sprayStr);
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Error($"发送逆直线模板失败，返回值={printRet}");
+                return ActivityResult.Failed;
+            }
+
+
+            // 生成逆直线后处理
+            var procList = GenBendingScript(part, measureResult);
+
+            for(int i = 0;i < procList.Count; i ++)
+            {
+                var scriptProcess = procList[i];
+                var src = NestWorkflow.Executor.CutRobot.GenerateRobotProgram(scriptProcess);
+                this.LogInfo($"生成逆直线后处理{src.Name},开始上传...");
+                var bret = NestWorkflow.Executor.CutRobot.UploadScript(src);
+                if (!bret)
+                {
+                    this.LogError($"逆直线后处理{src.Name}上传失败！停止执行。");
+                    //ret.Ret = ErrorCode.Error;
+                }
+                else
+                {
+                    this.LogInfo($"逆直线后处理{src.Name},上传成功。");
+                }
+            }    
+
+            return ActivityResult.Completed;
+        }
+
+        /// <summary>
+        /// 因为喷码和喷逆直线都要用到，就把这里单独摘出来了
+        /// </summary>
+        /// <param name="scriptProcess"></param>
+        /// <param name="part"></param>
+        /// <param name="measureResult"></param>
+        double AddScriptParam(RDP.Process scriptProcess, Part part, float measureResult)
+        {
+            //R[53]:喷码位喷码轴值=460+喷码位置-R[101]
+            //R[50]:型材面板投影
+            //R[51]:型材腹板投影
+            //R[52]:型材总投影
+            //R[54]:喷码X
+            //R[55]:喷码Y(取负值）
+            //R[56]:喷码Z
+            //R[57]:型材角度
+            //float tagLen = 125;    // 喷码长度
+            float tagLen = part.Length <= 500 ? 200 : 320;
+            float originPos = NestWorkflow.Config.InjetPrinterExtAxisOrigin;
+            this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
+            float extAxisValue = (float)(originPos + part.TagPose.Position.X - measureResult);
+            this.LogInfo($"喷码位喷码轴值: {originPos:F2}+{part.TagPose.Position.X:F2}-{measureResult:F2}={extAxisValue:F2}");
+            AddSetVar(scriptProcess, 53, (float)extAxisValue - (tagLen / 2), "喷码位喷码轴值={originPos:F2}+喷码位置-R[101]");
+            AddSetVar(scriptProcess, 50, (float)Nest.Profile.FlangeProjectionWidth, "型材面板投影");
+            AddSetVar(scriptProcess, 51, (float)Nest.Profile.WebProjectionWidth, "型材腹板投影");
+            AddSetVar(scriptProcess, 52, (float)(Nest.Profile.FlangeProjectionWidth + Nest.Profile.WebProjectionWidth), "型材总投影");
+            //AddSetVar(scriptProcess, 65, (float)part.Length, "零件长度");
+            //AddSetVar(scriptProcess, 66, (float)part.Length <= 500 ? 1 : 2, "喷码模板");
+
+            // 角度为面板和水平面的夹角
+            //
+            //                  \  面板
+            //                   \
+            //  ------------------
+            //      水平面
+            float webLen = Nest.Profile.ParamB;
+            float webThick = Nest.Profile.ParamD;
+            float flangeLen = Nest.Profile.ParamA;
+            double adjacentLeg = flangeLen;
+            double oppositeLeg = Math.Sqrt(webLen * webLen + webThick * webThick);
+            double angleFlange = Math.Atan(oppositeLeg / adjacentLeg) / Math.PI * 180;
+            AddSetVar(scriptProcess, 57, (float)angleFlange, "型材角度(Degree)");
+
+            return angleFlange;
+        }
+
+        /// <summary>
+        /// 生成逆直线后处理
+        /// </summary>
+        /// <param name="part"></param>
+        /// <returns></returns>
+        public List<RDP.Process> GenBendingScript(Part part, float measureResult)
+        {
+            // 生成逆直线后处理的需求聊天记录
+            // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ%2F42FisFgAM%3D
+
+            //part.BendingTableGroup.BendingTable
+
+            List<RDP.Process> procList = new List<RDP.Process>();
+
+            foreach (var curve in part.BendingTableGroup.ContourCurves)
+            {
+                if (curve.PolyLineCurve is null)
+                    continue;
+
+                var process = curve.PolyLineCurve.ToProcess();
+
+                process.ForEach((Robim.Data.Process.ProcArmExecutePlan armExecutePlan) =>
+                {
+                    foreach (var armExecutionData in armExecutePlan.ArmExecutionData)
+                    {
+                        for(int i = 0;i < armExecutionData.TargetPoint.Count; i ++)
+                        {
+                            var point = armExecutionData.TargetPoint[i];
+                            //point.Pose.Orientation = 
+                            WorkpieceToPrint(point.Pose, true);
+                            //point.Pose.ToMatrix4x4 = measureResult
+                            point.Pose.Position.Y /= 2; // 先把尺寸减半为了测试
+
+                            // 定制生成的后处理
+                            point.ArmOffset = ArmOffset.Create(ArmOffsetRefType.Tool, ArmOffsetScopeType.SinglePoint, 58);
+                        }
+                        var t = armExecutionData.TargetPoint.Clone().Reverse();
+                        armExecutionData.TargetPoint.Clear();
+                        armExecutionData.TargetPoint.AddRange(t);
+
+                    }
+                    return true;
+                });
+
+                foreach(var bendingTable in part.BendingTableGroup.BendingTable)
+                {
+                    Robim.Data.Process.ArmExecutionData armExecutionData = new Robim.Data.Process.ArmExecutionData();
+                    armExecutionData.Type = RDP.ArmExecutionData.Types.Type.Line;
+
+                    for (int i = 0; i <  bendingTable.Points.Count; i ++)
+                    {
+                        var point = bendingTable.Points[i];
+                        var targPoint = new RDP.TargetPoint
+                        {
+                            Pose = Pose.Create(point.U, point.V, 0)
+                        };
+                        armExecutionData.TargetPoint.Add(targPoint);
+                    }
+                }
+
+
+                // 生成靠近的移动指令（第一个点靠近)
+                var procApproach = process.Clone();
+                (ProcArmExecutePlan approachExe, var approachSeq, var approachIndex) = procApproach.Find<ProcArmExecutePlan>();
+                var firstPoint = approachExe?.ArmExecutionData[0].TargetPoint[0];
+                approachExe?.ArmExecutionData[0].TargetPoint.Clear();
+                approachExe?.ArmExecutionData[0].TargetPoint.Add(firstPoint);
+
+
+                Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+                scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+                scriptProcess.ProcessSequence.Name = $"RP_BENDING_CURVE";
+
+                // 写型材和零件信息
+                AddScriptParam(scriptProcess, part, measureResult);
+
+
+                scriptProcess.AddProc(RDP.ProcDeclareArmOffset.Create(ArmOffsetRefType.User, 58));
+                scriptProcess.AddProc(procApproach);
+                scriptProcess.AddCustomCommand("CALL A_INKJET_START");
+                scriptProcess.AddProc(process);
+                scriptProcess.AddCustomCommand("CALL A_INKJET_STOP");
+
+                procList.Add(scriptProcess);
+            }
+
+            return procList;
+        }
+
+        
+
+
+        #endregion ExecuteMethod
+
+    }
+}
