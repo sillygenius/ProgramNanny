@@ -2537,12 +2537,18 @@ namespace Robim.Execution.ProfileCutting
         protected async Task<ActivityResult> ShiftCutting(MacroContext activityContext)
         {
             const double SHIFT_VAL = 10;
+            double shiftVal = SHIFT_VAL;
+            if(activityContext?.HasParam("SHIFT_VAL") == true)
+            {
+                shiftVal = activityContext.GetParam<double>("SHIFT_VAL");
+            }
+
             var process = WorkProcess;
             process.ForEach<RDP.ArmExecutionData>((armExecuteData) =>
             {
                 foreach(var targetPoint in armExecuteData.TargetPoint)
                 {
-                    targetPoint.ExternalAxis[0] += SHIFT_VAL;
+                    targetPoint.ExternalAxis[0] += shiftVal;
                 }
                 return true;
             });

@@ -214,6 +214,24 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         bret = await WaitForRobotFinish(ret, false);
                         status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.跳点切割失败;
                         break;
+                    case ZY_切割参数字节_Value.移位切割:
+                        this.LogWarn($"移位切割指令。执行回Home点。[{partIdx}]宏[{macroIdx}]");
+                        // 先回home点
+                        this.LogInfo($"先回home点。");
+                        ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
+                        bret = await WaitForRobotFinish(ret, false);
+                        // 读取移位值
+                        float shiftVal = plc.ReadValue<float>(ZYB_NodeID_移位切割距离, true);
+                        log.Info($"从{ZYB_NodeID_移位切割距离}读取移位切割距离={shiftVal:F2}。");
+                        var ac = new Workflow.ActivityContext();
+                        ac.SetParam("SHIFT_VAL", shiftVal);
+                        ret = await MacroWorkflow.RunAsync(Actions.ShiftCutting, ac);
+                        // 再继续切割
+                        this.LogInfo($"再继续切割。");
+                        ret = await ProcessMacroWithRetry(partIdx - 1, macroIdx - 1);
+                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.移位切割失败;
+                        break;
+
                     case ZY_切割参数字节_Value.机器人回HOME:
                         this.LogInfo($"执行回home点。");
                         ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
