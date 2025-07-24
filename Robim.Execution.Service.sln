@@ -1,0 +1,49 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36301.6
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Robim.Execution.Client", "src\Robim.Execution.Client\Robim.Execution.Client.csproj", "{C81CB2CB-96AE-69E8-7B4B-3380805414E3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Robim.Data", "..\robim_data\src\Robim.Data\Robim.Data.csproj", "{8A39DE33-15AE-F716-B412-F1BE8B0F9529}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Robim.Execution.Service", "src\Robim.Execution.Service\Robim.Execution.Service.csproj", "{9EA07863-496D-C7BC-1455-288D05453097}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Robim.Execution.Server", "src\Robim.Execution.Server\Robim.Execution.Server.csproj", "{B26AA96D-1109-49AC-8BF8-7F7EC805FC74}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Robim.Service.Core", "..\robim_data\src\Robim.Service.Core\Robim.Service.Core.csproj", "{8A074FEA-0025-1C7F-D279-8469506ECEC1}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C81CB2CB-96AE-69E8-7B4B-3380805414E3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C81CB2CB-96AE-69E8-7B4B-3380805414E3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C81CB2CB-96AE-69E8-7B4B-3380805414E3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C81CB2CB-96AE-69E8-7B4B-3380805414E3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8A39DE33-15AE-F716-B412-F1BE8B0F9529}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8A39DE33-15AE-F716-B412-F1BE8B0F9529}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8A39DE33-15AE-F716-B412-F1BE8B0F9529}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8A39DE33-15AE-F716-B412-F1BE8B0F9529}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9EA07863-496D-C7BC-1455-288D05453097}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9EA07863-496D-C7BC-1455-288D05453097}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9EA07863-496D-C7BC-1455-288D05453097}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9EA07863-496D-C7BC-1455-288D05453097}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B26AA96D-1109-49AC-8BF8-7F7EC805FC74}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B26AA96D-1109-49AC-8BF8-7F7EC805FC74}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B26AA96D-1109-49AC-8BF8-7F7EC805FC74}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B26AA96D-1109-49AC-8BF8-7F7EC805FC74}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8A074FEA-0025-1C7F-D279-8469506ECEC1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8A074FEA-0025-1C7F-D279-8469506ECEC1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8A074FEA-0025-1C7F-D279-8469506ECEC1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8A074FEA-0025-1C7F-D279-8469506ECEC1}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {1F63ABC6-C799-4C86-BB1B-1DA9771A8F80}
+	EndGlobalSection
+EndGlobal
