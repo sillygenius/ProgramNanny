@@ -268,102 +268,6 @@ namespace Robim.Execution.Test
             return;
         }
 
-        private async void OnButtonTest_Click(object sender, RoutedEventArgs e)
-        {
-            //foreach (var item in Robim.Device.PLC.ProfilePLC.nameValueDict_)
-            //{
-            //    //this.LogDebug($"{item.Key}: {item.Value}");
-            //    Console.WriteLine($"{item.Key, -15}: {item.Value}");
-            //}
-
-            //var ret = await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
-            var t = async () =>
-            {
-                var dm = NestWorkflow.Instance.DeviceManager;
-                var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
-
-                //await plc.SimTriggerEventAsync("CutStatusChanged", 3);
-                if (plc is SimProfilePLC simPlc)
-                {
-                    simPlc.keyValuePairs[Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节] = "6";
-                }
-                await Task.Run(() =>
-                {
-                    plc.SimTriggerEventAsync("CutControlByteChanged", 6);
-                });
-                await Task.Run(() => {
-                    Thread.Sleep(1000);
-                });
-                if (plc is SimProfilePLC simPlc2)
-                {
-                    simPlc2.keyValuePairs[Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节] = "0";
-                }
-                //await plc.SimTriggerEventAsync("CutControlByteChanged", 0);
-            };
-            await t();
-            return;
-            await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
-            return;
-
-            this.LogInfo($"点击了按钮【{((Button)sender).Content}】");
-
-            SaveFileDialog sfd = new SaveFileDialog()
-            {
-                Title = "选择文件",
-                FileName = "DeviceManager.json",
-                FilterIndex = 1,
-                RestoreDirectory = true,
-                DefaultExt = "",
-                Filter = "JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
-                OverwritePrompt = true,
-            };
-            if (sfd.ShowDialog() != true)
-            {
-                return;
-            }
-            string cfgFile = sfd.FileName;
-            Robim.Device.DeviceManager.SaveExampleConfigFile(cfgFile);
-            //NestWorkflow.Config.LocalConfig ??= new WorkflowLocalConfig();
-            //NestWorkflow.Config.LocalConfig.LaserMaxError = 123456;
-            //NestWorkflow.Config.LocalConfig.LaserEnableMacroPosition = WorkflowConfig.Types.MacroPosition.Left | WorkflowConfig.Types.MacroPosition.Right;
-            //NestWorkflow.SaveCfgToFile(NestWorkflow.Config, cfgFile);
-
-            MessageBox.Show($"{cfgFile} saved.");
-            return;
-
-
-            await NestWorkflow.SimPlcFullWorkflow();
-            return;
-
-
-            var signal = NestWorkflow.Instance.GetSignal(1);
-            if (null == signal || signal.State == NestWorkflow.SignalState.Off)
-            {
-                NestWorkflow.Instance.SetSignal(1, NestWorkflow.SignalState.On, "桁架开");
-            }
-            else
-            {
-                NestWorkflow.Instance.SetSignal(1, NestWorkflow.SignalState.Off, "关了");
-            }
-
-            return;
-
-            NestWorkflow.test();
-            return;
-
-            //this.MouseEnter
-
-
-            var dm = NestWorkflow.Instance.DeviceManager;
-            var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
-            var powerConsumption = plc.ReadNamedValueAsync<double>("能耗");
-            var airPressure = plc.ReadNamedValueAsync<double>("气压");
-            this.LogInfo($"能耗={powerConsumption:F2}W");
-            this.LogInfo($"气压={airPressure:F2}MPA");
-        }
-
-
-
         private async void OnButtonTestService_Click(object sender, RoutedEventArgs e)
         {
             string orderPartId = "e236264b-6a0f-4294-9776-2d20e1a96ad0";
@@ -1735,5 +1639,108 @@ namespace Robim.Execution.Test
             var arcTimes = robot.RpRobotInterface.ReadVarInt("R[172]");
             this.LogInfo($"开弧次数R[172]={arcTimes}");
         }
+
+
+        private async void OnButtonTest_Click(object sender, RoutedEventArgs e)
+        {
+            Logger.Info($"点击了按钮【{((Button)sender).Content}】");
+
+            await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
+            return;
+
+            Logger.InfoWithContext("点击了按钮。22", ("id", 100), ("name", "foo"));
+            Logger.Info($"点击了按钮【{((Button)sender).Content}】33");
+
+            //foreach (var item in Robim.Device.PLC.ProfilePLC.nameValueDict_)
+            //{
+            //    //this.LogDebug($"{item.Key}: {item.Value}");
+            //    Console.WriteLine($"{item.Key, -15}: {item.Value}");
+            //}
+
+            //var ret = await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
+            var t = async () =>
+            {
+                var dm = NestWorkflow.Instance.DeviceManager;
+                var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
+
+                //await plc.SimTriggerEventAsync("CutStatusChanged", 3);
+                if (plc is SimProfilePLC simPlc)
+                {
+                    simPlc.keyValuePairs[Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节] = "6";
+                }
+                await Task.Run(() =>
+                {
+                    plc.SimTriggerEventAsync("CutControlByteChanged", 6);
+                });
+                await Task.Run(() => {
+                    Thread.Sleep(1000);
+                });
+                if (plc is SimProfilePLC simPlc2)
+                {
+                    simPlc2.keyValuePairs[Robim.Device.PLC.ProfilePLC.NodeID_切割控制字节] = "0";
+                }
+                //await plc.SimTriggerEventAsync("CutControlByteChanged", 0);
+            };
+            await t();
+            return;
+
+
+            this.LogInfo($"点击了按钮【{((Button)sender).Content}】");
+
+            SaveFileDialog sfd = new SaveFileDialog()
+            {
+                Title = "选择文件",
+                FileName = "DeviceManager.json",
+                FilterIndex = 1,
+                RestoreDirectory = true,
+                DefaultExt = "",
+                Filter = "JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
+                OverwritePrompt = true,
+            };
+            if (sfd.ShowDialog() != true)
+            {
+                return;
+            }
+            string cfgFile = sfd.FileName;
+            Robim.Device.DeviceManager.SaveExampleConfigFile(cfgFile);
+            //NestWorkflow.Config.LocalConfig ??= new WorkflowLocalConfig();
+            //NestWorkflow.Config.LocalConfig.LaserMaxError = 123456;
+            //NestWorkflow.Config.LocalConfig.LaserEnableMacroPosition = WorkflowConfig.Types.MacroPosition.Left | WorkflowConfig.Types.MacroPosition.Right;
+            //NestWorkflow.SaveCfgToFile(NestWorkflow.Config, cfgFile);
+
+            MessageBox.Show($"{cfgFile} saved.");
+            return;
+
+
+            await NestWorkflow.SimPlcFullWorkflow();
+            return;
+
+
+            var signal = NestWorkflow.Instance.GetSignal(1);
+            if (null == signal || signal.State == NestWorkflow.SignalState.Off)
+            {
+                NestWorkflow.Instance.SetSignal(1, NestWorkflow.SignalState.On, "桁架开");
+            }
+            else
+            {
+                NestWorkflow.Instance.SetSignal(1, NestWorkflow.SignalState.Off, "关了");
+            }
+
+            return;
+
+            NestWorkflow.test();
+            return;
+
+            //this.MouseEnter
+
+
+            var dm = NestWorkflow.Instance.DeviceManager;
+            var plc = dm.GetDevice<Robim.Device.PLC.PLC>();
+            var powerConsumption = plc.ReadNamedValueAsync<double>("能耗");
+            var airPressure = plc.ReadNamedValueAsync<double>("气压");
+            this.LogInfo($"能耗={powerConsumption:F2}W");
+            this.LogInfo($"气压={airPressure:F2}MPA");
+        }
+
     }
 }

@@ -94,6 +94,24 @@
 	  <None Update="cfg\xn_b\NestWorkflow.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
+	  <None Update="cfg\WaiGaoQiao\DeviceManager.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao\NestWorkflow.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao\Planner.cfg">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_sim\DeviceManager.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_sim\NestWorkflow.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_sim\Planner.cfg">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
 	  <None Update="cfg\ZhongYuan_sim\DeviceManager.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>

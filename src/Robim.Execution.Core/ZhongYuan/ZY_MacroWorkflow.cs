@@ -390,7 +390,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var robot = activityContext.Executor.CutRobot;
 
             //机器人坐标系下，外部轴实际方向
-            double[] translation = { -0.00916534, 0.99991653, -0.00910613 };
+            double[] translation = { -0.0098769, 0.999918, -0.00811689 };
 
             // 将数组转换为 Vector<double>
             var axis = Vector<double>.Build.DenseOfArray(translation);

@@ -14,8 +14,6 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
-using static Microsoft.AspNetCore.Hosting.Internal.HostingApplication;
-using static Robim.Execution.ProfileCutting.NestWorkflow;
 using ILogger = RP.Log.ILogger;
 using RDP = Robim.Data.Process;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -1563,6 +1561,51 @@ namespace Robim.Execution.ProfileCutting
                 ProcessMacroIsRunning = false;
             }
         }
+
+        /// <summary>
+        /// 带重试的宏加工
+        /// </summary>
+        /// <param name="partIndex"></param>
+        /// <param name="macroIndex"></param>
+        /// <param name="runProcess"></param>
+        /// <param name="setLaserCfg"></param>
+        /// <param name="maxRetries"></param>
+        /// <returns></returns>
+        public async Task<ActivityResult> ProcessMacroWithRetry(int partIndex, int macroIndex, bool runProcess = true, bool setLaserCfg = false, int maxRetries = 3)
+        {
+            ActivityResult result = ActivityResult.Failed;
+            int retryCount = 0;
+            while (retryCount < maxRetries)
+            {
+                result = await ProcessMacro(partIndex, macroIndex, runProcess, setLaserCfg);
+                bool bret = await WaitForRobotFinish(result, false);
+                if (bret)
+                {
+                    return result;
+                }
+
+                var robot = Executor.CutRobot;
+                // R[169]起弧失败起弧状态状态字 -  10:起弧失败  20:起弧失败异常反馈
+                string? arcFlag = robot.RpRobotInterface.ReadVar("R[169]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                log.Debug($"R[169]={arcFlag}");
+                // 只有是起弧失败才重试
+                if ("10" != arcFlag)
+                {
+                    return result;
+                }
+                var ret2 = robot.RpRobotInterface.WriteVar($"R[169]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                log.Info($"读取到R[169]={arcFlag}, 写入反馈R[169]=20");
+
+                log.Warn($"零件[{partIndex + 1}]宏[{macroIndex + 1}]加工失败，正在跳点重试... {retryCount}/{maxRetries}");
+                var ret = await MacroWorkflow.RunAsync(Actions.NextPointArc);
+                bret = await WaitForRobotFinish(ret, false);
+
+                retryCount++;
+            }
+            log.Error($"零件[{partIndex + 1}]宏[{macroIndex + 1}]加工失败，已达到最大重试次数{maxRetries}。");
+            return result;
+        }
+
 
         /// <summary>
         /// 加工一个指定的零件
@@ -3156,6 +3199,53 @@ namespace Robim.Execution.ProfileCutting
             plcNest.Parts.Add(remnantPart);
 
             return plcNest;
+        }
+
+
+
+        struct NestWorkflowCheckpoint
+        {
+            static readonly string SavePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Checkpoints");
+            static readonly string ChecpointFilePathName = Path.Combine(SavePath, "NestWorkflowCheckpoint.json");
+            static readonly string NestFilePathName = Path.Combine(SavePath, "NestWorkflowNest.json");
+            public NestWorkflowCheckpoint(NestWorkflow nestWorkflow)
+            {
+                Nest = nestWorkflow.Nest;
+                CurPartIndex = nestWorkflow.CurPartIndex;
+                CurMacroIndex = nestWorkflow.CurMacroIndex;
+            }
+            [JsonIgnore]
+            public Nest? Nest { get; set; }
+            public int CurPartIndex { get; set; }
+            public int CurMacroIndex { get; set; }
+
+            public static void Save(NestWorkflow nestWorkflow)
+            {
+                NestWorkflowCheckpoint checkpoint = new NestWorkflowCheckpoint(nestWorkflow);
+                //RP.Common.Json.JsonExtention.ToJson(
+                //    checkpoint,
+                //    ChecpointFilePathName,
+                //    true);
+            }
+        }
+
+        /// <summary>
+        /// 保存当前工作流的检查点
+        /// </summary>
+        public override void SaveCheckpoint()
+        {
+            //RP.Common.Json.JsonExtention.ToJson(
+            //    new NestWorkflowCheckpoint(this),
+            //    Path.Combine(WorkflowConfig.CheckpointPath, $"{this.GetType().Name}.json"),
+            //    true);
+
+        }
+
+        /// <summary>
+        /// 恢复工作流到最近的检查点
+        /// </summary>
+        public override void RestoreFromCheckpoint()
+        {
         }
 
         public void test()

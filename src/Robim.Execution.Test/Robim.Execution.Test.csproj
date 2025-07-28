@@ -42,7 +42,7 @@
 	  </Compile>
 	</ItemGroup>
 	<ItemGroup>
-	  <None Update="log4net.config">
+	  <None Update="log4net_old.config">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
 	</ItemGroup>
