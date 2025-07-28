@@ -101,42 +101,5 @@ namespace Robim.Execution.ProfileCutting.JdTestStation
             return ToActivityResult(ret);
             //return ActivityResult.Completed;
         }
-
-
-        /// <summary>
-        /// 回到切割的起始点
-        /// </summary>
-        /// <param name="activityContext"></param>
-        /// <returns></returns>
-        protected async Task<ActivityResult> MoveToStartPoint(MacroContext activityContext)
-        {
-            //RDP.Pose firstPose = null;
-            //RDP.Pose refSysPose = null;
-            RDP.JointState firstJoints = null;
-            WorkProcess.ForEach<RDP.ProcArmExecutePlan>((x) =>
-            {
-                foreach (var exeData in x.ArmExecutionData)
-                {
-                    if (exeData.Type == ArmExecutionData.Types.Type.Ptp)
-                    {
-                        //refSysPose = exeData.RefSys;
-                        //firstPose = exeData.TargetPoint.First().Pose;
-                        firstJoints = new JointState();
-                        firstJoints.Position.AddRange(exeData.TargetPoint.First().Positions);
-                        return false;
-                    }
-                }
-                return true;
-            });
-            if (null == firstJoints)
-            {
-                this.LogError($"找不到可以用的Ptp数据，无法找到起始点");
-                return ActivityResult.Failed;
-            }
-
-            await GoCustomPose(activityContext, firstJoints, "RP_GO_START_POINT");
-
-            return ActivityResult.Completed;
-        }
     }
 }

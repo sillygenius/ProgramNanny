@@ -270,6 +270,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.UnloadPart, UnloadPart, false);    // 零件下料放在零件里执行
             AddChildActivity(Actions.UnloadProfile, UnloadProfile, false);  // 型材下料放到型材Nest执行流程里
             AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
+            AddChildActivity(Actions.MoveToStartPoint, MoveToStartPoint, false);
             AddChildActivity(Actions.NextPointArc, NextPointArc, false);
 
             AddChildActivity(Actions.WriteUnloardPartToPlc, WriteUnloadPartToPlc, false);
@@ -4760,6 +4761,41 @@ namespace Robim.Execution.ProfileCutting
             return rangeArr;
         }
 
+        /// <summary>
+        /// 回到切割的起始点
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected virtual async Task<ActivityResult> MoveToStartPoint(MacroContext activityContext)
+        {
+            //RDP.Pose firstPose = null;
+            //RDP.Pose refSysPose = null;
+            RDP.JointState firstJoints = null;
+            WorkProcess.ForEach<RDP.ProcArmExecutePlan>((x) =>
+            {
+                foreach (var exeData in x.ArmExecutionData)
+                {
+                    if (exeData.Type == ArmExecutionData.Types.Type.Ptp)
+                    {
+                        //refSysPose = exeData.RefSys;
+                        //firstPose = exeData.TargetPoint.First().Pose;
+                        firstJoints = new JointState();
+                        firstJoints.Position.AddRange(exeData.TargetPoint.First().Positions);
+                        return false;
+                    }
+                }
+                return true;
+            });
+            if (null == firstJoints)
+            {
+                this.LogError($"找不到可以用的Ptp数据，无法找到起始点");
+                return ActivityResult.Failed;
+            }
+
+            await GoCustomPose(activityContext, firstJoints, "RP_GO_START_POINT");
+
+            return ActivityResult.Completed;
+        }
 
         #region Compensation
         /// <summary>

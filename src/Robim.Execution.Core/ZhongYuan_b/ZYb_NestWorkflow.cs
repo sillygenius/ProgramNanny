@@ -216,16 +216,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         break;
                     case ZY_切割参数字节_Value.移位切割:
                         this.LogWarn($"移位切割指令。执行回Home点。[{partIdx}]宏[{macroIdx}]");
-                        // 先回home点
-                        this.LogInfo($"先回home点。");
-                        ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
-                        bret = await WaitForRobotFinish(ret, false);
                         // 读取移位值
                         float shiftVal = plc.ReadValue<float>(ZYB_NodeID_移位切割距离, true);
                         log.Info($"从{ZYB_NodeID_移位切割距离}读取移位切割距离={shiftVal:F2}。");
                         var ac = new Workflow.ActivityContext();
                         ac.SetParam("SHIFT_VAL", shiftVal);
                         ret = await MacroWorkflow.RunAsync(Actions.ShiftCutting, ac);
+                        // 先规划到宏的起始点
+                        this.LogInfo($"先规划到宏的起始点。");
+                        ret = await MacroWorkflow.RunAsync(Actions.MoveToStartPoint);
+                        bret = await WaitForRobotFinish(ret, false);
                         // 再继续切割
                         this.LogInfo($"再继续切割。");
                         ret = await ProcessMacroWithRetry(partIdx - 1, macroIdx - 1);

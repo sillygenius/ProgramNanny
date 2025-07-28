@@ -14,8 +14,6 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
-using static Microsoft.AspNetCore.Hosting.Internal.HostingApplication;
-using static Robim.Execution.ProfileCutting.NestWorkflow;
 using ILogger = RP.Log.ILogger;
 using RDP = Robim.Data.Process;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -3201,6 +3199,53 @@ namespace Robim.Execution.ProfileCutting
             plcNest.Parts.Add(remnantPart);
 
             return plcNest;
+        }
+
+
+
+        struct NestWorkflowCheckpoint
+        {
+            static readonly string SavePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Checkpoints");
+            static readonly string ChecpointFilePathName = Path.Combine(SavePath, "NestWorkflowCheckpoint.json");
+            static readonly string NestFilePathName = Path.Combine(SavePath, "NestWorkflowNest.json");
+            public NestWorkflowCheckpoint(NestWorkflow nestWorkflow)
+            {
+                Nest = nestWorkflow.Nest;
+                CurPartIndex = nestWorkflow.CurPartIndex;
+                CurMacroIndex = nestWorkflow.CurMacroIndex;
+            }
+            [JsonIgnore]
+            public Nest? Nest { get; set; }
+            public int CurPartIndex { get; set; }
+            public int CurMacroIndex { get; set; }
+
+            public static void Save(NestWorkflow nestWorkflow)
+            {
+                NestWorkflowCheckpoint checkpoint = new NestWorkflowCheckpoint(nestWorkflow);
+                //RP.Common.Json.JsonExtention.ToJson(
+                //    checkpoint,
+                //    ChecpointFilePathName,
+                //    true);
+            }
+        }
+
+        /// <summary>
+        /// 保存当前工作流的检查点
+        /// </summary>
+        public override void SaveCheckpoint()
+        {
+            //RP.Common.Json.JsonExtention.ToJson(
+            //    new NestWorkflowCheckpoint(this),
+            //    Path.Combine(WorkflowConfig.CheckpointPath, $"{this.GetType().Name}.json"),
+            //    true);
+
+        }
+
+        /// <summary>
+        /// 恢复工作流到最近的检查点
+        /// </summary>
+        public override void RestoreFromCheckpoint()
+        {
         }
 
         public void test()

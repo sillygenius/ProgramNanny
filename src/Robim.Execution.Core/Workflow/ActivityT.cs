@@ -71,5 +71,20 @@ namespace Robim.Execution.Workflow
             return await base.OnAfterExecute(activityContext);
         }
 
+
+        /// <summary>
+        /// 保存当前工作流的检查点
+        /// </summary>
+        public virtual void SaveCheckpoint()
+        {
+        }
+
+        /// <summary>
+        /// 恢复工作流到最近的检查点
+        /// </summary>
+        public virtual void RestoreFromCheckpoint()
+        {
+        }
+
     }
 }
