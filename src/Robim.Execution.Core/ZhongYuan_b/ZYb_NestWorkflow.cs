@@ -298,6 +298,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         break;
                     case ZY_切割参数字节_Value.跳过零件:
                         this.LogInfo($"跳过零件:{partIdx}。");
+                        Logger.Info("先回Home点");
+                        ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
                         // 先切换到对应的零件
                         ret = await ProcessMacro(partIdx - 1, macroIdx - 1, false);
                         // 触发零件线体节拍切割完成消息
