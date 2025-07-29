@@ -1579,11 +1579,16 @@ namespace Robim.Execution.ProfileCutting
             }
 
             ActivityResult result = ActivityResult.Failed;
+            result = await ProcessMacro(partIndex, macroIndex, runProcess, setLaserCfg);
+            bool bret = await WaitForRobotFinish(result, false);
+            if (bret || maxRetries < 1)
+            {
+                return result;
+            }
+
             int retryCount = 0;
             while (retryCount < maxRetries)
             {
-                result = await ProcessMacro(partIndex, macroIndex, runProcess, setLaserCfg);
-                bool bret = await WaitForRobotFinish(result, false);
                 if (bret)
                 {
                     return result;
@@ -1596,12 +1601,14 @@ namespace Robim.Execution.ProfileCutting
                 // 只有是起弧失败才重试
                 if ("10" != arcFlag)
                 {
+                    log.Info($"读取到R[169]={arcFlag}, 不是10,不是起弧失败，就不自动尝试跳点{maxRetries}次了。");
                     return result;
                 }
                 var ret2 = robot.RpRobotInterface.WriteVar($"R[169]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
                 log.Info($"读取到R[169]={arcFlag}, 写入反馈R[169]=20");
 
-                log.Warn($"零件[{partIndex + 1}]宏[{macroIndex + 1}]加工失败，正在跳点重试... {retryCount}/{maxRetries}");
+                log.Warn($"零件[{partIndex + 1}]宏[{macroIndex + 1}]加工失败，正在跳点重试... {retryCount + 1}/{maxRetries}");
+                // 这个NextPointArc内部调用了Cut
                 var ret = await MacroWorkflow.RunAsync(Actions.NextPointArc);
                 bret = await WaitForRobotFinish(ret, false);
 
