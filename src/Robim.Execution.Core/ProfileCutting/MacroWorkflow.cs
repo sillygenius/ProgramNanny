@@ -4859,6 +4859,42 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
+        /// <summary>
+        /// 走到切割的终点
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected virtual async Task<ActivityResult> MoveToEndPoint(MacroContext activityContext)
+        {
+            RDP.JointState firstJoints = null;
+            RDP.Pose? refSys = null;
+            RDP.Pose? lastPose = null;
+            RDP.TargetPoint? lastTargetPoint = null;
+            WorkProcess.ForEach<RDP.ProcArmExecutePlan>((x) =>
+            {
+                foreach (var exeData in x.ArmExecutionData)
+                {
+                    if (exeData.Type == ArmExecutionData.Types.Type.Line)
+                    {
+                        lastTargetPoint = exeData.TargetPoint.Last();
+                        refSys = exeData.RefSys;
+                    }
+                }
+                return true;
+            });
+            if (null == lastTargetPoint)
+            {
+                this.LogError($"找不到可以用的Line数据，无法找到最后一个点");
+                return ActivityResult.Failed;
+            }
+
+
+
+            await GoCustomPose(activityContext, firstJoints, "RP_GO_END_POINT");
+
+            return ActivityResult.Completed;
+        }
+
         #region Compensation
         /// <summary>
         /// 根据配置参数进行补偿

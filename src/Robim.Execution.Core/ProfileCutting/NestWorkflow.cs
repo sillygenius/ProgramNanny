@@ -3245,7 +3245,7 @@ namespace Robim.Execution.ProfileCutting
                     return; // 没有变化，不需要保存
                 }
                 _checkpoint = checkpoint;
-                RP.Common.Json.JsonExtention.ToJsonFile(checkpoint, CheckpointFilePathName);
+                RP.Common.Json.JsonExtension.ToJsonFile(checkpoint, CheckpointFilePathName);
             }
         }
 

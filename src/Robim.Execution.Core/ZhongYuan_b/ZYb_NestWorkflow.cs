@@ -219,8 +219,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         // 读取移位值
                         float shiftVal = plc.ReadValue<float>(ZYB_NodeID_移位切割距离, true);
                         log.Info($"从{ZYB_NodeID_移位切割距离}读取移位切割距离={shiftVal:F2}。");
-                        var ac = new Workflow.ActivityContext();
+                        var ac = MacroWorkflow.Context.Clone();
                         ac.SetParam("SHIFT_VAL", shiftVal);
+                        
                         ret = await MacroWorkflow.RunAsync(Actions.ShiftCutting, ac);
                         // 先规划到宏的起始点
                         this.LogInfo($"先规划到宏的起始点。");
