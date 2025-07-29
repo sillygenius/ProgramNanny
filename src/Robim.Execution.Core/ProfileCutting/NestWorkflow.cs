@@ -1571,8 +1571,13 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="setLaserCfg"></param>
         /// <param name="maxRetries"></param>
         /// <returns></returns>
-        public async Task<ActivityResult> ProcessMacroWithRetry(int partIndex, int macroIndex, bool runProcess = true, bool setLaserCfg = false, int maxRetries = 3)
+        public async Task<ActivityResult> ProcessMacroWithRetry(int partIndex, int macroIndex, bool runProcess = true, bool setLaserCfg = false, int maxRetries = -1)
         {
+            if(-1 == maxRetries)
+            {
+                maxRetries = Config.ArcFailSkipPointRetryCount;
+            }
+
             ActivityResult result = ActivityResult.Failed;
             int retryCount = 0;
             while (retryCount < maxRetries)
@@ -3203,11 +3208,15 @@ namespace Robim.Execution.ProfileCutting
 
 
 
-        struct NestWorkflowCheckpoint
+        
+
+        record struct NestWorkflowCheckpoint
         {
             static readonly string SavePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Checkpoints");
-            static readonly string ChecpointFilePathName = Path.Combine(SavePath, "NestWorkflowCheckpoint.json");
+            static readonly string CheckpointFilePathName = Path.Combine(SavePath, "NestWorkflowCheckpoint.json");
             static readonly string NestFilePathName = Path.Combine(SavePath, "NestWorkflowNest.json");
+            static NestWorkflowCheckpoint _checkpoint = new NestWorkflowCheckpoint();
+
             public NestWorkflowCheckpoint(NestWorkflow nestWorkflow)
             {
                 Nest = nestWorkflow.Nest;
@@ -3222,18 +3231,23 @@ namespace Robim.Execution.ProfileCutting
             public static void Save(NestWorkflow nestWorkflow)
             {
                 NestWorkflowCheckpoint checkpoint = new NestWorkflowCheckpoint(nestWorkflow);
-                //RP.Common.Json.JsonExtention.ToJson(
-                //    checkpoint,
-                //    ChecpointFilePathName,
-                //    true);
+                if(_checkpoint == checkpoint)
+                {
+                    return; // 没有变化，不需要保存
+                }
+                _checkpoint = checkpoint;
+                RP.Common.Json.JsonExtention.ToJsonFile(checkpoint, CheckpointFilePathName);
             }
         }
+
 
         /// <summary>
         /// 保存当前工作流的检查点
         /// </summary>
         public override void SaveCheckpoint()
         {
+
+
             //RP.Common.Json.JsonExtention.ToJson(
             //    new NestWorkflowCheckpoint(this),
             //    Path.Combine(WorkflowConfig.CheckpointPath, $"{this.GetType().Name}.json"),
