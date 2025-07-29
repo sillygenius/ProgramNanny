@@ -1316,7 +1316,7 @@ namespace Robim.Execution.ProfileCutting
             //零件索引
             partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
             //型材剩余长度
-            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
+            float profileRestLen = CalcPartLeftDis(NestWorkflow.Nest, partIdx);
             //宏的索引
             Part part = NestWorkflow.Nest.Parts[partIdx];
             List<Macro> partMacros = CollectPartMacros(part);
@@ -1380,64 +1380,74 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
-        /// 计算型材剩余长度
+        /// 计算零件左端相对型材端头的距离
         /// </summary>
         /// <param name="nest"></param>
         /// <param name="macro"></param>
+        /// <param name="lowerPoint">取宏路径相对小车的最近点</param>
         /// <returns></returns>
-        protected static float CalcProfileRestLen(Nest nest, Macro macro)
+        protected float CalcPartLeftDis(Nest nest, Macro macro, bool lowerPoint = false)
         {
             int partIdx = CalcPartIndex(nest, macro);
-            return CalcProfileRestLen(nest, partIdx);
+            return CalcPartLeftDis(nest, partIdx, lowerPoint);
         }
 
-        protected static float CalcProfileRestLen(Nest nest, int curtPartIdx)
+        protected float CalcPartLeftDis(Nest nest, int curtPartIdx, bool lowerPoint = false)
         {
             float profileLength = nest.Profile.ActualLength;
-            if (nest.Profile.ActualLength == null || nest.Profile.ActualLength <= 0)
-            {
-                profileLength = nest.Profile.RawLength;
-            }
-            if (curtPartIdx <= 0)
-            {
-                return profileLength;
-            }
-            float edgeDistance = nest.NestParam.EdgeDistance;
-            float partClearance = nest.NestParam.PartClearance;
-            float bevelPartClearance = nest.NestParam.BevelPartClearance;
-            if (edgeDistance == null || edgeDistance <= 0)
-            {
-                edgeDistance = 10;
-            }
-            if (partClearance == null || partClearance <= 0)
-            {
-                partClearance = 15;
-            }
-            if (bevelPartClearance == null || bevelPartClearance <= 0)
-            {
-                bevelPartClearance = 20;
-            }
-            float profileRestLenTemp = profileLength - edgeDistance;
-            for (int partIdx = 0; partIdx < curtPartIdx; partIdx++)
-            {
-                Part part = nest.Parts[partIdx];
-                profileRestLenTemp = profileRestLenTemp - part.Length;
-                if (partIdx > 0)
-                {
-                    Part prePart = nest.Parts[partIdx - 1];
-                    if (prePart.LeftMacro.WebBevelType != BevelType.None || prePart.LeftMacro.FlangeBevelType != BevelType.None)
-                    {
-                        //有坡口
-                        profileRestLenTemp = profileRestLenTemp - bevelPartClearance;
-                    }
-                    else
-                    {
-                        //无坡口
-                        profileRestLenTemp = profileRestLenTemp - partClearance;
-                    }
-                }
-            }
-            return profileRestLenTemp;
+            //if (nest.Profile.ActualLength == null || nest.Profile.ActualLength <= 0)
+            //{
+            //    profileLength = nest.Profile.RawLength;
+            //}
+            //if (curtPartIdx <= 0)
+            //{
+            //    return profileLength;
+            //}
+            //float edgeDistance = nest.NestParam.EdgeDistance;
+            //float partClearance = nest.NestParam.PartClearance;
+            //float bevelPartClearance = nest.NestParam.BevelPartClearance;
+            //if (edgeDistance == null || edgeDistance <= 0)
+            //{
+            //    edgeDistance = 10;
+            //}
+            //if (partClearance == null || partClearance <= 0)
+            //{
+            //    partClearance = 15;
+            //}
+            //if (bevelPartClearance == null || bevelPartClearance <= 0)
+            //{
+            //    bevelPartClearance = 20;
+            //}
+            //float profileRestLenTemp = profileLength - edgeDistance;
+            //for (int partIdx = 0; partIdx < curtPartIdx; partIdx++)
+            //{
+            //    Part part = nest.Parts[partIdx];
+            //    profileRestLenTemp = profileRestLenTemp - part.Length;
+            //    if (partIdx > 0)
+            //    {
+            //        Part prePart = nest.Parts[partIdx - 1];
+            //        if (prePart.LeftMacro.WebBevelType != BevelType.None || prePart.LeftMacro.FlangeBevelType != BevelType.None)
+            //        {
+            //            //有坡口
+            //            profileRestLenTemp = profileRestLenTemp - bevelPartClearance;
+            //        }
+            //        else
+            //        {
+            //            //无坡口
+            //            profileRestLenTemp = profileRestLenTemp - partClearance;
+            //        }
+            //    }
+            //}
+            //return profileRestLenTemp;
+
+            Part curPart = Nest.Parts[partIdx];
+            //左端宏
+            Macro rightMacro = curPart.RightMacro;
+            //型材剩余长度，取左端宏路径中距离小车最近的点 
+            float profileRestLen = GetRemnantLength(NestWorkflow.Nest, rightMacro, lowerPoint);
+            //零件左端值
+            this.LogInfo($"型材剩余长度:{profileRestLen}, 取宏路径最近点：{lowerPoint}，零件:{curPart.SerialNumber},{curPart.Id},零件的左端宏：{rightMacro.SerialNumber},{rightMacro.Id}");
+            return profileRestLen;
         }
 
         /// <summary>
@@ -1608,7 +1618,7 @@ namespace Robim.Execution.ProfileCutting
             int outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
             int outHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
             //型材剩余长度
-            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, activityContext.Data);
+            float profileRestLen = CalcPartLeftDis(NestWorkflow.Nest, activityContext.Data);
             //推料值
             float pushVal = ExtractMacroMaxPushVal(WorkProcess, 0);
             //零件左端值
@@ -1951,7 +1961,7 @@ namespace Robim.Execution.ProfileCutting
                 }
             }
             //
-            float profileRestLen = CalcProfileRestLen(nest, partIdx);
+            float profileRestLen = CalcPartLeftDis(nest, partIdx);
             //切割前的推料值
             float preparePushVal = ExtractMacroPreparePushVal(macroProcess, 0);
             //零件左端值
@@ -2813,7 +2823,7 @@ namespace Robim.Execution.ProfileCutting
                 //型材下料
                 if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
                 {
-                    float restLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx+1);
+                    float restLen = CalcPartLeftDis(NestWorkflow.Nest, partIdx+1);
                     float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(macro), 0);
                     bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
                     this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand}");
@@ -4267,6 +4277,54 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
+        /// 提取宏的最后推料值
+        /// </summary>
+        /// <param name="process"></param>
+        /// <param name="extIdx"></param>
+        /// <returns></returns>
+        protected float ExtractMacroLastPushVal(Robim.Data.Process.Process process, int extIdx)
+        {
+            double extValue = int.MaxValue;
+            ExtractMacroLastPushVal(process, extIdx, ref extValue);
+            //if (extValue == int.MaxValue)
+            //{
+            //    return null;
+            //}
+            return (float) extValue;
+        }
+
+        /// <summary>
+        /// 提取切割段的最后一个LINE
+        /// </summary>
+        /// <param name="process"></param>
+        /// <returns></returns>
+        protected void ExtractMacroLastPushVal(Robim.Data.Process.Process process, int extIdx, ref double extVal)
+        {
+            if (process.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
+            {
+                if (process.ProcessSequence.Name.Contains("HOME"))
+                {
+                    //忽略回home的外部轴
+                    return;
+                }
+                foreach (var subProcss in process.ProcessSequence.ProcessList)
+                {
+                    ExtractMacroLastPushVal(subProcss, extIdx, ref extVal);
+                }
+            }
+            else if (process.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan)
+            {
+                foreach (var armExecutionData in process.ArmExecutePlan.ArmExecutionData)
+                {
+                    if (armExecutionData.Type == ArmExecutionData.Types.Type.Line)
+                    {
+                        extVal = armExecutionData.TargetPoint.Last().ExternalAxis[extIdx];
+                    }
+                }
+            }
+        }
+
+        /// <summary>
         /// 计算当前零件的宏是否和压辊干涉，当前宏、切过的宏都有可能干涉
         /// </summary>
         /// <param name="macro"></param>
@@ -4297,7 +4355,7 @@ namespace Robim.Execution.ProfileCutting
                     //跳过非缺口中间宏
                     continue;
                 }
-                if (macroItem.Id == macroItem.Id)
+                if (macroItem.Id == macro.Id)
                 {
                     break;
                 }
@@ -4311,20 +4369,15 @@ namespace Robim.Execution.ProfileCutting
                 float[]? countorRange = MacroCountorRange(macroItem, true);
                 if (countorRange == null)
                 {
-                    //double[] extRange = MacroCutExtRange(macroItem, 0);
-                    //this.LogInfo($"宏轮廓范围为空，宏：{macroItem.SerialNumber},宏id：{macroItem.Id}");
-                    //if (Math.Abs(extRange[0] - curtMacroExtRange[0]) <= 600 || Math.Abs(extRange[1] - curtMacroExtRange[1]) <= 600)
-                    //{
-                    //    this.LogInfo("宏和压辊干涉,老数据没有轮廓范围，用推料值的变化估算,宏名称：{macroItem.SerialNumber}，宏索引：{midx}，宏id:{macroItem.Id}");
-                    //    return true;
-                    //}
-                    //continue;
                     throw new Exception($"宏轮廓范围为空,宏名称：{macroItem.SerialNumber}，宏索引：{midx}，宏id:{macroItem.Id}");
                 }
-                double[] dynCountorRange = new double[2] { countorRange[0] + extValOffset[0], countorRange[1] + extValOffset[1] };
-                if (dynCountorRange[0] <= rollerRange[1] && dynCountorRange[1] >= rollerRange[0])
+                //初始切割范围
+                float[] prepareCutRange = [countorRange[0] + firstPushVal, countorRange[1] + firstPushVal];
+                //联动切割范围
+                double[] dynCutRange = { prepareCutRange[0] + extValOffset[0], prepareCutRange[1] + extValOffset[1] };
+                if (dynCutRange[0] <= rollerRange[1] && dynCutRange[1] >= rollerRange[0])
                 {
-                    this.LogInfo($"宏和压辊干涉，干涉范围：{dynCountorRange[0]},{dynCountorRange[1]}，宏名称：{macroItem.SerialNumber}，宏索引：{midx}，宏id:{macroItem.Id}");
+                    this.LogInfo($"宏和压辊干涉，干涉范围：{dynCutRange[0]:F3},{dynCutRange[1]:F3}，宏名称：{macroItem.SerialNumber}，宏索引：{midx}，宏id:{macroItem.Id}");
                     return true;
                 }
             }
@@ -4350,7 +4403,7 @@ namespace Robim.Execution.ProfileCutting
 
         /// <summary>
         /// 获取真实余料长度
-        /// </summary>   
+        /// </summary>
         public virtual float GetRemnantLength(Nest nest)
         {
             float restLen = nest.Profile.ActualLength - nest.Profile.UsedLength;
@@ -4358,19 +4411,19 @@ namespace Robim.Execution.ProfileCutting
             //最后一个切过的端宏
             Macro? lastCutEndMacro = null;
             for (int i = nest.Parts.Count - 1; i >= 0; i--)
-            {
+                {
                 Part part = nest.Parts[i];
                 if (!part.LeftMacro.Tags.Contains(TAG_SKIP_MACRO))
-                {
+                    {
                     lastCutEndMacro = part.LeftMacro;
                     break;
-                }
+                    }
                 if (!part.RightMacro.Tags.Contains(TAG_SKIP_MACRO))
-                {
+                    {
                     lastCutEndMacro = part.RightMacro;
                     break;
+                    }
                 }
-            }
             if (lastCutEndMacro == null)
             {
                 restLen = nest.Profile.ActualLength;
@@ -4387,8 +4440,9 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="nest"></param>
         /// <param name="macro"></param>
+        /// <param name="lowerPoint ">取宏路径的最小值，值越小距离小车越近</param>
         /// <returns></returns>
-        public float GetRemnantLength(Nest nest, Macro macro)
+        public float GetRemnantLength(Nest nest, Macro macro, bool lowerPoint = false)
         {
             float restLen = nest.Profile.ActualLength - nest.Profile.UsedLength;
             float[]? countorRange = MacroCountorRange(macro, true);
@@ -4400,7 +4454,14 @@ namespace Robim.Execution.ProfileCutting
                 }
                 else
                 {
-                    restLen = countorRange[1];
+                    if (lowerPoint)
+                    {
+                        restLen = countorRange[0];
+                    }
+                    else
+                    {
+                        restLen = countorRange[1];
+                    }
                 }
                 this.LogInfo($"计算指定宏后的剩余长度，宏路径X范围:({countorRange[0]},{countorRange[1]}),宏编号：{macro.SerialNumber}，宏id:{macro.Id},套料编号:{nest.SerialNumber},套料id:{nest.Id}");
             }

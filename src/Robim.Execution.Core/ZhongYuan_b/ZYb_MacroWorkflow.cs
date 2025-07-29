@@ -188,12 +188,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             int inHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
             int outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
             int outHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
-            //型材剩余长度
-            float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, activityContext.Data);
-            //推料值
-            float pushVal = ExtractMacroMaxPushVal(WorkProcess, 0);
+            //零件左端头的最近点X
+            float profileRestLen = CalcPartLeftDis(NestWorkflow.Nest, activityContext.Data, true);
+            //初始推料值
+            float pushVal = ExtractMacroPreparePushVal(WorkProcess, 0);
             //零件左端值
             float partLeftOriginDis = pushVal + profileRestLen;
+            this.LogInfo($"推料后压辊控制，零件左端最近点X(相对小车零点):{partLeftOriginDis:F3}, 零件左端最近点X：{profileRestLen:F3}, 初始推料值：{pushVal:F3}, " +
+                $"水平压辊阈值：{OUT_ROLLER_HORIZONTAL_DIS_ARR[0]},{OUT_ROLLER_HORIZONTAL_DIS_ARR[1]}，垂直压辊阈值：{OUT_ROLLER_VERTICAL_DIS_ARR[0]},{OUT_ROLLER_VERTICAL_DIS_ARR[1]}");
             //零件左端是否超过出料水平压辊
             if (partLeftOriginDis > OUT_ROLLER_HORIZONTAL_DIS_ARR[1])
             {
@@ -232,7 +234,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             {
                 inVerticalSignal = carOverInRoller == true ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
                 inHorizontalSignal = inVerticalSignal;
-                this.LogInfo($"推料后压辊控制，小车超进料压辊, MacroId:{activityContext.Data.Id}");
+                this.LogInfo($"推料后压辊控制，小车超进料压辊：{carOverInRoller}, MacroId:{activityContext.Data.Id}");
             }
             //是否联动
             bool? isCoordCut = IsCoordCut(Macro, 0, 0);
@@ -482,7 +484,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //余料长度
             //float profileRestLen = CalcProfileRestLen(NestWorkflow.Nest, partIdx);
             //推料值
-            float pushVal = ExtractMacroMaxPushVal(macroProcess, 0);
+            //float pushVal = ExtractMacroMaxPushVal(macroProcess, 0);
             //零件左端值
             //float partLeftOriginDis = pushVal + profileRestLen;
             //同步执行零件出料
