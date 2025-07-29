@@ -1581,15 +1581,10 @@ namespace Robim.Execution.ProfileCutting
             ActivityResult result = ActivityResult.Failed;
             result = await ProcessMacro(partIndex, macroIndex, runProcess, setLaserCfg);
             bool bret = await WaitForRobotFinish(result, false);
-            if (bret || maxRetries < 1)
-            {
-                return result;
-            }
-
             int retryCount = 0;
-            while (retryCount < maxRetries)
+            while(true)
             {
-                if (bret)
+                if (bret || maxRetries < 1)
                 {
                     return result;
                 }
@@ -1607,14 +1602,21 @@ namespace Robim.Execution.ProfileCutting
                 var ret2 = robot.RpRobotInterface.WriteVar($"R[169]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
                 log.Info($"读取到R[169]={arcFlag}, 写入反馈R[169]=20");
 
-                log.Warn($"零件[{partIndex + 1}]宏[{macroIndex + 1}]加工失败，正在跳点重试... {retryCount + 1}/{maxRetries}");
-                // 这个NextPointArc内部调用了Cut
-                var ret = await MacroWorkflow.RunAsync(Actions.NextPointArc);
-                bret = await WaitForRobotFinish(ret, false);
-
-                retryCount++;
+                if (retryCount < maxRetries)
+                {
+                    retryCount++;
+                    log.Warn($"零件[{partIndex + 1}]宏[{macroIndex + 1}]加工失败，正在跳点重试... {retryCount}/{maxRetries}");
+                    // 这个NextPointArc内部调用了Cut
+                    var ret = await MacroWorkflow.RunAsync(Actions.NextPointArc);
+                    bret = await WaitForRobotFinish(ret, false);
+                }
+                else
+                {
+                    log.Error($"零件[{partIndex + 1}]宏[{macroIndex + 1}]加工失败，已达到最大重试次数{maxRetries}。");
+                    return result;
+                }
             }
-            log.Error($"零件[{partIndex + 1}]宏[{macroIndex + 1}]加工失败，已达到最大重试次数{maxRetries}。");
+
             return result;
         }
 
