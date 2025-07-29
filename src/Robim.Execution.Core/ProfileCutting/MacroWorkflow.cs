@@ -272,6 +272,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.MoveToHomePosition, GoArmHome, false);
             AddChildActivity(Actions.MoveToStartPoint, MoveToStartPoint, false);
             AddChildActivity(Actions.NextPointArc, NextPointArc, false);
+            AddChildActivity(Actions.ShiftCutting, ShiftCutting, false);
 
             AddChildActivity(Actions.WriteUnloardPartToPlc, WriteUnloadPartToPlc, false);
             AddChildActivity(Actions.WriteUnloadProfileToPlc, WriteUnloadProfileToPlc, false);
