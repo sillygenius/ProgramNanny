@@ -116,34 +116,34 @@ namespace Robim.Execution.ProfileCutting
         /// 脱手宏推料阈值
         /// </summary>
         //public static readonly double RELEASE_HAND_PUSH_VAL = 200;
-        public virtual double RELEASE_HAND_PUSH_VAL => 200;
+        //public virtual double RELEASE_HAND_PUSH_VAL => 200;
 
         /// <summary>
         /// 出料水平阈值
         /// </summary>
         //public static double[] OUT_ROLLER_HORIZONTAL_DIS_ARR = new double[] { 1014.808 - 80, 1014.808 };
-        public virtual double[] OUT_ROLLER_HORIZONTAL_DIS_ARR => new double[] { 1014.808 - 80, 1014.808 };
+        //public virtual double[] OUT_ROLLER_HORIZONTAL_DIS_ARR => new double[] { 1014.808 - 80, 1014.808 };
 
         /// <summary>
         /// 出料垂直阈值 
         /// </summary>
         //public static double[] OUT_ROLLER_VERTICAL_DIS_ARR = new double[] { 1150.311 - 80, 1150.311 };
-        public virtual double[] OUT_ROLLER_VERTICAL_DIS_ARR => new double[] { 1150.311 - 80, 1150.311 };
+        //public virtual double[] OUT_ROLLER_VERTICAL_DIS_ARR => new double[] { 1150.311 - 80, 1150.311 };
 
         /// <summary>
         /// 板链同步阈值
         /// </summary>
-        public static double PLANT_CHAIN_HORIZONTAL_DIS = 1150.311;
+        //public static double PLANT_CHAIN_HORIZONTAL_DIS = 1150.311;
 
         /// <summary>
         /// 脱手宏型材剩余长度阈值
         /// </summary>
-        public static double RELEASE_HAND_PROFILE_REST_LEN = 500;
+        //public static double RELEASE_HAND_PROFILE_REST_LEN = 500;
 
         /// <summary>
         /// 零件出料长度阈值
         /// </summary>
-        public static double TRANSLATE_PART_LEN = 500;
+        //public static double TRANSLATE_PART_LEN = 500;
 
         /// <summary>
         /// 是否是缺口宏
@@ -656,7 +656,7 @@ namespace Robim.Execution.ProfileCutting
             //当前推料轴值
             float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(macro), 0);
             //是否是脱手宏
-            var rightUnclamped = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
+            var rightUnclamped = pushAxisVal >= NestWorkflow.LocalConfig.ReleaseHandPushVal;
             if (rightUnclamped)
             {
                 DumpMsg(GetWorkProcess(Macro), "IsUnclamped_out.json", true);
@@ -1003,10 +1003,10 @@ namespace Robim.Execution.ProfileCutting
                 }
                 RDP.Process process = GetWorkProcess(macro);
                 float extVal = ExtractMacroMaxPushVal(process, idx);
-                if (extVal >= RELEASE_HAND_PUSH_VAL)
+                if (extVal >= NestWorkflow.LocalConfig.ReleaseHandPushVal)
                 {
                     DumpMsg(process, "CalcReleaseHandMacroNo_in.json", true);
-                    this.LogDebug($"第[{i+1}]是个脱手宏，最大推料轴值为{extVal:F2}>阈值{RELEASE_HAND_PUSH_VAL:F2}");
+                    this.LogDebug($"第[{i+1}]是个脱手宏，最大推料轴值为{extVal:F2}>阈值{NestWorkflow.LocalConfig.ReleaseHandPushVal:F2}");
                     no++;
                 }
                 if (macro.Id.Equals(curtMacro.Id))
@@ -1354,7 +1354,7 @@ namespace Robim.Execution.ProfileCutting
             //板链同步
             double profileLeft = profileRestLen + extVal;
             //bool plateChainMove = profileLeft >= PLANT_CHAIN_HORIZONTAL_DIS;
-            this.LogDebug($"型材左端位置：{profileLeft}，板链同步阈值：{PLANT_CHAIN_HORIZONTAL_DIS}");
+            this.LogDebug($"型材左端位置：{profileLeft}，板链同步阈值：{NestWorkflow.LocalConfig.PlantChainHorizontalDis}");
             //左端宏：不同步，中、右端宏：同步
             bool plateChainMove = Macro.Position != Macro.Types.Position.Right;
             //等待下料完成
@@ -1625,10 +1625,10 @@ namespace Robim.Execution.ProfileCutting
             //零件左端值
             float partLeftOriginDis = pushVal + profileRestLen;
             //零件左端是否超过出料水平压辊
-            if (partLeftOriginDis > OUT_ROLLER_HORIZONTAL_DIS_ARR[1])
+            if (partLeftOriginDis > NestWorkflow.LocalConfig.OutHorizontalRollerPosUppper)
             {
                 //水平压辊是否干涉
-                outHorizontalSignal = RollerIntersectMacro(activityContext.Data, OUT_ROLLER_HORIZONTAL_DIS_ARR) ?
+                outHorizontalSignal = RollerIntersectMacro(activityContext.Data, new double[] { NestWorkflow.LocalConfig.OutHorizontalRollerPosLower, NestWorkflow.LocalConfig.OutHorizontalRollerPosUppper }) ?
                     ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
             }
             else
@@ -1636,11 +1636,11 @@ namespace Robim.Execution.ProfileCutting
                 outHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
             }
             //零件左端是否超过出料垂直压辊
-            if (partLeftOriginDis > OUT_ROLLER_VERTICAL_DIS_ARR[1])
+            if (partLeftOriginDis > NestWorkflow.LocalConfig.OutVerticalRollerPosUpper)
             {
                 //outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
                 //垂直压辊是否干涉
-                outVerticalSignal = RollerIntersectMacro(activityContext.Data, OUT_ROLLER_VERTICAL_DIS_ARR) ?
+                outVerticalSignal = RollerIntersectMacro(activityContext.Data, new double[] { NestWorkflow.LocalConfig.OutVerticalRollerPosLower, NestWorkflow.LocalConfig.OutVerticalRollerPosUpper }) ?
                     ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
             }
             else
@@ -2172,8 +2172,8 @@ namespace Robim.Execution.ProfileCutting
                                         bool? preCarSafe = null;
                                         if (preMacro == null)
                                         {
-                                           if (cutIdx > 0)
-                                           {
+                                            if (cutIdx > 0)
+                                            {
                                                 //当前宏的上一刀
                                                 //小车是否超进料压辊
                                                 preCarOverInVerticalRoller = CarOverInVerticalRoller(macro, cutIdx - 1);
@@ -2266,21 +2266,21 @@ namespace Robim.Execution.ProfileCutting
                                         //零件左端值
                                         float partLeftOriginDis = pushVal + profileRestLen;
                                         //零件左端是否超过出料水平压辊
-                                        if (partLeftOriginDis > OUT_ROLLER_HORIZONTAL_DIS_ARR[1])
+                                        if (partLeftOriginDis > NestWorkflow.LocalConfig.OutHorizontalRollerPosUppper)
                                         {
                                             //宏是否和水平压辊干涉
-                                            outHorizontalSignal = RollerIntersectMacro(macro, OUT_ROLLER_HORIZONTAL_DIS_ARR) ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+                                            outHorizontalSignal = RollerIntersectMacro(macro, new double[] { NestWorkflow.LocalConfig.OutHorizontalRollerPosLower, NestWorkflow.LocalConfig.OutHorizontalRollerPosUppper }) ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
                                         }
                                         else
                                         {
                                             outHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
                                         }
                                         //零件左端是否超过出料垂直压辊
-                                        if (partLeftOriginDis > OUT_ROLLER_VERTICAL_DIS_ARR[1])
+                                        if (partLeftOriginDis > NestWorkflow.LocalConfig.OutVerticalRollerPosUpper)
                                         {
                                             //outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
                                             //宏是否和垂直压辊干涉
-                                            outVerticalSignal = RollerIntersectMacro(macro, OUT_ROLLER_VERTICAL_DIS_ARR) ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+                                            outVerticalSignal = RollerIntersectMacro(macro, new double[] { NestWorkflow.LocalConfig.OutVerticalRollerPosLower, NestWorkflow.LocalConfig.OutVerticalRollerPosUpper }) ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
                                         }
                                         else
                                         {
@@ -2435,7 +2435,7 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="scriptProcess"></param>
         protected virtual void OpenCutMonitor(RDP.Process scriptProcess)
         {
-            
+
         }
 
         private void CalcPlateChainAxis(RDP.Process scriptProcess, double planChainInitVal)
@@ -2568,7 +2568,7 @@ namespace Robim.Execution.ProfileCutting
             return await Task.FromResult(ActivityResult.Completed);
         }
 
-        
+
         /// <summary>
         /// 整个宏的完整切割步骤
         /// </summary>
@@ -2824,9 +2824,9 @@ namespace Robim.Execution.ProfileCutting
                 //型材下料
                 if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
                 {
-                    float restLen = CalcPartLeftDis(NestWorkflow.Nest, partIdx+1);
+                    float restLen = CalcPartLeftDis(NestWorkflow.Nest, partIdx + 1);
                     float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(macro), 0);
-                    bool releaseHand = pushAxisVal >= RELEASE_HAND_PUSH_VAL;
+                    bool releaseHand = pushAxisVal >= NestWorkflow.LocalConfig.ReleaseHandPushVal;
                     this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand}");
                     if (!releaseHand)
                     {
@@ -3485,8 +3485,8 @@ namespace Robim.Execution.ProfileCutting
                 //}
                 //var p2p = RDP.ProcArmP2P.Create(pose);
                 //p2p.Target.ExternalAxis.Add(exVaule);
-                moveLine.WaypointList.Add(new Waypoint 
-                { Pose = pose, 
+                moveLine.WaypointList.Add(new Waypoint
+                { Pose = pose,
                     Constraint=new PoseConstraint
                     {
                         Orientation = new ConstraintXYZ()
@@ -4412,19 +4412,19 @@ namespace Robim.Execution.ProfileCutting
             //最后一个切过的端宏
             Macro? lastCutEndMacro = null;
             for (int i = nest.Parts.Count - 1; i >= 0; i--)
-                {
+            {
                 Part part = nest.Parts[i];
                 if (!part.LeftMacro.Tags.Contains(TAG_SKIP_MACRO))
-                    {
+                {
                     lastCutEndMacro = part.LeftMacro;
                     break;
-                    }
+                }
                 if (!part.RightMacro.Tags.Contains(TAG_SKIP_MACRO))
-                    {
+                {
                     lastCutEndMacro = part.RightMacro;
                     break;
-                    }
                 }
+            }
             if (lastCutEndMacro == null)
             {
                 restLen = nest.Profile.ActualLength;
@@ -4894,7 +4894,6 @@ namespace Robim.Execution.ProfileCutting
 
             return ActivityResult.Completed;
         }
-
         #region Compensation
         /// <summary>
         /// 根据配置参数进行补偿

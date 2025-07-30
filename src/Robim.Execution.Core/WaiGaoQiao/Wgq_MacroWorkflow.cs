@@ -14,16 +14,16 @@ namespace Robim.Execution.ProfileCutting.WaiGaoQiao
         /// <summary>
         /// 脱手宏推料阈值
         /// </summary>
-        public override double RELEASE_HAND_PUSH_VAL => 300;
+        public double RELEASE_HAND_PUSH_VAL => 300;
 
         /// <summary>
         /// 出料水平阈值
         /// </summary>
-        public override double[] OUT_ROLLER_HORIZONTAL_DIS_ARR => new double[] { 1201, 1201 + 80 };
+        public double[] OUT_ROLLER_HORIZONTAL_DIS_ARR => new double[] { 1201, 1201 + 80 };
         /// <summary>
         /// 出料垂直阈值 
         /// </summary>
-        public override double[] OUT_ROLLER_VERTICAL_DIS_ARR => new double[] { 1277.345, 1277.345+80 };
+        public double[] OUT_ROLLER_VERTICAL_DIS_ARR => new double[] { 1277.345, 1277.345+80 };
 
         /// <summary>
         /// 小车超过进料压辊阈值

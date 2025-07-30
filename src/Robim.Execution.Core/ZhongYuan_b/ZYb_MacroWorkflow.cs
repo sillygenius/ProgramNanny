@@ -14,26 +14,26 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <summary>
         /// 脱手宏推料阈值
         /// </summary>
-        public override double RELEASE_HAND_PUSH_VAL => 300;
+        //public override double RELEASE_HAND_PUSH_VAL => 300;
 
         /// <summary>
         /// 出料水平阈值
         /// </summary>
-        public override double[] OUT_ROLLER_HORIZONTAL_DIS_ARR => new double[] { 1201, 1201 + 80 };
+        //public override double[] OUT_ROLLER_HORIZONTAL_DIS_ARR => new double[] { 1201, 1201 + 80 };
         /// <summary>
         /// 出料垂直阈值 
         /// </summary>
-        public override double[] OUT_ROLLER_VERTICAL_DIS_ARR => new double[] { 1277.345, 1277.345+80 };
+        //public override double[] OUT_ROLLER_VERTICAL_DIS_ARR => new double[] { 1277.345, 1277.345+80 };
 
         /// <summary>
         /// 小车超过进料压辊阈值
         /// </summary>
-        public double CAR_OVER_IN_ROLLER_THRESHOD = 300;
+        //public double CAR_OVER_IN_ROLLER_THRESHOD = 300;
 
         /// <summary>
         /// 小车和宏的安全距离阈值
         /// </summary>
-        public double CAR_MACRO_SAFE_DISTANCE_THRESHOD = 500;
+        //public double CAR_MACRO_SAFE_DISTANCE_THRESHOD = 500;
 
 
         /// <summary>
@@ -82,10 +82,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             {
                 maxPushVaule = MacroCutExtRange(macro, (int)cutIndex, 0)[1];
             }
-            bool b = maxPushVaule >= CAR_OVER_IN_ROLLER_THRESHOD;
-            if (maxPushVaule >= CAR_OVER_IN_ROLLER_THRESHOD)
+            bool b = maxPushVaule >= NestWorkflow.LocalConfig.CarOverInRollerThreshod;
+            if (maxPushVaule >= NestWorkflow.LocalConfig.CarOverInRollerThreshod)
             {
-                this.LogInfo($"第{cutIndex + 1}刀，小车{maxPushVaule}超进料压辊({CAR_OVER_IN_ROLLER_THRESHOD})");
+                this.LogInfo($"第{cutIndex + 1}刀，小车{maxPushVaule}超进料压辊({NestWorkflow.LocalConfig.CarOverInRollerThreshod})");
             }
             return b;
         }
@@ -103,9 +103,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 this.LogInfo("提取的宏轮廓为空，默认小车和宏的距离安全");
                 return true;
             }
-            if (countorRange[0] <= CAR_MACRO_SAFE_DISTANCE_THRESHOD)
+            if (countorRange[0] <= NestWorkflow.LocalConfig.CarMacroSafeDistanceThreshod)
             {
-                this.LogInfo($"小车和宏的距离不安全,宏范围：{countorRange[0]},{countorRange[1]},阈值：{CAR_MACRO_SAFE_DISTANCE_THRESHOD}, 宏:{Macro.SerialNumber},宏id:{Macro.Id}");
+                this.LogInfo($"小车和宏的距离不安全,宏范围：{countorRange[0]},{countorRange[1]},阈值：{NestWorkflow.LocalConfig.CarMacroSafeDistanceThreshod}, 宏:{Macro.SerialNumber},宏id:{Macro.Id}");
                 return false;
             }
             return true;
@@ -120,9 +120,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 this.LogInfo("提取的宏轮廓为空2，默认小车和宏的距离安全");
                 return true;
             }
-            if (countorRange[0] <= CAR_MACRO_SAFE_DISTANCE_THRESHOD)
+            if (countorRange[0] <= NestWorkflow.LocalConfig.CarMacroSafeDistanceThreshod)
             {
-                this.LogInfo($"小车和宏的距离不安全2,第{cutIndex}刀，宏范围：{countorRange[0]},{countorRange[1]},阈值：{CAR_MACRO_SAFE_DISTANCE_THRESHOD}, 宏:{Macro.SerialNumber},宏id:{Macro.Id}");
+                this.LogInfo($"小车和宏的距离不安全2,第{cutIndex}刀，宏范围：{countorRange[0]},{countorRange[1]},阈值：{NestWorkflow.LocalConfig.CarMacroSafeDistanceThreshod}, 宏:{Macro.SerialNumber},宏id:{Macro.Id}");
                 return false;
             }
             return true;
@@ -177,7 +177,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 prePushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(preMacro), 0);
                 profileCutPushScript.PrePushVal = prePushAxisVal;
             }
-            
+
             return profileCutPushScript;
         }
 
@@ -194,13 +194,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             float pushVal = ExtractMacroPreparePushVal(WorkProcess, 0);
             //零件左端值
             float partLeftOriginDis = pushVal + profileRestLen;
-            this.LogInfo($"推料后压辊控制，零件左端最近点X(相对小车零点):{partLeftOriginDis:F3}, 零件左端最近点X：{profileRestLen:F3}, 初始推料值：{pushVal:F3}, " +
-                $"水平压辊阈值：{OUT_ROLLER_HORIZONTAL_DIS_ARR[0]},{OUT_ROLLER_HORIZONTAL_DIS_ARR[1]}，垂直压辊阈值：{OUT_ROLLER_VERTICAL_DIS_ARR[0]},{OUT_ROLLER_VERTICAL_DIS_ARR[1]}");
+            //零件左端超出料压辊值
+            float partOverRollerVal = partLeftOriginDis - NestWorkflow.LocalConfig.OutVerticalRollerPosUpper;
+            this.LogInfo($"推料后压辊控制，零件左端超出料压辊值：{partOverRollerVal}, 阈值：{NestWorkflow.LocalConfig.CloseOutVerticalRollerThreshod}, 零件左端最近点X(相对小车零点):{partLeftOriginDis:F3}, 零件左端最近点X：{profileRestLen:F3}, 初始推料值：{pushVal:F3}, " +
+                $"水平压辊位置：{NestWorkflow.LocalConfig.OutHorizontalRollerPosLower},{NestWorkflow.LocalConfig.OutHorizontalRollerPosUppper}，垂直压辊位置：{NestWorkflow.LocalConfig.OutVerticalRollerPosLower},{NestWorkflow.LocalConfig.OutVerticalRollerPosUpper}");
             //零件左端是否超过出料水平压辊
-            if (partLeftOriginDis > OUT_ROLLER_HORIZONTAL_DIS_ARR[1])
+            if (partOverRollerVal >= NestWorkflow.LocalConfig.CloseOutVerticalRollerThreshod)
             {
                 //水平压辊是否干涉
-                outHorizontalSignal = RollerIntersectMacro(activityContext.Data, OUT_ROLLER_HORIZONTAL_DIS_ARR) ?
+                outHorizontalSignal = RollerIntersectMacro(activityContext.Data, new double[] { NestWorkflow.LocalConfig.OutHorizontalRollerPosLower, NestWorkflow.LocalConfig.OutHorizontalRollerPosUppper }) ?
                     ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
             }
             else
@@ -208,11 +210,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 outHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
             }
             //零件左端是否超过出料垂直压辊
-            if (partLeftOriginDis > OUT_ROLLER_VERTICAL_DIS_ARR[1])
+            if (partLeftOriginDis > NestWorkflow.LocalConfig.OutVerticalRollerPosUpper)
             {
                 //outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
                 //垂直压辊是否干涉
-                outVerticalSignal = RollerIntersectMacro(activityContext.Data, OUT_ROLLER_VERTICAL_DIS_ARR) ?
+                outVerticalSignal = RollerIntersectMacro(activityContext.Data, new double[] { NestWorkflow.LocalConfig.OutVerticalRollerPosLower, NestWorkflow.LocalConfig.OutVerticalRollerPosUpper }) ?
                     ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
             }
             else
@@ -359,7 +361,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " LBL[1]" } });
             if (removeProcess.Count > 0)
             {
-                foreach (var process in removeProcess) 
+                foreach (var process in removeProcess)
                 {
                     scriptProcess.ProcessSequence.ProcessList.Remove(process);
                 }
@@ -393,7 +395,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             log.Info($"web_cam匹配料框失败：{frameNum}, 执行默认匹配规则");
             switch (part?.WorkingLacation)
             {
-            //1.小组 1号框 （C、S开头）                                                               
+                //1.小组 1号框 （C、S开头）                                                               
                 case "SU":
                 case "SW":
                 case "SS":
@@ -419,7 +421,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
                 case "LW":
                     return 2;
-            //3.大组 3号框 （U开头）\E开头：散件
+                //3.大组 3号框 （U开头）\E开头：散件
                 case "U":
                 case "U2":
                 case "U3":
@@ -444,7 +446,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
             log.Warn($"通过MacroWorkflow执行零件下料！（正常应该走UnloadService)");
 
-            this.LogInfo($"start -----------------零件下料..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+
             if (PartWorkflow.IsLastMacro)
             {
                 // 触发零件线体节拍切割完成消息
@@ -510,7 +512,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         AddCustomCommand(scriptProcess, "  RUN A_Job_Transfer");
                     }, "robot");
 
-                
+
             }
             Sleep();
             if (PartWorkflow.IsLastMacro)
@@ -547,7 +549,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return aret;
             }
 
-            
+
             this.LogInfo($"End 零件下料-不需要下料--------------");
             return ActivityResult.Completed;
         }
