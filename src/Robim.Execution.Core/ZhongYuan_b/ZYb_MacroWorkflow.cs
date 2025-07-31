@@ -374,7 +374,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// </summary>
         /// <param name="activityContext"></param>
         /// <exception cref="NotImplementedException"></exception>
-        protected override void BeforeDoCut(MacroContext activityContext)
+        protected override async Task BeforeDoCutAsync(MacroContext activityContext)
         {
             if (activityContext.Data.Position != Macro.Types.Position.Left)
             {
@@ -385,13 +385,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //超垂直压辊长度
             float overVerticalRollerVal = (float)(partLeftCarDis - NestWorkflow.LocalConfig.OutVerticalRollerPosUpper);
             bool manualConfirm = overVerticalRollerVal <= NestWorkflow.LocalConfig.UnloadPartOverRollerThreshod;
+            Part part = NestWorkflow.Nest.Parts[NestWorkflow.CurPartIndex];
+            part.UnloadPartManualConfirm = manualConfirm;
             this.LogInfo($"零件下料人工确认标志：{manualConfirm}，超出料垂直压辊:{overVerticalRollerVal:F3},零件左端最近点X(相对小车零点):{partLeftCarDis:F3},垂直压辊阈值：{NestWorkflow.LocalConfig.OutVerticalRollerPosLower},{NestWorkflow.LocalConfig.OutVerticalRollerPosUpper}");
-            ZYB_零件信息 zYB_零件信息 = new ZYB_零件信息
-            {
-                //0:不需要人工确认 1:需要人工确认
-                超短零件人工确认标志 = manualConfirm ? (Int16)1 : (Int16)0,
-            };
-            //TODO 写到PLC
+            //写到PLC
+            var ret = await WriteUnloadPartToPlc(activityContext);
+            this.LogInfo($"写零件下料人工确认标志返回：{ret.ErrorCode}, 人工确认标志:{manualConfirm}，PartId:{part.Id}");
         }
 
 

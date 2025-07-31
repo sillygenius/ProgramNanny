@@ -1918,7 +1918,7 @@ namespace Robim.Execution.ProfileCutting
             //RDP.Process scriptProcess = GetCuttingProcess(activityContext.Data);
             //Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             // 执行切割前的其它逻辑
-            BeforeDoCut(activityContext);
+            await BeforeDoCutAsync(activityContext);
 
             ActivityResult aRet = ActivityResult.Completed;
             var macro = activityContext.Data;
@@ -1964,7 +1964,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="activityContext"></param>
         /// <exception cref="NotImplementedException"></exception>
-        protected virtual void BeforeDoCut(MacroContext activityContext)
+        protected virtual async Task BeforeDoCutAsync(MacroContext activityContext)
         {
            
         }
