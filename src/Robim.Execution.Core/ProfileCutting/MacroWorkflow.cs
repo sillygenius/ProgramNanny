@@ -1227,7 +1227,7 @@ namespace Robim.Execution.ProfileCutting
             scriptProcess.ProcessSequence.Name = "RP_PUSH";
             scriptProcess.ProcessSequence.ProcessList.AddRange(prePushRollerContolScript.ProcessSequence.ProcessList);
             scriptProcess.ProcessSequence.ProcessList.AddRange(pushScriptProcess.ProcessSequence.ProcessList);
-            scriptProcess.ProcessSequence.ProcessList.AddRange(postPushRollerControlScript.ProcessSequence.ProcessList);
+            scriptProcess.ProcessSequence.ProcessList.AddRange(postPushRollerControlScript.ProcessSequence.ProcessList);           
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             Sleep();
 
@@ -1317,7 +1317,7 @@ namespace Robim.Execution.ProfileCutting
             //零件索引
             partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
             //型材剩余长度
-            float profileRestLen = CalcPartLeftDis(NestWorkflow.Nest, partIdx);
+            float profileRestLen = CalcPartLeftProfileDis(NestWorkflow.Nest, partIdx);
             //宏的索引
             Part part = NestWorkflow.Nest.Parts[partIdx];
             List<Macro> partMacros = CollectPartMacros(part);
@@ -1387,13 +1387,13 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="macro"></param>
         /// <param name="lowerPoint">取宏路径相对小车的最近点</param>
         /// <returns></returns>
-        protected float CalcPartLeftDis(Nest nest, Macro macro, bool lowerPoint = false)
+        protected float CalcPartLeftProfileDis(Nest nest, Macro macro, bool lowerPoint = false)
         {
             int partIdx = CalcPartIndex(nest, macro);
-            return CalcPartLeftDis(nest, partIdx, lowerPoint);
+            return CalcPartLeftProfileDis(nest, partIdx, lowerPoint);
         }
 
-        protected float CalcPartLeftDis(Nest nest, int curtPartIdx, bool lowerPoint = false)
+        protected float CalcPartLeftProfileDis(Nest nest, int curtPartIdx, bool lowerPoint = false)
         {
             float profileLength = nest.Profile.ActualLength;
             //if (nest.Profile.ActualLength == null || nest.Profile.ActualLength <= 0)
@@ -1450,6 +1450,27 @@ namespace Robim.Execution.ProfileCutting
             this.LogInfo($"型材剩余长度:{profileRestLen}, 取宏路径最近点：{lowerPoint}，零件:{curPart.SerialNumber},{curPart.Id},零件的左端宏：{rightMacro.SerialNumber},{rightMacro.Id}");
             return profileRestLen;
         }
+
+        /// <summary>
+        /// 计算零件左端相对小车的距离
+        /// </summary>
+        /// <param name="nest"></param>
+        /// <param name="macro"></param>
+        /// <param name="lowerPoint"></param>
+        /// <param name="extIndex"></param>
+        /// <returns></returns>
+        protected float CalcPartLeftCarDis(Nest nest, Macro macro, bool lowerPoint = false, int extIndex = 0)
+        {
+            //计算左端宏最近点位置
+            float leftMacroX = CalcPartLeftProfileDis(nest, macro, lowerPoint);
+            //最后推料值
+            float pushVal = ExtractMacroLastPushVal(WorkProcess, extIndex);
+            //零件左端值
+            float partLeftOriginDis = pushVal + leftMacroX;
+            this.LogInfo($"零件左端最近点X(相对小车零点):{partLeftOriginDis:F3}, 零件左端最近点X：{leftMacroX:F3}, 最后推料值：{pushVal:F3}, 垂直压辊阈值：{NestWorkflow.LocalConfig.OutVerticalRollerPosLower},{NestWorkflow.LocalConfig.OutVerticalRollerPosUpper},宏:{macro.SerialNumber},{macro.Position},{macro.Id}");
+            return partLeftOriginDis;
+        }
+
 
         /// <summary>
         /// 零件索引
@@ -1619,7 +1640,7 @@ namespace Robim.Execution.ProfileCutting
             int outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
             int outHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
             //型材剩余长度
-            float profileRestLen = CalcPartLeftDis(NestWorkflow.Nest, activityContext.Data);
+            float profileRestLen = CalcPartLeftProfileDis(NestWorkflow.Nest, activityContext.Data);
             //推料值
             float pushVal = ExtractMacroMaxPushVal(WorkProcess, 0);
             //零件左端值
@@ -1896,6 +1917,9 @@ namespace Robim.Execution.ProfileCutting
             ////Robim.Data.Process.ActionResult ret = activityContext.Executor.Cut(WorkProcess);
             //RDP.Process scriptProcess = GetCuttingProcess(activityContext.Data);
             //Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            // 执行切割前的其它逻辑
+            BeforeDoCut(activityContext);
+
             ActivityResult aRet = ActivityResult.Completed;
             var macro = activityContext.Data;
             if (macro.Tags.Contains(TAG_SKIP_MACRO))
@@ -1936,6 +1960,16 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
+        /// 执行Cut前触发的逻辑
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <exception cref="NotImplementedException"></exception>
+        protected virtual void BeforeDoCut(MacroContext activityContext)
+        {
+           
+        }
+
+        /// <summary>
         /// 得到切割路径的Process（可能包含n刀，n>1)
         /// </summary>
         /// <param name="nest"></param>
@@ -1962,7 +1996,7 @@ namespace Robim.Execution.ProfileCutting
                 }
             }
             //
-            float profileRestLen = CalcPartLeftDis(nest, partIdx);
+            float profileRestLen = CalcPartLeftProfileDis(nest, partIdx);
             //切割前的推料值
             float preparePushVal = ExtractMacroPreparePushVal(macroProcess, 0);
             //零件左端值
@@ -2824,7 +2858,7 @@ namespace Robim.Execution.ProfileCutting
                 //型材下料
                 if (partIdx >= NestWorkflow.Nest.Parts.Count - 1)
                 {
-                    float restLen = CalcPartLeftDis(NestWorkflow.Nest, partIdx + 1);
+                    float restLen = CalcPartLeftProfileDis(NestWorkflow.Nest, partIdx + 1);
                     float pushAxisVal = ExtractMacroMaxPushVal(GetWorkProcess(macro), 0);
                     bool releaseHand = pushAxisVal >= NestWorkflow.LocalConfig.ReleaseHandPushVal;
                     this.LogInfo($"型材下料,余料长度:{restLen},脱手宏：{releaseHand}");
