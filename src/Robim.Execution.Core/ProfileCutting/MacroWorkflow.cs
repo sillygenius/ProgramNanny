@@ -63,9 +63,10 @@ namespace Robim.Execution.ProfileCutting
         WriteUnloardPartToPlc = 22, // 写零件下料信息到PLC
         WriteUnloadProfileToPlc = 23,   // 写型材余料信息到PLC
         MoveToStartPoint = 24,      // 从当前位置移动到该宏路径的起始点
-        CartMoveToHomePosition = 25,
-        PartLengthCompensation = 26, //零件长度补偿
-        ApplyCompensationParam = 27, // 根据配置参数进行补偿
+        MoveToEndPoint = 25,      // 从当前位置移动到该宏路径的结束
+        CartMoveToHomePosition = 26,
+        PartLengthCompensation = 27, //零件长度补偿
+        ApplyCompensationParam = 28, // 根据配置参数进行补偿
     };
 
 
@@ -2582,11 +2583,11 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected async Task<ActivityResult> ShiftCutting(MacroContext activityContext)
         {
-            const double SHIFT_VAL = 10;
+            const float SHIFT_VAL = 10;
             double shiftVal = SHIFT_VAL;
             if(activityContext?.HasParam("SHIFT_VAL") == true)
             {
-                shiftVal = activityContext.GetParam<double>("SHIFT_VAL");
+                shiftVal = activityContext.GetParam<float>("SHIFT_VAL");
             }
 
             var process = WorkProcess;
@@ -4900,7 +4901,6 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual async Task<ActivityResult> MoveToEndPoint(MacroContext activityContext)
         {
-            RDP.JointState firstJoints = null;
             RDP.Pose? refSys = null;
             RDP.Pose? lastPose = null;
             RDP.TargetPoint? lastTargetPoint = null;
@@ -4921,10 +4921,17 @@ namespace Robim.Execution.ProfileCutting
                 this.LogError($"找不到可以用的Line数据，无法找到最后一个点");
                 return ActivityResult.Failed;
             }
+            if (null == refSys)
+            {
+                this.LogError($"找到的Line数据缺少参考坐标系refSys。");
+                return ActivityResult.Failed;
+            }
+            lastPose = lastTargetPoint.Pose.Clone();
+            log.Info($"最后一个点:{lastPose.ToStr()},refSys={refSys.ToStr()}");
+            lastPose = lastPose.Multiply(refSys);   // 变成世界坐标系
+            log.Info($"最后一个点世界坐标为:{lastPose.ToStr()}");
 
-
-
-            await GoCustomPose(activityContext, firstJoints, "RP_GO_END_POINT");
+            await GoCustomPose(activityContext, lastPose, "RP_GO_END_POINT");
 
             return ActivityResult.Completed;
         }
