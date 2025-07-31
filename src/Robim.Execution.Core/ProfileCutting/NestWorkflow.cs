@@ -3195,12 +3195,14 @@ namespace Robim.Execution.ProfileCutting
             {
                 throw new InvalidOperationException("未加载nest数据！！！");
             }
-            // 生成一个新的Nest数据，把零件长度信息和余料信息写入
-            var plcNest = nest.Clone();
-            foreach (var part in plcNest.Parts)
+            // 更新零件长度类型
+            foreach (var part in nest.Parts)
             {
                 part.LengthType = GetWorkpieceLengthType(part.Length, false);
             }
+            // 生成一个新的Nest数据，把余料信息写入
+            var plcNest = nest.Clone();
+
             // 余料信息
             float remnantLength = MacroWorkflow.GetRemnantLength(plcNest);
             var renmantLengthType = GetWorkpieceLengthType(remnantLength, true);
