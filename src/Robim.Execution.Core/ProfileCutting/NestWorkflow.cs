@@ -1607,8 +1607,8 @@ namespace Robim.Execution.ProfileCutting
                     retryCount++;
                     log.Warn($"零件[{partIndex + 1}]宏[{macroIndex + 1}]加工失败，正在跳点重试... {retryCount}/{maxRetries}");
                     // 这个NextPointArc内部调用了Cut
-                    var ret = await MacroWorkflow.RunAsync(Actions.NextPointArc);
-                    bret = await WaitForRobotFinish(ret, false);
+                    result = await MacroWorkflow.RunAsync(Actions.NextPointArc);
+                    bret = await WaitForRobotFinish(result, false);
                 }
                 else
                 {
