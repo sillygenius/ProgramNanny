@@ -342,7 +342,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 
 		private async void 复位_中止_启动_HOME_Click(object sender, RoutedEventArgs e)
 		{
-			复位_中止_启动.Background = new SolidColorBrush(Colors.Blue);
+            复位_中止_启动_HOME.Background = new SolidColorBrush(Colors.Blue);
 			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
 
 			requestRobotDto.Request_Address = "R[419]";
@@ -362,11 +362,11 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 
 			if (ResultCode1 == 0 || ResultCode2 == 0 || ResultCode3 == 0 || ResultCode4 == 0)
 			{
-				复位_中止_启动.Background = new SolidColorBrush(Colors.Red);
+                复位_中止_启动_HOME.Background = new SolidColorBrush(Colors.Red);
 			}
 			else
-			{				
-				复位_中止_启动.Background = new SolidColorBrush(Colors.LightGray);
+			{
+                复位_中止_启动_HOME.Background = new SolidColorBrush(Colors.LightGray);
 			}
 
 		}
