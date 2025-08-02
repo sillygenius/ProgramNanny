@@ -4928,8 +4928,9 @@ namespace Robim.Execution.ProfileCutting
             }
             lastPose = lastTargetPoint.Pose.Clone();
             log.Info($"最后一个点:{lastPose.ToStr()},refSys={refSys.ToStr()}");
-            lastPose = lastPose.Multiply(refSys);   // 变成世界坐标系
-            log.Info($"最后一个点世界坐标为:{lastPose.ToStr()}");
+            // 这里应该给工艺坐标就可以
+            //lastPose = lastPose.Multiply(refSys);   // 变成世界坐标系
+            //log.Info($"最后一个点世界坐标为:{lastPose.ToStr()}");
 
             await GoCustomPose(activityContext, lastPose, "RP_GO_END_POINT");
 

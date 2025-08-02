@@ -297,7 +297,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             this.LogDebug($"读取R[100]型材测量结果={measureResult:F2}");
 
             float errorValue = measureResult - totalProjection;
-            const float errorValueLimit = 5;
+            const float errorValueLimit = 10;
             bool isOK = Math.Abs(errorValue) <= errorValueLimit;
             if (isOK)
             {
