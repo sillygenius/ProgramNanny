@@ -717,6 +717,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             System.IO.File.AppendAllLines(path, [leftPlane.ToJson(),
                 rightPlane.ToJson(),
                 middlePlane.ToJson(),
+                refFrame.ToJson(),
                 this.Nest.Profile.IdealHeight.ToString(),
                 this.Nest.Profile.IdealWidth.ToString(),
                 h.ToString()]);
@@ -1446,7 +1447,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             {
                                 foreach (var targetPoint in executigData.TargetPoint)
                                 {
-                                    targetPoint.Cnt = 100;
+                                    targetPoint.Cnt = 0;
                                     targetPoint.Velocity = 10;
                                 }
                             }
@@ -1479,7 +1480,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             for (int i = 0; i < pushArmExecutionData.TargetPoint.Count; i++)
                             {
                                 TargetPoint targetPoint = pushArmExecutionData.TargetPoint[i];
-                                int cnt = 100;
+                                int cnt = 0;
                                 if (i >= pushArmExecutionData.TargetPoint.Count - 1)
                                 {
                                     cnt = -1;
