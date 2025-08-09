@@ -577,10 +577,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
 
             var name = DateTime.Now.ToString("yyyy-MM-ddHHmmssfff");
-            var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, $"LaserLogs/{name}");
+            var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, $"LaserLogs/");
             if (!System.IO.Directory.Exists(directory))
                 Directory.CreateDirectory(directory);
-            var path = Path.Combine(directory, $"{name}_in.json");
+            var path = Path.Combine(directory, $"{name}_lastin.json");
 
             var h = 0d;
             switch (this.Nest.Profile.Type)
@@ -594,9 +594,26 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 default:
                     throw new Exception("不支持的型材类型");
             }
+            System.IO.File.WriteAllLines(path, [leftPlane.ToJson(),
+                rightPlane.ToJson(),
+                middlePlane.ToJson(),
+                this.Nest.Profile.IdealHeight.ToString(),
+                this.Nest.Profile.IdealWidth.ToString(),
+                h.ToString()]);
 
             (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, Matrix<double> middleTransform, double height, double width) =
                 compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth, h);
+
+            System.IO.File.WriteAllLines(path, ["输入:"]);
+            System.IO.File.AppendAllLines(path, [leftPlane.ToJson(),
+                rightPlane.ToJson(),
+                middlePlane.ToJson(),
+                refFrame.ToJson(),
+                this.Nest.Profile.IdealHeight.ToString(),
+                this.Nest.Profile.IdealWidth.ToString(),
+                h.ToString()]);
+            System.IO.File.AppendAllLines(path, ["输出:"]);
+            System.IO.File.AppendAllLines(path, [leftTransform.ToJson(), middleTransform.ToJson(), rightTransform.ToJson()]);
             return (leftTransform, middleTransform, rightTransform);
         }
 
@@ -1194,7 +1211,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     }
                     else
                     {
-                        ptpPoint.Cnt = 100;
+                        ptpPoint.Cnt = 0;
                     }
                 }
 
@@ -1432,7 +1449,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             {
                                 foreach (var targetPoint in executigData.TargetPoint)
                                 {
-                                    targetPoint.Cnt = 100;
+                                    targetPoint.Cnt = 0;
                                     targetPoint.Velocity = 10;
                                 }
                             }
@@ -1465,7 +1482,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             for (int i = 0; i < pushArmExecutionData.TargetPoint.Count; i++)
                             {
                                 TargetPoint targetPoint = pushArmExecutionData.TargetPoint[i];
-                                int cnt = 100;
+                                int cnt = 0;
                                 if (i >= pushArmExecutionData.TargetPoint.Count - 1)
                                 {
                                     cnt = -1;

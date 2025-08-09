@@ -1,9 +1,12 @@
-﻿using Robim.Data.Process;
+﻿using Assimp;
+using Opc.Ua;
+using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
 using Robim.Device.Robot.ArmScript.Act.Fanuc;
 using Robim.Execution.Workflow;
 using RP.Log;
+using static Robim.Device.PLC.ProfilePLC;
 using RDP = Robim.Data.Process;
 using Stopwatch = System.Diagnostics.Stopwatch;
 
@@ -189,7 +192,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             int outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
             int outHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
             //零件左端头的最近点X
-            float profileRestLen = CalcPartLeftDis(NestWorkflow.Nest, activityContext.Data, true);
+            float profileRestLen = CalcPartLeftProfileDis(NestWorkflow.Nest, activityContext.Data, true);
             //初始推料值
             float pushVal = ExtractMacroPreparePushVal(WorkProcess, 0);
             //零件左端值
@@ -368,6 +371,34 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
         }
 
+        /// <summary>
+        /// 执行Cut前触发的逻辑
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <exception cref="NotImplementedException"></exception>
+        protected override async Task BeforeDoCutAsync(MacroContext activityContext)
+        {
+            if (activityContext.Data.Position != Macro.Types.Position.Left)
+            {
+                return;
+            }
+            //零件左端相对小车0点的距离
+            float partLeftCarDis = CalcPartLeftCarDis(Nest, activityContext.Data, true, 0);
+            //超垂直压辊长度
+            float overVerticalRollerVal = (float)(partLeftCarDis - NestWorkflow.LocalConfig.OutVerticalRollerPosUpper);
+            bool manualConfirm = overVerticalRollerVal <= NestWorkflow.LocalConfig.UnloadPartOverRollerThreshod;
+            //Part part = NestWorkflow.Nest.Parts[NestWorkflow.CurPartIndex];
+            Part part = NestWorkflow.CurPart;
+            part.UnloadPartManualConfirm = manualConfirm;
+            this.LogInfo($"零件下料人工确认标志：{manualConfirm}，超出料垂直压辊:{overVerticalRollerVal:F3},零件左端最近点X(相对小车零点):{partLeftCarDis:F3},垂直压辊阈值：{NestWorkflow.LocalConfig.OutVerticalRollerPosLower},{NestWorkflow.LocalConfig.OutVerticalRollerPosUpper}");
+            //写到PLC
+            var plc = NestWorkflow.Executor.PLC;
+            string nodeId = Robim.Device.PLC.PLC.ArrayChildNodeId(NodeID_零件信息, NestWorkflow.CurPartIndex + 1);
+            string subNodeId = plc.FullNodeId(nodeId, $"\"超短零件人工确认标志\"", false);
+            var ret = plc.WriteValue(subNodeId, (Int16)(manualConfirm ? 1 : 0), true);
+            //var ret = await WriteUnloadPartToPlc(activityContext);
+            this.LogInfo($"写零件下料人工确认标志返回：{ret}, 人工确认标志:{manualConfirm}，PartId:{part.Id}");
+        }
 
 
         /// <summary>
@@ -446,6 +477,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
             log.Warn($"通过MacroWorkflow执行零件下料！（正常应该走UnloadService)");
 
+            this.LogInfo($"start -----------------零件下料..MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
 
             if (PartWorkflow.IsLastMacro)
             {

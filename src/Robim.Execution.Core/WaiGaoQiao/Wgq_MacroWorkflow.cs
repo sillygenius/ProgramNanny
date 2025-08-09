@@ -189,7 +189,7 @@ namespace Robim.Execution.ProfileCutting.WaiGaoQiao
             int outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
             int outHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
             //型材剩余长度
-            float profileRestLen = CalcPartLeftDis(NestWorkflow.Nest, activityContext.Data);
+            float profileRestLen = CalcPartLeftProfileDis(NestWorkflow.Nest, activityContext.Data);
             //推料值
             float pushVal = ExtractMacroMaxPushVal(WorkProcess, 0);
             //零件左端值
