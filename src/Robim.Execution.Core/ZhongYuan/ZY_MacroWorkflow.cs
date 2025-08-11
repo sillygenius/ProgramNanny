@@ -589,6 +589,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     h = this.Nest.Profile.IdealHeight / 2 + this.Nest.Profile.ParamD / 2;
                     break;
                 case Profile.Types.ShapeType.U:
+                case Profile.Types.ShapeType.Rhs:
                     h = this.Nest.Profile.IdealHeight;
                     break;
                 default:
