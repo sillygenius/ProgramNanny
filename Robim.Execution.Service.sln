@@ -13,6 +13,16 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Robim.Execution.Server", "s
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Robim.Service.Core", "..\robim_data\src\Robim.Service.Core\Robim.Service.Core.csproj", "{8A074FEA-0025-1C7F-D279-8469506ECEC1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Robim.Execution.Core", "src\Robim.Execution.Core\Robim.Execution.Core.csproj", "{ADE4BF76-A59F-EE00-C9A5-A8DEE7B460DB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Robim.Device.Core", "..\robim_device\src\Robim.Device.Core\Robim.Device.Core.csproj", "{9AE79EF6-C4D6-B3C5-640D-8E6650B84F02}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Robim.Robot", "..\robim_robot\Robim.Robot.csproj", "{0831DA4A-9108-6B6B-3673-4AC25F3CCC8A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RP.Log", "..\rp_common_dot_net\src\RP.Log\RP.Log.csproj", "{F4F39A68-6C09-3077-281C-0763C8B5FA5C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RP.Common", "..\rp_common_dot_net\src\RP.Common\RP.Common.csproj", "{442CA2D8-F9D9-5EB0-9B91-920C6C4B0E60}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -39,6 +49,26 @@ Global
 		{8A074FEA-0025-1C7F-D279-8469506ECEC1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8A074FEA-0025-1C7F-D279-8469506ECEC1}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8A074FEA-0025-1C7F-D279-8469506ECEC1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ADE4BF76-A59F-EE00-C9A5-A8DEE7B460DB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ADE4BF76-A59F-EE00-C9A5-A8DEE7B460DB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ADE4BF76-A59F-EE00-C9A5-A8DEE7B460DB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ADE4BF76-A59F-EE00-C9A5-A8DEE7B460DB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9AE79EF6-C4D6-B3C5-640D-8E6650B84F02}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9AE79EF6-C4D6-B3C5-640D-8E6650B84F02}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9AE79EF6-C4D6-B3C5-640D-8E6650B84F02}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9AE79EF6-C4D6-B3C5-640D-8E6650B84F02}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0831DA4A-9108-6B6B-3673-4AC25F3CCC8A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0831DA4A-9108-6B6B-3673-4AC25F3CCC8A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0831DA4A-9108-6B6B-3673-4AC25F3CCC8A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0831DA4A-9108-6B6B-3673-4AC25F3CCC8A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F4F39A68-6C09-3077-281C-0763C8B5FA5C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F4F39A68-6C09-3077-281C-0763C8B5FA5C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F4F39A68-6C09-3077-281C-0763C8B5FA5C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F4F39A68-6C09-3077-281C-0763C8B5FA5C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{442CA2D8-F9D9-5EB0-9B91-920C6C4B0E60}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{442CA2D8-F9D9-5EB0-9B91-920C6C4B0E60}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{442CA2D8-F9D9-5EB0-9B91-920C6C4B0E60}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{442CA2D8-F9D9-5EB0-9B91-920C6C4B0E60}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -13,13 +13,13 @@
 	<ItemGroup>
 	  <Compile Remove="cfg\新文件夹\**" />
 	  <Compile Remove="Debugger\**" />
-	  <Compile Remove="ZhongYuan\cfg\**" />
+	  <Compile Remove="ProjectImps\ZhongYuan\cfg\**" />
 	  <EmbeddedResource Remove="cfg\新文件夹\**" />
 	  <EmbeddedResource Remove="Debugger\**" />
-	  <EmbeddedResource Remove="ZhongYuan\cfg\**" />
+	  <EmbeddedResource Remove="ProjectImps\ZhongYuan\cfg\**" />
 	  <None Remove="cfg\新文件夹\**" />
 	  <None Remove="Debugger\**" />
-	  <None Remove="ZhongYuan\cfg\**" />
+	  <None Remove="ProjectImps\ZhongYuan\cfg\**" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\robim_data\src\Robim.Data\Robim.Data.csproj" />
