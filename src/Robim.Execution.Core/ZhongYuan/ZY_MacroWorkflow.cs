@@ -323,7 +323,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var robot = activityContext.Executor.CutRobot;
 
             //机器人坐标系下，外部轴实际方向
-            double[] translation = { -0.00916534, 0.99991653, -0.00910613 };
+            double[] translation = { -0.0098769, 0.999918, -0.00811689 };
 
             // 将数组转换为 Vector<double>
             var axis = Vector<double>.Build.DenseOfArray(translation);
@@ -703,17 +703,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 default:
                     throw new Exception("不支持的型材类型");
             }
-            System.IO.File.WriteAllLines(path, [leftPlane.ToJson(),
-                rightPlane.ToJson(),
-                middlePlane.ToJson(),
-                this.Nest.Profile.IdealHeight.ToString(),
-                this.Nest.Profile.IdealWidth.ToString(),
-                h.ToString()]);
 
-            (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, Matrix<double> middleTransform, double height, double width) =
-                compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth, h);
-
-            System.IO.File.WriteAllLines(path, ["输入:"]);
+            System.IO.File.AppendAllLines(path, ["输入:"]);
+            System.IO.File.AppendAllLines(path, [$"leftPlane.PlanePoints:{leftPlane.PlanePoints.Count}"]);
+            System.IO.File.AppendAllLines(path, [$"rightPlane.PlanePoints:{rightPlane.PlanePoints.Count}"]);
+            System.IO.File.AppendAllLines(path, [$"middlePlane.PlanePoints:{middlePlane.PlanePoints.Count}"]);
             System.IO.File.AppendAllLines(path, [leftPlane.ToJson(),
                 rightPlane.ToJson(),
                 middlePlane.ToJson(),
@@ -721,7 +715,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 this.Nest.Profile.IdealHeight.ToString(),
                 this.Nest.Profile.IdealWidth.ToString(),
                 h.ToString()]);
+
+            (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, Matrix<double> middleTransform, double height, double width) =
+                compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth, h);
+
             System.IO.File.AppendAllLines(path, ["输出:"]);
+            System.IO.File.AppendAllLines(path, [$"leftPlane.PlanePoints:{leftPlane.PlanePoints.Count}"]);
+            System.IO.File.AppendAllLines(path, [$"rightPlane.PlanePoints:{rightPlane.PlanePoints.Count}"]);
+            System.IO.File.AppendAllLines(path, [$"middlePlane.PlanePoints:{middlePlane.PlanePoints.Count}"]);
+
+            System.IO.File.AppendAllLines(path, [leftPlane.ToJson(),
+                rightPlane.ToJson(),
+                middlePlane.ToJson(),
+                refFrame.ToJson(),
+                this.Nest.Profile.IdealHeight.ToString(),
+                this.Nest.Profile.IdealWidth.ToString(),
+                h.ToString()]);
+
             System.IO.File.AppendAllLines(path, [leftTransform.ToJson(), middleTransform.ToJson(), rightTransform.ToJson()]);
             return (leftTransform, middleTransform, rightTransform);
         }
@@ -1413,6 +1423,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             this.LogInfo($"End Cut.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
             return ActivityResult.Completed;
+        }
+
+        protected override async Task<ActivityResult> OnAfterExecuteChild(Workflow.ChildActivity<Actions, MacroContext> childActivity)
+        {
+            return await Task.FromResult(ActivityResult.Completed);
         }
 
         private static List<RDP.Process> BuildScriptProcess(RDP.Process macroProcess)
