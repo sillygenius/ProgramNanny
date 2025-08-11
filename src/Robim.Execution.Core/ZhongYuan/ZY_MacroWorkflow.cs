@@ -54,7 +54,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         }
 
-
         /// <summary>
         /// 推料
         /// </summary>
@@ -381,114 +380,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         }
 
         /// <summary>
-        /// 点激光补偿
-        /// </summary>
-        /// <param name="activityContext"></param>
-        /// <returns></returns>
-        protected async Task<ActivityResult> LaserPointCompensationV2(MacroContext activityContext)
-        {
-            var robot = activityContext.Executor.CutRobot;
-
-            //机器人坐标系下，外部轴实际方向
-            double[] translation = { -0.0098769, 0.999918, -0.00811689 };
-
-            // 将数组转换为 Vector<double>
-            var axis = Vector<double>.Build.DenseOfArray(translation);
-
-            // 实例化 Compensate 类
-            var compensate = new Compensate(axis, 90.6);
-
-            var laserProcess = activityContext.Data.LaserMeasurementProcess;
-            var macroProcess = activityContext.Data.PlannedProcess;
-
-            var leftPlane = new Compensate.PlaneData();
-            var middlePlane = new Compensate.PlaneData();
-            var rightPlane = new Compensate.PlaneData();
-            var taskList = new List<Task>();
-
-            Pose? leftFirePose = null, rightFirePose = null;
-            if (laserProcess.ProcessSequence.ProcessList.Count == 4)
-            {
-                foreach (var process in laserProcess.ProcessSequence.ProcessList)
-                {
-                    switch (process.ProcessSequence.Name)
-                    {
-                        case "ProfileHLeft":
-                            {
-                                var task = Task.Run(() =>
-                                {
-                                    (leftPlane, leftFirePose) = BuildPlane(robot, process, process.ProcessSequence.Name);
-                                });
-                                taskList.Add(task);
-                            }
-                            break;
-                        case "ProfileHMid":
-                            {
-                                var task = Task.Run(() =>
-                                {
-                                    (middlePlane, _) = BuildPlane(robot, process, process.ProcessSequence.Name);
-
-                                });
-                                taskList.Add(task);
-                            }
-                            break;
-                        case "ProfileHRight":
-                            {
-                                var task = Task.Run(() =>
-                                {
-                                    (rightPlane, rightFirePose) = BuildPlane(robot, process, process.ProcessSequence.Name);
-                                });
-                                taskList.Add(task);
-                            }
-                            break;
-                        default:
-                            break;
-                    }
-                }
-                await Task.WhenAll(taskList);
-            }
-            else
-            {
-                throw new Exception("三面的点激光数据不正确!");
-            }
-
-
-            var path = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, $"LaserLogs\\file_{DateTime.Now.ToString("yyyy-MM-ddHHmmssfff")}.json");
-            System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), middlePlane.ToJson(), rightPlane.ToJson()]);
-
-            var (leftPose, midQueue, rightPose, _, _, _, _) =
-                GetPose(compensate, macroProcess, leftPlane, middlePlane, rightPlane);
-
-            var workeProcess = activityContext.Data.PlannedProcess.Clone();
-
-            var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
-
-            //对点激光补偿进行二次补偿
-            SinglePointHardCompensation(workeProcess, this.Macro.Position);
-
-
-            if (leftFirePose == null || rightFirePose == null)
-                throw new Exception("找不到点激光采样的左右翼板的起弧点，不能进行动态硬补偿!");
-
-            var poses = new[] { leftPose, rightPose };
-
-            if (poses.Any(p => p.Position.X == 0 || p.Position.Y == 0 || p.Position.Z == 0 || p.Orientation.X == 0 || p.Orientation.Y == 0 || p.Orientation.Z == 0 || p.Orientation.W == 0))
-                throw new Exception("用户坐标系为空！");
-
-            leftFirePose = ChangeToUserFrame(leftFirePose, leftPose);
-            rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
-
-            //SinglePointAutoCompensation(workeProcess,
-            //                                this.Macro.Position,
-            //                                leftFirePose,
-            //                                rightFirePose);
-
-            WorkProcess = workeProcess;
-
-            return await Task.FromResult(ActivityResult.Completed);
-        }
-
-        /// <summary>
         /// 将世界坐标系下的起弧点转成补偿后用户坐标系下的点
         /// </summary>
         /// <param name="leftFirePose"></param>
@@ -795,6 +686,116 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
         }
 
+        #region 不用了
+
+        /// <summary>
+        /// 点激光补偿
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> LaserPointCompensationV2(MacroContext activityContext)
+        {
+            var robot = activityContext.Executor.CutRobot;
+
+            //机器人坐标系下，外部轴实际方向
+            double[] translation = { -0.0098769, 0.999918, -0.00811689 };
+
+            // 将数组转换为 Vector<double>
+            var axis = Vector<double>.Build.DenseOfArray(translation);
+
+            // 实例化 Compensate 类
+            var compensate = new Compensate(axis, 90.6);
+
+            var laserProcess = activityContext.Data.LaserMeasurementProcess;
+            var macroProcess = activityContext.Data.PlannedProcess;
+
+            var leftPlane = new Compensate.PlaneData();
+            var middlePlane = new Compensate.PlaneData();
+            var rightPlane = new Compensate.PlaneData();
+            var taskList = new List<Task>();
+
+            Pose? leftFirePose = null, rightFirePose = null;
+            if (laserProcess.ProcessSequence.ProcessList.Count == 4)
+            {
+                foreach (var process in laserProcess.ProcessSequence.ProcessList)
+                {
+                    switch (process.ProcessSequence.Name)
+                    {
+                        case "ProfileHLeft":
+                            {
+                                var task = Task.Run(() =>
+                                {
+                                    (leftPlane, leftFirePose) = BuildPlane(robot, process, process.ProcessSequence.Name);
+                                });
+                                taskList.Add(task);
+                            }
+                            break;
+                        case "ProfileHMid":
+                            {
+                                var task = Task.Run(() =>
+                                {
+                                    (middlePlane, _) = BuildPlane(robot, process, process.ProcessSequence.Name);
+
+                                });
+                                taskList.Add(task);
+                            }
+                            break;
+                        case "ProfileHRight":
+                            {
+                                var task = Task.Run(() =>
+                                {
+                                    (rightPlane, rightFirePose) = BuildPlane(robot, process, process.ProcessSequence.Name);
+                                });
+                                taskList.Add(task);
+                            }
+                            break;
+                        default:
+                            break;
+                    }
+                }
+                await Task.WhenAll(taskList);
+            }
+            else
+            {
+                throw new Exception("三面的点激光数据不正确!");
+            }
+
+
+            var path = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "LaserLogs\\file_{DateTime.Now.ToString(\"yyyy-MM-ddHHmmssfff\")}.json");
+            System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), middlePlane.ToJson(), rightPlane.ToJson()]);
+
+            var (leftPose, midQueue, rightPose, _, _, _, _) =
+                GetPose(compensate, macroProcess, leftPlane, middlePlane, rightPlane);
+
+            var workeProcess = activityContext.Data.PlannedProcess.Clone();
+
+            var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
+
+            //对点激光补偿进行二次补偿
+            SinglePointHardCompensation(workeProcess, this.Macro.Position);
+
+
+            if (leftFirePose == null || rightFirePose == null)
+                throw new Exception("找不到点激光采样的左右翼板的起弧点，不能进行动态硬补偿!");
+
+            var poses = new[] { leftPose, rightPose };
+
+            if (poses.Any(p => p.Position.X == 0 || p.Position.Y == 0 || p.Position.Z == 0 || p.Orientation.X == 0 || p.Orientation.Y == 0 || p.Orientation.Z == 0 || p.Orientation.W == 0))
+                throw new Exception("用户坐标系为空！");
+
+            leftFirePose = ChangeToUserFrame(leftFirePose, leftPose);
+            rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
+
+            //SinglePointAutoCompensation(workeProcess,
+            //                                this.Macro.Position,
+            //                                leftFirePose,
+            //                                rightFirePose);
+
+            WorkProcess = workeProcess;
+
+            return await Task.FromResult(ActivityResult.Completed);
+        }
+
         /// <summary>
         /// 单个点的自动补偿
         /// </summary>
@@ -939,6 +940,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
         }
 
+        #endregion
 
         private (Compensate.PlaneData, Pose?) BuildPlane(Device.Robot.Robot robot, RDP.Process process, string faceType)
         {
@@ -982,7 +984,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return (plane, topFirePose ?? bottomFirePose);
         }
 
-        #region GetXXXXPoint
+        #region GetMiddlePoint
 
         private void GetMiddlePoint(Device.Robot.Robot robot, string faceType, Compensate.PlaneData plane, ArmExecutionData data)
         {
@@ -1613,7 +1615,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
         }
     }
-
+    #region 类定义
     public struct Vector33
     {
         public double X;
@@ -1753,4 +1755,5 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             );
         }
     }
+    #endregion
 }

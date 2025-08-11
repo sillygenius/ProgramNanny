@@ -215,21 +215,35 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.跳点切割失败;
                         break;
                     case ZY_切割参数字节_Value.移位切割:
-                        this.LogWarn($"移位切割指令。执行回Home点。[{partIdx}]宏[{macroIdx}]");
-                        // 读取移位值
-                        float shiftVal = plc.ReadValue<float>(ZYB_NodeID_移位切割距离, true);
-                        log.Info($"从{ZYB_NodeID_移位切割距离}读取移位切割距离={shiftVal:F2}。");
-                        var ac = MacroWorkflow.Context.Clone();
-                        ac.SetParam("SHIFT_VAL", shiftVal);
-                        
-                        ret = await MacroWorkflow.RunAsync(Actions.ShiftCutting, ac);
-                        // 先规划到宏的起始点
-                        this.LogInfo($"先规划到宏的起始点。");
-                        ret = await MacroWorkflow.RunAsync(Actions.MoveToStartPoint);
+                        this.LogWarn($"移位切割指令。执行回Home点。零件[{partIdx}]宏[{macroIdx}]");
+                        ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
                         bret = await WaitForRobotFinish(ret, false);
-                        // 再继续切割
-                        this.LogInfo($"再继续切割。");
-                        ret = await ProcessMacroWithRetry(partIdx - 1, macroIdx - 1);
+                        if (bret)
+                        {
+                            // 读取移位值
+                            float shiftVal = plc.ReadValue<float>(ZYB_NodeID_移位切割距离, true);
+                            log.Info($"从{ZYB_NodeID_移位切割距离}读取移位切割距离={shiftVal:F2}。");
+                            var ac = MacroWorkflow.Context.Clone();
+                            ac.SetParam("SHIFT_VAL", shiftVal);
+                            // 计算移位切割
+                            ret = await MacroWorkflow.RunAsync(Actions.ShiftCutting, ac);
+                            log.Info($"重新计算推料位置完成, 重新切割零件[{partIdx}]宏[{macroIdx}]");
+                            // 重新切割
+                            ret = await ProcessMacroWithRetry(partIdx - 1, macroIdx - 1);
+                            bret = await WaitForRobotFinish(ret, false);
+                            if (bret)
+                            {
+                                log.Info($"移位切割零件[{partIdx}]宏[{macroIdx}]完成。");
+                            }
+                            else
+                            {
+                                log.Error($"移位切割零件[{partIdx}]宏[{macroIdx}]失败。");
+                            }
+                        }
+                        else
+                        {
+                            log.Error($"回Home点失败，无法执行移位切割零件[{partIdx}]宏[{macroIdx}]。");
+                        }
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.移位切割失败;
                         break;
 
