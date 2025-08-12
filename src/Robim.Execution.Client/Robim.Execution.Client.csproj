@@ -11,6 +11,7 @@
 
 	<ItemGroup>
 	  <ProjectReference Include="..\..\..\robim_data\src\Robim.Data\Robim.Data.csproj" />
+	  <ProjectReference Include="..\Robim.Execution.Service\Robim.Execution.Service.csproj" />
 	</ItemGroup>
 
 </Project>
