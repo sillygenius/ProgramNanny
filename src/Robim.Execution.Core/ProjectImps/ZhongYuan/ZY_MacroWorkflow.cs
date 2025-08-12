@@ -7,10 +7,12 @@ using Robim.Data.Math;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
+using Robim.Device.Plasma;
 using Robim.Execution.Workflow;
 using RP.Common.Json;
 using RP.Log;
 using System.Text;
+using System.Text.Json;
 using RDP = Robim.Data.Process;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan
@@ -25,6 +27,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         public override void Initialize()
         {
             //AddChildActivity()
+            AddChildActivity(Actions.SetCuttingTorchParam, SetCuttingTorchParam);
             AddChildActivity(Actions.FeedToRollBed, PushToCuttingPosition);
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPointV2, false);
             AddChildActivity(Actions.LaserPointCompensation, LaserPointCompensationV3, false);
@@ -34,6 +37,53 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             AddChildActivity(Actions.PushToCuttingPosition, PushCoarsePositioning, false);
             AddChildActivity(Actions.DownPressureRoller, PushFinePositioning, false);
             AddChildActivity(Actions.UnloadProfile, Blanking, false);
+        }
+
+        public async Task<ActivityResult> SetCuttingTorchParam(MacroContext activityContext)
+        {
+            this.LogInfo("设置切割电源参数-开始");
+            string responseBody = await Robim.Execution.ProfileCutting.NestWorkflow.HttpRequest<string>("http://localhost:8081/web-cam/api/zy/craftParameter/matchCuttingTorchParam", new { ProfileShape = NestWorkflow.Nest.Profile.Type });
+            this.LogInfo($"设置切割电源参数，查询工艺参数，参数值：{responseBody}");
+            using JsonDocument jsonDoc = JsonDocument.Parse(responseBody);
+            int electricity = 0;
+            if (jsonDoc.RootElement.TryGetProperty("code", out JsonElement codeElement))
+            {
+                int code = codeElement.GetInt32();
+                if (code != 0)
+                {
+                    return ActivityResult.Failed;
+                }
+                if (jsonDoc.RootElement.TryGetProperty("data", out JsonElement dataElement))
+                {
+                    if (dataElement.TryGetProperty("subParameterList", out JsonElement subParameterListElement))
+                    {
+                        foreach (JsonElement param in subParameterListElement.EnumerateArray())
+                        {
+                            if (param.TryGetProperty("name", out JsonElement name) && name.GetString() == "切割电流")
+                            {
+                                if (param.TryGetProperty("value", out JsonElement value))
+                                {
+                                    electricity = (int)value.GetDouble();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (electricity == null || electricity <= 0)
+            {
+                this.LogInfo($"设置切割电源参数，查询工艺参数，解析电流参数失败");
+                return ActivityResult.Failed;
+            }
+            this.LogInfo($"设置切割电源参数，写入参数-开始, 电流：{electricity}");
+            HPR400XD deviceClient = NestWorkflow.DeviceManager.GetDevice<HPR400XD>();
+            bool writeParamResp = deviceClient.SetCutParameter(electricity);
+            this.LogInfo($"设置切割电源参数，写入参数-结束，结果：{writeParamResp }");
+            if (writeParamResp)
+            {
+                return ActivityResult.Completed;
+            }
+            return ActivityResult.Failed;
         }
 
         public async Task<ActivityResult> GoArmHome(Project p)
