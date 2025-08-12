@@ -347,30 +347,48 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             var poses = new[] { leftPose, rightPose };
 
-            if (poses.Any(p => p.Position.X == 0 || p.Position.Y == 0 || p.Position.Z == 0 || p.Orientation.X == 0 || p.Orientation.Y == 0 || p.Orientation.Z == 0 || p.Orientation.W == 0))
+            if (poses.Where(x => x!=null).Any(p => p.Position.X == 0 || p.Position.Y == 0 || p.Position.Z == 0 || p.Orientation.X == 0 || p.Orientation.Y == 0 || p.Orientation.Z == 0 || p.Orientation.W == 0))
                 throw new Exception("用户坐标系为空！");
+            if (leftPose!=null)
+                leftFirePose = ChangeToUserFrame(leftFirePose, leftPose);
+            if (rightPose!=null)
+                rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
 
-            leftFirePose = ChangeToUserFrame(leftFirePose, leftPose);
-            rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
-
-            var lp = workeProcess.ProcessSequence.ProcessList[0].ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1];
-            var rp = workeProcess.ProcessSequence.ProcessList[1].ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1];
-
-            leftPose.Position.X += leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
-            leftPose.Position.Y -= leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
-            leftPose.Position.Z -= leftFirePose.Position.Z - lp.Pose.MoveZ(10).Position.Z;
-
-            foreach (var item in midQueue)
+            var lp = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1];
+            if (leftFirePose != null && lp!=null)
             {
-                item.Position.X += leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
-                item.Position.Y -= leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
-                item.Position.Z -= leftFirePose.Position.Z - lp.Pose.MoveZ(10).Position.Z;
+                leftPose.Position.X += leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
+                leftPose.Position.Y -= leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
+                leftPose.Position.Z -= leftFirePose.Position.Z - lp.Pose.MoveZ(10).Position.Z;
+
+
+                foreach (var item in midQueue)
+                {
+                    item.Position.X += leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
+                    item.Position.Y -= leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
+                    item.Position.Z -= leftFirePose.Position.Z - lp.Pose.MoveZ(10).Position.Z;
+                }
             }
 
-            rightPose.Position.X += rightFirePose.Position.X - rp.Pose.MoveZ(10).Position.X;
-            rightPose.Position.Y -= rightFirePose.Position.Y - rp.Pose.MoveZ(10).Position.Y;
-            rightPose.Position.Z -= rightFirePose.Position.Z - rp.Pose.MoveZ(10).Position.Z;
+            var rp = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1];
+            if (rightFirePose != null && rp!=null)
+            {
+                rightPose.Position.X += rightFirePose.Position.X - rp.Pose.MoveZ(10).Position.X;
+                rightPose.Position.Y -= rightFirePose.Position.Y - rp.Pose.MoveZ(10).Position.Y;
+                rightPose.Position.Z -= rightFirePose.Position.Z - rp.Pose.MoveZ(10).Position.Z;
 
+                //只有右翼板起弧点
+                if (leftFirePose == null)
+                {
+                    foreach (var item in midQueue)
+                    {
+                        item.Position.X += rightFirePose.Position.X - rp.Pose.MoveZ(10).Position.X;
+                        item.Position.Y -= rightFirePose.Position.Y - rp.Pose.MoveZ(10).Position.Y;
+                        item.Position.Z -= rightFirePose.Position.Z - rp.Pose.MoveZ(10).Position.Z;
+                    }
+                }
+
+            }
             var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
 
             WorkProcess = workeProcess;
@@ -404,7 +422,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return leftFirePose;
         }
 
-        private Pose SetRefsys(RDP.Process workeProcess, Pose leftPose, Queue<Pose> midQueue, Pose rightPose)
+        private Pose? SetRefsys(RDP.Process workeProcess, Pose? leftPose, Queue<Pose> midQueue, Pose? rightPose)
         {
             Pose? originRefsys = null;
             foreach (var process in workeProcess.ProcessSequence.ProcessList)
@@ -450,82 +468,84 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return originRefsys;
         }
 
-        private (Pose, Queue<Pose>, Pose, Pose, Pose, Pose, Pose) GetPose(Compensate compensate, RDP.Process macroProcess, Compensate.PlaneData leftPlane, Compensate.PlaneData middlePlane, Compensate.PlaneData rightPlane)
+        private (Pose?, Queue<Pose>, Pose?, Pose?, Pose?, Pose?, Pose?) GetPose(Compensate compensate, RDP.Process macroProcess, Compensate.PlaneData? leftPlane, Compensate.PlaneData? middlePlane, Compensate.PlaneData? rightPlane)
         {
-            Pose leftPose, rightPose;
+            Pose? leftPose = null, rightPose = null;
             Queue<Pose> midQueue;
-            Pose leftTopLaserPose, leftBottomLaserPose, rightTopLaserPose, rightBottomLaserPose;
+            Pose? leftTopLaserPose = null, leftBottomLaserPose = null, rightTopLaserPose = null, rightBottomLaserPose = null;
             midQueue = new Queue<Pose>();
             {
                 var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHLeft")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                var (leftTransform, _, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
-
-                leftPose = GetPose(leftTransform);
-
-
+                if (refSys!=null)
                 {
-                    var topPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.UpperEdge[0], leftPlane.PlanePoints[0][1], leftPlane.UpperEdge[2]), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
-                    var bottomPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.LowerEdge[0], leftPlane.PlanePoints[leftPlane.PlanePoints.Count - 1][1], leftPlane.LowerEdge[2]), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
+                    var (leftTransform, _, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
 
-                    Console.WriteLine($"左翼板用户坐标系：{Utility.ToJson(leftPose)}");
-                    Console.WriteLine($"左翼板点激光上点：{Utility.ToJson(topPose * leftPose)}");
-                    Console.WriteLine($"左翼板点激光下点：{Utility.ToJson(bottomPose * leftPose)}");
+                    leftPose = GetPose(leftTransform);
+                    {
+                        var topPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.UpperEdge[0], leftPlane.PlanePoints[0][1], leftPlane.UpperEdge[2]), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
+                        var bottomPose = new Pose() { Position = new Data.Geometry.Point(leftPlane.LowerEdge[0], leftPlane.PlanePoints[leftPlane.PlanePoints.Count - 1][1], leftPlane.LowerEdge[2]), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
 
-                    Vector33 topWorldPoint = new Vector33(topPose.Position.X, topPose.Position.Y, topPose.Position.Z);
-                    Vector33 bottomWorldPoint = new Vector33(bottomPose.Position.X, bottomPose.Position.Y, bottomPose.Position.Z);
-                    Vector33 userOrigin = new Vector33(leftPose.Position.X, leftPose.Position.Y, leftPose.Position.Z);
-                    var e = leftPose.Orientation.ToEuler();
-                    double wDeg = e.C;// 179.4061916;
-                    double pDeg = e.B; // 0.1787719;
-                    double rDeg = e.A;//0.991089;
+                        Console.WriteLine($"左翼板用户坐标系：{Utility.ToJson(leftPose)}");
+                        Console.WriteLine($"左翼板点激光上点：{Utility.ToJson(topPose * leftPose)}");
+                        Console.WriteLine($"左翼板点激光下点：{Utility.ToJson(bottomPose * leftPose)}");
 
-                    // 执行转换
-                    Vector33 topUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
-                        topWorldPoint, userOrigin, wDeg, pDeg, rDeg);
-                    Vector33 bottomUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
-                        bottomWorldPoint, userOrigin, wDeg, pDeg, rDeg);
+                        Vector33 topWorldPoint = new Vector33(topPose.Position.X, topPose.Position.Y, topPose.Position.Z);
+                        Vector33 bottomWorldPoint = new Vector33(bottomPose.Position.X, bottomPose.Position.Y, bottomPose.Position.Z);
+                        Vector33 userOrigin = new Vector33(leftPose.Position.X, leftPose.Position.Y, leftPose.Position.Z);
+                        var e = leftPose.Orientation.ToEuler();
+                        double wDeg = e.C;// 179.4061916;
+                        double pDeg = e.B; // 0.1787719;
+                        double rDeg = e.A;//0.991089;
+
+                        // 执行转换
+                        Vector33 topUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                            topWorldPoint, userOrigin, wDeg, pDeg, rDeg);
+                        Vector33 bottomUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                            bottomWorldPoint, userOrigin, wDeg, pDeg, rDeg);
 
 
-                    leftTopLaserPose = new Pose() { Position = new Data.Geometry.Point(topUserPoint.X, topUserPoint.Y, topUserPoint.Z), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
-                    leftBottomLaserPose = new Pose() { Position = new Data.Geometry.Point(bottomUserPoint.X, bottomUserPoint.Y, bottomUserPoint.Z), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
+                        leftTopLaserPose = new Pose() { Position = new Data.Geometry.Point(topUserPoint.X, topUserPoint.Y, topUserPoint.Z), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
+                        leftBottomLaserPose = new Pose() { Position = new Data.Geometry.Point(bottomUserPoint.X, bottomUserPoint.Y, bottomUserPoint.Z), Orientation = leftPose.Orientation, Euler = leftPose.Euler };
 
+                    }
                 }
             }
 
             {
                 var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHRight")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                var (_, _, rightTransform) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
 
-                rightPose = GetPose(rightTransform);
-
+                if (refSys!=null)
                 {
-                    var topPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.UpperEdge[0], rightPlane.PlanePoints[0][1], rightPlane.UpperEdge[2]), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
-                    var bottomPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.LowerEdge[0], rightPlane.PlanePoints[rightPlane.PlanePoints.Count - 1][1], rightPlane.LowerEdge[2]), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+                    var (_, _, rightTransform) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
 
-                    Console.WriteLine($"右翼板用户坐标系：{Utility.ToJson(rightPose)}");
-                    Console.WriteLine($"右翼板点激光上点：{Utility.ToJson(topPose * rightPose)}");
-                    Console.WriteLine($"右翼板点激光下点：{Utility.ToJson(bottomPose * rightPose)}");
+                    rightPose = GetPose(rightTransform);
+                    {
+                        var topPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.UpperEdge[0], rightPlane.PlanePoints[0][1], rightPlane.UpperEdge[2]), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+                        var bottomPose = new Pose() { Position = new Data.Geometry.Point(rightPlane.LowerEdge[0], rightPlane.PlanePoints[rightPlane.PlanePoints.Count - 1][1], rightPlane.LowerEdge[2]), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
 
-                    Vector33 topWorldPoint = new Vector33(topPose.Position.X, topPose.Position.Y, topPose.Position.Z);
-                    Vector33 bottomWorldPoint = new Vector33(bottomPose.Position.X, bottomPose.Position.Y, bottomPose.Position.Z);
-                    Vector33 userOrigin = new Vector33(rightPose.Position.X, rightPose.Position.Y, rightPose.Position.Z);
-                    var e = rightPose.Orientation.ToEuler();
-                    double wDeg = e.C;// 179.4061916;
-                    double pDeg = e.B; // 0.1787719;
-                    double rDeg = e.A;//0.991089;
+                        Console.WriteLine($"右翼板用户坐标系：{Utility.ToJson(rightPose)}");
+                        Console.WriteLine($"右翼板点激光上点：{Utility.ToJson(topPose * rightPose)}");
+                        Console.WriteLine($"右翼板点激光下点：{Utility.ToJson(bottomPose * rightPose)}");
 
-                    // 执行转换
-                    Vector33 topUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
-                        topWorldPoint, userOrigin, wDeg, pDeg, rDeg);
-                    Vector33 bottomUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
-                        bottomWorldPoint, userOrigin, wDeg, pDeg, rDeg);
+                        Vector33 topWorldPoint = new Vector33(topPose.Position.X, topPose.Position.Y, topPose.Position.Z);
+                        Vector33 bottomWorldPoint = new Vector33(bottomPose.Position.X, bottomPose.Position.Y, bottomPose.Position.Z);
+                        Vector33 userOrigin = new Vector33(rightPose.Position.X, rightPose.Position.Y, rightPose.Position.Z);
+                        var e = rightPose.Orientation.ToEuler();
+                        double wDeg = e.C;// 179.4061916;
+                        double pDeg = e.B; // 0.1787719;
+                        double rDeg = e.A;//0.991089;
+
+                        // 执行转换
+                        Vector33 topUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                            topWorldPoint, userOrigin, wDeg, pDeg, rDeg);
+                        Vector33 bottomUserPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
+                            bottomWorldPoint, userOrigin, wDeg, pDeg, rDeg);
 
 
-                    rightTopLaserPose = new Pose() { Position = new Data.Geometry.Point(topUserPoint.X, topUserPoint.Y, topUserPoint.Z), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
-                    rightBottomLaserPose = new Pose() { Position = new Data.Geometry.Point(bottomUserPoint.X, bottomUserPoint.Y, bottomUserPoint.Z), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+                        rightTopLaserPose = new Pose() { Position = new Data.Geometry.Point(topUserPoint.X, topUserPoint.Y, topUserPoint.Z), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
+                        rightBottomLaserPose = new Pose() { Position = new Data.Geometry.Point(bottomUserPoint.X, bottomUserPoint.Y, bottomUserPoint.Z), Orientation = rightPose.Orientation, Euler = rightPose.Euler };
 
+                    }
                 }
             }
 
@@ -533,10 +553,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileMid")))
                 {
                     var refSys = process?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                    //var refSys = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name =="ProfileHMid")?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                    var (_, middleTransform, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
-                    var midPose = GetPose(middleTransform);
-                    midQueue.Enqueue(midPose);
+                    if (refSys!=null)
+                    {
+                        var (_, middleTransform, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
+                        var midPose = GetPose(middleTransform);
+                        midQueue.Enqueue(midPose);
+                    }
                 }
             }
             return (leftPose, midQueue, rightPose, leftTopLaserPose, leftBottomLaserPose, rightTopLaserPose, rightBottomLaserPose);
