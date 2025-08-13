@@ -5064,6 +5064,26 @@ namespace Robim.Execution.ProfileCutting
                     offsetZ = compensationParam.CompensationLocation.RightOrthoBevelMacroZOffset;
                 }
             }
+            // 中间宏
+            else if (macroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.Mid))
+            {
+                macroTypeStr = "中间宏";
+                if (bevelType == BevelType.TopBevel)
+                {
+                    offsetY = compensationParam.CompensationLocation.MidPositiveBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.MidPositiveBevelMacroZOffset;
+                }                                                   
+                else if (bevelType == BevelType.BottomBevel)        
+                {                                                   
+                    offsetY = compensationParam.CompensationLocation.MidNegativeBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.MidNegativeBevelMacroZOffset;
+                }                                                  
+                else                                               
+                {                                                  
+                    offsetY = compensationParam.CompensationLocation.MidOrthoBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.MidOrthoBevelMacroZOffset;
+                }
+            }
 
             this.LogInfo($"按照类型【{macroTypeStr}】坡口【{bevelType}】补偿：x={offsetX:F2}, y={offsetY:F2},z={offsetZ:F2}");
             DumpMsg(process, $"BeforeApplyPositionCompensation.json", true);
