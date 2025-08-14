@@ -1645,7 +1645,12 @@ namespace Robim.Execution.Test
         {
             Logger.Info($"点击了按钮【{((Button)sender).Content}】");
 
-            await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
+            // 读取移位值
+            float shiftVal = 100;
+            this.LogInfo($"移位切割距离={shiftVal:F2}。");
+            var ac = MacroWorkflow.Context.Clone();
+            ac.SetParam("SHIFT_VAL", shiftVal);
+            await NestWorkflow.MacroWorkflow.RunAsync(Actions.ShiftCutting, ac);
             return;
 
             Logger.InfoWithContext("点击了按钮。22", ("id", 100), ("name", "foo"));
