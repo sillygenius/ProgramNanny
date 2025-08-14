@@ -482,7 +482,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 {
                     newPose = leftPose;
                 }
-                else if (process.HasTag("ProfileMid"))
+                else if (process.HasTag("ProfileMid") || process.HasTag("ProfileBottom"))
                 {
                     newPose = midQueue.Dequeue();
                 }
@@ -601,6 +601,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             {
                 foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileMid")))
+                {
+                    var refSys = process?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
+                    if (refSys!=null)
+                    {
+                        var (_, middleTransform, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
+                        var midPose = GetPose(middleTransform);
+                        midQueue.Enqueue(midPose);
+                    }
+                }
+            }
+
+            {
+                foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileBottom")))
                 {
                     var refSys = process?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
                     if (refSys!=null)
