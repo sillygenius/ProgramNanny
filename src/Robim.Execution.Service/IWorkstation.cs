@@ -23,7 +23,4 @@ public interface IWorkstation
     /// <returns></returns>
     RDC.ExecutionServerStatus GetServerStatus();
 
-
-
-
 }

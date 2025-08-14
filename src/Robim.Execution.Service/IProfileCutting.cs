@@ -8,7 +8,7 @@ using RDP = Robim.Data.Process;
 using RDS = Robim.Data.Service;
 using RDC = Robim.Data.Process.Cutting;
 
-namespace Robim.Execution.Service;
+namespace Robim.Execution.Service.ProfileFabrication;
 
 /// <summary>
 /// 型材切割服务接口
@@ -20,26 +20,25 @@ public interface IProfileCutting
     /// </summary>
     /// <param name="nest"></param>
     /// <returns></returns>
-    RDC.ExecutionReturn SetNest(RDC.Nest nest);
+    RDC.ExecutionReturn SetCutNest(RDC.Nest nest);
 
     /// <summary>
     /// 切割执行
     /// </summary>
     /// <param name="cutParam"></param>
     /// <returns></returns>
-    RDC.ExecutionReturn Cut(RDC.CuttingExecutionInfo cutParam);
+    RDC.ExecutionReturn Cut(string profileId = "", int partIndex = -1, int macroIndex = -1);
 
     /// <summary>
     /// 停止切割执行
     /// </summary>
     /// <param name="cutParam"></param>
     /// <returns></returns>
-    RDC.ExecutionReturn Stop(RDC.CuttingExecutionInfo cutParam);
+    RDC.ExecutionReturn StopCut();
 
     /// <summary>
     /// 获取切割执行信息
     /// </summary>
     /// <returns></returns>
-    RDC.CuttingExecutionInfo GetExecutionInfo();
-
+    RDC.ProfileActivityInfo GetCuttingActivityInfo();
 }

@@ -9,12 +9,10 @@
 		<OutputType>Library</OutputType>
 	</PropertyGroup>
 
-	<ItemGroup>
-	  <None Include="IProfileUnloading.cs" />
-	</ItemGroup>
 
 	<ItemGroup>
 	  <ProjectReference Include="..\..\..\robim_data\src\Robim.Data\Robim.Data.csproj" />
+	  <ProjectReference Include="..\Robim.Execution.Core\Robim.Execution.Core.csproj" />
 	</ItemGroup>
 
 </Project>
