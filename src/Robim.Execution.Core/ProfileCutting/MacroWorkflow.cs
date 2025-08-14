@@ -1,3 +1,4 @@
+﻿using Robim.Data;
 ﻿using Robim.Data.Math;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
@@ -10,7 +11,7 @@ using static Robim.Device.Robot.Robot;
 using RDP = Robim.Data.Process;
 using RDC = Robim.Data.Common;
 using System.Text.Json;
-using Robim.Data;
+
 
 
 namespace Robim.Execution.ProfileCutting
@@ -2577,27 +2578,6 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
-        void ShiftCutting(RDP.Process process, float shiftVal)
-        {
-            process.ForEach<RDP.ProcArmExecutePlan>((armExecutePlan) =>
-            {
-                for (int i = 0; i < armExecutePlan.ArmExecutionData.Count; i++)
-                {
-                    var armExecuteData = armExecutePlan.ArmExecutionData[i];
-                    foreach (var targetPoint in armExecuteData.TargetPoint)
-                    {
-                        targetPoint.ExternalAxis[0] += shiftVal;
-
-                        //if (armExecuteData.Type == ArmExecutionData.Types.Type.Line)
-                        //{
-                        //    targetPoint.Pose.Position.X += shiftVal;
-                        //}
-                    }
-                }
-                return true;
-            });
-        }
-
         /// <summary>
         /// 移位切割
         /// </summary>
@@ -2612,25 +2592,41 @@ namespace Robim.Execution.ProfileCutting
                 shiftVal = activityContext.GetParam<float>("SHIFT_VAL");
             }
 
-            for (int partIndex = 0; partIndex < Nest.Parts.Count; partIndex++)
-            {
-                var part = Nest.Parts[partIndex];
-                for (int macroIndex = 0; macroIdx < part.MidMacros.Count + 2; macroIdx++)
-                {
-                    //var process = WorkProcess;
-                    RDP.Process? process = null;
-                    if (0 == macroIndex)
-                        process = part.RightMacro.PlannedProcess;
-                    else if (macroIndex >= part.MidMacros.Count + 1)
-                        process = part.LeftMacro.PlannedProcess;
-                    else
-                        process = part.MidMacros[macroIdx - 1].PlannedProcess;
+            DumpHelper.DumpMsg(Macro.PlannedProcess, $"ShiftCutting_Before.json");
 
-                    DumpHelper.DumpMsg(process, $"ShiftCutting_Before_{partIndex + 1}_{macroIdx + 1}.json", true);
-                    ShiftCutting(process, shiftVal);
-                    DumpHelper.DumpMsg(process, $"ShiftCutting_After_{partIndex + 1}_{macroIdx + 1}.json", true);
-                }
-            }
+            Nest.ForEachPart((Part part, int partIndex) =>
+            {
+                part.ForEachMacro((Macro macro, int macroIndex)=>
+                {
+                    RDP.Process? process = null;
+                    process = macro.PlannedProcess;
+                    log.Debug($"移位切割补偿宏[{partIndex + 1}][{macroIndex + 1}], id={macro?.Id}");
+                    DumpHelper.DumpMsg(process, $"ShiftCutting_Before_{partIndex + 1}_{macroIndex + 1}.json", true);
+
+                    process.ForEach<RDP.ProcArmExecutePlan>((armExecutePlan) =>
+                    {
+                        for (int i = 0; i < armExecutePlan.ArmExecutionData.Count; i++)
+                        {
+                            var armExecuteData = armExecutePlan.ArmExecutionData[i];
+                            foreach (var targetPoint in armExecuteData.TargetPoint)
+                            {
+                                targetPoint.ExternalAxis[0] += shiftVal;
+
+                                //if (armExecuteData.Type == ArmExecutionData.Types.Type.Line)
+                                //{
+                                //    targetPoint.Pose.Position.X += shiftVal;
+                                //}
+                            }
+                        }
+                        return true;
+                    });
+
+                    DumpHelper.DumpMsg(process, $"ShiftCutting_After_{partIndex + 1}_{macroIndex + 1}.json", true);
+                });
+            });
+
+            DumpHelper.DumpMsg(Macro.PlannedProcess, $"ShiftCutting_After.json");
+
             return await Task.FromResult(ActivityResult.Completed);
         }
 

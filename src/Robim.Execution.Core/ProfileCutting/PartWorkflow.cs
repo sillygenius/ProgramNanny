@@ -130,7 +130,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 if(null == Part)
                     return 0;
-                return Part.MidMacros.Count + 2;
+                return Part.MacroCount;
             }
         }
 
@@ -192,27 +192,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         public Macro GetMacro(int index, bool rightToLeft = true)
         {
-            if (index < 0 || index >= MacroCount)
-                return null;
-
-            if (rightToLeft)
-            {
-                if (0 == index)
-                    return Part.RightMacro;
-                else if (MacroCount == index + 1)
-                    return Part.LeftMacro;
-                else
-                    return Part.MidMacros.OrderByDescending(x => x.OriginDistance).ElementAt(index - 1);
-            }
-            else
-            {
-                if (0 == index)
-                    return Part.LeftMacro;
-                else if (MacroCount == index + 1)
-                    return Part.RightMacro;
-                else
-                    return Part.MidMacros.OrderBy(x => x.OriginDistance).ElementAt(index - 1);
-            }
+            return Part.GetMacro(index, rightToLeft);
         }
 
         /// <summary>
