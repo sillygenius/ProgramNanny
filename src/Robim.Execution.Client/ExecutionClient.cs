@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Robim.Execution.Service.ProfileFabrication;
+using Google.Protobuf.WellKnownTypes;
 namespace Robim.Execution.Client.ProfileFabrication;
 
 /// <summary>
@@ -25,6 +26,11 @@ public class ExecutionClient : IProfileFabrication
         throw new NotImplementedException();
     }
 
+    public WorkflowLocalConfig? GetLocalConfig(string? station = null)
+    {
+        throw new NotImplementedException();
+    }
+
     public ProfileActivityInfo GetMarkingActivityInfo()
     {
         throw new NotImplementedException();
@@ -35,8 +41,24 @@ public class ExecutionClient : IProfileFabrication
         throw new NotImplementedException();
     }
 
+    public bool NotifyNestChangedAsync(string nestId)
+    {
+        throw new NotImplementedException();
+    }
+
     public ExecutionReturn SetCutNest(Nest nest)
     {
+        throw new NotImplementedException();
+    }
+
+    public bool SetLocalConfig(WorkflowLocalConfig localConfig, FieldMask? fieldMask = null, string? station = null)
+    {
+        throw new NotImplementedException();
+    }
+
+    public void SetParam(WorkflowLocalConfig localConfig, FieldMask fieldMask)
+    {
+        fieldMask.Paths.Add("cutting");
         throw new NotImplementedException();
     }
 
