@@ -1,5 +1,5 @@
 ﻿using Robim.Data;
-﻿using Robim.Data.Math;
+using Robim.Data.Math;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
@@ -996,20 +996,20 @@ namespace Robim.Execution.ProfileCutting
         protected int CalcReleaseHandMacroNo(List<Macro> profileMacros, Macro curtMacro, int idx)
         {
             int no = 0;
-            for (int i = 0; i< profileMacros.Count; i++)
+            for (int i = 0; i < profileMacros.Count; i++)
             {
                 var macro = profileMacros[i];
                 // 计算之需要前保证已经型材长度补偿过了
                 if (RunOnceAsync(Actions.ProfileLenOffset, true, ((MacroContext)Context).Clone(macro)).Result.IsCompleted)
                 {
-                    this.LogWarn($"计算脱手宏的需要，第[{i+1}]个宏进行了长度补偿。");
+                    this.LogWarn($"计算脱手宏的需要，第[{i + 1}]个宏进行了长度补偿。");
                 }
                 RDP.Process process = GetWorkProcess(macro);
                 float extVal = ExtractMacroMaxPushVal(process, idx);
                 if (extVal >= NestWorkflow.LocalConfig.ReleaseHandPushVal)
                 {
                     DumpMsg(process, "CalcReleaseHandMacroNo_in.json", true);
-                    this.LogDebug($"第[{i+1}]是个脱手宏，最大推料轴值为{extVal:F2}>阈值{NestWorkflow.LocalConfig.ReleaseHandPushVal:F2}");
+                    this.LogDebug($"第[{i + 1}]是个脱手宏，最大推料轴值为{extVal:F2}>阈值{NestWorkflow.LocalConfig.ReleaseHandPushVal:F2}");
                     no++;
                 }
                 if (macro.Id.Equals(curtMacro.Id))
@@ -1032,7 +1032,7 @@ namespace Robim.Execution.ProfileCutting
             return extArr[0];
         }
 
-        protected static  void ExtractMacroMaxPushVal(Robim.Data.Process.Process process, float[] maxExtVal, int extIdx)
+        protected static void ExtractMacroMaxPushVal(Robim.Data.Process.Process process, float[] maxExtVal, int extIdx)
         {
             if (process.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
             {
@@ -1230,7 +1230,7 @@ namespace Robim.Execution.ProfileCutting
             scriptProcess.ProcessSequence.Name = "RP_PUSH";
             scriptProcess.ProcessSequence.ProcessList.AddRange(prePushRollerContolScript.ProcessSequence.ProcessList);
             scriptProcess.ProcessSequence.ProcessList.AddRange(pushScriptProcess.ProcessSequence.ProcessList);
-            scriptProcess.ProcessSequence.ProcessList.AddRange(postPushRollerControlScript.ProcessSequence.ProcessList);           
+            scriptProcess.ProcessSequence.ProcessList.AddRange(postPushRollerControlScript.ProcessSequence.ProcessList);
             Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             Sleep();
 
@@ -1681,7 +1681,7 @@ namespace Robim.Execution.ProfileCutting
             }
 
             //不是脱手宏，是中间宏，开出料压辊          
-            if(!isReleaseHandMacro && Macro.Position == Macro.Types.Position.Mid)
+            if (!isReleaseHandMacro && Macro.Position == Macro.Types.Position.Mid)
             {
                 outVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
                 outHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
@@ -1969,7 +1969,7 @@ namespace Robim.Execution.ProfileCutting
         /// <exception cref="NotImplementedException"></exception>
         protected virtual async Task BeforeDoCutAsync(MacroContext activityContext)
         {
-           
+
         }
 
         /// <summary>
@@ -2596,7 +2596,7 @@ namespace Robim.Execution.ProfileCutting
 
             Nest.ForEachPart((Part part, int partIndex) =>
             {
-                part.ForEachMacro((Macro macro, int macroIndex)=>
+                part.ForEachMacro((Macro macro, int macroIndex) =>
                 {
                     RDP.Process? process = null;
                     process = macro.PlannedProcess;
@@ -2792,7 +2792,7 @@ namespace Robim.Execution.ProfileCutting
             }
 
             // 如果是最后一个零件
-            if(NestWorkflow.IsLastPart)
+            if (NestWorkflow.IsLastPart)
             {
                 // 中远B余料废料不走出料逻辑，所以最后一个零件出料后直接设置状态为型材全部完成
                 if (NestWorkflow.Config.ProjectNamespace == "ZhongYuan_b")
@@ -3351,7 +3351,7 @@ namespace Robim.Execution.ProfileCutting
                 scriptProcess = Macro.LaserMeasurementProcess;
             }
 
-            if(scriptProcess is null)
+            if (scriptProcess is null)
             {
                 this.LogError("LaserMeasurementProcess点激光Process为空，无法执行.");
                 return ActivityResult.Failed;
@@ -3548,8 +3548,9 @@ namespace Robim.Execution.ProfileCutting
                 //var p2p = RDP.ProcArmP2P.Create(pose);
                 //p2p.Target.ExternalAxis.Add(exVaule);
                 moveLine.WaypointList.Add(new Waypoint
-                { Pose = pose,
-                    Constraint=new PoseConstraint
+                {
+                    Pose = pose,
+                    Constraint = new PoseConstraint
                     {
                         Orientation = new ConstraintXYZ()
                         {
@@ -3601,7 +3602,7 @@ namespace Robim.Execution.ProfileCutting
             var laserProcessLevel3 = new RDP.Process().AddProc(laserProcess);
             var laserProcessLevel2 = new RDP.Process().AddProc(laserProcessLevel3);
             var laserProcessRoot = new RDP.Process().AddProc(laserProcessLevel2);
-            for (int i = 0; i < exeLine.TargetPoint.Count; i ++)
+            for (int i = 0; i < exeLine.TargetPoint.Count; i++)
             {
                 var armExecutePlan = new Robim.Data.Process.ProcArmExecutePlan();
                 var exeData = new RDP.ArmExecutionData();
@@ -4353,7 +4354,7 @@ namespace Robim.Execution.ProfileCutting
             //{
             //    return null;
             //}
-            return (float) extValue;
+            return (float)extValue;
         }
 
         /// <summary>
@@ -5088,6 +5089,26 @@ namespace Robim.Execution.ProfileCutting
                 {
                     offsetY = compensationParam.CompensationLocation.RightOrthoBevelMacroYOffset;
                     offsetZ = compensationParam.CompensationLocation.RightOrthoBevelMacroZOffset;
+                }
+            }
+            // 中间宏
+            else if (macroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.Mid))
+            {
+                macroTypeStr = "中间宏";
+                if (bevelType == BevelType.TopBevel)
+                {
+                    offsetY = compensationParam.CompensationLocation.MidPositiveBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.MidPositiveBevelMacroZOffset;
+                }
+                else if (bevelType == BevelType.BottomBevel)
+                {
+                    offsetY = compensationParam.CompensationLocation.MidNegativeBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.MidNegativeBevelMacroZOffset;
+                }
+                else
+                {
+                    offsetY = compensationParam.CompensationLocation.MidOrthoBevelMacroYOffset;
+                    offsetZ = compensationParam.CompensationLocation.MidOrthoBevelMacroZOffset;
                 }
             }
 
