@@ -1,4 +1,6 @@
-﻿using Robim.Data.Process.Cutting;
+﻿using NPOI.SS.UserModel;
+using Org.BouncyCastle.Asn1;
+using Robim.Data.Process.Cutting;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan
 {
@@ -67,5 +69,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// 空跑流程
         /// </summary>
         public bool EmptyRunProcess{ get; set; } = false;
+
+        /// <summary>
+        /// 跳过机器人在home位手动外部轴禁止运动功能
+        /// </summary>
+        public bool SkipRobotHomeExternalAxisMovement{ get; set; } = false;
+
+
     }
 }

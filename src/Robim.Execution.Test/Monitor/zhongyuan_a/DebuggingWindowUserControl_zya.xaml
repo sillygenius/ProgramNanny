@@ -13,6 +13,7 @@
 				<CheckBox x:Name="跳过型材定位步骤" Content="跳过型材定位步骤" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,70,0,0" Height="26" Width="247" FontSize="18" Click="跳过型材定位步骤_Click"/>
 				<CheckBox x:Name="跳过点激光测量动作直接读机器人点激光值" Content="跳过点激光测量动作直接读机器人点激光值" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,100,0,0" Height="26" Width="395" FontSize="18" Click="跳过点激光测量动作直接读机器人点激光值_Click"/>
 				<CheckBox x:Name="空跑流程" Content="空跑流程" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,130,0,0" Height="26" Width="168" FontSize="18" Click="空跑流程_Click"/>
+                <CheckBox x:Name="跳过机器人在home位手动外部轴禁止运动功能" Content="跳过机器人在home位手动外部轴禁止运动功能" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,160,0,0" Height="26" Width="168" FontSize="18" Click="跳过机器人在home位手动外部轴禁止运动功能_Click"/>
 			</Grid>
 		</GroupBox>
 		<GroupBox Header="写机器人R寄存器值" Margin="540,0,7,6">

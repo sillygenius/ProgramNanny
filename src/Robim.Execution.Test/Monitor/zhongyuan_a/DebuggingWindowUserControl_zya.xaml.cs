@@ -50,6 +50,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             跳过推料至切割房前传感器位.IsChecked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPushProfileToCuttinRoomSensorPosition;
 			跳过推料至点激光测量粗定位.IsChecked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipPushProfileToLaserMeasurementRoughPositioning;
             空跑流程.IsChecked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).EmptyRunProcess;
+            跳过机器人在home位手动外部轴禁止运动功能.IsChecked = ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipRobotHomeExternalAxisMovement;
         }
 
         #region 复选框
@@ -77,10 +78,15 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 			((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).EmptyRunProcess = (bool)空跑流程.IsChecked;
 		}
 
+        private void 跳过机器人在home位手动外部轴禁止运动功能_Click(object sender, RoutedEventArgs e)
+        {
+            ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).SkipRobotHomeExternalAxisMovement = (bool)跳过机器人在home位手动外部轴禁止运动功能.IsChecked;
+        }
 
-		#endregion
 
-		private void 写入机器人_Click(object sender, RoutedEventArgs e)
+        #endregion
+
+        private void 写入机器人_Click(object sender, RoutedEventArgs e)
 		{
 			写入机器人.Background = new SolidColorBrush(Colors.Blue);
             var cut_robot = NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
@@ -95,6 +101,5 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             }
 		}
 
-		
-	}
+    }
 }
