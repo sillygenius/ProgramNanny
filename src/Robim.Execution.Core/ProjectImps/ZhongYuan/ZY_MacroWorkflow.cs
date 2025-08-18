@@ -78,7 +78,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             this.LogInfo($"设置切割电源参数，写入参数-开始, 电流：{electricity}");
             HPR400XD deviceClient = NestWorkflow.DeviceManager.GetDevice<HPR400XD>();
             bool writeParamResp = deviceClient.SetCutParameter(electricity);
-            this.LogInfo($"设置切割电源参数，写入参数-结束，结果：{writeParamResp }");
+            this.LogInfo($"设置切割电源参数，写入参数-结束，结果：{writeParamResp}");
             if (writeParamResp)
             {
                 return ActivityResult.Completed;
@@ -403,44 +403,94 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 leftFirePose = ChangeToUserFrame(leftFirePose, leftPose);
             if (rightPose!=null)
                 rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
-
-            var lp = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1];
-            if (leftFirePose != null && lp!=null)
             {
-                leftPose.Position.X += leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
-                leftPose.Position.Y -= leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
-                leftPose.Position.Z -= leftFirePose.Position.Z - lp.Pose.MoveZ(10).Position.Z;
-
-
-                foreach (var item in midQueue)
+                TargetPoint? lp = null;
+                switch (this.Nest.Profile.Type)
                 {
-                    item.Position.X += leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
-                    item.Position.Y -= leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
-                    item.Position.Z -= leftFirePose.Position.Z - lp.Pose.MoveZ(10).Position.Z;
+                    case Profile.Types.ShapeType.H:
+                    case Profile.Types.ShapeType.U:
+                        lp = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1];
+                        break;
+                    case Profile.Types.ShapeType.Rhs:
+                        lp = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[0];
+                        break;
+                    default:
+                        break;
                 }
-            }
-
-            var rp = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1];
-            if (rightFirePose != null && rp!=null)
-            {
-                rightPose.Position.X += rightFirePose.Position.X - rp.Pose.MoveZ(10).Position.X;
-                rightPose.Position.Y -= rightFirePose.Position.Y - rp.Pose.MoveZ(10).Position.Y;
-                rightPose.Position.Z -= rightFirePose.Position.Z - rp.Pose.MoveZ(10).Position.Z;
-
-                //只有右翼板起弧点
-                if (leftFirePose == null)
+                if (leftFirePose != null && lp!=null)
                 {
-                    foreach (var item in midQueue)
+                    leftPose.Position.X += leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
+                    leftPose.Position.Y -= leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
+                    if (leftFirePose.HasTag("Top"))
                     {
-                        item.Position.X += rightFirePose.Position.X - rp.Pose.MoveZ(10).Position.X;
-                        item.Position.Y -= rightFirePose.Position.Y - rp.Pose.MoveZ(10).Position.Y;
-                        item.Position.Z -= rightFirePose.Position.Z - rp.Pose.MoveZ(10).Position.Z;
+                        leftPose.Position.Z -= leftFirePose.Position.Z - (lp.Pose.MoveZ(10).Position.Z + (this.Nest.Profile.IdealHeight - lp.Pose.Position.Z));
                     }
+                    else if (leftFirePose.HasTag("Bottom"))
+                    {
+                        leftPose.Position.Z -= leftFirePose.Position.Z - (lp.Pose.MoveZ(10).Position.Z - lp.Pose.Position.Z);
+                    }
+
+                    //int i = 0;
+                    //foreach (var item in midQueue)
+                    //{
+                    //    if (i == 1)
+                    //    {
+                    //        item.Position.X += leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
+                    //        item.Position.Y -= leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
+                    //        //item.Position.Z -= leftFirePose.Position.Z - lp.Pose.MoveZ(10).Position.Z;
+                    //    }
+                    //    i++;
+                    //}
                 }
-
             }
-            var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
 
+            {
+                TargetPoint? rp = null;
+                switch (this.Nest.Profile.Type)
+                {
+                    case Profile.Types.ShapeType.H:
+                    case Profile.Types.ShapeType.U:
+                        rp = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1];
+                        break;
+                    case Profile.Types.ShapeType.Rhs:
+                        rp = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[0];
+                        break;
+                    default:
+                        break;
+                }
+                if (rightFirePose != null && rp!=null)
+                {
+                    rightPose.Position.X += rightFirePose.Position.X - rp.Pose.MoveZ(10).Position.X;
+                    rightPose.Position.Y -= rightFirePose.Position.Y - rp.Pose.MoveZ(10).Position.Y;
+                    if (rightFirePose.HasTag("Top"))
+                    {
+                        rightPose.Position.Z -= rightFirePose.Position.Z - (rp.Pose.MoveZ(10).Position.Z + (this.Nest.Profile.IdealHeight - rp.Pose.Position.Z));
+                    }
+                    else if (rightFirePose.HasTag("Bottom"))
+                    {
+                        rightPose.Position.Z -= rightFirePose.Position.Z - (rp.Pose.MoveZ(10).Position.Z - rp.Pose.Position.Z);
+                    }
+
+                    //只有右翼板起弧点
+                    //if (leftFirePose == null)
+                    //{
+                    //int i = 0;
+                    //foreach (var item in midQueue)
+                    //{
+                    //    if (i == 0)
+                    //    {
+                    //        item.Position.X += rightFirePose.Position.X - rp.Pose.MoveZ(10).Position.X;
+                    //        item.Position.Y -= rightFirePose.Position.Y - rp.Pose.MoveZ(10).Position.Y;
+                    //        //item.Position.Z -= rightFirePose.Position.Z - rp.Pose.MoveZ(10).Position.Z;
+                    //    }
+                    //    i++;
+                    //}
+                    //}
+
+                }
+            }
+
+            var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
             WorkProcess = workeProcess;
 
             return await Task.FromResult(ActivityResult.Completed);
