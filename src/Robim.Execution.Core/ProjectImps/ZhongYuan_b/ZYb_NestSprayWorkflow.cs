@@ -297,16 +297,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             this.LogDebug($"读取R[100]型材测量结果={measureResult:F2}");
 
             float errorValue = measureResult - totalProjection;
-            const float errorValueLimit = 10;
-            bool isOK = Math.Abs(errorValue) <= errorValueLimit;
+            //const float errorValueLimit = 10;
+            float lowerError = (float)NestWorkflow.Config.ProfileLengthTolerance.Min;
+            float upperError = (float)NestWorkflow.Config.ProfileLengthTolerance.Max;
+            string strTolerance = $"[{lowerError:F2},{upperError:F2}].";
+            //bool isOK = Math.Abs(errorValue) <= errorValueLimit;
+            bool isOK = (errorValue >= lowerError && errorValue <= upperError);
             if (isOK)
             {
-                this.LogInfo($"型材理论投影宽度={totalProjection:F2},实际测量{measureResult:F2}，实际误差为{errorValue:F2}<误差范围{errorValueLimit:F2}, 结果OK");
+                this.LogInfo($"型材理论投影宽度={totalProjection:F2},实际测量{measureResult:F2}，实际误差为{errorValue:F2}<误差范围{strTolerance}, 结果OK");
                 this.LogInfo("完成型材对比。MeasurePrintProfileSize。");
             }
             else
             {
-                this.LogError($"型材理论投影宽度={totalProjection:F2},实际测量{measureResult:F2}，实际误差为{errorValue:F2}>误差范围{errorValueLimit:F2}, 结果失败!");
+                this.LogError($"型材理论投影宽度={totalProjection:F2},实际测量{measureResult:F2}，实际误差为{errorValue:F2}>误差范围{strTolerance}, 结果失败!");
                 this.LogInfo("完成型材对比。MeasurePrintProfileSize。");
             }
 
@@ -574,7 +578,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X - (tagLen / 2), "喷码X");
                 AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X , "喷码X");
 
-                float saftyMargin = NestWorkflow.Config.InjetPrinterSafetyMargin;
+                float saftyMargin = NestWorkflow.Config.InkjetPrinterSafetyMargin;
                 float saftyMarginY = (float)(saftyMargin * Math.Cos(angleWeb * Math.PI / 180));
                 float y = (float)part.TagPose.Position.Y;
                 log.Debug($"面板水平夹角={angleFlange:F2}°，腹板水平夹角={angleWeb:F2}");
@@ -754,7 +758,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //R[57]:型材角度
             //float tagLen = 125;    // 喷码长度
             float tagLen = part.Length <= 500 ? 200 : 320;
-            float originPos = NestWorkflow.Config.InjetPrinterExtAxisOrigin;
+            float originPos = NestWorkflow.Config.InkjetPrinterExtAxisOrigin;
             this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
             float extAxisValue = (float)(originPos + part.TagPose.Position.X - measureResult);
             this.LogInfo($"喷码位喷码轴值: {originPos:F2}+{part.TagPose.Position.X:F2}-{measureResult:F2}={extAxisValue:F2}");
