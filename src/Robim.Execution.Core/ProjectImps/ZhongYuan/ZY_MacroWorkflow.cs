@@ -382,16 +382,34 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             var laserProcess = activityContext.Data.LaserMeasurementProcess;
             var macroProcess = activityContext.Data.PlannedProcess;
-            var (leftPose, midQueue, rightPose, _, _, _, _) = GetPose(compensate, macroProcess, leftPlane, middlePlane, rightPlane);
+            var (leftPose, midPoseQueue, bottomPoseQueue, rightPose, _, _, _, _) = GetPose(compensate, macroProcess, leftPlane, middlePlane, rightPlane);
 
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
 
-            //var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
+            //对点激光补偿进行二次补偿
+            SecondaryCompensation(ref leftFirePose, ref rightFirePose, leftPose, rightPose, workeProcess);
 
-            ////对点激光补偿进行二次补偿
+            //硬补偿
             //SinglePointHardCompensation(workeProcess, this.Macro.Position);
 
+            var originRefsys = SetRefsys(workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
+            WorkProcess = workeProcess;
 
+            return await Task.FromResult(ActivityResult.Completed);
+
+        }
+
+        /// <summary>
+        /// 点激光二次补偿
+        /// </summary>
+        /// <param name="leftFirePose"></param>
+        /// <param name="rightFirePose"></param>
+        /// <param name="leftPose"></param>
+        /// <param name="rightPose"></param>
+        /// <param name="workeProcess"></param>
+        /// <exception cref="Exception"></exception>
+        private void SecondaryCompensation(ref Pose? leftFirePose, ref Pose? rightFirePose, Pose? leftPose, Pose? rightPose, RDP.Process workeProcess)
+        {
             if (leftFirePose == null || rightFirePose == null)
                 throw new Exception("找不到点激光采样的左右翼板的起弧点，不能进行动态硬补偿!");
 
@@ -489,12 +507,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                 }
             }
-
-            var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
-            WorkProcess = workeProcess;
-
-            return await Task.FromResult(ActivityResult.Completed);
-
         }
 
         /// <summary>
@@ -522,7 +534,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return leftFirePose;
         }
 
-        private Pose? SetRefsys(RDP.Process workeProcess, Pose? leftPose, Queue<Pose> midQueue, Pose? rightPose)
+        private Pose? SetRefsys(RDP.Process workeProcess, Pose? leftPose, Queue<Pose> midPoseQueue, Queue<Pose> bottomPoseQueue, Pose? rightPose)
         {
             Pose? originRefsys = null;
             foreach (var process in workeProcess.ProcessSequence.ProcessList)
@@ -532,9 +544,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 {
                     newPose = leftPose;
                 }
-                else if (process.HasTag("ProfileMid") || process.HasTag("ProfileBottom"))
+                else if (process.HasTag("ProfileMid"))
                 {
-                    newPose = midQueue.Dequeue();
+                    newPose = midPoseQueue.Dequeue();
+                }
+                else if (process.HasTag("ProfileBottom"))
+                {
+                    newPose = bottomPoseQueue.Dequeue();
                 }
                 else if (process.HasTag("ProfileRight"))
                 {
@@ -568,12 +584,22 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return originRefsys;
         }
 
-        private (Pose?, Queue<Pose>, Pose?, Pose?, Pose?, Pose?, Pose?) GetPose(Compensate compensate, RDP.Process macroProcess, Compensate.PlaneData? leftPlane, Compensate.PlaneData? middlePlane, Compensate.PlaneData? rightPlane)
+        /// <summary>
+        /// 获取补偿后的用户坐标系
+        /// </summary>
+        /// <param name="compensate"></param>
+        /// <param name="macroProcess"></param>
+        /// <param name="leftPlane"></param>
+        /// <param name="middlePlane"></param>
+        /// <param name="rightPlane"></param>
+        /// <returns></returns>
+        private (Pose? leftPose, Queue<Pose> midPoseQueue, Queue<Pose> bottomPoseQueue, Pose? rightPose, Pose? leftTopLaserPose, Pose? leftBottomLaserPose, Pose? rightTopLaserPose, Pose? rightBottomLaserPose) GetPose(Compensate compensate, RDP.Process macroProcess, Compensate.PlaneData? leftPlane, Compensate.PlaneData? middlePlane, Compensate.PlaneData? rightPlane)
         {
             Pose? leftPose = null, rightPose = null;
-            Queue<Pose> midQueue;
+            Queue<Pose> midPoseQueue = new(), bottomPoseQueue = new();
             Pose? leftTopLaserPose = null, leftBottomLaserPose = null, rightTopLaserPose = null, rightBottomLaserPose = null;
-            midQueue = new Queue<Pose>();
+
+            #region leftPose
             {
                 var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
                 if (refSys!=null)
@@ -610,7 +636,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     }
                 }
             }
+            #endregion
 
+            #region rightPose
             {
                 var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
 
@@ -648,7 +676,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     }
                 }
             }
+            #endregion
 
+            #region midPoseQueue
             {
                 foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileMid")))
                 {
@@ -657,11 +687,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     {
                         var (_, middleTransform, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
                         var midPose = GetPose(middleTransform);
-                        midQueue.Enqueue(midPose);
+                        midPoseQueue.Enqueue(midPose);
                     }
                 }
             }
+            #endregion
 
+            #region bottomPoseQueue
             {
                 foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileBottom")))
                 {
@@ -670,11 +702,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     {
                         var (_, middleTransform, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
                         var midPose = GetPose(middleTransform);
-                        midQueue.Enqueue(midPose);
+                        bottomPoseQueue.Enqueue(midPose);
                     }
                 }
             }
-            return (leftPose, midQueue, rightPose, leftTopLaserPose, leftBottomLaserPose, rightTopLaserPose, rightBottomLaserPose);
+            #endregion
+
+            return (leftPose, midPoseQueue, bottomPoseQueue, rightPose, leftTopLaserPose, leftBottomLaserPose, rightTopLaserPose, rightBottomLaserPose);
         }
 
         private Pose GetPose(Matrix<double> middleTransform)
@@ -900,12 +934,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var path = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "LaserLogs\\file_{DateTime.Now.ToString(\"yyyy-MM-ddHHmmssfff\")}.json");
             System.IO.File.WriteAllLines(path, [leftPlane.ToJson(), middlePlane.ToJson(), rightPlane.ToJson()]);
 
-            var (leftPose, midQueue, rightPose, _, _, _, _) =
+            var (leftPose, midPoseQueue, bottomPoseQueue, rightPose, _, _, _, _) =
                 GetPose(compensate, macroProcess, leftPlane, middlePlane, rightPlane);
 
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
 
-            var originRefsys = SetRefsys(workeProcess, leftPose, midQueue, rightPose);
+            var originRefsys = SetRefsys(workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
 
             //对点激光补偿进行二次补偿
             SinglePointHardCompensation(workeProcess, this.Macro.Position);
