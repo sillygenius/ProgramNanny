@@ -1,5 +1,7 @@
 ﻿using MathNet.Numerics.LinearAlgebra;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
+using NPOI.SS.Formula.Functions;
 using PointLaser;
 using Robim.Data;
 using Robim.Data.Geometry;
@@ -387,7 +389,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
 
             //对点激光补偿进行二次补偿
-            SecondaryCompensation(ref leftFirePose, ref rightFirePose, leftPose, rightPose, workeProcess);
+            SecondaryCompensation(leftFirePose, rightFirePose, leftPose, midPoseQueue, bottomPoseQueue, rightPose, workeProcess);
 
             //硬补偿
             //SinglePointHardCompensation(workeProcess, this.Macro.Position);
@@ -408,7 +410,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// <param name="rightPose"></param>
         /// <param name="workeProcess"></param>
         /// <exception cref="Exception"></exception>
-        private void SecondaryCompensation(ref Pose? leftFirePose, ref Pose? rightFirePose, Pose? leftPose, Pose? rightPose, RDP.Process workeProcess)
+        private void SecondaryCompensation(Pose? leftFirePose, Pose? rightFirePose, Pose? leftPose, Queue<Pose> midPoseQueue, Queue<Pose> bottomPoseQueue, Pose? rightPose, RDP.Process workeProcess)
         {
             if (leftFirePose == null || rightFirePose == null)
                 throw new Exception("找不到点激光采样的左右翼板的起弧点，不能进行动态硬补偿!");
@@ -437,28 +439,54 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
                 if (leftFirePose != null && lp!=null)
                 {
-                    leftPose.Position.X += leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
-                    leftPose.Position.Y -= leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
+                    var deltX = leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
+                    var deltY = leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
+                    var deltTopZ = leftFirePose.Position.Z - (lp.Pose.MoveZ(10).Position.Z + (this.Nest.Profile.IdealHeight - lp.Pose.Position.Z));
+                    var deltBottomZ = leftFirePose.Position.Z - (lp.Pose.MoveZ(10).Position.Z - lp.Pose.Position.Z);
+
+                    leftPose.Position.X += deltX;
+                    leftPose.Position.Y -= deltY;
                     if (leftFirePose.HasTag("Top"))
                     {
-                        leftPose.Position.Z -= leftFirePose.Position.Z - (lp.Pose.MoveZ(10).Position.Z + (this.Nest.Profile.IdealHeight - lp.Pose.Position.Z));
+                        leftPose.Position.Z -= deltTopZ;
                     }
                     else if (leftFirePose.HasTag("Bottom"))
                     {
-                        leftPose.Position.Z -= leftFirePose.Position.Z - (lp.Pose.MoveZ(10).Position.Z - lp.Pose.Position.Z);
+                        leftPose.Position.Z -= deltBottomZ;
                     }
 
-                    //int i = 0;
-                    //foreach (var item in midQueue)
-                    //{
-                    //    if (i == 1)
-                    //    {
-                    //        item.Position.X += leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
-                    //        item.Position.Y -= leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
-                    //        //item.Position.Z -= leftFirePose.Position.Z - lp.Pose.MoveZ(10).Position.Z;
-                    //    }
-                    //    i++;
-                    //}
+                    Logger.LogDebug($"左翼板用户坐标系二次补偿:X=>({deltX}mm),Y=>({deltY}mm),TopZ=>({deltTopZ}mm),BottomZ=>({deltBottomZ}mm)");
+                    Logger.LogDebug($"左翼板用户坐标系:X=>({leftPose.Position.X}mm),Y=>({leftPose.Position.Y}mm),TopZ=>({leftPose.Position.Z}mm),BottomZ=>({leftPose.Position.Z}mm)");
+
+                    foreach (var midPose in midPoseQueue)
+                    {
+                        midPose.Position.X += deltX;
+                        midPose.Position.Y -= deltY;
+                        if (leftFirePose.HasTag("Top"))
+                        {
+                            midPose.Position.Z -= deltTopZ;
+                        }
+                        else if (leftFirePose.HasTag("Bottom"))
+                        {
+                            midPose.Position.Z -= deltBottomZ;
+                        }
+                        Logger.LogDebug($"上腹部板用户坐标系:X=>({midPose.Position.X}mm),Y=>({midPose.Position.Y}mm),TopZ=>({midPose.Position.Z}mm),BottomZ=>({midPose.Position.Z}mm)");
+                    }
+
+                    foreach (var bottomPose in bottomPoseQueue)
+                    {
+                        bottomPose.Position.X += deltX;
+                        bottomPose.Position.Y -= deltY;
+                        if (leftFirePose.HasTag("Top"))
+                        {
+                            bottomPose.Position.Z -= deltTopZ;
+                        }
+                        else if (leftFirePose.HasTag("Bottom"))
+                        {
+                            bottomPose.Position.Z -= deltBottomZ;
+                        }
+                        Logger.LogDebug($"下腹部板用户坐标系:X=>({bottomPose.Position.X}mm),Y=>({bottomPose.Position.Y}mm),TopZ=>({bottomPose.Position.Z}mm),BottomZ=>({bottomPose.Position.Z}mm)");
+                    }
                 }
             }
 
@@ -478,16 +506,22 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
                 if (rightFirePose != null && rp!=null)
                 {
-                    rightPose.Position.X += rightFirePose.Position.X - rp.Pose.MoveZ(10).Position.X;
-                    rightPose.Position.Y -= rightFirePose.Position.Y - rp.Pose.MoveZ(10).Position.Y;
+                    var deltX = rightFirePose.Position.X - rp.Pose.MoveZ(10).Position.X;
+                    var deltY = rightFirePose.Position.Y - rp.Pose.MoveZ(10).Position.Y;
+                    var deltTopZ = rightFirePose.Position.Z - (rp.Pose.MoveZ(10).Position.Z + (this.Nest.Profile.IdealHeight - rp.Pose.Position.Z));
+                    var deltBottomZ = rightFirePose.Position.Z - (rp.Pose.MoveZ(10).Position.Z - rp.Pose.Position.Z);
+                    rightPose.Position.X += deltX;
+                    rightPose.Position.Y -= deltY;
                     if (rightFirePose.HasTag("Top"))
                     {
-                        rightPose.Position.Z -= rightFirePose.Position.Z - (rp.Pose.MoveZ(10).Position.Z + (this.Nest.Profile.IdealHeight - rp.Pose.Position.Z));
+                        rightPose.Position.Z -= deltTopZ;
                     }
                     else if (rightFirePose.HasTag("Bottom"))
                     {
-                        rightPose.Position.Z -= rightFirePose.Position.Z - (rp.Pose.MoveZ(10).Position.Z - rp.Pose.Position.Z);
+                        rightPose.Position.Z -= deltBottomZ;
                     }
+                    Logger.LogDebug($"右翼板用户坐标系二次补偿:X=>({deltX}mm),Y=>({deltY}mm),TopZ=>({deltTopZ}mm),BottomZ=>({deltBottomZ}mm)");
+                    Logger.LogDebug($"右翼板用户坐标系:X=>({rightPose.Position.X}mm),Y=>({rightPose.Position.Y}mm),TopZ=>({rightPose.Position.Z}mm),BottomZ=>({leftPose.Position.Z}mm)");
 
                     //只有右翼板起弧点
                     //if (leftFirePose == null)
