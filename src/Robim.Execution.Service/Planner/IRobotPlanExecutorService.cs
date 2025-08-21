@@ -1,8 +1,11 @@
-﻿using System;
+﻿using Robim.Data.Process;
+using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using RDP = Robim.Data.Process;
 
 namespace Robim.Execution.Service.Planner
 {
@@ -13,7 +16,11 @@ namespace Robim.Execution.Service.Planner
         /// </summary>
         Task<PlanExecutionResult> ExecutePlanAsync(PlanExecutionRequest request);
 
-        
+        /// <summary>
+        /// 调用RobotPlanner下的SetTool,设置工具头
+        /// 需要project.Workpiece
+        /// </summary>
+        Task<bool> SetAttachedWorkPieceOfProject(Project project);
     }
 
     /// <summary>
@@ -32,10 +39,11 @@ namespace Robim.Execution.Service.Planner
         /// </summary>
         public bool IsSuccess { get; set; }
 
+
         /// <summary>
-        /// 是否复用了规划
+        /// 规划是强制成功
         /// </summary>
-        public bool WasReused { get; set; }
+        public bool IsForceSuccess { get; set; }
 
         /// <summary>
         /// 复用规划了的地方
@@ -63,11 +71,52 @@ namespace Robim.Execution.Service.Planner
         /// <summary>
         /// 规划策略
         /// </summary>
-        public ProcessReuseStrategy RecommendedStrategy;
+        public ProjectReuseStrategy RecommendedStrategy;
+      
 
         /// <summary>
-        /// 其他参数
+        /// 关节状态
         /// </summary>
-        public Dictionary<string, object>? Parameters { get; set; }
+        public RDP.JointState? startJoint { get; set; }
+
+        /// <summary>
+        /// 末端工具头数据
+        /// </summary>
+        public RDP.Tool? toolData { get; set; }
+
+        /// <summary>
+        /// 规划参数
+        /// </summary>
+        public Robim.Robot.RobotSystem.PlanParam? planParam { get; set; }
+
+        /// <summary>
+        /// 是否整个宏规划
+        /// </summary>
+        public bool wholeMacro { get; set; }
+        
+    }
+
+    /// <summary>
+    /// 规划复用策略
+    /// </summary>
+    public enum ProjectReuseStrategy
+    {
+        /// <summary>
+        /// 完全复用，宏都能匹配上现有的
+        /// </summary>
+        [Description("完全复用")]
+        FullReuse = 0,
+
+        /// <summary>
+        /// 推荐复用，部分宏能匹配上
+        /// </summary>
+        [Description("推荐复用")]
+        PartialReuse = 1,
+
+        /// <summary>
+        /// 新规划，所有宏都匹配不上
+        /// </summary>
+        [Description("新规划")]
+        NewPlanning = 2,
     }
 }
