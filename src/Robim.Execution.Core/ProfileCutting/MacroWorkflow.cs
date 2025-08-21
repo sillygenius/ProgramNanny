@@ -266,7 +266,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.CustomCompensation, CustomCompensation, false);
             // enable=fasle代表不会在流程中执行，只能手动执行
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
-            AddChildActivity(Actions.ApplyCompensationParam, ApplyCompensationParam, false);
+            AddChildActivity(Actions.ApplyCompensationParam, ApplyCompensationParam, true);
             AddChildActivity(Actions.ApproachArm, ApproachArm);
             AddChildActivity(Actions.Cut, Cut);
             AddChildActivity(Actions.FullMacroCut, FullMacroCut, false);
