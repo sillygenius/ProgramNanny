@@ -35,8 +35,12 @@
             groupBox2 = new GroupBox();
             PlanToCutPathApprochPointbutton = new Button();
             groupBox3 = new GroupBox();
+            panel3 = new Panel();
+            MacorIndexlabel = new Label();
+            OnButtonPrevMacorbuttonbutton = new Button();
+            OnButtonNextMacorbuttonbutton = new Button();
             panel2 = new Panel();
-            label1 = new Label();
+            DaoIndexlabel = new Label();
             OnButtonPrevDaobutton = new Button();
             OnButtonNextDaobutton = new Button();
             GenPartNametextBox = new TextBox();
@@ -52,18 +56,14 @@
             OnButtonSelectNestFilebutton = new Button();
             groupBox4 = new GroupBox();
             panel1 = new Panel();
-            panel3 = new Panel();
-            label2 = new Label();
-            button1 = new Button();
-            button2 = new Button();
             menuStrip1.SuspendLayout();
             groupBox2.SuspendLayout();
             groupBox3.SuspendLayout();
+            panel3.SuspendLayout();
             panel2.SuspendLayout();
             panel.SuspendLayout();
             groupBox4.SuspendLayout();
             panel1.SuspendLayout();
-            panel3.SuspendLayout();
             SuspendLayout();
             // 
             // menuStrip1
@@ -136,9 +136,48 @@
             groupBox3.TabStop = false;
             groupBox3.Text = "工件信息";
             // 
+            // panel3
+            // 
+            panel3.Controls.Add(MacorIndexlabel);
+            panel3.Controls.Add(OnButtonPrevMacorbuttonbutton);
+            panel3.Controls.Add(OnButtonNextMacorbuttonbutton);
+            panel3.Location = new Point(6, 116);
+            panel3.Name = "panel3";
+            panel3.Size = new Size(249, 31);
+            panel3.TabIndex = 10;
+            // 
+            // MacorIndexlabel
+            // 
+            MacorIndexlabel.AutoSize = true;
+            MacorIndexlabel.Location = new Point(29, 7);
+            MacorIndexlabel.Name = "MacorIndexlabel";
+            MacorIndexlabel.Size = new Size(56, 17);
+            MacorIndexlabel.TabIndex = 7;
+            MacorIndexlabel.Text = "宏索引：";
+            // 
+            // OnButtonPrevMacorbuttonbutton
+            // 
+            OnButtonPrevMacorbuttonbutton.Location = new Point(3, 3);
+            OnButtonPrevMacorbuttonbutton.Name = "OnButtonPrevMacorbuttonbutton";
+            OnButtonPrevMacorbuttonbutton.Size = new Size(23, 23);
+            OnButtonPrevMacorbuttonbutton.TabIndex = 5;
+            OnButtonPrevMacorbuttonbutton.Text = "《";
+            OnButtonPrevMacorbuttonbutton.UseVisualStyleBackColor = true;
+            OnButtonPrevMacorbuttonbutton.Click += OnButtonPrevMacorbuttonbutton_Click;
+            // 
+            // OnButtonNextMacorbuttonbutton
+            // 
+            OnButtonNextMacorbuttonbutton.Location = new Point(223, 3);
+            OnButtonNextMacorbuttonbutton.Name = "OnButtonNextMacorbuttonbutton";
+            OnButtonNextMacorbuttonbutton.Size = new Size(23, 23);
+            OnButtonNextMacorbuttonbutton.TabIndex = 6;
+            OnButtonNextMacorbuttonbutton.Text = "》";
+            OnButtonNextMacorbuttonbutton.UseVisualStyleBackColor = true;
+            OnButtonNextMacorbuttonbutton.Click += OnButtonNextMacorbuttonbutton_Click;
+            // 
             // panel2
             // 
-            panel2.Controls.Add(label1);
+            panel2.Controls.Add(DaoIndexlabel);
             panel2.Controls.Add(OnButtonPrevDaobutton);
             panel2.Controls.Add(OnButtonNextDaobutton);
             panel2.Location = new Point(6, 161);
@@ -146,14 +185,14 @@
             panel2.Size = new Size(249, 31);
             panel2.TabIndex = 9;
             // 
-            // label1
+            // DaoIndexlabel
             // 
-            label1.AutoSize = true;
-            label1.Location = new Point(29, 7);
-            label1.Name = "label1";
-            label1.Size = new Size(56, 17);
-            label1.TabIndex = 7;
-            label1.Text = "刀索引：";
+            DaoIndexlabel.AutoSize = true;
+            DaoIndexlabel.Location = new Point(29, 7);
+            DaoIndexlabel.Name = "DaoIndexlabel";
+            DaoIndexlabel.Size = new Size(56, 17);
+            DaoIndexlabel.TabIndex = 7;
+            DaoIndexlabel.Text = "刀索引：";
             // 
             // OnButtonPrevDaobutton
             // 
@@ -293,43 +332,6 @@
             panel1.Size = new Size(800, 466);
             panel1.TabIndex = 4;
             // 
-            // panel3
-            // 
-            panel3.Controls.Add(label2);
-            panel3.Controls.Add(button1);
-            panel3.Controls.Add(button2);
-            panel3.Location = new Point(6, 116);
-            panel3.Name = "panel3";
-            panel3.Size = new Size(249, 31);
-            panel3.TabIndex = 10;
-            // 
-            // label2
-            // 
-            label2.AutoSize = true;
-            label2.Location = new Point(29, 7);
-            label2.Name = "label2";
-            label2.Size = new Size(56, 17);
-            label2.TabIndex = 7;
-            label2.Text = "宏索引：";
-            // 
-            // button1
-            // 
-            button1.Location = new Point(3, 3);
-            button1.Name = "button1";
-            button1.Size = new Size(23, 23);
-            button1.TabIndex = 5;
-            button1.Text = "《";
-            button1.UseVisualStyleBackColor = true;
-            // 
-            // button2
-            // 
-            button2.Location = new Point(223, 3);
-            button2.Name = "button2";
-            button2.Size = new Size(23, 23);
-            button2.TabIndex = 6;
-            button2.Text = "》";
-            button2.UseVisualStyleBackColor = true;
-            // 
             // LoadNestForm_zya
             // 
             AutoScaleDimensions = new SizeF(7F, 17F);
@@ -346,14 +348,14 @@
             groupBox2.PerformLayout();
             groupBox3.ResumeLayout(false);
             groupBox3.PerformLayout();
+            panel3.ResumeLayout(false);
+            panel3.PerformLayout();
             panel2.ResumeLayout(false);
             panel2.PerformLayout();
             panel.ResumeLayout(false);
             panel.PerformLayout();
             groupBox4.ResumeLayout(false);
             panel1.ResumeLayout(false);
-            panel3.ResumeLayout(false);
-            panel3.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -384,13 +386,13 @@
         private CheckBox checkBox2;
         private Panel panel1;
         private Panel panel2;
-        private Label label1;
+        private Label DaoIndexlabel;
         private Button OnButtonPrevDaobutton;
         private Button OnButtonNextDaobutton;
         private Button PlanToCutPathApprochPointbutton;
         private Panel panel3;
-        private Label label2;
-        private Button button1;
-        private Button button2;
+        private Label MacorIndexlabel;
+        private Button OnButtonPrevMacorbuttonbutton;
+        private Button OnButtonNextMacorbuttonbutton;
     }
 }

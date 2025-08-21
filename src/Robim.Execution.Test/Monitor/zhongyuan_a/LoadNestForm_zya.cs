@@ -13,6 +13,7 @@ using System.Text.Json;
 using SmtpClient = MailKit.Net.Smtp.SmtpClient;
 using WebResponse = Robim.Execution.Test.DTO.WebResponse;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace Robim.Execution.Monitor
 {
@@ -36,6 +37,9 @@ namespace Robim.Execution.Monitor
         {
             InitializeComponent();
 
+            DaoIndexlabel.Text = $"刀索引：{DaoNum}";
+
+            MacorIndexlabel.Text = $"宏索引：{MacorNum}";
 
             NestWorkflow.NestLoadFileWorkflow.NestChanged += (sender, e) =>
             {
@@ -230,26 +234,54 @@ namespace Robim.Execution.Monitor
             this.LogInfo($"NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
         }
 
+        int DaoNum = 1;
         private void OnButtonPrevDaobutton_Click(object sender, EventArgs e)
         {
-            this.LogInfo($"点击刀索引[<-]按钮。NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
-            //NestWorkflow.NestLoadFileWorkflow.CurPartIndex += 1;
-            //this.LogInfo($"NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
+            this.LogInfo($"点击刀索引[<-]按钮。DaoNum={DaoNum}");
+            DaoNum -= 1;
+            DaoIndexlabel.Text = $"刀索引：{DaoNum}";
+            this.LogInfo($"DaoNum={DaoNum}");
         }
 
         private void OnButtonNextDaobutton_Click(object sender, EventArgs e)
         {
-            this.LogInfo($"点击刀索引[<-]按钮。NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
-            //NestWorkflow.NestLoadFileWorkflow.CurPartIndex += 1;
-            //this.LogInfo($"NestWorkflow.NestLoadFileWorkflow.CurPartIndex={NestWorkflow.NestLoadFileWorkflow.CurPartIndex}");
+            this.LogInfo($"点击刀索引[<-]按钮。DaoNum={DaoNum}");
+            DaoNum += 1;
+            DaoIndexlabel.Text = $"刀索引：{DaoNum}";
+            this.LogInfo($"DaoNum={DaoNum}");
         }
 
-        private void PlanToCutPathApprochPointbutton_Click(object sender, EventArgs e)
+        private async void PlanToCutPathApprochPointbutton_Click(object sender, EventArgs e)
         {
-            string url = $"http://localhost:8081/web-cam/api/singleStep/planToCutPathApprochPoint1/{NestWorkflow.NestLoadFileWorkflow.Nest.No}/{NestWorkflow.NestLoadFileWorkflow.Nest.SerialNumber}/{1}/{1}";
-            var t = HTTPGET(url);
+            string url = $"http://localhost:8081/web-cam/api/singleStep/planToCutPathApprochPoint1/{NestWorkflow.NestLoadFileWorkflow.Nest.No}/{NestWorkflow.NestLoadFileWorkflow.Nest.SerialNumber}/{MacorNum}/{DaoNum}";
+            int? result = await HTTPGET(url);
+            if(result == 0)
+            {
+                this.LogInfo($"调试窗口调用规划到靠近点成功，url={url}");
+            }
+            else
+            {
+                this.LogError($"调试窗口调用规划到靠近点失败，url={url}");
+            }
 
 
+        }
+
+        int MacorNum = 1;
+        private void OnButtonPrevMacorbuttonbutton_Click(object sender, EventArgs e)
+        {
+            this.LogInfo($"点击宏索引[<-]按钮。MacorNum={MacorNum}");
+            MacorNum -= 1;
+            MacorIndexlabel.Text = $"宏索引：{MacorNum}";
+            this.LogInfo($"MacorNum={MacorNum}");
+        }
+
+        private void OnButtonNextMacorbuttonbutton_Click(object sender, EventArgs e)
+        {
+            this.LogInfo($"点击宏索引[<-]按钮。MacorNum={MacorNum}");
+            MacorNum += 1;
+            MacorIndexlabel.Text = $"宏索引：{MacorNum}";
+            this.LogInfo($"MacorNum={MacorNum}");
         }
         #endregion
 
