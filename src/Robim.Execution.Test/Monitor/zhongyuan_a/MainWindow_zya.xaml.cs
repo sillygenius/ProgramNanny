@@ -95,9 +95,22 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 			
 		}
 
-		#endregion
+        private void 加载nest文件_Click(object sender, RoutedEventArgs e)
+        {
+            // 实例化 WinForm 窗体
+            LoadNestForm_zya winForm = new LoadNestForm_zya();
 
-		private void MainContentChanged(object sender, DependencyPropertyChangedEventArgs e)
+            // 提取窗体中的某个控件（例如 Panel）
+            System.Windows.Forms.Control winFormControl = winForm.Controls["panel1"]; ;
+
+            // 将 WinForm 控件添加到容器
+            winFormsHost.Child = winFormControl;
+            MainContentArea.Content = null;
+        }
+
+        #endregion
+
+        private void MainContentChanged(object sender, DependencyPropertyChangedEventArgs e)
 		{
 			winFormsHost.Child = null;
 		}
@@ -106,5 +119,5 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 		{
 			MainContentArea.Content = null;	
 		}
-	}
+    }
 }

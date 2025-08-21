@@ -40,6 +40,9 @@
 	  <Compile Update="Monitor\RobimLogQueryForm.cs">
 	    <SubType>Form</SubType>
 	  </Compile>
+	  <Compile Update="Monitor\zhongyuan_a\MonitorForm_zya.cs">
+	    <SubType>Form</SubType>
+	  </Compile>
 	</ItemGroup>
 	<ItemGroup>
 	  <None Update="log4net_old.config">

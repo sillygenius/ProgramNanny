@@ -14,6 +14,7 @@
 			<MenuItem Header="_RobimLog查询" Click="RobimLog查询_Click"/>
 			<MenuItem Header="_机器人外部控制" Click="机器人外部控制_Click"/>
 			<MenuItem Header="_调试窗口" Click="调试窗口_Click"/>
+            <MenuItem Header="_加载nest文件" Click="加载nest文件_Click"/>
 
 		</Menu>
 
