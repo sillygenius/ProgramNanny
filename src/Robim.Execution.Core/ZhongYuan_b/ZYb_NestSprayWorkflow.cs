@@ -569,7 +569,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X - (tagLen / 2), "喷码X");
                 AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X , "喷码X");
 
-                float saftyMargin = NestWorkflow.Config.InjetPrinterSafetyMargin;
+                float saftyMargin = NestWorkflow.Config.InkjetPrinterSafetyMargin;
                 float y = (float)part.TagPose.Position.Y;
                 if(y< saftyMargin)
                 {
@@ -737,7 +737,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //R[57]:型材角度
             //float tagLen = 125;    // 喷码长度
             float tagLen = part.Length <= 500 ? 200 : 320;
-            float originPos = NestWorkflow.Config.InjetPrinterExtAxisOrigin;
+            float originPos = NestWorkflow.Config.InkjetPrinterExtAxisOrigin;
             this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
             float extAxisValue = (float)(originPos + part.TagPose.Position.X - measureResult);
             this.LogInfo($"喷码位喷码轴值: {originPos:F2}+{part.TagPose.Position.X:F2}-{measureResult:F2}={extAxisValue:F2}");
