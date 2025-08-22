@@ -390,9 +390,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             //对点激光补偿进行二次补偿
             SecondaryCompensation(leftFirePose, rightFirePose, leftPose, midPoseQueue, bottomPoseQueue, rightPose, workeProcess);
-
-            //硬补偿
-            //SinglePointHardCompensation(workeProcess, this.Macro.Position);
+            HardCompensation(ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
 
             var originRefsys = SetRefsys(workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
             WorkProcess = workeProcess;
@@ -540,6 +538,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     //}
 
                 }
+            }
+        }
+
+        private void HardCompensation(ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
+        {
+            foreach (var bottomPose in bottomPoseQueue)
+            {
+                bottomPose.Position.X += -2;
             }
         }
 
