@@ -389,8 +389,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
 
             //对点激光补偿进行二次补偿
-            SecondaryCompensation(leftFirePose, rightFirePose, leftPose, midPoseQueue, bottomPoseQueue, rightPose, workeProcess);
-            HardCompensation(ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
+            SecondaryCompensation(leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
+            //HardCompensation(ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
 
             var originRefsys = SetRefsys(workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
             WorkProcess = workeProcess;
@@ -408,7 +408,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// <param name="rightPose"></param>
         /// <param name="workeProcess"></param>
         /// <exception cref="Exception"></exception>
-        private void SecondaryCompensation(Pose? leftFirePose, Pose? rightFirePose, Pose? leftPose, Queue<Pose> midPoseQueue, Queue<Pose> bottomPoseQueue, Pose? rightPose, RDP.Process workeProcess)
+        private void SecondaryCompensation(Pose? leftFirePose, Pose? rightFirePose, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose, RDP.Process workeProcess)
         {
             if (leftFirePose == null || rightFirePose == null)
                 throw new Exception("找不到点激光采样的左右翼板的起弧点，不能进行动态硬补偿!");
@@ -459,7 +459,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     foreach (var midPose in midPoseQueue)
                     {
                         midPose.Position.X += deltX;
-                        midPose.Position.Y -= deltY;
+                        //midPose.Position.Y -= deltY;
                         if (leftFirePose.HasTag("Top"))
                         {
                             midPose.Position.Z -= deltTopZ;
@@ -474,7 +474,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     foreach (var bottomPose in bottomPoseQueue)
                     {
                         bottomPose.Position.X += deltX;
-                        bottomPose.Position.Y -= deltY;
+                        //bottomPose.Position.Y -= deltY;
                         if (leftFirePose.HasTag("Top"))
                         {
                             bottomPose.Position.Z -= deltTopZ;
