@@ -1,4 +1,5 @@
 {
   "project_namespace": "JingHang",
-  "inkjet_printer_safety_margin": 78.5
+  "inkjet_printer_safety_margin": 58.5,
+  "inkjet_printer_safety_margin_l": 58.5
 }

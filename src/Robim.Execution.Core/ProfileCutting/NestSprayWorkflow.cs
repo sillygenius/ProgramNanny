@@ -142,6 +142,17 @@ namespace Robim.Execution.ProfileCutting
             this.LogDebug("Start WritePlcNestInfo.");
 
             float safetyMargin = NestWorkflow.Config.InkjetPrinterSafetyMargin;
+            if(Profile.Types.ShapeType.L == Nest.Profile.Type)
+            {
+                safetyMargin = NestWorkflow.Config.InkjetPrinterSafetyMarginL;
+                log.Info($"[角钢]喷头到工件边沿的安全距离={safetyMargin:F2}");
+            }
+            else
+            {
+                safetyMargin = NestWorkflow.Config.InkjetPrinterSafetyMargin;
+                log.Info($"[球扁钢]喷头到工件边沿的安全距离={safetyMargin:F2}");
+            }
+
             for (int i = 0; i < Nest.Parts.Count; i++)
             {
                 var part = Nest.Parts[i];
