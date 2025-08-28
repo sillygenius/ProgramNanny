@@ -390,7 +390,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             //对点激光补偿进行二次补偿
             SecondaryCompensation(leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
-            //HardCompensation(ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
+            HardCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
 
             var originRefsys = SetRefsys(workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
             WorkProcess = workeProcess;
@@ -541,11 +541,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
         }
 
-        private void HardCompensation(ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
+        private void HardCompensation(Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
         {
-            foreach (var bottomPose in bottomPoseQueue)
+            //foreach (var bottomPose in bottomPoseQueue)
+            //{
+            //    bottomPose.Position.X += -2;
+            //}
+            foreach (var midPose in midPoseQueue)
             {
-                bottomPose.Position.X += -2;
+                switch (macro.Position)
+                {
+                    case Macro.Types.Position.Left:
+                        midPose.Position.X += 2;
+                        break;
+                    case Macro.Types.Position.Mid:
+                        break;
+                    case Macro.Types.Position.Right:
+                        midPose.Position.X += 2;
+                        break;
+                    default:
+                        break;
+                }
             }
         }
 
