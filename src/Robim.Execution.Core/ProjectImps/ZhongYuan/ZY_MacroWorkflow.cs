@@ -543,12 +543,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         private void HardCompensation(Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
         {
-            //foreach (var bottomPose in bottomPoseQueue)
-            //{
-            //    bottomPose.Position.X += -2;
-            //}
+            leftPose.Position.Y += -2;
+            rightPose.Position.Y += 0;
+            foreach (var bottomPose in bottomPoseQueue)
+            {
+                bottomPose.Position.Z += 7;
+            }
             foreach (var midPose in midPoseQueue)
             {
+                midPose.Position.Z += -1.5;
                 switch (macro.Position)
                 {
                     case Macro.Types.Position.Left:
