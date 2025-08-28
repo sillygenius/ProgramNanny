@@ -141,6 +141,47 @@ namespace Robim.Execution.ProfileCutting
 
             this.LogDebug("Start WritePlcNestInfo.");
 
+            float safetyMargin = NestWorkflow.Config.InkjetPrinterSafetyMargin;
+            if(Profile.Types.ShapeType.L == Nest.Profile.Type)
+            {
+                safetyMargin = NestWorkflow.Config.InkjetPrinterSafetyMarginL;
+                log.Info($"[角钢]喷头到工件边沿的安全距离={safetyMargin:F2}");
+            }
+            else
+            {
+                safetyMargin = NestWorkflow.Config.InkjetPrinterSafetyMargin;
+                log.Info($"[球扁钢]喷头到工件边沿的安全距离={safetyMargin:F2}");
+            }
+
+            for (int i = 0; i < Nest.Parts.Count; i++)
+            {
+                var part = Nest.Parts[i];
+                if (part.TagPose.Euler == null)
+                {
+                    part.TagPose.Euler = part.TagPose.Orientation.ToEuler();
+                    log.Warn($"检测到零件[{i + 1}]TagPose.Euler为空，使用Orientation生成Euler={part.TagPose.Euler.ToStr()}。");
+                }
+            }
+            if (safetyMargin > 0)
+            {
+                double angleFlange = Nest.Profile.FlangeTiltAngle;
+                double angleWeb = 90 - angleFlange;
+                log.Debug($"面板水平夹角={angleFlange:F2}°，腹板水平夹角={angleWeb:F2}°");
+                for (int i = 0; i < Nest.Parts.Count; i++)
+                {
+                    var part = Nest.Parts[i];
+                    float safetyMarginY = (float)(safetyMargin * Math.Cos(angleWeb * Math.PI / 180));
+                    float y = (float)part.TagPose.Position.Y;
+                    log.Debug($"零件[{i + 1}]:安全边距={safetyMargin:F2}，安全边距Y轴投影={safetyMarginY:F2}, 喷码Y坐标为{y:F2}");
+                    if (y < safetyMarginY)
+                    {
+                        log.Warn($"零件[{i + 1}]:喷码Y坐标为{y:F2},小于安全边距Y轴投影，强制y={safetyMarginY:F2}");
+                        y = safetyMarginY;
+                        part.TagPose.Position.Y = y;
+                    }
+                }
+            }
+
             var ret = await Task.Run(() => Executor.WritePlcNestInfo(Nest));
 
             this.LogDebug("End WritePlcNestInfo.");
