@@ -553,7 +553,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     case Macro.Types.Position.Mid:
                         break;
                     case Macro.Types.Position.Right:
-                        midPose.Position.X += 2;
+                        midPose.Position.X += 1;
                         break;
                     default:
                         break;
