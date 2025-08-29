@@ -23,7 +23,7 @@ public class NestUnloadWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nes
     /// NestUnloadWorkflow 构造函数
     /// </summary>
     public NestUnloadWorkflow(NestWorkflow nestWorklow)
-        : base()
+        : base(nestWorklow)
     {
     }
 
