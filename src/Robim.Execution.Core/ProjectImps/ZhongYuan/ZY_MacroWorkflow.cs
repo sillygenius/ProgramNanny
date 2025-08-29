@@ -457,16 +457,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     Logger.LogDebug($"左翼板用户坐标系二次补偿:X=>({deltX}mm),Y=>({deltY}mm),TopZ=>({deltTopZ}mm),BottomZ=>({deltBottomZ}mm)");
                     Logger.LogDebug($"左翼板用户坐标系:X=>({leftPose.Position.X}mm),Y=>({leftPose.Position.Y}mm),TopZ=>({leftPose.Position.Z}mm),BottomZ=>({leftPose.Position.Z}mm)");
 
-                    CheckDeltValue(deltX);
-                    CheckDeltValue(deltY);
-                    if (leftFirePose.HasTag("Top"))
-                    {
-                        CheckDeltValue(deltTopZ);
-                    }
-                    else if (leftFirePose.HasTag("Bottom"))
-                    {
-                        CheckDeltValue(deltBottomZ);
-                    }
+                    CheckPoseDeltValue(leftFirePose, deltX, deltY, deltTopZ, deltBottomZ);
 
                     foreach (var midPose in midPoseQueue)
                     {
@@ -482,21 +473,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         }
 
                         Logger.LogDebug($"上腹部板用户坐标系:X=>({midPose.Position.X}mm),Y=>({midPose.Position.Y}mm),TopZ=>({midPose.Position.Z}mm),BottomZ=>({midPose.Position.Z}mm)");
-                        if (leftFirePose.HasTag("Top"))
-                        {
-                            CheckDeltValue(deltTopZ);
-                        }
-                        else if (leftFirePose.HasTag("Bottom"))
-                        {
-                            CheckDeltValue(deltBottomZ);
-                        }
-                        CheckDeltValue(deltX);
+
+                        CheckPoseDeltValue(midPose, deltX, deltY, deltTopZ, deltBottomZ);
                     }
 
                     foreach (var bottomPose in bottomPoseQueue)
                     {
                         bottomPose.Position.X += deltX;
-
                         //bottomPose.Position.Y -= deltY;
                         if (leftFirePose.HasTag("Top"))
                         {
@@ -508,15 +491,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         }
 
                         Logger.LogDebug($"下腹部板用户坐标系:X=>({bottomPose.Position.X}mm),Y=>({bottomPose.Position.Y}mm),TopZ=>({bottomPose.Position.Z}mm),BottomZ=>({bottomPose.Position.Z}mm)");
-                        CheckDeltValue(deltX);
-                        if (leftFirePose.HasTag("Top"))
-                        {
-                            CheckDeltValue(deltTopZ);
-                        }
-                        else if (leftFirePose.HasTag("Bottom"))
-                        {
-                            CheckDeltValue(deltBottomZ);
-                        }
+
+                        CheckPoseDeltValue(bottomPose, deltX, deltY, deltTopZ, deltBottomZ);
                     }
                 }
             }
@@ -558,16 +534,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     Logger.LogDebug($"右翼板用户坐标系二次补偿:X=>({deltX}mm),Y=>({deltY}mm),TopZ=>({deltTopZ}mm),BottomZ=>({deltBottomZ}mm)");
                     Logger.LogDebug($"右翼板用户坐标系:X=>({rightPose.Position.X}mm),Y=>({rightPose.Position.Y}mm),TopZ=>({rightPose.Position.Z}mm),BottomZ=>({leftPose.Position.Z}mm)");
                     
-                    CheckDeltValue(deltX);
-                    CheckDeltValue(deltY);
-                    if (rightFirePose.HasTag("Top"))
-                    {
-                        CheckDeltValue(deltTopZ);
-                    }
-                    else if (rightFirePose.HasTag("Bottom"))
-                    {
-                        CheckDeltValue(deltBottomZ);
-                    }
+                    CheckPoseDeltValue(rightFirePose, deltX, deltY, deltTopZ, deltBottomZ);
 
                     //只有右翼板起弧点
                     //if (leftFirePose == null)
@@ -586,6 +553,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     //}
 
                 }
+            }
+        }
+
+        private void CheckPoseDeltValue(Pose leftFirePose, double deltX, double deltY, double deltTopZ, double deltBottomZ)
+        {
+            CheckDeltValue(deltX);
+            CheckDeltValue(deltY);
+            if (leftFirePose.HasTag("Top"))
+            {
+                CheckDeltValue(deltTopZ);
+            }
+            else if (leftFirePose.HasTag("Bottom"))
+            {
+                CheckDeltValue(deltBottomZ);
             }
         }
 
@@ -956,7 +937,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                         targetPoint.Pose = targetPoint.Pose.MoveZ(-3.5f);
                                                         break;
                                                     case FaceType.ProfileHBottom:
-                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-5f);
+                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-9f);
                                                         break;
                                                 }
                                             }
