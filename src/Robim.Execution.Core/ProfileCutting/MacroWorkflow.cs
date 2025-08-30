@@ -226,13 +226,32 @@ namespace Robim.Execution.ProfileCutting
             }
         }
 
-        public Nest Nest
+        /// <summary>
+        /// 当前型材
+        /// </summary>
+        public Nest? Nest
         {
             get
             {
                 return NestWorkflow?.Nest;
             }
         }
+
+        /// <summary>
+        /// 当前零件索引
+        /// </summary>
+        public int PartIndex => NestWorkflow.CurPartIndex;
+
+        /// <summary>
+        /// 当前宏索引
+        /// </summary>
+        public int MacroIndex => PartWorkflow.CurMacroIndex;
+
+        /// <summary>
+        /// 当前零件
+        /// </summary>
+        public Part? Part => NestWorkflow?.CurPart;
+
         //public MacroWorkflow()
         //    : this(new MacroContext(null))
         //{
@@ -4972,7 +4991,9 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual async Task<ActivityResult> ApplyCompensationParam(MacroContext activityContext)
         {
+            log.Info($"Start - 根据配置参数进行补偿:零件[{PartIndex + 1}]宏[{MacroIndex + 1}]");
             ApplyCompensationParam(WorkProcess);
+            log.Info($"End - 根据配置参数进行补偿:零件[{PartIndex + 1}]宏[{MacroIndex + 1}]");
             return await Task.FromResult(ActivityResult.Completed);
         }
 
@@ -4991,6 +5012,7 @@ namespace Robim.Execution.ProfileCutting
             }
             //compParam.CompensationPartLength.LeftNegativeBevel
             var macroPosition = GetMacroPosition();
+            log.Info($"GetMacroPosition={macroPosition}, Macro.Position={Macro.Position}");
             foreach (var proc in process?.ProcessSequence?.ProcessList!)
             {
                 RDP.Cutting.BevelType bevelType = RDP.Cutting.BevelType.None;
@@ -5006,7 +5028,7 @@ namespace Robim.Execution.ProfileCutting
                 }
                 else
                 {
-                    this.LogWarn($"发现无面板信息的process!");
+                    this.LogWarn($"发现无面板信息的process!Tag={proc.Tags}");
                     continue;
                 }
 
