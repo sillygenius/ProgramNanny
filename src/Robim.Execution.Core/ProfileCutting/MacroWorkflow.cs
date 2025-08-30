@@ -5012,7 +5012,7 @@ namespace Robim.Execution.ProfileCutting
             }
             //compParam.CompensationPartLength.LeftNegativeBevel
             var macroPosition = GetMacroPosition();
-            log.Info($"GetMacroPosition={macroPosition}, Macro.Position={Macro.Position}");
+            log.Info($"GetMacroPosition={RP.Common.Utility.EnumFlagPrinter.ToFlagNames(macroPosition)}; Macro.Position={Macro.Position}");
             foreach (var proc in process?.ProcessSequence?.ProcessList!)
             {
                 RDP.Cutting.BevelType bevelType = RDP.Cutting.BevelType.None;
@@ -5028,7 +5028,7 @@ namespace Robim.Execution.ProfileCutting
                 }
                 else
                 {
-                    this.LogWarn($"发现无面板信息的process!Tag={proc.Tags}");
+                    this.LogWarn($"发现无面板信息的process!Tag={string.Join(", ", proc.Tags)}");
                     continue;
                 }
 
