@@ -1,6 +1,6 @@
 {
 	"production_line_info": {
-		"name": "智能型材切割B线",
+		"name": "智能型材切割A线",
 		"line_id": "ZNXCQGBX",
 		"feeding_station_id": "XCCK02",
 		"vision_sorting_url": "http://10.0.10.28:9201",
@@ -12,7 +12,7 @@
 			"name": "robot",
 			"connection_info": {
 				"type": "IPV4",
-				"address": "192.168.2.116",
+				"address": "192.168.100.16",
 				"port": 11002,
 				"account": "anonymous",
 				"password": ""
@@ -167,7 +167,7 @@
 			"name": "plc",
 			"connection_info": {
 				"type": "IPV4",
-				"address": "opc.tcp://192.168.2.10:4840",
+				"address": "opc.tcp://192.168.100.10:4840",
 				"port": 0,
 				"account": "",
 				"password": ""
@@ -302,7 +302,7 @@
 			"name": "spray_robot",
 			"connection_info": {
 				"type": "IPV4",
-				"address": "192.168.2.117",
+				"address": "192.168.100.17",
 				"port": 11002,
 				"account": "anonymous",
 				"password": ""

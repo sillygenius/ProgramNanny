@@ -390,8 +390,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             //对点激光补偿进行二次补偿
             SecondaryCompensation(leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
-            //HardCompensation(ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
-
+            HardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
+            RhsSinglePointHardCompensation(workeProcess, this.Macro.Position);
             var originRefsys = SetRefsys(workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
             WorkProcess = workeProcess;
 
@@ -541,11 +541,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
         }
 
-        private void HardCompensation(ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
+        private void HardFrameCompensation(Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
         {
-            foreach (var bottomPose in bottomPoseQueue)
+            foreach (var midPose in midPoseQueue)
             {
-                bottomPose.Position.X += -2;
+                switch (macro.Position)
+                {
+                    case Macro.Types.Position.Left:
+                        midPose.Position.X += 2;
+                        break;
+                    case Macro.Types.Position.Mid:
+                        break;
+                    case Macro.Types.Position.Right:
+                        midPose.Position.X += 1;
+                        break;
+                    default:
+                        break;
+                }
             }
         }
 
@@ -842,7 +854,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// </summary>
         /// <param name="process"></param>
         /// <param name="position"></param>
-        public void SinglePointHardCompensation(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
+        public void RhsSinglePointHardCompensation(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
         {
             switch (process.ProcessCase)
             {
@@ -851,7 +863,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case RDP.Process.ProcessOneofCase.ProcessSequence:
                     foreach (var p in process.ProcessSequence.ProcessList)
                     {
-                        SinglePointHardCompensation(p, position);
+                        RhsSinglePointHardCompensation(p, position);
                     }
                     break;
                 case RDP.Process.ProcessOneofCase.ArmExecutePlan:
@@ -863,25 +875,36 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             {
                                 case ArmExecutionData.Types.Type.Line:
                                     {
-                                        FaceType loc;
+                                        FaceType? loc = null;
 
-                                        if (data.TargetPoint[1].Pose.Position.Y < this.Nest.Profile.IdealWidth &&
-                                            data.TargetPoint[1].Pose.Position.Y > 0)
+                                        if (data.TargetPoint[0].Pose.Position.Y < this.Nest.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z > this.Nest.Profile.IdealHeight)
                                             loc = FaceType.ProfileHMid;
-                                        else if (data.TargetPoint[1].Pose.Position.Y < 0)
+                                        else if (data.TargetPoint[0].Pose.Position.Y < this.Nest.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z < 0)
+                                            loc = FaceType.ProfileHBottom;
+                                        else if (data.TargetPoint[0].Pose.Position.Y < 0)
                                             loc = FaceType.ProfileHRight;
-                                        else
+                                        else if (data.TargetPoint[0].Pose.Position.Y > this.Nest.Profile.IdealWidth)
                                             loc = FaceType.ProfileHLeft;
 
                                         foreach (var targetPoint in data.TargetPoint)
                                         {
                                             if (targetPoint.Pose != null)
                                             {
-                                                var com = this.Nest.Compensation.HCompensation.HardCompensationList.FirstOrDefault(x => x.Positon == (float)position && x.FaceType == (float)loc);
-                                                //左端宏右翼板
-                                                targetPoint.Pose.Position.X += (double)com.OffsetX;
-                                                targetPoint.Pose.Position.Y += (double)com.OffsetY;
-                                                targetPoint.Pose.Position.Z += (double)com.OffsetZ;
+                                                switch (loc)
+                                                {
+                                                    case FaceType.ProfileHRight:
+                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-2.5f);
+                                                        break;
+                                                    case FaceType.ProfileHLeft:
+                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-1.5f);
+                                                        break;
+                                                    case FaceType.ProfileHMid:
+                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-3.5f);
+                                                        break;
+                                                    case FaceType.ProfileHBottom:
+                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-5f);
+                                                        break;
+                                                }
                                             }
                                         }
                                     }
@@ -982,7 +1005,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var originRefsys = SetRefsys(workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
 
             //对点激光补偿进行二次补偿
-            SinglePointHardCompensation(workeProcess, this.Macro.Position);
+            RhsSinglePointHardCompensation(workeProcess, this.Macro.Position);
 
 
             if (leftFirePose == null || rightFirePose == null)

@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Robim.Execution.Service.ProfileFabrication;
 using Google.Protobuf.WellKnownTypes;
+
 namespace Robim.Execution.Client.ProfileFabrication;
 
 /// <summary>
@@ -14,11 +15,18 @@ namespace Robim.Execution.Client.ProfileFabrication;
 /// </summary>
 public class ExecutionClient : IProfileFabrication
 {
+    IProfileFabrication _grpcProxy;
     public event ProfileFabricationEventHandler WorkflowEvent;
+
+    public ExecutionClient(string url)
+    {
+        _grpcProxy = Robim.Service.Core.UniversalClient.CreateClientProxy<IProfileFabrication>(url);
+    }
+
 
     public ExecutionReturn Cut(string profileId = "", int partIndex = -1, int macroIndex = -1)
     {
-        throw new NotImplementedException();
+        return _grpcProxy.Cut(profileId, partIndex, macroIndex);
     }
 
     public ProfileActivityInfo GetCuttingActivityInfo()

@@ -709,7 +709,10 @@ namespace Robim.Execution.ProfileCutting
             if (System.IO.File.Exists(configFile))
             {
                 config = Robim.Data.Utility.FromJsonFile<T>(configFile);
-                log.Info($"NestWorkflow读取配置:{configFile}");
+                if(null != config)
+                    log.Info($"NestWorkflow读取配置:[{configFile}]成功。");
+                else
+                    log.Error($"NestWorkflow读取配置:[{configFile}]失败！请检查是否格式不对？");
             }
             return config;
         }
