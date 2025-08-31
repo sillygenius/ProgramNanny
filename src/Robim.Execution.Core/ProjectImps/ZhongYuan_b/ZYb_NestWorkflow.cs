@@ -197,9 +197,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         //ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
                         ret = await MacroWorkflow.RunAsync(Actions.MoveToStartPoint);
                         bret = await WaitForRobotFinish(ret, false);
-                        // 再继续切割
-                        this.LogInfo($"再继续切割。");
-                        ret = await ProcessMacroWithRetry(partIdx - 1, macroIdx - 1);
+                        if (bret)
+                        {
+                            // 再继续切割
+                            this.LogInfo($"再继续切割。");
+                            ret = await ProcessMacroWithRetry(partIdx - 1, macroIdx - 1);
+                        }
+                        else
+                        {
+                            log.Error($"重复切割零件[{partIdx}]宏[{macroIdx}],规划走到宏的起始点失败。");
+                        }
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.重复切割当前宏失败;
                         break;
                     case ZY_切割参数字节_Value.跳过切割当前宏:
