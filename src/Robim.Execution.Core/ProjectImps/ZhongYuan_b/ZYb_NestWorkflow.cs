@@ -193,8 +193,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     case ZY_切割参数字节_Value.重复切割当前宏:
                         this.LogInfo($"执行重复切割当前宏：零件[{partIdx}]宏[{macroIdx}]。");
                         // 先回home点
-                        this.LogInfo($"先回home点。");
-                        ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
+                        this.LogInfo($"先回规划走到宏的起始点。");
+                        //ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
+                        ret = await MacroWorkflow.RunAsync(Actions.MoveToStartPoint);
                         bret = await WaitForRobotFinish(ret, false);
                         // 再继续切割
                         this.LogInfo($"再继续切割。");
