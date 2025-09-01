@@ -369,10 +369,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var workeProcess = activityContext.Data.PlannedProcess.Clone();
 
             var enableLaserMeasurement = activityContext.HasParam("EnableLaserMeasurement") ? activityContext.GetParam<bool>("EnableLaserMeasurement") : true;
-            if(enableLaserMeasurement)
+            if (enableLaserMeasurement)
                 workeProcess = EnabledLaserCompensation(workeProcess, activityContext);
             else
-                workeProcess=DisabledLaserCompensation(workeProcess);
+                workeProcess = DisabledLaserCompensation(workeProcess);
             WorkProcess = workeProcess;
 
             return await Task.FromResult(ActivityResult.Completed);
@@ -381,7 +381,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         private RDP.Process DisabledLaserCompensation(RDP.Process workeProcess)
         {
-            //RhsSinglePointHardCompensation2(workeProcess, this.Macro.Position);
+            RhsSinglePointHardCompensation2(workeProcess, this.Macro.Position);
             var originRefsys2 = SetRefsys2(ref workeProcess, this.Macro.Position);
             return workeProcess;
         }
@@ -1067,50 +1067,63 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case RDP.Process.ProcessOneofCase.ArmExecutePlan:
                     {
                         var dataList = process.ArmExecutePlan.ArmExecutionData;
-                        foreach (var data in dataList)
-                        {
-                            switch (data.Type)
+                        if (dataList[0].Type == ArmExecutionData.Types.Type.Line && dataList.Count == 1)
+                            foreach (var data in dataList)
                             {
-                                case ArmExecutionData.Types.Type.Line:
-                                    {
-                                        FaceType? loc = null;
-
-                                        if (data.TargetPoint[0].Pose.Position.Y < this.Nest.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z > this.Nest.Profile.IdealHeight)
-                                            loc = FaceType.ProfileHMid;
-                                        else if (data.TargetPoint[0].Pose.Position.Y < this.Nest.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z < 0)
-                                            loc = FaceType.ProfileHBottom;
-                                        else if (data.TargetPoint[0].Pose.Position.Y < 0)
-                                            loc = FaceType.ProfileHRight;
-                                        else if (data.TargetPoint[0].Pose.Position.Y > this.Nest.Profile.IdealWidth)
-                                            loc = FaceType.ProfileHLeft;
-
-                                        foreach (var targetPoint in data.TargetPoint)
+                                switch (data.Type)
+                                {
+                                    case ArmExecutionData.Types.Type.Line:
                                         {
-                                            if (targetPoint.Pose != null)
+                                            FaceType? loc = null;
+
+                                            if (data.TargetPoint[0].Pose.Position.Y < this.Nest?.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z > this.Nest.Profile.IdealHeight)
+                                                loc = FaceType.ProfileHMid;
+                                            else if (data.TargetPoint[0].Pose.Position.Y < this.Nest?.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z < 0)
+                                                loc = FaceType.ProfileHBottom;
+                                            else if (data.TargetPoint[0].Pose.Position.Y < 0)
+                                                loc = FaceType.ProfileHRight;
+                                            else if (data.TargetPoint[0].Pose.Position.Y > this.Nest?.Profile.IdealWidth)
+                                                loc = FaceType.ProfileHLeft;
+
+                                            for (int i = 0; i < data.TargetPoint.Count; i++)
                                             {
-                                                switch (loc)
+                                                var targetPoint = data.TargetPoint[i];
+                                                if (targetPoint.Pose != null)
                                                 {
-                                                    case FaceType.ProfileHRight:
-                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(2f);
-                                                        break;
-                                                    case FaceType.ProfileHLeft:
-                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-2f);
-                                                        break;
-                                                    case FaceType.ProfileHMid:
+                                                    switch (loc)
+                                                    {
+                                                        case FaceType.ProfileHRight:
 
-                                                        break;
-                                                    case FaceType.ProfileHBottom:
+                                                            break;
+                                                        case FaceType.ProfileHLeft:
 
-                                                        break;
+                                                            break;
+                                                        case FaceType.ProfileHMid:
+                                                        case FaceType.ProfileHBottom:
+                                                            var sign = Math.Sign(data.TargetPoint[0].Pose.Position.Y - data.TargetPoint[data.TargetPoint.Count - 1].Pose.Position.Y);
+                                                            var deltXValue = 1.5d;
+                                                            var deltRadian = Math.Atan(deltXValue/100);
+                                                            var deltDegree = deltRadian * 180 / Math.PI;
+                                                            var deltX = Math.Tan(deltRadian) * this.Nest?.Profile.IdealWidth;
+                                                            var deltPerX = deltX! / (data.TargetPoint.Count - 1);
+                                                            if (sign == -1)
+                                                            {
+                                                                targetPoint.Pose.Position.X += deltPerX.Value * i;
+                                                            }
+                                                            else if (sign == 1)
+                                                            {
+                                                                targetPoint.Pose.Position.X += deltPerX.Value * (data.TargetPoint.Count - 1 - i);
+                                                            }
+                                                            break;
+                                                    }
                                                 }
                                             }
                                         }
-                                    }
-                                    break;
-                                default:
-                                    break;
+                                        break;
+                                    default:
+                                        break;
+                                }
                             }
-                        }
                     }
 
                     break;
