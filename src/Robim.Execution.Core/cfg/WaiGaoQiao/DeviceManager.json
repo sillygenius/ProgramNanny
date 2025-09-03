@@ -308,7 +308,7 @@
 				"password": ""
 			},
 			"description": "",
-			"sub_type": "SimRobot",
+			"sub_type": "ProfileCuttingRobot",
 			"robot": {
 				"brand": "fanuc",
 				"model": "kr210",
@@ -439,7 +439,7 @@
 			},
 			"description": "",
 			"sub_type": "XinShanLianPUV",
-			"is_simulation_mode": true
+			"is_simulation_mode": false
 		}
 	]
 }
