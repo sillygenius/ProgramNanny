@@ -422,6 +422,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             string certificate = Nest?.Certificate == "" ? "LR+CCS" : Nest?.Certificate; 
             string txt1 = $"{projectNumber}-{part.SerialNumber}";
             string txt2 = $"{part.WorkingLacation}-{certificate}/{part.Quality}";
+            if(string.IsNullOrEmpty(txt2))
+            {
+                txt2 = "LW";
+                log.Warn($"零件{part.SerialNumber}流向和材质为空，强制设置为LW");
+            }
             //string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
             string txt3 = $"{Nest?.Profile.Dimension}x{part.MLength}";
             string txt4 = $"{Nest?.SteelNumber}";
