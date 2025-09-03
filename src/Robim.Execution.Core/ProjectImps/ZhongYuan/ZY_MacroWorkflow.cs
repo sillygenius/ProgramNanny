@@ -411,8 +411,17 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             //对点激光补偿进行二次补偿
             SecondaryCompensation(leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
-            HardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
-            //RhsSinglePointHardCompensation(workeProcess, this.Macro.Position);
+
+            switch (this.Nest?.Profile.Type)
+            {
+                case Profile.Types.ShapeType.H:
+                case Profile.Types.ShapeType.U:
+                    break;
+                case Profile.Types.ShapeType.Rhs:
+                    HardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
+                    //RhsSinglePointHardCompensation(workeProcess, this.Macro.Position);
+                    break;
+            }
 
             var originRefsys = SetRefsys(workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
             return workeProcess;
@@ -596,12 +605,17 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 switch (macro.Position)
                 {
                     case Macro.Types.Position.Left:
-                        midPose.Position.X += 2;
+
                         break;
                     case Macro.Types.Position.Mid:
+
                         break;
                     case Macro.Types.Position.Right:
-                        midPose.Position.X += 1;
+                        foreach (var bottomPose in bottomPoseQueue)
+                        {
+                            bottomPose.Position.Z += 4;
+                        }
+
                         break;
                     default:
                         break;
@@ -714,45 +728,45 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                             var newPose = data.RefSys;
                                             newPose.Position.Z -= 1.5;
                                             newPose.Position.Y -= 0.5;
-                                            //switch (position)
-                                            //{
-                                            //    case Macro.Types.Position.Left:
-                                            //        if (process.HasTag("ProfileLeft"))
-                                            //        {
+                                            switch (position)
+                                            {
+                                                case Macro.Types.Position.Left:
+                                                    if (process.HasTag("ProfileLeft"))
+                                                    {
 
-                                            //        }
-                                            //        else if (process.HasTag("ProfileMid"))
-                                            //        {
-                                            //            newPose.Position.X -= 2;
-                                            //        }
-                                            //        else if (process.HasTag("ProfileBottom"))
-                                            //        {
-                                            //            newPose.Position.X -= 2;
-                                            //        }
-                                            //        else if (process.HasTag("ProfileRight"))
-                                            //        {
+                                                    }
+                                                    else if (process.HasTag("ProfileMid"))
+                                                    {
+                                                        newPose.Position.Z -= 2.5;
+                                                    }
+                                                    else if (process.HasTag("ProfileBottom"))
+                                                    {
 
-                                            //        }
-                                            //        break;
-                                            //    case Macro.Types.Position.Right:
-                                            //        if (process.HasTag("ProfileLeft"))
-                                            //        {
+                                                    }
+                                                    else if (process.HasTag("ProfileRight"))
+                                                    {
+                                                        newPose.Position.Z += 5;
+                                                    }
+                                                    break;
+                                                case Macro.Types.Position.Right:
+                                                    if (process.HasTag("ProfileLeft"))
+                                                    {
 
-                                            //        }
-                                            //        else if (process.HasTag("ProfileMid"))
-                                            //        {
-                                            //            newPose.Position.X += 2.5;
-                                            //        }
-                                            //        else if (process.HasTag("ProfileBottom"))
-                                            //        {
-                                            //            newPose.Position.X += 2.5;
-                                            //        }
-                                            //        else if (process.HasTag("ProfileRight"))
-                                            //        {
+                                                    }
+                                                    else if (process.HasTag("ProfileMid"))
+                                                    {
+                                                        newPose.Position.Z -= 2.5;
+                                                    }
+                                                    else if (process.HasTag("ProfileBottom"))
+                                                    {
 
-                                            //        }
-                                            //        break;
-                                            //}
+                                                    }
+                                                    else if (process.HasTag("ProfileRight"))
+                                                    {
+                                                        newPose.Position.Z += 5;
+                                                    }
+                                                    break;
+                                            }
 
                                             data.RefSys = newPose;
                                             break;
@@ -1131,7 +1145,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                                 }
                                                             }
 
-                                                            if(loc == FaceType.ProfileHBottom)
+                                                            if (loc == FaceType.ProfileHBottom)
                                                             {
                                                                 targetPoint.Pose.Position.X += -2;
                                                             }
