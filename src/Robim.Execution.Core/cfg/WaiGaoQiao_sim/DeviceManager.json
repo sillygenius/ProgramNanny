@@ -172,7 +172,7 @@
         "password": ""
       },
       "description": "",
-      "sub_type": "ProfilePLC",
+      "sub_type": "SimProfilePLC",
       "plc": {
         "brand": "",
         "model": ""
