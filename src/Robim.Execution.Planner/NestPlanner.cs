@@ -26,6 +26,9 @@ namespace Robim.Execution.Planner;
 /// </summary>
 public class NestPlanner : INestPlanner
 {
+    public static Robim.Data.DumpHelper DumpHelper => _dumpHelper;
+    static Robim.Data.DumpHelper _dumpHelper = new Data.DumpHelper(@"Dump\NestPlanner");
+
     /// <summary>
     /// 影响规划结果的因素集合。
     /// </summary>
@@ -588,6 +591,8 @@ public class NestPlanner : INestPlanner
             //规划当前宏，startJoint为默认值，并保存宏规划后的json
             var projectResult = await _robotPlanner.PlanAndGetResultAsync(projectIn);
             var processResult = projectResult?.Process;
+
+            //DumpHelper.DumpMsg(processResult, "part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult.json", true);
             var json = processResult.ToJson(withIndentation: true);
             var fileName = $"part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult_{DateTime.Now:yyyyMMddHHmmss}.json";
             string targetDirectory = @"E:\20150703\web_cam\bin\Debug\net8.0-windows\Resources\PlanFiles\PlanedFiles";
@@ -607,6 +612,7 @@ public class NestPlanner : INestPlanner
             // 保存规划结果
             string macroKey = $"part{partIndex}_macro{macroIndex}";
             _macroPlanResults[macroKey] = processResult;
+            // TODO: macro.PlannedProcess = processResult;
 
             //规划重定位后的宏
             var adjustProjectResult = await _robotPlanner.PlanAndGetResultAsync(adjustedMacroProject);
@@ -625,6 +631,7 @@ public class NestPlanner : INestPlanner
                 fileName3);
             System.IO.File.WriteAllText(fullPath3, json3);
 
+            // TODO: 把adjustProcessResult存缓存
 
 
 
