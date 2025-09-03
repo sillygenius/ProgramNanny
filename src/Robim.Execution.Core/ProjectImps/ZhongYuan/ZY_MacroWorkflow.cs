@@ -600,26 +600,28 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         private void HardFrameCompensation(Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
         {
-            foreach (var midPose in midPoseQueue)
+            switch (macro.Position)
             {
-                switch (macro.Position)
-                {
-                    case Macro.Types.Position.Left:
+                case Macro.Types.Position.Left:
 
-                        break;
-                    case Macro.Types.Position.Mid:
+                    break;
+                case Macro.Types.Position.Mid:
+                    break;
+                case Macro.Types.Position.Right:
+                    foreach (var bottomPose in bottomPoseQueue)
+                    {
+                        bottomPose.Position.Z += 4;
+                    }
 
-                        break;
-                    case Macro.Types.Position.Right:
-                        foreach (var bottomPose in bottomPoseQueue)
-                        {
-                            bottomPose.Position.Z += 4;
-                        }
+                    foreach (var midPose in midPoseQueue)
+                    {
+                        midPose.Position.X += 1;
+                    }
 
-                        break;
-                    default:
-                        break;
-                }
+                    rightPose!.Position.X += -1;
+                    break;
+                default:
+                    break;
             }
         }
 
