@@ -4,12 +4,11 @@ using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device.Robot;
-using Robim.WebCam.Const;
-using Robim.WebCam.Interfaces;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -58,7 +57,6 @@ public class NestPlanner : INestPlanner
 
     IComputationCache _computationCache;
     IRobotPlanner _robotPlanner;
-    IResourceDomainService _resourceDomainService;
 
     /// <summary>
     /// 构造函数。
@@ -146,18 +144,30 @@ public class NestPlanner : INestPlanner
                         if (macroExecutePlan != null && macroExecutePlan.ArmExecutePlan != null)
                         {
                             //将过渡段的ArmPlanData合并到宏中
-                            if (armPlanData != null && armPlanData.Count > 0)
+                            //if (armPlanData != null && armPlanData.Count > 0)
+                            //{
+                            //    var macroArmPlanData = macroExecutePlan.ArmExecutePlan.ArmPlanData;
+                            //    macroArmPlanData.AddRange(armPlanData);
+                            //}
+                            var macroArmPlanData = macroExecutePlan.ArmExecutePlan.ArmPlanData;
+                            for (int i = armPlanData.Count - 1; i >= 0; i--)
                             {
-                                var macroArmPlanData = macroExecutePlan.ArmExecutePlan.ArmPlanData;
-                                macroArmPlanData.InsertRange(0, armPlanData);
+                                macroArmPlanData.Insert(0, armPlanData[i]);
                             }
 
                             //将过渡段的ArmExecutionData合并到宏中
-                            if (armExecutionData != null && armExecutionData.Count > 0)
+                            //if (armExecutionData != null && armExecutionData.Count > 0)
+                            //{
+                            //    var macroArmExecutionData = macroExecutePlan.ArmExecutePlan.ArmExecutionData;
+                            //    macroArmExecutionData.AddRange(armExecutionData);
+                            //}
+                            var macroArmExecutionData = macroExecutePlan.ArmExecutePlan.ArmExecutionData;
+                            // 反向遍历插入，保证顺序正确
+                            for (int i = armExecutionData.Count - 1; i >= 0; i--)
                             {
-                                var macroArmExecutionData = macroExecutePlan.ArmExecutePlan.ArmExecutionData;
-                                macroArmExecutionData.InsertRange(0, armExecutionData);
+                                macroArmExecutionData.Insert(0, armExecutionData[i]);
                             }
+
                         }
 
                     }
@@ -245,17 +255,24 @@ public class NestPlanner : INestPlanner
     }
 
     /// <summary>
-    /// 把工艺数据每个宏x方向重定位到0，并通过out参数返回所有被修改的X值及其位置
+    /// 把工艺数据每个宏x方向重定位，并通过out参数返回所有被修改的X值及其位置
     /// </summary>
     /// <param name="macro">输入的宏</param>
     /// <param name="modifications">输出参数，存储所有被修改的X值和位置</param>
     /// <returns>修改后的宏</returns>
-    RDPC.Macro NormalizeProcessToOriginX(RDPC.Macro macro, out List<(double OriginalX, string Path)> modifications)
+    RDPC.Macro NormalizeProcessToOriginX(RDPC.Nest nest, int partIndex, int macroIndex, RDPC.Macro macro, out List<(double OriginalX, string Path)> modifications, out float totalDistance)
     {
+        
         modifications = new List<(double OriginalX, string Path)>();
+        totalDistance = 0;
 
         if (macro?.Process?.ProcessSequence?.ProcessList == null)
             return macro;
+
+        //获取零件相对于套料的位置，以及宏相对于零件的位置
+        var distanceInProfile = nest.GetPart(partIndex).DistanceInProfile;
+        var originDistance = macro.OriginDistance;
+        totalDistance = originDistance + distanceInProfile;
 
         // 深拷贝原始对象
         var normalizedMacro = macro.Clone();
@@ -283,14 +300,16 @@ public class NestPlanner : INestPlanner
                             var waypoint = armMoveLine.WaypointList[k];
                             if (waypoint?.Pose?.Position != null)
                             {
-                                // 记录原始值和位置路径
+                                // 重定位x
+                                waypoint.Pose.Position.X -= totalDistance;
+
+                                // 记录修改值和位置路径
                                 modifications.Add((
                                     waypoint.Pose.Position.X,
                                     $"ProcessSequence.ProcessList[{i}].ProcessSequence.ProcessList[{j}].ArmMoveLine.WaypointList[{k}].Pose.Position.X"
                                 ));
 
-                                // 修改X值为0
-                                waypoint.Pose.Position.X = 0;
+
                             }
                         }
                     }
@@ -302,18 +321,67 @@ public class NestPlanner : INestPlanner
     }
 
     /// <summary>
+    /// 从工艺数据中删除第一个P2P点（保留切割路径间的P2P）
+    /// </summary>
+    /// <param name="process">工艺数据</param>
+    /// <returns>是否成功删除</returns>
+    private bool RemoveFirstPtpPoint(ref RDP.Process process)
+    {
+        if (process?.ProcessCase != RDP.Process.ProcessOneofCase.ProcessSequence)
+            return false;
+
+        bool ptpRemoved = false;
+
+        // 遍历所有ProcessList
+        for (int i = 0; i < process.ProcessSequence.ProcessList.Count && !ptpRemoved; i++)
+        {
+            var cutProcess = process.ProcessSequence.ProcessList[i];
+            if (cutProcess?.ProcessSequence?.ProcessList == null)
+                continue;
+
+            // 遍历每个cutProcess下的Process
+            for (int j = 0; j < cutProcess.ProcessSequence.ProcessList.Count && !ptpRemoved; j++)
+            {
+                var subProcess = cutProcess.ProcessSequence.ProcessList[j];
+
+                // 处理ArmExecutePlan类型的Process
+                if (subProcess.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan)
+                {
+                    var armExecutePlan = subProcess.ArmExecutePlan;
+                    if (armExecutePlan?.ArmExecutionData != null && armExecutePlan.ArmPlanData != null)
+                    {
+                        // 查找第一个P2P并删除
+                        for (int k = 0; k < armExecutePlan.ArmExecutionData.Count && !ptpRemoved; k++)
+                        {
+                            if (armExecutePlan.ArmExecutionData[k].Type == ArmExecutionData.Types.Type.Ptp)
+                            {
+                                armExecutePlan.ArmExecutionData.RemoveAt(k);
+                                armExecutePlan.ArmPlanData.RemoveAt(k);
+                                ptpRemoved = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return ptpRemoved;
+    }
+
+
+    /// <summary>
     /// 把规划结果x方向定位回宏在Nest中的位置。（外部轴修改）
     /// </summary>
     /// <param name="macro"></param>
     /// <returns></returns>
-    RDPC.Macro RestorePlannedProcessOriginalX(RDPC.Macro macro, List<(double OriginalX, string Path)> modifications, out int replacementCount)
+    RDP.Process RestorePlannedProcessOriginalX(RDP.Process process, List<(double OriginalX, string Path)> modifications, double totalDistance, out int replacementCount)
     {
 
         // 初始化计数器
         replacementCount = 0;
 
         // 创建深拷贝
-        var restoredMacro = macro.Clone();
+        var restoredProcess = process.Clone();
 
         // 构建路径到修改值的映射字典（提高查找效率）
         var modDict = modifications.ToDictionary(
@@ -322,9 +390,9 @@ public class NestPlanner : INestPlanner
             StringComparer.OrdinalIgnoreCase);
 
         // 遍历Process中的ProcessList
-        for (int i = 0; i < restoredMacro.Process.ProcessSequence.ProcessList.Count; i++)
+        for (int i = 0; i < restoredProcess.ProcessSequence.ProcessList.Count; i++)
         {
-            var cutProcess = restoredMacro.Process.ProcessSequence.ProcessList[i];
+            var cutProcess = restoredProcess.ProcessSequence.ProcessList[i];
             if (cutProcess?.ProcessSequence?.ProcessList == null)
                 continue;
 
@@ -349,7 +417,12 @@ public class NestPlanner : INestPlanner
 
                                     if (modDict.TryGetValue(pathKey, out var originalX))
                                     {
-                                        execData.TargetPoint[k].Pose.Position.X = originalX;
+                                        //var oldTargetPoint = execData.TargetPoint[k];
+                                        execData.TargetPoint[k].Pose.Position.X += totalDistance;
+                                        var externalAxis = execData.TargetPoint[k].ExternalAxis[0] - totalDistance;
+                                        execData.TargetPoint[k].ExternalAxis.Clear();                                    
+                                        execData.TargetPoint[k].ExternalAxis.Add(externalAxis);
+
                                         replacementCount++;
 
                                     }
@@ -357,11 +430,30 @@ public class NestPlanner : INestPlanner
                             }                           
                         }
                     }
+                    //修改仿真数据的外部轴
+                    if(armExecutePlan?.ArmPlanData != null)
+                    {
+                        foreach(var armPlanData in armExecutePlan.ArmPlanData)
+                        {
+                            foreach(var point in armPlanData.PlanData.JointTrajectory.Points)
+                            {
+                                if (point?.Positions != null && point.Positions.Count > 0)
+                                {
+                                    int lastIndex = point.Positions.Count - 1;
+                                    point.Positions[lastIndex] -= totalDistance / 1000;
+                                }
+
+                            }
+                        }
+                    }
                 }
+
+
+
             }
         }
 
-        return restoredMacro;
+        return restoredProcess;
     }
 
 
@@ -393,10 +485,11 @@ public class NestPlanner : INestPlanner
         RDPC.Macro macro = nest.GetPart(partIndex).GetMacro(macroIndex);
 
         RDP.Process markedProcess = macro.Process.Clone();
+        
 
         //RDP.Process markedProcessTest = macro.Process.Clone();
 
-   
+
 
         //#region 获取对应的外部轴值
         ////获取对应的外部轴值，工艺坐标中的第一个点
@@ -423,7 +516,7 @@ public class NestPlanner : INestPlanner
         //    }
 
         //};
-        
+
         ////创建project
         //var getExProjectIn = new RDP.Project
         //{
@@ -452,18 +545,18 @@ public class NestPlanner : INestPlanner
             TagReleaseHandMacros(markedProcess);
         }
 
-        //重定位每个宏，把x归零
-        //List<(double OriginalX, string Path)> modifications;
+        //重定位宏的工艺坐标
+        List<(double OriginalX, string Path)> modifications;
+        float totalDistance;
+        Macro adjustedMacro = NormalizeProcessToOriginX(nest, partIndex, macroIndex, macro, out modifications, out totalDistance);
 
-        //Macro adjustedMacro = NormalizeProcessToOriginX(macro, out modifications);
 
-
-        ////重定位宏的project，包含过渡段
-        //var adjustedMacroProject = new RDP.Project
-        //{
-        //    Workpiece = nest.Workpiece,
-        //    Process = adjustedMacro.Process
-        //};
+        //重定位宏的project，包含过渡段
+        var adjustedMacroProject = new RDP.Project
+        {
+            Workpiece = nest.Workpiece,
+            Process = adjustedMacro.Process
+        };
 
 
         //当前宏的project，包含过渡段
@@ -495,12 +588,60 @@ public class NestPlanner : INestPlanner
             //规划当前宏，startJoint为默认值，并保存宏规划后的json
             var projectResult = await _robotPlanner.PlanAndGetResultAsync(projectIn);
             var processResult = projectResult?.Process;
+            var json = processResult.ToJson(withIndentation: true);
+            var fileName = $"part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult_{DateTime.Now:yyyyMMddHHmmss}.json";
+            string targetDirectory = @"E:\20150703\web_cam\bin\Debug\net8.0-windows\Resources\PlanFiles\PlanedFiles";
+            var fullPath = Path.Combine(targetDirectory, 
+                fileName);
+            System.IO.File.WriteAllText(fullPath, json);
+          
 
-            if (processResult == null)
-            {
-                throw new InvalidOperationException($"宏规划失败: PartIndex={partIndex}, MacroIndex={macroIndex}, Position={macro.Position}");
-            }
+            //删除宏规划结果的第一个P2P，并保存
+            bool ptpRemoved4 = RemoveFirstPtpPoint(ref processResult);
+            var json4 = processResult.ToJson(withIndentation: true);
+            var fileName4 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult_noP2P_{DateTime.Now:yyyyMMddHHmmss}.json";
+            var fullPath4 = Path.Combine(targetDirectory,
+                fileName4);
+            System.IO.File.WriteAllText(fullPath4, json4);
 
+            // 保存规划结果
+            string macroKey = $"part{partIndex}_macro{macroIndex}";
+            _macroPlanResults[macroKey] = processResult;
+
+            //规划重定位后的宏
+            var adjustProjectResult = await _robotPlanner.PlanAndGetResultAsync(adjustedMacroProject);
+            var adjustProcessResult = adjustProjectResult?.Process;
+            var json1 = adjustProcessResult.ToJson(withIndentation: true);
+            var fileName1 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustProcessResult_{DateTime.Now:yyyyMMddHHmmss}.json";
+            var fullPath1 = Path.Combine(targetDirectory, 
+                fileName1);
+            System.IO.File.WriteAllText(fullPath1, json1);
+
+            //删除重定位的宏规划结果的第一个P2P，并保存
+            bool ptpRemoved3 = RemoveFirstPtpPoint(ref adjustProcessResult);
+            var json3 = adjustProcessResult.ToJson(withIndentation: true);
+            var fileName3 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustProcessResult_noP2P_{DateTime.Now:yyyyMMddHHmmss}.json";
+            var fullPath3 = Path.Combine(targetDirectory,
+                fileName3);
+            System.IO.File.WriteAllText(fullPath3, json3);
+
+
+
+
+            //替换工艺坐标
+            int replacementsMade;
+            var adjustedMacroProcess = RestorePlannedProcessOriginalX(adjustProcessResult, modifications, totalDistance, out replacementsMade);
+
+            //保存替换后的结果
+            var json2 = adjustedMacroProcess.ToJson(withIndentation: true);
+            var fileName2 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_replaceProcessResult_noP2P_{DateTime.Now:yyyyMMddHHmmss}.json";
+            var fullPath2 = Path.Combine(targetDirectory,
+                fileName2);
+            System.IO.File.WriteAllText(fullPath2, json2);
+
+            //// 保存规划结果
+            //string macroKey = $"part{partIndex}_macro{macroIndex}";
+            //_macroPlanResults[macroKey] = adjustedMacroProcess;
 
             //从规划好的宏的仿真数据planData中，获取起始轴值点，终点，单位是弧度和米
             var curMacroFirstJointState = processResult.GetSimulationFirstJointState();
@@ -525,87 +666,13 @@ public class NestPlanner : INestPlanner
                 }
             }
 
+            ////删除第一个P2P
+            //bool ptpRemoved1 = RemoveFirstPtpPoint(ref processResult);
 
-            //projectResult?.Process.Clone();
-
-            //保存未删除P2P的
-            //var processhasP2PResult = Robim.Data.Utility.ToJson(projectResult.Process);
-
-            //var batchTime2 = DateTime.Now.ToString("yyyyMMddHHmmssfff");
-            //var fileName2 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_process_out_hasP2P_{batchTime2}.json";
-            //var resource2 = await _resourceDomainService.SaveContentToFileAsync(
-            //    processhasP2PResult, GlobalConst.PlanedFileDirectory,
-            //    fileName2, "PlanedFileNest");
-
-            //在当前宏的规划结果中删除P2P，只删除第一个P2P，切割路径间的P2P不删
-            if (processResult.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ProcessSequence)
-            {
-                bool firstPtpRemoved = false;
-
-                for (int i = 0; i < processResult.ProcessSequence.ProcessList.Count; i++)
-                {
-                    for (int j = 0; j < processResult.ProcessSequence.ProcessList[i].ProcessSequence.ProcessList.Count; j++)
-                    {
-                        var processTest = processResult.ProcessSequence.ProcessList[i].ProcessSequence.ProcessList[j];
-                        if (processTest.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan)
-                        {
-                            var processTestType = processTest.ArmExecutePlan.ArmExecutionData;
-                            var planData = processTest.ArmExecutePlan.ArmPlanData;
-                            // 只查找第一个P2P并删除
-                            for (int k = 0; k < processTestType.Count; k++)
-                            {
-                                if (processTestType[k].Type == ArmExecutionData.Types.Type.Ptp && !firstPtpRemoved)
-                                {
-                                    processTestType.RemoveAt(k);
-                                    planData.RemoveAt(k);
-                                    firstPtpRemoved = true;
-                                    break;
-                                }
-                            }
-
-                            if (firstPtpRemoved)
-                            {
-                                break;
-                            }
-                        }
-
-                        if (firstPtpRemoved)
-                        {
-                            break;
-                        }
-                    }
-                    if (firstPtpRemoved)
-                    {
-                        break;
-                    }
-                }
-            }
-
-            // 保存规划结果
-            string macroKey = $"part{partIndex}_macro{macroIndex}";
-            _macroPlanResults[macroKey] = processResult;
-
-            ////将x放回到规划数据中并保存
-            //macro.Process = projectResult.Process;
-
-            //替换工艺坐标
-            //int replacementsMade;
-            //Macro adjustedMacroProcess = RestorePlannedProcessOriginalX(macro, modifications, out replacementsMade);
-
-            //var processOriginalResult2 = Robim.Data.Utility.ToJson(adjustedMacroProcess.Process);
-            //var batchTime8 = DateTime.Now.ToString("yyyyMMddHHmmssfff");
-            //var fileName8 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_process_out_noP2Presult_adjustedX_{batchTime8}.json";
-            //var resource8 = await _resourceDomainService.SaveContentToFileAsync(
-            //    processOriginalResult2, GlobalConst.PlanedFileDirectory,
-            //    fileName8, "PlanedFileNest");
-
-
-            //保存删除P2P的
-            //var processOriginalResult1 = Robim.Data.Utility.ToJson(projectResult.Process);
-            //var batchTime1 = DateTime.Now.ToString("yyyyMMddHHmmssfff");
-            //var fileName1 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_process_out_noP2Presult_{batchTime1}.json";
-            //var resource1 = await _resourceDomainService.SaveContentToFileAsync(
-            //    processOriginalResult1, GlobalConst.PlanedFileDirectory, fileName1, "PlanedFileNest");
+            //// 保存规划结果
+            //string macroKey = $"part{partIndex}_macro{macroIndex}";
+            //_macroPlanResults[macroKey] = adjustedMacroProcess;    
+            
 
             #region 创建当前宏的上一个过渡段的project
             // 上一个宏的最后一个点位
@@ -696,12 +763,6 @@ public class NestPlanner : INestPlanner
             string transitionKey = $"part{partIndex}_macro{macroIndex}_transition_{macroIndex - 1}_to_{macroIndex}";
             _transitionPlanResults[transitionKey] = continuousStartProcessResult;
 
-            //var continuousStartProcessResult1 = Robim.Data.Utility.ToJson(continuousStartProcessResult);
-            //var batchTime3 = DateTime.Now.ToString("yyyyMMddHHmmssfff");
-            //var fileName3 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_continiousProcess_out_result_{batchTime3}.json";
-            //var resource3 = await _resourceDomainService.SaveContentToFileAsync(
-            //    continuousStartProcessResult1, GlobalConst.PlanedFileDirectory,
-            //fileName3, "PlanedFileNest");
             #endregion
 
             #region 构建最后回home点的process，并规划
@@ -780,12 +841,7 @@ public class NestPlanner : INestPlanner
                 string goHomeKey = $"part{partIndex}_{macro.Position}_macro{macroIndex}_goHome";
                 _goHomePlanResults[goHomeKey] = goHomeProcessResult;
 
-                //var goHomeProcessResult1 = Robim.Data.Utility.ToJson(goHomeProcessResult);
-                //var batchTime4 = DateTime.Now.ToString("yyyyMMddHHmmssfff");
-                //var fileName4 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_goHomeProcess_out_result_{batchTime4}.json";
-                //var resource4 = await _resourceDomainService.SaveContentToFileAsync(
-                //    goHomeProcessResult1, GlobalConst.PlanedFileDirectory,
-                //    fileName4, "PlanedFileNest");
+
 
             }
             #endregion
