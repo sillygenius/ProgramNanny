@@ -419,7 +419,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     break;
                 case Profile.Types.ShapeType.Rhs:
                     HardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
-                    //RhsSinglePointHardCompensation(workeProcess, this.Macro.Position);
+                    RhsSinglePointHardCompensation(workeProcess, this.Macro.Position);
                     break;
             }
 
@@ -608,10 +608,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case Macro.Types.Position.Mid:
                     break;
                 case Macro.Types.Position.Right:
-                    foreach (var bottomPose in bottomPoseQueue)
-                    {
-                        bottomPose.Position.Z += 4;
-                    }
+                    //foreach (var bottomPose in bottomPoseQueue)
+                    //{
+                    //    bottomPose.Position.Z += 4;
+                    //}
 
                     foreach (var midPose in midPoseQueue)
                     {
@@ -1041,16 +1041,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                 switch (loc)
                                                 {
                                                     case FaceType.ProfileHRight:
-                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-2.5f);
+
                                                         break;
                                                     case FaceType.ProfileHLeft:
-                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-1.5f);
+
                                                         break;
                                                     case FaceType.ProfileHMid:
-                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-3.5f);
+
                                                         break;
                                                     case FaceType.ProfileHBottom:
-                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-9f);
+                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-4f);
                                                         break;
                                                 }
                                             }
