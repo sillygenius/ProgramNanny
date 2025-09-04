@@ -8,6 +8,7 @@
 		<LangVersion>12.0</LangVersion>
 		<OutputType>Library</OutputType>
 	</PropertyGroup>
+	
 
 	<ItemGroup>
 	  <ProjectReference Include="..\..\..\robim_data\src\Robim.Data\Robim.Data.csproj" />

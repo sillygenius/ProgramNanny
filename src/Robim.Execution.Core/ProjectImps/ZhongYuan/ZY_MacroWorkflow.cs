@@ -366,6 +366,29 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         protected async Task<ActivityResult> LaserPointCompensationV3(MacroContext activityContext)
         {
+            var workeProcess = activityContext.Data.PlannedProcess.Clone();
+
+            var enableLaserMeasurement = activityContext.HasParam("EnableLaserMeasurement") ? activityContext.GetParam<bool>("EnableLaserMeasurement") : true;
+            if (enableLaserMeasurement)
+                workeProcess = EnabledLaserCompensation(workeProcess, activityContext);
+            else
+                workeProcess = DisabledLaserCompensation(workeProcess, activityContext);
+            WorkProcess = workeProcess;
+
+            return await Task.FromResult(ActivityResult.Completed);
+
+        }
+
+        private RDP.Process DisabledLaserCompensation(RDP.Process workeProcess, MacroContext activityContext)
+        {
+            var macro = activityContext.Data;
+            RhsSinglePointHardCompensation2(workeProcess, macro.Position);
+            var originRefsys2 = SetRefsys2(ref workeProcess, macro.Position);
+            return workeProcess;
+        }
+
+        private RDP.Process EnabledLaserCompensation(RDP.Process workeProcess, MacroContext activityContext)
+        {
             var leftPlane = activityContext.HasParam("LeftPlaneData") ? activityContext.GetParam<Compensate.PlaneData>("LeftPlaneData") : null;
             var middlePlane = activityContext.HasParam("MidPlaneData") ? activityContext.GetParam<Compensate.PlaneData>("MidPlaneData") : null;
             var rightPlane = activityContext.HasParam("RightPlaneData") ? activityContext.GetParam<Compensate.PlaneData>("RightPlaneData") : null;
@@ -386,17 +409,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var macroProcess = activityContext.Data.PlannedProcess;
             var (leftPose, midPoseQueue, bottomPoseQueue, rightPose, _, _, _, _) = GetPose(compensate, macroProcess, leftPlane, middlePlane, rightPlane);
 
-            var workeProcess = activityContext.Data.PlannedProcess.Clone();
-
             //对点激光补偿进行二次补偿
             SecondaryCompensation(leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
-            HardCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
+            HardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
+            //RhsSinglePointHardCompensation(workeProcess, this.Macro.Position);
 
             var originRefsys = SetRefsys(workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
-            WorkProcess = workeProcess;
-
-            return await Task.FromResult(ActivityResult.Completed);
-
+            return workeProcess;
         }
 
         /// <summary>
@@ -435,6 +454,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     default:
                         break;
                 }
+
                 if (leftFirePose != null && lp!=null)
                 {
                     var deltX = leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
@@ -456,6 +476,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     Logger.LogDebug($"左翼板用户坐标系二次补偿:X=>({deltX}mm),Y=>({deltY}mm),TopZ=>({deltTopZ}mm),BottomZ=>({deltBottomZ}mm)");
                     Logger.LogDebug($"左翼板用户坐标系:X=>({leftPose.Position.X}mm),Y=>({leftPose.Position.Y}mm),TopZ=>({leftPose.Position.Z}mm),BottomZ=>({leftPose.Position.Z}mm)");
 
+                    CheckPoseDeltValue(leftFirePose, deltX, deltY, deltTopZ, deltBottomZ);
+
                     foreach (var midPose in midPoseQueue)
                     {
                         midPose.Position.X += deltX;
@@ -468,7 +490,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         {
                             midPose.Position.Z -= deltBottomZ;
                         }
+
                         Logger.LogDebug($"上腹部板用户坐标系:X=>({midPose.Position.X}mm),Y=>({midPose.Position.Y}mm),TopZ=>({midPose.Position.Z}mm),BottomZ=>({midPose.Position.Z}mm)");
+
+                        CheckPoseDeltValue(midPose, deltX, deltY, deltTopZ, deltBottomZ);
                     }
 
                     foreach (var bottomPose in bottomPoseQueue)
@@ -483,7 +508,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         {
                             bottomPose.Position.Z -= deltBottomZ;
                         }
+
                         Logger.LogDebug($"下腹部板用户坐标系:X=>({bottomPose.Position.X}mm),Y=>({bottomPose.Position.Y}mm),TopZ=>({bottomPose.Position.Z}mm),BottomZ=>({bottomPose.Position.Z}mm)");
+
+                        CheckPoseDeltValue(bottomPose, deltX, deltY, deltTopZ, deltBottomZ);
                     }
                 }
             }
@@ -502,14 +530,17 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     default:
                         break;
                 }
+
                 if (rightFirePose != null && rp!=null)
                 {
                     var deltX = rightFirePose.Position.X - rp.Pose.MoveZ(10).Position.X;
                     var deltY = rightFirePose.Position.Y - rp.Pose.MoveZ(10).Position.Y;
                     var deltTopZ = rightFirePose.Position.Z - (rp.Pose.MoveZ(10).Position.Z + (this.Nest.Profile.IdealHeight - rp.Pose.Position.Z));
                     var deltBottomZ = rightFirePose.Position.Z - (rp.Pose.MoveZ(10).Position.Z - rp.Pose.Position.Z);
+
                     rightPose.Position.X += deltX;
                     rightPose.Position.Y -= deltY;
+
                     if (rightFirePose.HasTag("Top"))
                     {
                         rightPose.Position.Z -= deltTopZ;
@@ -518,8 +549,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     {
                         rightPose.Position.Z -= deltBottomZ;
                     }
+
                     Logger.LogDebug($"右翼板用户坐标系二次补偿:X=>({deltX}mm),Y=>({deltY}mm),TopZ=>({deltTopZ}mm),BottomZ=>({deltBottomZ}mm)");
                     Logger.LogDebug($"右翼板用户坐标系:X=>({rightPose.Position.X}mm),Y=>({rightPose.Position.Y}mm),TopZ=>({rightPose.Position.Z}mm),BottomZ=>({leftPose.Position.Z}mm)");
+
+                    CheckPoseDeltValue(rightFirePose, deltX, deltY, deltTopZ, deltBottomZ);
 
                     //只有右翼板起弧点
                     //if (leftFirePose == null)
@@ -541,12 +575,22 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
         }
 
-        private void HardCompensation(Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
+        private void CheckPoseDeltValue(Pose leftFirePose, double deltX, double deltY, double deltTopZ, double deltBottomZ)
         {
-            //foreach (var bottomPose in bottomPoseQueue)
-            //{
-            //    bottomPose.Position.X += -2;
-            //}
+            CheckDeltValue(deltX);
+            CheckDeltValue(deltY);
+            if (leftFirePose.HasTag("Top"))
+            {
+                CheckDeltValue(deltTopZ);
+            }
+            else if (leftFirePose.HasTag("Bottom"))
+            {
+                CheckDeltValue(deltBottomZ);
+            }
+        }
+
+        private void HardFrameCompensation(Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
+        {
             foreach (var midPose in midPoseQueue)
             {
                 switch (macro.Position)
@@ -557,12 +601,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     case Macro.Types.Position.Mid:
                         break;
                     case Macro.Types.Position.Right:
-                        midPose.Position.X += 2;
+                        midPose.Position.X += 1;
                         break;
                     default:
                         break;
                 }
             }
+        }
+
+        public void CheckDeltValue(double deltValue)
+        {
+            if (deltValue < -10 || deltValue > 10)
+                throw new Exception($"点激光二次补偿值过大({deltValue})!");
         }
 
         /// <summary>
@@ -639,6 +689,84 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
             return originRefsys;
         }
+
+        /// <summary>
+        /// 修改理想坐标系
+        /// </summary>
+        /// <param name="workeProcess"></param>
+        /// <returns></returns>
+        private Pose? SetRefsys2(ref RDP.Process workeProcess, Robim.Data.Process.Cutting.Macro.Types.Position position)
+        {
+            Pose? originRefsys = null;
+            foreach (var process in workeProcess.ProcessSequence.ProcessList)
+            {
+                if (process.ProcessSequence != null)
+                    foreach (var p in process.ProcessSequence.ProcessList)
+                    {
+                        switch (p.ProcessCase)
+                        {
+                            case RDP.Process.ProcessOneofCase.ArmExecutePlan:
+                                foreach (var data in p.ArmExecutePlan.ArmExecutionData)
+                                {
+                                    switch (data.Type)
+                                    {
+                                        case ArmExecutionData.Types.Type.Line:
+                                            var newPose = data.RefSys;
+                                            newPose.Position.Z -= 1.5;
+                                            newPose.Position.Y -= 0.5;
+                                            //switch (position)
+                                            //{
+                                            //    case Macro.Types.Position.Left:
+                                            //        if (process.HasTag("ProfileLeft"))
+                                            //        {
+
+                                            //        }
+                                            //        else if (process.HasTag("ProfileMid"))
+                                            //        {
+                                            //            newPose.Position.X -= 2;
+                                            //        }
+                                            //        else if (process.HasTag("ProfileBottom"))
+                                            //        {
+                                            //            newPose.Position.X -= 2;
+                                            //        }
+                                            //        else if (process.HasTag("ProfileRight"))
+                                            //        {
+
+                                            //        }
+                                            //        break;
+                                            //    case Macro.Types.Position.Right:
+                                            //        if (process.HasTag("ProfileLeft"))
+                                            //        {
+
+                                            //        }
+                                            //        else if (process.HasTag("ProfileMid"))
+                                            //        {
+                                            //            newPose.Position.X += 2.5;
+                                            //        }
+                                            //        else if (process.HasTag("ProfileBottom"))
+                                            //        {
+                                            //            newPose.Position.X += 2.5;
+                                            //        }
+                                            //        else if (process.HasTag("ProfileRight"))
+                                            //        {
+
+                                            //        }
+                                            //        break;
+                                            //}
+
+                                            data.RefSys = newPose;
+                                            break;
+                                        default:
+                                            break;
+                                    }
+                                }
+                                break;
+                        }
+                    }
+            }
+            return originRefsys;
+        }
+
 
         /// <summary>
         /// 获取补偿后的用户坐标系
@@ -858,7 +986,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// </summary>
         /// <param name="process"></param>
         /// <param name="position"></param>
-        public void SinglePointHardCompensation(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
+        public void RhsSinglePointHardCompensation(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
         {
             switch (process.ProcessCase)
             {
@@ -867,7 +995,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case RDP.Process.ProcessOneofCase.ProcessSequence:
                     foreach (var p in process.ProcessSequence.ProcessList)
                     {
-                        SinglePointHardCompensation(p, position);
+                        RhsSinglePointHardCompensation(p, position);
                     }
                     break;
                 case RDP.Process.ProcessOneofCase.ArmExecutePlan:
@@ -879,25 +1007,36 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             {
                                 case ArmExecutionData.Types.Type.Line:
                                     {
-                                        FaceType loc;
+                                        FaceType? loc = null;
 
-                                        if (data.TargetPoint[1].Pose.Position.Y < this.Nest.Profile.IdealWidth &&
-                                            data.TargetPoint[1].Pose.Position.Y > 0)
+                                        if (data.TargetPoint[0].Pose.Position.Y < this.Nest.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z > this.Nest.Profile.IdealHeight)
                                             loc = FaceType.ProfileHMid;
-                                        else if (data.TargetPoint[1].Pose.Position.Y < 0)
+                                        else if (data.TargetPoint[0].Pose.Position.Y < this.Nest.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z < 0)
+                                            loc = FaceType.ProfileHBottom;
+                                        else if (data.TargetPoint[0].Pose.Position.Y < 0)
                                             loc = FaceType.ProfileHRight;
-                                        else
+                                        else if (data.TargetPoint[0].Pose.Position.Y > this.Nest.Profile.IdealWidth)
                                             loc = FaceType.ProfileHLeft;
 
                                         foreach (var targetPoint in data.TargetPoint)
                                         {
                                             if (targetPoint.Pose != null)
                                             {
-                                                var com = this.Nest.Compensation.HCompensation.HardCompensationList.FirstOrDefault(x => x.Positon == (float)position && x.FaceType == (float)loc);
-                                                //左端宏右翼板
-                                                targetPoint.Pose.Position.X += (double)com.OffsetX;
-                                                targetPoint.Pose.Position.Y += (double)com.OffsetY;
-                                                targetPoint.Pose.Position.Z += (double)com.OffsetZ;
+                                                switch (loc)
+                                                {
+                                                    case FaceType.ProfileHRight:
+                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-2.5f);
+                                                        break;
+                                                    case FaceType.ProfileHLeft:
+                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-1.5f);
+                                                        break;
+                                                    case FaceType.ProfileHMid:
+                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-3.5f);
+                                                        break;
+                                                    case FaceType.ProfileHBottom:
+                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-9f);
+                                                        break;
+                                                }
                                             }
                                         }
                                     }
@@ -912,6 +1051,105 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
         }
 
+        public void RhsSinglePointHardCompensation2(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
+        {
+            switch (process.ProcessCase)
+            {
+                case RDP.Process.ProcessOneofCase.None:
+                    break;
+                case RDP.Process.ProcessOneofCase.ProcessSequence:
+                    foreach (var p in process.ProcessSequence.ProcessList)
+                    {
+                        RhsSinglePointHardCompensation2(p, position);
+                    }
+                    break;
+                case RDP.Process.ProcessOneofCase.ArmExecutePlan:
+                    {
+                        var dataList = process.ArmExecutePlan.ArmExecutionData;
+                        if (dataList[0].Type == ArmExecutionData.Types.Type.Line && dataList.Count == 1)
+                            foreach (var data in dataList)
+                            {
+                                switch (data.Type)
+                                {
+                                    case ArmExecutionData.Types.Type.Line:
+                                        {
+                                            FaceType? loc = null;
+
+                                            if (data.TargetPoint[0].Pose.Position.Y < this.Nest?.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z > this.Nest.Profile.IdealHeight)
+                                                loc = FaceType.ProfileHMid;
+                                            else if (data.TargetPoint[0].Pose.Position.Y < this.Nest?.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z < 0)
+                                                loc = FaceType.ProfileHBottom;
+                                            else if (data.TargetPoint[0].Pose.Position.Y < 0)
+                                                loc = FaceType.ProfileHRight;
+                                            else if (data.TargetPoint[0].Pose.Position.Y > this.Nest?.Profile.IdealWidth)
+                                                loc = FaceType.ProfileHLeft;
+
+                                            for (int i = 0; i < data.TargetPoint.Count; i++)
+                                            {
+                                                var targetPoint = data.TargetPoint[i];
+                                                if (targetPoint.Pose != null)
+                                                {
+                                                    switch (loc)
+                                                    {
+                                                        case FaceType.ProfileHRight:
+
+                                                            break;
+                                                        case FaceType.ProfileHLeft:
+                                                            {
+                                                                var sign = Math.Sign(data.TargetPoint[data.TargetPoint.Count - 1].Pose.Position.Z - data.TargetPoint[0].Pose.Position.Z);
+                                                                var deltXValue = 1.5d;
+                                                                var deltRadian = Math.Atan(deltXValue/100);
+                                                                var deltDegree = deltRadian * 180 / Math.PI;
+                                                                var deltX = Math.Tan(deltRadian) * this.Nest?.Profile.IdealHeight;
+                                                                var deltPerX = deltX! / (data.TargetPoint.Count - 1);
+                                                                if (sign == -1)
+                                                                {
+                                                                    targetPoint.Pose.Position.X += deltPerX.Value * i;
+                                                                }
+                                                                else if (sign == 1)
+                                                                {
+                                                                    targetPoint.Pose.Position.X += deltPerX.Value * (data.TargetPoint.Count - 1 - i);
+                                                                }
+                                                            }
+                                                            break;
+                                                        case FaceType.ProfileHMid:
+                                                        case FaceType.ProfileHBottom:
+                                                            {
+                                                                var sign = Math.Sign(data.TargetPoint[0].Pose.Position.Y - data.TargetPoint[data.TargetPoint.Count - 1].Pose.Position.Y);
+                                                                var deltXValue = 1.5d;
+                                                                var deltRadian = Math.Atan(deltXValue/100);
+                                                                var deltDegree = deltRadian * 180 / Math.PI;
+                                                                var deltX = Math.Tan(deltRadian) * this.Nest?.Profile.IdealWidth;
+                                                                var deltPerX = deltX! / (data.TargetPoint.Count - 1);
+                                                                if (sign == -1)
+                                                                {
+                                                                    targetPoint.Pose.Position.X += deltPerX.Value * i;
+                                                                }
+                                                                else if (sign == 1)
+                                                                {
+                                                                    targetPoint.Pose.Position.X += deltPerX.Value * (data.TargetPoint.Count - 1 - i);
+                                                                }
+                                                            }
+
+                                                            if(loc == FaceType.ProfileHBottom)
+                                                            {
+                                                                targetPoint.Pose.Position.X += -2;
+                                                            }
+                                                            break;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        break;
+                                    default:
+                                        break;
+                                }
+                            }
+                    }
+
+                    break;
+            }
+        }
         #region 不用了
 
         /// <summary>
@@ -998,7 +1236,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var originRefsys = SetRefsys(workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
 
             //对点激光补偿进行二次补偿
-            SinglePointHardCompensation(workeProcess, this.Macro.Position);
+            RhsSinglePointHardCompensation(workeProcess, this.Macro.Position);
 
 
             if (leftFirePose == null || rightFirePose == null)

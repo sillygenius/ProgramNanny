@@ -12,7 +12,7 @@
       "name": "robot",
       "connection_info": {
         "type": "IPV4",
-        "address": "192.168.2.116",
+        "address": "192.168.100.16",
         "port": 11002,
         "account": "anonymous",
         "password": ""
@@ -24,8 +24,8 @@
         "model": "kr210",
         "joint_count": 6,
         "ex_axis_count": 1,
-        "urdf_file": "cfg/xn_530.urdf",
-        "tool_file": "cfg/tool111.json",
+        "urdf_file": "cfg/WaiGaoQiao/waigaoqiao_250829.pes",
+        "tool_file": "cfg/WaiGaoQiao/toolTcp.json",
         "origin_position": [
           -45.466,
           -72.31,
@@ -166,7 +166,7 @@
       "name": "plc",
       "connection_info": {
         "type": "IPV4",
-        "address": "opc.tcp://192.168.2.10:4840",
+        "address": "opc.tcp://192.168.100.10:4840",
         "port": 0,
         "account": "",
         "password": ""
