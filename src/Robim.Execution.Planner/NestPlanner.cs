@@ -93,111 +93,113 @@ public class NestPlanner : INestPlanner
         }
         //return await Task.FromResult<RDPC.Nest>(null);
 
-        // 整合所有规划结果到最终的nest
-        return CombineAllPlanResults(nest);
+        //// 整合所有规划结果到最终的nest
+        //return CombineAllPlanResults(nest);
+
+        return nest;
     }
 
 
-    private RDPC.Nest CombineAllPlanResults(RDPC.Nest originalNest)
-    {
-        // 创建深拷贝nest对象
-        var finalNest = originalNest.Clone();
+    //private RDPC.Nest CombineAllPlanResults(RDPC.Nest originalNest)
+    //{
+    //    // 创建深拷贝nest对象
+    //    var finalNest = originalNest.Clone();
 
-        // 记录是否是最后一个零件的最后一个宏
-        bool isLastPartLastMacro = false;
+    //    // 记录是否是最后一个零件的最后一个宏
+    //    bool isLastPartLastMacro = false;
 
-        for (int partIndex = 0; partIndex < finalNest.Parts.Count; partIndex++)
-        {
-            var part = finalNest.GetPart(partIndex);
+    //    for (int partIndex = 0; partIndex < finalNest.Parts.Count; partIndex++)
+    //    {
+    //        var part = finalNest.GetPart(partIndex);
 
-            for (int macroIndex = 0; macroIndex < part.MacroCount; macroIndex++)
-            {
-                var macro = part.GetMacro(macroIndex);
+    //        for (int macroIndex = 0; macroIndex < part.MacroCount; macroIndex++)
+    //        {
+    //            var macro = part.GetMacro(macroIndex);
 
-                // 判断是否是最后一个零件的最后一个宏
-                isLastPartLastMacro = (partIndex == finalNest.Parts.Count - 1) && (macroIndex == part.MacroCount - 1);
+    //            // 判断是否是最后一个零件的最后一个宏
+    //            isLastPartLastMacro = (partIndex == finalNest.Parts.Count - 1) && (macroIndex == part.MacroCount - 1);
 
-                // 设置宏的规划结果
-                string macroKey = $"part{partIndex}_macro{macroIndex}";
-                if (_macroPlanResults.TryGetValue(macroKey, out var macroProcess))
-                {
-                    if (macro.PlannedProcess == null)
-                    {
-                        macro.PlannedProcess = macroProcess;
-                    }
+    //            // 设置宏的规划结果
+    //            string macroKey = $"part{partIndex}_macro{macroIndex}";
+    //            if (_macroPlanResults.TryGetValue(macroKey, out var macroProcess))
+    //            {
+    //                if (macro.PlannedProcess == null)
+    //                {
+    //                    macro.PlannedProcess = macroProcess;
+    //                }
 
-                }
+    //            }
 
-                // 设置过渡段
-                string transitionKey = $"part{partIndex}_macro{macroIndex}_transition_{macroIndex - 1}_to_{macroIndex}";
-                if (_transitionPlanResults.TryGetValue(transitionKey, out var transitionProcess))
-                {
+    //            // 设置过渡段
+    //            string transitionKey = $"part{partIndex}_macro{macroIndex}_transition_{macroIndex - 1}_to_{macroIndex}";
+    //            if (_transitionPlanResults.TryGetValue(transitionKey, out var transitionProcess))
+    //            {
 
-                    var transitionExecutePlan = transitionProcess.ProcessSequence.ProcessList
-                        .FirstOrDefault(p => p.ArmExecutePlan != null);
+    //                var transitionExecutePlan = transitionProcess.ProcessSequence.ProcessList
+    //                    .FirstOrDefault(p => p.ArmExecutePlan != null);
 
-                    if (transitionExecutePlan != null && transitionExecutePlan.ArmExecutePlan != null)
-                    {
-                        // 获取过渡段的arm_plan_data和arm_execution_data
-                        var armPlanData = transitionExecutePlan.ArmExecutePlan.ArmPlanData;
-                        var armExecutionData = transitionExecutePlan.ArmExecutePlan.ArmExecutionData;
-                        var macroExecutePlan = macroProcess.ProcessSequence.ProcessList
-                            .SelectMany(p => p.ProcessSequence?.ProcessList ?? Enumerable.Empty<RDP.Process>())
-                            .FirstOrDefault(p => p.ArmExecutePlan != null);
-                        if (macroExecutePlan != null && macroExecutePlan.ArmExecutePlan != null)
-                        {
-                            //将过渡段的ArmPlanData合并到宏中
-                            //if (armPlanData != null && armPlanData.Count > 0)
-                            //{
-                            //    var macroArmPlanData = macroExecutePlan.ArmExecutePlan.ArmPlanData;
-                            //    macroArmPlanData.AddRange(armPlanData);
-                            //}
-                            var macroArmPlanData = macroExecutePlan.ArmExecutePlan.ArmPlanData;
-                            for (int i = armPlanData.Count - 1; i >= 0; i--)
-                            {
-                                macroArmPlanData.Insert(0, armPlanData[i]);
-                            }
+    //                if (transitionExecutePlan != null && transitionExecutePlan.ArmExecutePlan != null)
+    //                {
+    //                    // 获取过渡段的arm_plan_data和arm_execution_data
+    //                    var armPlanData = transitionExecutePlan.ArmExecutePlan.ArmPlanData;
+    //                    var armExecutionData = transitionExecutePlan.ArmExecutePlan.ArmExecutionData;
+    //                    var macroExecutePlan = macroProcess.ProcessSequence.ProcessList
+    //                        .SelectMany(p => p.ProcessSequence?.ProcessList ?? Enumerable.Empty<RDP.Process>())
+    //                        .FirstOrDefault(p => p.ArmExecutePlan != null);
+    //                    if (macroExecutePlan != null && macroExecutePlan.ArmExecutePlan != null)
+    //                    {
+    //                        //将过渡段的ArmPlanData合并到宏中
+    //                        //if (armPlanData != null && armPlanData.Count > 0)
+    //                        //{
+    //                        //    var macroArmPlanData = macroExecutePlan.ArmExecutePlan.ArmPlanData;
+    //                        //    macroArmPlanData.AddRange(armPlanData);
+    //                        //}
+    //                        var macroArmPlanData = macroExecutePlan.ArmExecutePlan.ArmPlanData;
+    //                        for (int i = armPlanData.Count - 1; i >= 0; i--)
+    //                        {
+    //                            macroArmPlanData.Insert(0, armPlanData[i]);
+    //                        }
 
-                            //将过渡段的ArmExecutionData合并到宏中
-                            //if (armExecutionData != null && armExecutionData.Count > 0)
-                            //{
-                            //    var macroArmExecutionData = macroExecutePlan.ArmExecutePlan.ArmExecutionData;
-                            //    macroArmExecutionData.AddRange(armExecutionData);
-                            //}
-                            var macroArmExecutionData = macroExecutePlan.ArmExecutePlan.ArmExecutionData;
-                            // 反向遍历插入，保证顺序正确
-                            for (int i = armExecutionData.Count - 1; i >= 0; i--)
-                            {
-                                macroArmExecutionData.Insert(0, armExecutionData[i]);
-                            }
+    //                        //将过渡段的ArmExecutionData合并到宏中
+    //                        //if (armExecutionData != null && armExecutionData.Count > 0)
+    //                        //{
+    //                        //    var macroArmExecutionData = macroExecutePlan.ArmExecutePlan.ArmExecutionData;
+    //                        //    macroArmExecutionData.AddRange(armExecutionData);
+    //                        //}
+    //                        var macroArmExecutionData = macroExecutePlan.ArmExecutePlan.ArmExecutionData;
+    //                        // 反向遍历插入，保证顺序正确
+    //                        for (int i = armExecutionData.Count - 1; i >= 0; i--)
+    //                        {
+    //                            macroArmExecutionData.Insert(0, armExecutionData[i]);
+    //                        }
 
-                        }
+    //                    }
 
-                    }
+    //                }
 
-                }
-
-
-
-                // 设置回Home段
-                if (isLastPartLastMacro)
-                {
-                    string goHomeKey = $"part{partIndex}_{macro.Position}_macro{macroIndex}_goHome";
-                    if (_goHomePlanResults.TryGetValue(goHomeKey, out var goHomeProcess))
-                    {
-                        goHomeProcess.ProcessSequence.Name = "RP_GO_HOME";
-                        macro.PlannedProcess.ProcessSequence.Add(goHomeProcess);
-                    }
-                }
-            }
-
-        }
+    //            }
 
 
 
+    //            // 设置回Home段
+    //            if (isLastPartLastMacro)
+    //            {
+    //                string goHomeKey = $"part{partIndex}_{macro.Position}_macro{macroIndex}_goHome";
+    //                if (_goHomePlanResults.TryGetValue(goHomeKey, out var goHomeProcess))
+    //                {
+    //                    goHomeProcess.ProcessSequence.Name = "RP_GO_HOME";
+    //                    macro.PlannedProcess.ProcessSequence.Add(goHomeProcess);
+    //                }
+    //            }
+    //        }
 
-        return finalNest;
-    }
+    //    }
+
+
+
+
+    //    return finalNest;
+    //}
 
 
     /// <summary>
@@ -420,8 +422,7 @@ public class NestPlanner : INestPlanner
 
                                     if (modDict.TryGetValue(pathKey, out var originalX))
                                     {
-                                        //var oldTargetPoint = execData.TargetPoint[k];
-                                        execData.TargetPoint[k].Pose.Position.X += totalDistance;
+                                        //不用修改x，只修改refsys
                                         var externalAxis = execData.TargetPoint[k].ExternalAxis[0] - totalDistance;
                                         execData.TargetPoint[k].ExternalAxis.Clear();                                    
                                         execData.TargetPoint[k].ExternalAxis.Add(externalAxis);
@@ -460,14 +461,14 @@ public class NestPlanner : INestPlanner
     }
 
 
-    // 存储所有宏的规划结果
-    private readonly Dictionary<string, RDP.Process> _macroPlanResults = new Dictionary<string, RDP.Process>();
+    //// 存储所有宏的规划结果
+    //private readonly Dictionary<string, RDP.Process> _macroPlanResults = new Dictionary<string, RDP.Process>();
 
-    // 存储过渡段的规划结果
-    private readonly Dictionary<string, RDP.Process> _transitionPlanResults = new Dictionary<string, RDP.Process>();
+    //// 存储过渡段的规划结果
+    //private readonly Dictionary<string, RDP.Process> _transitionPlanResults = new Dictionary<string, RDP.Process>();
 
-    // 存储回Home点的规划结果
-    private readonly Dictionary<string, RDP.Process> _goHomePlanResults = new Dictionary<string, RDP.Process>();
+    //// 存储回Home点的规划结果
+    //private readonly Dictionary<string, RDP.Process> _goHomePlanResults = new Dictionary<string, RDP.Process>();
 
 
     /// <summary>
@@ -492,50 +493,6 @@ public class NestPlanner : INestPlanner
 
         //RDP.Process markedProcessTest = macro.Process.Clone();
 
-
-
-        //#region 获取对应的外部轴值
-        ////获取对应的外部轴值，工艺坐标中的第一个点
-        //var firstCutFirstWayPoint = markedProcessTest.ProcessSequence.ProcessList[0].GetFirstWaypint();
-        //var firstCutLastWayPoint = markedProcessTest.ProcessSequence.ProcessList[0].GetLastWaypint();
-
-
-        //// 基于上述获得的两个点，创建一个armMoveLine
-        //var getExProcArmMoveLine = new ProcArmMoveLine();
-        //getExProcArmMoveLine.WaypointList.Add(new Waypoint(firstCutFirstWayPoint));
-        //getExProcArmMoveLine.WaypointList.Add(new Waypoint(firstCutLastWayPoint));
-
-        //RDP.Process getExProcess = new RDP.Process
-        //{
-        //    ProcessSequence = new ProcessSequence
-        //    {
-        //        ProcessList =
-        //            {
-        //                new Robim.Data.Process.Process()
-        //                {
-        //                    ArmMoveLine = getExProcArmMoveLine
-        //                }
-        //            }
-        //    }
-
-        //};
-
-        ////创建project
-        //var getExProjectIn = new RDP.Project
-        //{
-        //    Workpiece = nest.Workpiece,
-        //    Process = getExProcess
-        //};
-
-        //#endregion
-
-        ////规划project，获取轴值点
-        //var GetExProjectResult = await _robotPlanner.PlanAndGetResultAsync(getExProjectIn);
-        ////var a = GetExProjectResult.Process.GetExecutionLastPose();
-        ////var b = GetExProjectResult.Process.Transform(a);
-
-        //var externalAxis = GetExProjectResult.Process.GetSimulationLastJointState().Position.Last();
-
         // 判断是否是最后一个零件
         bool isLastPart = (partIndex == nest.Parts.Count - 1);
 
@@ -543,10 +500,10 @@ public class NestPlanner : INestPlanner
         bool isSecondOrLaterMacroInLastPart = isLastPart && (macroIndex >= 1);
 
         //添加脱手宏标记
-        if (isSecondOrLaterMacroInLastPart)
-        {
-            TagReleaseHandMacros(markedProcess);
-        }
+        //if (isSecondOrLaterMacroInLastPart)
+        //{
+        //    TagReleaseHandMacros(markedProcess);
+        //}
 
         //重定位宏的工艺坐标
         List<(double OriginalX, string Path)> modifications;
@@ -591,60 +548,34 @@ public class NestPlanner : INestPlanner
             //规划当前宏，startJoint为默认值，并保存宏规划后的json
             var projectResult = await _robotPlanner.PlanAndGetResultAsync(projectIn);
             var processResult = projectResult?.Process;
-
-            //DumpHelper.DumpMsg(processResult, "part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult.json", true);
-            var json = processResult.ToJson(withIndentation: true);
-            var fileName = $"part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult_{DateTime.Now:yyyyMMddHHmmss}.json";
-            string targetDirectory = @"E:\20150703\web_cam\bin\Debug\net8.0-windows\Resources\PlanFiles\PlanedFiles";
-            var fullPath = Path.Combine(targetDirectory, 
-                fileName);
-            System.IO.File.WriteAllText(fullPath, json);
-          
+            DumpHelper.DumpMsg(processResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult.json", true);
+           
 
             //删除宏规划结果的第一个P2P，并保存
             bool ptpRemoved4 = RemoveFirstPtpPoint(ref processResult);
-            var json4 = processResult.ToJson(withIndentation: true);
-            var fileName4 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult_noP2P_{DateTime.Now:yyyyMMddHHmmss}.json";
-            var fullPath4 = Path.Combine(targetDirectory,
-                fileName4);
-            System.IO.File.WriteAllText(fullPath4, json4);
+            DumpHelper.DumpMsg(processResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult_noP2P.json", true);
 
-            // 保存规划结果
-            string macroKey = $"part{partIndex}_macro{macroIndex}";
-            _macroPlanResults[macroKey] = processResult;
-            // TODO: macro.PlannedProcess = processResult;
+
+            //// 保存规划结果
+            //string macroKey = $"part{partIndex}_macro{macroIndex}";
+            //_macroPlanResults[macroKey] = processResult;
 
             //规划重定位后的宏
             var adjustProjectResult = await _robotPlanner.PlanAndGetResultAsync(adjustedMacroProject);
             var adjustProcessResult = adjustProjectResult?.Process;
-            var json1 = adjustProcessResult.ToJson(withIndentation: true);
-            var fileName1 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustProcessResult_{DateTime.Now:yyyyMMddHHmmss}.json";
-            var fullPath1 = Path.Combine(targetDirectory, 
-                fileName1);
-            System.IO.File.WriteAllText(fullPath1, json1);
+            DumpHelper.DumpMsg(adjustProcessResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustProcessResult.json", true);
+
 
             //删除重定位的宏规划结果的第一个P2P，并保存
             bool ptpRemoved3 = RemoveFirstPtpPoint(ref adjustProcessResult);
-            var json3 = adjustProcessResult.ToJson(withIndentation: true);
-            var fileName3 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustProcessResult_noP2P_{DateTime.Now:yyyyMMddHHmmss}.json";
-            var fullPath3 = Path.Combine(targetDirectory,
-                fileName3);
-            System.IO.File.WriteAllText(fullPath3, json3);
-
-            // TODO: 把adjustProcessResult存缓存
-
+            DumpHelper.DumpMsg(adjustProcessResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustProcessResult_noP2P.json", true);
 
 
             //替换工艺坐标
             int replacementsMade;
             var adjustedMacroProcess = RestorePlannedProcessOriginalX(adjustProcessResult, modifications, totalDistance, out replacementsMade);
-
-            //保存替换后的结果
-            var json2 = adjustedMacroProcess.ToJson(withIndentation: true);
-            var fileName2 = $"part{partIndex}_{macro.Position}_macro{macroIndex}_replaceProcessResult_noP2P_{DateTime.Now:yyyyMMddHHmmss}.json";
-            var fullPath2 = Path.Combine(targetDirectory,
-                fileName2);
-            System.IO.File.WriteAllText(fullPath2, json2);
+            DumpHelper.DumpMsg(adjustedMacroProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_replaceProcessResult_noP2P.json", true);
+            macro.PlannedProcess = adjustedMacroProcess;
 
             //// 保存规划结果
             //string macroKey = $"part{partIndex}_macro{macroIndex}";
@@ -689,27 +620,42 @@ public class NestPlanner : INestPlanner
             if (macroIndex > 0)
             {
                 //同一零件内的上一个宏，在字典中获取上一个宏
-                string macroKey1 = $"part{partIndex}_macro{macroIndex - 1}";
-                if (_macroPlanResults.TryGetValue(macroKey1, out var previousProcessResult))
+                //string macroKey1 = $"part{partIndex}_macro{macroIndex - 1}";
+                //if (_macroPlanResults.TryGetValue(macroKey1, out var previousProcessResult))
+                //{
+                //    if (previousProcessResult != null)
+                //    {
+                //        //获取上一个宏的最后一个轴值
+                //        previousMacroLastJointState = previousProcessResult.GetSimulationLastJointState();
+                //    }
+                //}
+
+                var previousMacro = nest.GetPart(partIndex).GetMacro(macroIndex - 1);
+                if (previousMacro.PlannedProcess != null)
                 {
-                    if (previousProcessResult != null)
-                    {
-                        //获取上一个宏的最后一个轴值
-                        previousMacroLastJointState = previousProcessResult.GetSimulationLastJointState();
-                    }
+                    previousMacroLastJointState = previousMacro.PlannedProcess.GetSimulationLastJointState();
                 }
             }
             else if (partIndex > 0)
             {
                 //跨零件，获取上一个零件的最后一个宏
                 int prevPartIndex = partIndex - 1;
-                int prevPartMacroCount = nest.GetPart(prevPartIndex).MacroCount;
-                string prevMacroKey = $"part{prevPartIndex}_macro{prevPartMacroCount - 1}";
-                if (_macroPlanResults.TryGetValue(prevMacroKey, out var prevProcessResult))
+                //int prevPartMacroCount = nest.GetPart(prevPartIndex).MacroCount;
+                //string prevMacroKey = $"part{prevPartIndex}_macro{prevPartMacroCount - 1}";
+                //if (_macroPlanResults.TryGetValue(prevMacroKey, out var prevProcessResult))
+                //{
+                //    if (prevProcessResult != null)
+                //    {
+                //        previousMacroLastJointState = prevProcessResult.GetSimulationLastJointState();
+                //    }
+                //}
+                var prevPart = nest.GetPart(prevPartIndex);
+                if (prevPart.MacroCount > 0)
                 {
-                    if (prevProcessResult != null)
+                    var prevMacro = prevPart.GetMacro(prevPart.MacroCount - 1);
+                    if (prevMacro.PlannedProcess != null)
                     {
-                        previousMacroLastJointState = prevProcessResult.GetSimulationLastJointState();
+                        previousMacroLastJointState = prevMacro.PlannedProcess.GetSimulationLastJointState();
                     }
                 }
             }
@@ -766,9 +712,43 @@ public class NestPlanner : INestPlanner
             var continuousStartProjectResult = await _robotPlanner.PlanAndGetResultAsync(continuousProjectIn, previousMacroLastJointState);
             var continuousStartProcessResult = continuousStartProjectResult.Process;
 
-            // 保存过渡段规划结果
-            string transitionKey = $"part{partIndex}_macro{macroIndex}_transition_{macroIndex - 1}_to_{macroIndex}";
-            _transitionPlanResults[transitionKey] = continuousStartProcessResult;
+            //// 保存过渡段规划结果
+            //string transitionKey = $"part{partIndex}_macro{macroIndex}_transition_{macroIndex - 1}_to_{macroIndex}";
+            //_transitionPlanResults[transitionKey] = continuousStartProcessResult;
+
+            // 找到过渡段的 ArmExecutePlan
+            var transitionExecutePlan = continuousStartProcessResult.ProcessSequence.ProcessList
+                .FirstOrDefault(p => p.ArmExecutePlan != null)?.ArmExecutePlan;
+
+            // 找到当前宏的 ArmExecutePlan
+            var macroExecutePlan = macro.PlannedProcess.ProcessSequence.ProcessList
+                .SelectMany(p => p.ProcessSequence?.ProcessList ?? Enumerable.Empty<RDP.Process>())
+                .FirstOrDefault(p => p.ArmExecutePlan != null)?.ArmExecutePlan;
+
+            if (transitionExecutePlan != null && macroExecutePlan != null)
+            {
+                // 将过渡段的 ArmPlanData 插入到宏的 ArmPlanData 之前
+                if (transitionExecutePlan.ArmPlanData != null && transitionExecutePlan.ArmPlanData.Count > 0)
+                {
+                    var macroArmPlanData = macroExecutePlan.ArmPlanData;
+                    // 反向遍历插入，保证顺序正确
+                    for (int i = transitionExecutePlan.ArmPlanData.Count - 1; i >= 0; i--)
+                    {
+                        macroArmPlanData.Insert(0, transitionExecutePlan.ArmPlanData[i]);
+                    }
+                }
+
+                // 将过渡段的 ArmExecutionData 插入到宏的 ArmExecutionData 之前
+                if (transitionExecutePlan.ArmExecutionData != null && transitionExecutePlan.ArmExecutionData.Count > 0)
+                {
+                    var macroArmExecutionData = macroExecutePlan.ArmExecutionData;
+                    // 反向遍历插入，保证顺序正确
+                    for (int i = transitionExecutePlan.ArmExecutionData.Count - 1; i >= 0; i--)
+                    {
+                        macroArmExecutionData.Insert(0, transitionExecutePlan.ArmExecutionData[i]);
+                    }
+                }
+            }
 
             #endregion
 
@@ -781,31 +761,48 @@ public class NestPlanner : INestPlanner
 
             if (isLastPartLastMacro)
             {
-
-                string curMacroKey = $"part{partIndex}_macro{macroIndex}";
-                if (_macroPlanResults.TryGetValue(curMacroKey, out var curProcessResult))
+                //string curMacroKey = $"part{partIndex}_macro{macroIndex}";
+                //if (_macroPlanResults.TryGetValue(curMacroKey, out var curProcessResult))
+                //{
+                //    curMacroLastJointState = curProcessResult.GetSimulationLastJointState();
+                //    if (curMacroLastJointState != null)
+                //    {
+                //        // 单位转换，弧度转角度，米转毫米
+                //        for (int i = 0; i < curMacroLastJointState.Position.Count; i++)
+                //        {
+                //            var jointName = curMacroLastJointState.Name[i];
+                //            if (jointName.Contains("slider_joint"))
+                //            {
+                //                // 米转毫米
+                //                curMacroLastJointState.Position[i] *= 1000;
+                //            }
+                //            else if (jointName.Contains("joint_"))
+                //            {
+                //                // 弧度转角度
+                //                curMacroLastJointState.Position[i] *= (180 / Math.PI);
+                //            }
+                //        }
+                //    }
+                //}
+                curMacroLastJointState = processResult.GetSimulationLastJointState();
+                if (curMacroLastJointState != null)
                 {
-                    curMacroLastJointState = curProcessResult.GetSimulationLastJointState();
-                    if (curMacroLastJointState != null)
+                    // 单位转换，弧度转角度，米转毫米
+                    for (int i = 0; i < curMacroLastJointState.Position.Count; i++)
                     {
-                        // 单位转换，弧度转角度，米转毫米
-                        for (int i = 0; i < curMacroLastJointState.Position.Count; i++)
+                        var jointName = curMacroLastJointState.Name[i];
+                        if (jointName.Contains("slider_joint"))
                         {
-                            var jointName = curMacroLastJointState.Name[i];
-                            if (jointName.Contains("slider_joint"))
-                            {
-                                // 米转毫米
-                                curMacroLastJointState.Position[i] *= 1000;
-                            }
-                            else if (jointName.Contains("joint_"))
-                            {
-                                // 弧度转角度
-                                curMacroLastJointState.Position[i] *= (180 / Math.PI);
-                            }
+                            // 米转毫米
+                            curMacroLastJointState.Position[i] *= 1000;
+                        }
+                        else if (jointName.Contains("joint_"))
+                        {
+                            // 弧度转角度
+                            curMacroLastJointState.Position[i] *= (180 / Math.PI);
                         }
                     }
                 }
-
 
                 //目标点应该是默认的起始点，不需要单位转换了
                 var safePositionProcArmP2P = new ProcArmP2P
@@ -843,10 +840,14 @@ public class NestPlanner : INestPlanner
                 //规划最后回home的过渡段
                 var goHomeProjectResult = await _robotPlanner.PlanAndGetResultAsync(safePositionProjectIn, curMacroLastJointState);
                 var goHomeProcessResult = goHomeProjectResult?.Process;
+                goHomeProcessResult.ProcessSequence.Name = "RP_GO_HOME";
 
-                // 保存回Home规划结果
-                string goHomeKey = $"part{partIndex}_{macro.Position}_macro{macroIndex}_goHome";
-                _goHomePlanResults[goHomeKey] = goHomeProcessResult;
+                //// 保存回Home规划结果
+                //string goHomeKey = $"part{partIndex}_{macro.Position}_macro{macroIndex}_goHome";
+                //_goHomePlanResults[goHomeKey] = goHomeProcessResult;
+
+                // 将回Home段添加到当前宏的PlannedProcess的末尾
+                macro.PlannedProcess.ProcessSequence.Add(goHomeProcessResult);
 
 
 
