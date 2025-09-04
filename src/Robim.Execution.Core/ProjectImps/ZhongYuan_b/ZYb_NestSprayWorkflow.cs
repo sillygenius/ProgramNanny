@@ -417,7 +417,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             // 项目号
             string projectNumber = part.ProjectNumber;
-            projectNumber = "N1252";
+            //projectNumber = "N1252";
             //船级社
             string certificate = Nest?.Certificate == "" ? "LR+CCS" : Nest?.Certificate; 
             string txt1 = $"{projectNumber}-{part.SerialNumber}";
