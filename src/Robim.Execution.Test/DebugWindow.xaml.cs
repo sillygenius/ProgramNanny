@@ -840,7 +840,7 @@ namespace Robim.Execution.Test
         private async void OnButtonWritePlcNestInfo(object sender, RoutedEventArgs e)
         {
             this.LogInfo($"点击[下发工件信息]按钮。");
-            await NestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync(null);
+            await NestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.NestSprayWorkflow.Context);
         }
         private async void OnButtonWritePlcUnloadPartInfo(object sender, RoutedEventArgs e)
         {

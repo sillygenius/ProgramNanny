@@ -8,16 +8,11 @@
 		<LangVersion>12.0</LangVersion>
 		<OutputType>Library</OutputType>
 	</PropertyGroup>
-
-	<ItemGroup>
-	  <PackageReference Include="StackExchange.Redis" Version="2.9.11" />
-	</ItemGroup>
+	
 
 	<ItemGroup>
 	  <ProjectReference Include="..\..\..\robim_data\src\Robim.Data\Robim.Data.csproj" />
 	  <ProjectReference Include="..\..\..\robim_device\src\Robim.Device.Core\Robim.Device.Core.csproj" />
-	  <ProjectReference Include="..\..\..\web_cam\src\Robim.WebCam.Domain.Shared\Robim.WebCam.Domain.Shared.csproj" />
-	  <ProjectReference Include="..\..\..\web_cam\src\Robim.WebCam.Domain\Robim.WebCam.Domain.Production.csproj" />
 	</ItemGroup>
 
 </Project>
