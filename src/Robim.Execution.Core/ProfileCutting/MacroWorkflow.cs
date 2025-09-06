@@ -5017,17 +5017,17 @@ namespace Robim.Execution.ProfileCutting
             {
                 RDP.Cutting.BevelType bevelType = RDP.Cutting.BevelType.None;
                 // 面板
-                if (proc.HasTag("OnFlange"))
+                if (proc.HasTag("OnFlange", 3))
                 {
                     bevelType = Macro.FlangeBevelType;
                 }
                 // 腹板
-                else if (proc.HasTag("OnWeb"))
+                else if (proc.HasTag("OnWeb", 3))
                 {
                     bevelType = Macro.WebBevelType;
                 }
                 // 两个面都有
-                else if (proc.HasTag("Mix"))
+                else if (proc.HasTag("Mix", 3))
                 {
                     if (Macro.FlangeBevelType != Macro.WebBevelType)
                     {
