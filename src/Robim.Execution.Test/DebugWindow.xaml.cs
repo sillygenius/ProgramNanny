@@ -1644,6 +1644,8 @@ namespace Robim.Execution.Test
         private async void OnButtonTest_Click(object sender, RoutedEventArgs e)
         {
             Logger.Info($"点击了按钮【{((Button)sender).Content}】");
+            var ret = await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
+            return;
 
             // 读取移位值
             float shiftVal = 100;
@@ -1662,7 +1664,6 @@ namespace Robim.Execution.Test
             //    Console.WriteLine($"{item.Key, -15}: {item.Value}");
             //}
 
-            //var ret = await NestWorkflow.MacroWorkflow.RunAsync(Actions.NextPointArc);
             var t = async () =>
             {
                 var dm = NestWorkflow.Instance.DeviceManager;

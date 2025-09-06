@@ -5026,6 +5026,15 @@ namespace Robim.Execution.ProfileCutting
                 {
                     bevelType = Macro.WebBevelType;
                 }
+                // 两个面都有
+                else if (proc.HasTag("Mix"))
+                {
+                    if (Macro.FlangeBevelType != Macro.WebBevelType)
+                    {
+                        this.LogWarn($"Mix类型，WebBevelType={Macro.WebBevelType}，但是FlangeBevelType={Macro.FlangeBevelType}，不一致。取WebBevelType{Macro.WebBevelType}");
+                    }
+                    bevelType = Macro.WebBevelType;
+                }
                 else
                 {
                     this.LogWarn($"发现无面板信息的process!Tag={string.Join(", ", proc.Tags)}");
