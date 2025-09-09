@@ -703,13 +703,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             int r160 = 0;
             var robot = NestWorkflow.Executor.CutRobot;
             Logger.Info("等待r146 >= 1 && r160 == 0");
-            while (true)
+            if (NestWorkflow.IsSimulationMode)
             {
-                r146 = robot.RpRobotInterface.ReadVarInt("R[146]");
-                r160 = robot.RpRobotInterface.ReadVarInt("R[160]");
-                if (1 <= r146 && r160 == 0)
+                int delayMs = 2000;
+                log.Warn($"仿真模式，等待{delayMs}ms后直接等待成功。");
+                await Task.Delay(delayMs);
+            }
+            else
+            {
+                while (true)
                 {
-                    break;
+                    r146 = robot.RpRobotInterface.ReadVarInt("R[146]");
+                    r160 = robot.RpRobotInterface.ReadVarInt("R[160]");
+                    if (1 <= r146 && r160 == 0)
+                    {
+                        break;
+                    }
+                    if(CancellationToken.IsCancellationRequested)
+                    {
+                        log.Error($"用户主动等待取消！");
+                        return false;
+                    }
                 }
             }
             Logger.Info("r146 >= 1 && r160 == 0");
