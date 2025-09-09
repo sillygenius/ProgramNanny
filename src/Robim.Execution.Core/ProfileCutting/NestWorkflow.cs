@@ -1673,11 +1673,11 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
 
-                if (plc.IsZYB)
-                {
-                    NextStep = ActionStep.Unknown;
-                    return ActivityResult.Completed;
-                }
+                //if (plc.IsZYB)
+                //{
+                //    NextStep = ActionStep.Unknown;
+                //    return ActivityResult.Completed;
+                //}
 
                 TaktLogStart($"切割-零件出料:零件[{partIndex + 1}]");
                 var aret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
