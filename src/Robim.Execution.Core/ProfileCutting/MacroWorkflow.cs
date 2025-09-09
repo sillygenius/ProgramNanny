@@ -5082,8 +5082,8 @@ namespace Robim.Execution.ProfileCutting
                     offsetZ = compensationParam.CompensationLocation.UnclampOrthoBevelMacroZOffset;
                 }
             }
-            // 左端宏
-            else if (macroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.Left))
+            // 左端宏,GEN的左右和用户面对设备时的左右时反对，这里为了习惯，对调一下匹配
+            else if (macroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.Right))
             {
                 macroTypeStr = "左端宏";
                 if (bevelType == BevelType.TopBevel)
@@ -5102,8 +5102,8 @@ namespace Robim.Execution.ProfileCutting
                     offsetZ = compensationParam.CompensationLocation.LeftOrthoBevelMacroZOffset;
                 }
             }
-            // 右端宏（非脱手宏）
-            else if (macroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.Right))
+            // 右端宏（非脱手宏），GEN的左右和用户面对设备时的左右时反对，这里为了习惯，对调一下匹配
+            else if (macroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.Left))
             {
                 macroTypeStr = "右端宏（非脱手宏）";
                 if (bevelType == BevelType.TopBevel)
