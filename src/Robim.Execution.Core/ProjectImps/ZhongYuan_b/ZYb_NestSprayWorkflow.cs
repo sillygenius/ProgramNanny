@@ -401,6 +401,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public string GetSprayStr(int partIndex = -1)
         {
+            //return @"@PrintData|2.zhl@TXT1/|N1131-DH2P-LB37B-S3,QR1/|0-0-123,TXT2/|U-DNV/A36,TXT3/|250x9x14x16x12000,TXT4/|2503B0058";
             var nest = Nest;
             var part = Nest.Parts[partIndex];
             string timeString = DateTime.Now.ToString("yyMMddHHmm");
@@ -421,12 +422,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //船级社
             string certificate = Nest?.Certificate == "" ? "LR+CCS" : Nest?.Certificate; 
             string txt1 = $"{projectNumber}-{part.SerialNumber}";
-            string txt2 = $"{part.WorkingLacation}-{certificate}/{part.Quality}";
-            if(string.IsNullOrEmpty(txt2))
+            string workingLacation = part.WorkingLacation;
+            if (string.IsNullOrEmpty(workingLacation) || workingLacation=="空")
             {
-                txt2 = "LW";
-                log.Warn($"零件{part.SerialNumber}流向和材质为空，强制设置为LW");
+                workingLacation = "LW";
+                log.Warn($"零件{part.SerialNumber}流向为空，强制设置为LW");
             }
+            string txt2 = $"{workingLacation}-{certificate}/{part.Quality}";
+
             //string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
             string txt3 = $"{Nest?.Profile.Dimension}x{part.MLength}";
             string txt4 = $"{Nest?.SteelNumber}";
