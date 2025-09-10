@@ -1673,11 +1673,11 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
 
-                if (plc.IsZYB)
-                {
-                    NextStep = ActionStep.Unknown;
-                    return ActivityResult.Completed;
-                }
+                //if (plc.IsZYB)
+                //{
+                //    NextStep = ActionStep.Unknown;
+                //    return ActivityResult.Completed;
+                //}
 
                 TaktLogStart($"切割-零件出料:零件[{partIndex + 1}]");
                 var aret = await MacroWorkflow.RunAsync(Actions.UnloadPart);
@@ -1732,18 +1732,18 @@ namespace Robim.Execution.ProfileCutting
                     int startMacroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位宏索引, true);
                     this.LogInfo($"开始从Part[{startPartIdx}].Macro[{startPartIdx}]开始自动执行。");
 
-                    //this.LogInfo($"执行型材对比。");
-                    //TaktLogStart($"型材对比");
-                    //Reset();
-                    //var ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
-                    //var bret = await WaitForRobotFinish(ret, false);
-                    //TaktLogEnd($"型材对比");
+                    this.LogInfo($"执行型材对比。");
+                    TaktLogStart($"型材对比");
+                    Reset();
+                    var ret = await MacroWorkflow.RunAsync(Actions.ProfileLenMeasure);
+                    var bret = await WaitForRobotFinish(ret, false);
+                    TaktLogEnd($"型材对比");
                     startPartIdx -= 1;
                     startMacroIdx -= 1;
                     for (int partIdx = startPartIdx; partIdx < PartCount; partIdx++)
                     {
                         //TaktLogStart($"切割-正常切割:零件[{partIdx}]");
-                        var ret = await ProcessPart(partIdx, startMacroIdx);
+                        ret = await ProcessPart(partIdx, startMacroIdx);
                         //TaktLogEnd($"切割-正常切割:零件[{partIdx}]");
                         if (!ret.IsCompleted)
                         {
