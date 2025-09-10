@@ -1093,11 +1093,11 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> PartLengthCompensation(MacroContext activityContext)
         {
             this.LogInfo($"Start零件长度补偿.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            if (Macro.Position == Macro.Types.Position.Mid)
-            {
-                this.LogInfo($"不是端宏，不执行零件长度补偿，宏：{Macro.SerialNumber}，MacroId:{Macro.Id}");
-                return ActivityResult.Completed;
-            }
+            //if (Macro.Position == Macro.Types.Position.Mid)
+            //{
+            //    this.LogInfo($"不是端宏，不执行零件长度补偿，宏：{Macro.SerialNumber}，MacroId:{Macro.Id}");
+            //    return ActivityResult.Completed;
+            //}
             //补偿值
             float offsetLen = 0;
             //获取补偿配置
@@ -1157,6 +1157,21 @@ namespace Robim.Execution.ProfileCutting
                 else if (bevelType == BevelType.BottomBevel)
                 {
                     offsetLen = -compensation.LeftNegativeBevel;
+                }
+            }
+            else if (Macro.Position == Macro.Types.Position.Mid)
+            {
+                if (bevelType == BevelType.None)
+                {
+                    offsetLen = -compensation.MidStraight;
+                }
+                else if (bevelType == BevelType.TopBevel)
+                {
+                    offsetLen = -compensation.MidPositiveBevel;
+                }
+                else if (bevelType == BevelType.BottomBevel)
+                {
+                    offsetLen = -compensation.MidNegativeBevel;
                 }
             }
             int partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
