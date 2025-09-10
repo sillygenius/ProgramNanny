@@ -416,9 +416,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 case Profile.Types.ShapeType.H:
                 case Profile.Types.ShapeType.U:
+                    HHardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
+                    //HSinglePointHardCompensation(workeProcess, this.Macro.Position);
                     break;
                 case Profile.Types.ShapeType.Rhs:
-                    HardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
+                    RHSHardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
                     RhsSinglePointHardCompensation(workeProcess, this.Macro.Position);
                     break;
             }
@@ -586,7 +588,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         private void CheckPoseDeltValue(Pose leftFirePose, double deltX, double deltY, double deltTopZ, double deltBottomZ)
         {
-            CheckDeltValue(deltX);
+            //CheckDeltValue(deltX);
             CheckDeltValue(deltY);
             if (leftFirePose.HasTag("Top"))
             {
@@ -598,7 +600,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
         }
 
-        private void HardFrameCompensation(Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
+        /// <summary>
+        /// 方钢坐标系补偿
+        /// </summary>
+        /// <param name="macro"></param>
+        /// <param name="leftPose"></param>
+        /// <param name="midPoseQueue"></param>
+        /// <param name="bottomPoseQueue"></param>
+        /// <param name="rightPose"></param>
+        private void RHSHardFrameCompensation(Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
         {
             switch (macro.Position)
             {
@@ -624,6 +634,45 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     break;
             }
         }
+
+        /// <summary>
+        /// H 型钢坐标系补偿
+        /// </summary>
+        /// <param name="macro"></param>
+        /// <param name="leftPose"></param>
+        /// <param name="midPoseQueue"></param>
+        /// <param name="bottomPoseQueue"></param>
+        /// <param name="rightPose"></param>
+        private void HHardFrameCompensation(Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
+        {
+            foreach (var midPose in midPoseQueue)
+            {
+                midPose!.Position.Z += -8;
+                midPose!.Position.X += 10;
+            }
+
+            switch (macro.Position)
+            {
+                case Macro.Types.Position.Left:
+                    leftPose!.Position.X += 0;
+                    //左端宏的右翼板减10mm
+                    rightPose!.Position.X += 0;
+
+                    break;
+                case Macro.Types.Position.Mid:
+
+                    break;
+                case Macro.Types.Position.Right:
+
+                    leftPose!.Position.X += 0;
+                    //右端宏的右翼板减5mm
+                    rightPose!.Position.X += 5;
+                    break;
+                default:
+                    break;
+            }
+        }
+
 
         public void CheckDeltValue(double deltValue)
         {
@@ -1066,6 +1115,76 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     break;
             }
         }
+        
+        /// <summary>
+        /// H型钢单个点补偿
+        /// </summary>
+        /// <param name="process"></param>
+        /// <param name="position"></param>
+        public void HSinglePointHardCompensation(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
+        {
+            switch (process.ProcessCase)
+            {
+                case RDP.Process.ProcessOneofCase.None:
+                    break;
+                case RDP.Process.ProcessOneofCase.ProcessSequence:
+                    foreach (var p in process.ProcessSequence.ProcessList)
+                    {
+                        HSinglePointHardCompensation(p, position);
+                    }
+                    break;
+                case RDP.Process.ProcessOneofCase.ArmExecutePlan:
+                    {
+                        var dataList = process.ArmExecutePlan.ArmExecutionData;
+                        foreach (var data in dataList)
+                        {
+                            switch (data.Type)
+                            {
+                                case ArmExecutionData.Types.Type.Line:
+                                    {
+                                        FaceType? loc = null;
+
+                                        if (data.TargetPoint[0].Pose.Position.Y < this.Nest.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z > this.Nest.Profile.IdealHeight)
+                                            loc = FaceType.ProfileHMid;
+                                        else if (data.TargetPoint[0].Pose.Position.Y < this.Nest.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z < 0)
+                                            loc = FaceType.ProfileHBottom;
+                                        else if (data.TargetPoint[0].Pose.Position.Y < 0)
+                                            loc = FaceType.ProfileHRight;
+                                        else if (data.TargetPoint[0].Pose.Position.Y > this.Nest.Profile.IdealWidth)
+                                            loc = FaceType.ProfileHLeft;
+
+                                        foreach (var targetPoint in data.TargetPoint)
+                                        {
+                                            if (targetPoint.Pose != null)
+                                            {
+                                                switch (loc)
+                                                {
+                                                    case FaceType.ProfileHRight:
+
+                                                        break;
+                                                    case FaceType.ProfileHLeft:
+
+                                                        break;
+                                                    case FaceType.ProfileHMid:
+
+                                                        break;
+                                                    case FaceType.ProfileHBottom:
+
+                                                        break;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    break;
+                                default:
+                                    break;
+                            }
+                        }
+                    }
+
+                    break;
+            }
+        }
 
         public void RhsSinglePointHardCompensation2(RDP.Process process, Robim.Data.Process.Cutting.Macro.Types.Position position)
         {
@@ -1250,7 +1369,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         ArmExecutionData singlePointArmexecutionData = collectExecutionData.Clone();
                         singlePointArmexecutionData.TargetPoint.Clear();
                         singlePointArmexecutionData.TargetPoint.Add(targetPoint);
-                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() { ArmExecutionData = { singlePointArmexecutionData } } });
+                        var actionProcess = new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() { ArmExecutionData = { singlePointArmexecutionData } } };
+                        AddLaserMeasurementPointOffset(actionProcess);
+
+                        scriptProcess.ProcessSequence.ProcessList.Add(actionProcess);
                         if (isMeasurementPoint == "False")
                         {
                             continue;
@@ -1578,6 +1700,32 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 return;
             }
+            for (int i = 0; i < points.Count; i++)
+            {
+                points[i].ArmOffset = new ArmOffset()
+                {
+                    //基于用户坐标系
+                    RefType = ArmOffsetRefType.User,
+                    //范围偏移
+                    ScopeType = ArmOffsetScopeType.Range,
+                    //偏移变量
+                    VarPack = new VariablePack()
+                    {
+                        //位置寄存器地址
+                        Address = 53,
+                    }
+                };
+            }
+        }
+
+        private static void AddLaserMeasurementPointOffset(RDP.Process process)
+        {
+            List<TargetPoint> points = new List<TargetPoint>();
+            CollectTargetPoint(process, ArmExecutionData.Types.Type.Line, points);
+            //if (points.Count <= 1)
+            //{
+            //    return;
+            //}
             for (int i = 0; i < points.Count; i++)
             {
                 points[i].ArmOffset = new ArmOffset()
