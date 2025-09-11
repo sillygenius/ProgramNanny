@@ -657,15 +657,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             switch (macro.Position)
             {
                 case Macro.Types.Position.Left:
-                    leftPose!.Position.X += 10 + 6;
-                    //左端宏的右翼板减10mm
-                    rightPose!.Position.X += 0 + 6;
+                    leftPose!.Position.X += 0;
+                    rightPose!.Position.X += 0;
 
 
                     foreach (var midPose in midPoseQueue)
                     {
                         midPose!.Position.Z += -4;
-                        midPose!.Position.X += 10;
+                        midPose!.Position.X += -1;
                     }
                     break;
                 case Macro.Types.Position.Mid:
@@ -673,9 +672,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     break;
                 case Macro.Types.Position.Right:
 
-                    leftPose!.Position.X += 0 + 12;
-                    //右端宏的右翼板减5mm
-                    rightPose!.Position.X += -5 + 22;
+                    foreach (var midPose in midPoseQueue)
+                    {
+                        midPose!.Position.Z += -2;
+                        midPose!.Position.X += 30;
+                    }
+                    leftPose!.Position.X += 21;
+                    rightPose!.Position.X += 11;
                     break;
                 default:
                     break;
