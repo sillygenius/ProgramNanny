@@ -2135,7 +2135,7 @@ namespace Robim.Execution.ProfileCutting
                                         }
                                     }
                                 }
-                                else
+                                else if(curtCutIsCoord != true)
                                 {
 
                                     double firstExtAxisVal = armExecutionData.TargetPoint.First().ExternalAxis[0];
