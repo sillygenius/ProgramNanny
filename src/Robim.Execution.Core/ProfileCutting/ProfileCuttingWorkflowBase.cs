@@ -52,7 +52,11 @@ namespace Robim.Execution.ProfileCutting
 
         protected void AddCustomCommand(RDP.Process prc, string cmd, string comment = "")
         {
-            AddCustomCommand(prc.ProcessSequence, cmd, comment );
+            if (prc.ProcessSequence == null)
+            {
+                prc.ProcessSequence = new RDP.ProcessSequence();
+            }
+            AddCustomCommand(prc.ProcessSequence, cmd, comment);
         }
 
         protected void AddCustomCommand(RDP.ProcessSequence prcSeq, string cmd, string comment = "")

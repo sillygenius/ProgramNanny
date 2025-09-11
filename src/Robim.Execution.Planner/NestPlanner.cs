@@ -545,15 +545,15 @@ public class NestPlanner : INestPlanner
         }
         else
         {       
-            //规划当前宏，startJoint为默认值，并保存宏规划后的json
-            var projectResult = await _robotPlanner.PlanAndGetResultAsync(projectIn);
-            var processResult = projectResult?.Process;
-            DumpHelper.DumpMsg(processResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult.json", true);
+            ////规划当前宏，startJoint为默认值，并保存宏规划后的json
+            //var projectResult = await _robotPlanner.PlanAndGetResultAsync(projectIn);
+            //var processResult = projectResult?.Process;
+            //DumpHelper.DumpMsg(processResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult.json", true);
            
 
-            //删除宏规划结果的第一个P2P，并保存
-            bool ptpRemoved4 = RemoveFirstPtpPoint(ref processResult);
-            DumpHelper.DumpMsg(processResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult_noP2P.json", true);
+            ////删除宏规划结果的第一个P2P，并保存
+            //bool ptpRemoved4 = RemoveFirstPtpPoint(ref processResult);
+            //DumpHelper.DumpMsg(processResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_ProcessResult_noP2P.json", true);
 
 
             //// 保存规划结果
@@ -685,6 +685,15 @@ public class NestPlanner : INestPlanner
                 Positions = { convertedFirstPositions },
             };
 
+            ////20250910测试，稍微修改起始点，并作为终点
+            //RDP.JointState homeJoints = new JointState();
+            //homeJoints.Position.AddRange(Robim.Device.Robot.RobotPlannerCfg.StartJointState.Position);
+            //homeJoints.Position[2] += 10;
+            //var previousProcArmP2P = new ProcArmP2P
+            //{
+            //    Positions = { homeJoints.Position },
+            //};
+
             previousMacroLastWaypointProcess = new RDP.Process
             {
                 ProcessSequence = new ProcessSequence
@@ -711,14 +720,16 @@ public class NestPlanner : INestPlanner
             #region 规划当前宏的上一个过渡段并保存，startJoint为上一个宏的终点
             var continuousStartProjectResult = await _robotPlanner.PlanAndGetResultAsync(continuousProjectIn, previousMacroLastJointState);
             var continuousStartProcessResult = continuousStartProjectResult.Process;
+            DumpHelper.DumpMsg(continuousStartProcessResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continiousProcessResult.json", true);
+
 
             //// 保存过渡段规划结果
             //string transitionKey = $"part{partIndex}_macro{macroIndex}_transition_{macroIndex - 1}_to_{macroIndex}";
             //_transitionPlanResults[transitionKey] = continuousStartProcessResult;
 
-            // 找到过渡段的 ArmExecutePlan
+            //找到过渡段的 ArmExecutePlan
             var transitionExecutePlan = continuousStartProcessResult.ProcessSequence.ProcessList
-                .FirstOrDefault(p => p.ArmExecutePlan != null)?.ArmExecutePlan;
+            .FirstOrDefault(p => p.ArmExecutePlan != null)?.ArmExecutePlan;
 
             // 找到当前宏的 ArmExecutePlan
             var macroExecutePlan = macro.PlannedProcess.ProcessSequence.ProcessList
@@ -784,7 +795,7 @@ public class NestPlanner : INestPlanner
                 //        }
                 //    }
                 //}
-                curMacroLastJointState = processResult.GetSimulationLastJointState();
+                curMacroLastJointState = adjustedMacroProcess.GetSimulationLastJointState();
                 if (curMacroLastJointState != null)
                 {
                     // 单位转换，弧度转角度，米转毫米
@@ -854,7 +865,11 @@ public class NestPlanner : INestPlanner
             }
             #endregion
 
-
+            //添加脱手宏标记
+            if (isSecondOrLaterMacroInLastPart)
+            {
+                TagReleaseHandMacros(macro.PlannedProcess);
+            }
         }
 
 

@@ -1093,11 +1093,11 @@ namespace Robim.Execution.ProfileCutting
         protected virtual async Task<ActivityResult> PartLengthCompensation(MacroContext activityContext)
         {
             this.LogInfo($"Start零件长度补偿.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
-            if (Macro.Position == Macro.Types.Position.Mid)
-            {
-                this.LogInfo($"不是端宏，不执行零件长度补偿，宏：{Macro.SerialNumber}，MacroId:{Macro.Id}");
-                return ActivityResult.Completed;
-            }
+            //if (Macro.Position == Macro.Types.Position.Mid)
+            //{
+            //    this.LogInfo($"不是端宏，不执行零件长度补偿，宏：{Macro.SerialNumber}，MacroId:{Macro.Id}");
+            //    return ActivityResult.Completed;
+            //}
             //补偿值
             float offsetLen = 0;
             //获取补偿配置
@@ -1157,6 +1157,21 @@ namespace Robim.Execution.ProfileCutting
                 else if (bevelType == BevelType.BottomBevel)
                 {
                     offsetLen = -compensation.LeftNegativeBevel;
+                }
+            }
+            else if (Macro.Position == Macro.Types.Position.Mid)
+            {
+                if (bevelType == BevelType.None)
+                {
+                    offsetLen = -compensation.MidStraight;
+                }
+                else if (bevelType == BevelType.TopBevel)
+                {
+                    offsetLen = -compensation.MidPositiveBevel;
+                }
+                else if (bevelType == BevelType.BottomBevel)
+                {
+                    offsetLen = -compensation.MidNegativeBevel;
                 }
             }
             int partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
@@ -4083,15 +4098,30 @@ namespace Robim.Execution.ProfileCutting
             newApproach.TargetPoint.Add(newAppoachPoint);
             var newApproachProc = new RDP.Process()
             {
-                ArmExecutePlan = new ProcArmExecutePlan
+                //ArmExecutePlan = new ProcArmExecutePlan
+                //{
+                //    ArmExecutionData =
+                //    {
+                //        newApproach
+                //    }
+                //},
+                Tags = { "ShiftArcStart" }
+            };
+            // 协调指令的上一条运动指令需要的点动指令, 要不然直接走带COORD的会报错
+            // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACaHSeJX%2BZwBM%3D
+            // https://applink.feishu.cn/client/message/link/open?token=AmYu%2B8F4RkADaMI4nOtLwAM%3D
+            AddCustomCommand(newApproachProc, "WAIT    .20(sec)");
+            AddCustomCommand(newApproachProc, "PR[60]=JPOS-JPOS");
+            AddCustomCommand(newApproachProc, "PR[60]=JPOS");
+            AddCustomCommand(newApproachProc, "J PR[60] 5% CNT100");
+            newApproachProc.AddProc(
+                new ProcArmExecutePlan
                 {
                     ArmExecutionData =
                     {
-                        newApproach
+                    newApproach
                     }
-                },
-                Tags = { "ShiftArcStart" }
-            };
+                });
             newApproachProc.Tags.AddRange(processSequence2.ProcessList[cutIndex].Tags);
             //DumpMsg(newApproach, "newApproach_after.json");
 
@@ -4114,10 +4144,7 @@ namespace Robim.Execution.ProfileCutting
             // 把移位点之前的ArmExecutePlan项目去掉
             var oldSequence = processSequence.ProcessList.Clone();
             processSequence.ProcessList.Clear();
-            // 协调指令的上一条运动指令需要的点动指令, 要不然直接走带COORD的会报错
-            // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACaHSeJX%2BZwBM%3D
-            AddCustomCommand(processSequence, "PR[60] = LPOS");
-            AddCustomCommand(processSequence, "L PR[60] 100mm/sec CNT100");
+
             processSequence.ProcessList.AddRange(oldSequence.Where((x, i) =>
             {
                 return (i >= preMoveIndex) || (x.ProcessCase != RDP.Process.ProcessOneofCase.ArmExecutePlan);
