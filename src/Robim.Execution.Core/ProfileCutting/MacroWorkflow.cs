@@ -4098,15 +4098,30 @@ namespace Robim.Execution.ProfileCutting
             newApproach.TargetPoint.Add(newAppoachPoint);
             var newApproachProc = new RDP.Process()
             {
-                ArmExecutePlan = new ProcArmExecutePlan
+                //ArmExecutePlan = new ProcArmExecutePlan
+                //{
+                //    ArmExecutionData =
+                //    {
+                //        newApproach
+                //    }
+                //},
+                Tags = { "ShiftArcStart" }
+            };
+            // 协调指令的上一条运动指令需要的点动指令, 要不然直接走带COORD的会报错
+            // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACaHSeJX%2BZwBM%3D
+            // https://applink.feishu.cn/client/message/link/open?token=AmYu%2B8F4RkADaMI4nOtLwAM%3D
+            AddCustomCommand(newApproachProc, "WAIT    .20(sec)");
+            AddCustomCommand(newApproachProc, "PR[60]=JPOS-JPOS");
+            AddCustomCommand(newApproachProc, "PR[60]=JPOS");
+            AddCustomCommand(newApproachProc, "J PR[60] 5% CNT100");
+            newApproachProc.AddProc(
+                new ProcArmExecutePlan
                 {
                     ArmExecutionData =
                     {
-                        newApproach
+                    newApproach
                     }
-                },
-                Tags = { "ShiftArcStart" }
-            };
+                });
             newApproachProc.Tags.AddRange(processSequence2.ProcessList[cutIndex].Tags);
             //DumpMsg(newApproach, "newApproach_after.json");
 
@@ -4129,10 +4144,7 @@ namespace Robim.Execution.ProfileCutting
             // 把移位点之前的ArmExecutePlan项目去掉
             var oldSequence = processSequence.ProcessList.Clone();
             processSequence.ProcessList.Clear();
-            // 协调指令的上一条运动指令需要的点动指令, 要不然直接走带COORD的会报错
-            // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACaHSeJX%2BZwBM%3D
-            AddCustomCommand(processSequence, "PR[60] = LPOS");
-            AddCustomCommand(processSequence, "L PR[60] 100mm/sec CNT100");
+
             processSequence.ProcessList.AddRange(oldSequence.Where((x, i) =>
             {
                 return (i >= preMoveIndex) || (x.ProcessCase != RDP.Process.ProcessOneofCase.ArmExecutePlan);
