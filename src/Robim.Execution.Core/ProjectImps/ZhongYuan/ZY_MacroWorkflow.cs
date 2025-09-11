@@ -11,6 +11,7 @@ using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Device.Plasma;
 using Robim.Execution.Workflow;
+using Robim.Robot;
 using RP.Common.Json;
 using RP.Log;
 using System.Text;
@@ -443,6 +444,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             if (leftFirePose == null || rightFirePose == null)
                 throw new Exception("找不到点激光采样的左右翼板的起弧点，不能进行动态硬补偿!");
 
+            //根据推料误差先修正理想坐标系X值
+            var robot = Robim.Execution.ProfileCutting.NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+            var r207 = robot?.RpRobotInterface.ReadVar("R[207]", (int)RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            double.TryParse(r207, out double result);
+            leftFirePose.Position.X += -result;
+            rightFirePose.Position.X += -result;
+
             var poses = new[] { leftPose, rightPose };
 
             if (poses.Where(x => x!=null).Any(p => p.Position.X == 0 || p.Position.Y == 0 || p.Position.Z == 0 || p.Orientation.X == 0 || p.Orientation.Y == 0 || p.Orientation.Z == 0 || p.Orientation.W == 0))
@@ -588,7 +596,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         private void CheckPoseDeltValue(Pose leftFirePose, double deltX, double deltY, double deltTopZ, double deltBottomZ)
         {
-            //CheckDeltValue(deltX);
+            CheckDeltValue(deltX);
             CheckDeltValue(deltY);
             if (leftFirePose.HasTag("Top"))
             {
@@ -645,28 +653,29 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// <param name="rightPose"></param>
         private void HHardFrameCompensation(Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
         {
-            foreach (var midPose in midPoseQueue)
-            {
-                midPose!.Position.Z += -8;
-                midPose!.Position.X += 10;
-            }
 
             switch (macro.Position)
             {
                 case Macro.Types.Position.Left:
-                    leftPose!.Position.X += 0;
+                    leftPose!.Position.X += 10 + 6;
                     //左端宏的右翼板减10mm
-                    rightPose!.Position.X += 0;
+                    rightPose!.Position.X += 0 + 6;
 
+
+                    foreach (var midPose in midPoseQueue)
+                    {
+                        midPose!.Position.Z += -4;
+                        midPose!.Position.X += 10;
+                    }
                     break;
                 case Macro.Types.Position.Mid:
 
                     break;
                 case Macro.Types.Position.Right:
 
-                    leftPose!.Position.X += 0;
+                    leftPose!.Position.X += 0 + 12;
                     //右端宏的右翼板减5mm
-                    rightPose!.Position.X += 5;
+                    rightPose!.Position.X += -5 + 22;
                     break;
                 default:
                     break;
@@ -676,8 +685,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         public void CheckDeltValue(double deltValue)
         {
-            if (deltValue < -10 || deltValue > 10)
+            if (deltValue < -15 || deltValue > 15)
+            {
                 throw new Exception($"点激光二次补偿值过大({deltValue})!");
+            }
         }
 
         /// <summary>
@@ -1115,7 +1126,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     break;
             }
         }
-        
+
         /// <summary>
         /// H型钢单个点补偿
         /// </summary>
@@ -1285,7 +1296,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     break;
             }
         }
-        
+
         protected async Task<ActivityResult> MeasureLaserPointV2(MacroContext activityContext)
         {
             this.LogInfo($"Start MeasureLaserPoint.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
