@@ -865,7 +865,7 @@ namespace Robim.Execution.ProfileCutting
             //推料次数
             int pushNum = MacroPushNum(macro);
             //是否联动切割
-            bool? isCoordCut = IsCoordCut(Macro, 0, 0);
+            bool? isCoordCut = IsCoordCut(Macro, 0, null);
             var scriptProcess = CreatePrePushRollerControlScript(activityContext, rightUnclamped, macroPosition, macroType, profileHeight, profileWidth,
                 prePushVal, releaseHandNum, prepartlen, partLen, preHole, carOverInVerticalRoller, pushNum, isCoordCut);
             this.LogInfo($"End 生成推料前压辊控制处理.MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
