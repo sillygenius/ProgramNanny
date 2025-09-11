@@ -582,8 +582,8 @@ public class NestPlanner : INestPlanner
             //_macroPlanResults[macroKey] = adjustedMacroProcess;
 
             //从规划好的宏的仿真数据planData中，获取起始轴值点，终点，单位是弧度和米
-            var curMacroFirstJointState = processResult.GetSimulationFirstJointState();
-            var curMacroLastJointState = processResult.GetSimulationLastJointState();
+            var curMacroFirstJointState = adjustProcessResult.GetSimulationFirstJointState();
+            var curMacroLastJointState = adjustProcessResult.GetSimulationLastJointState();
             //起始轴值点和终点的单位转换，弧度转角度，米转毫米
             var convertedFirstPositions = new List<double>();
             var convertedLastPositions = new List<double>();
@@ -592,12 +592,12 @@ public class NestPlanner : INestPlanner
                 var jointName = curMacroFirstJointState.Name[i];
                 var originalValue = curMacroFirstJointState.Position[i];
 
-                if (jointName.Contains("slider_joint"))
+                if (jointName.Contains("mover_joint"))
                 {
                     // 外部轴：米转毫米
                     convertedFirstPositions.Add(originalValue * 1000);
                 }
-                else if (jointName.Contains("joint_"))
+                else if (jointName.Contains("cutter_joint"))
                 {
                     // 旋转关节：弧度转角度
                     convertedFirstPositions.Add(originalValue * (180 / Math.PI));
@@ -666,12 +666,12 @@ public class NestPlanner : INestPlanner
                 for (int i = 0; i < previousMacroLastJointState.Position.Count; i++)
                 {
                     var jointName = previousMacroLastJointState.Name[i];
-                    if (jointName.Contains("slider_joint"))
+                    if (jointName.Contains("mover_joint"))
                     {
                         // 米转毫米
                         previousMacroLastJointState.Position[i] *= 1000;
                     }
-                    else if (jointName.Contains("joint_"))
+                    else if (jointName.Contains("cutter_joint"))
                     {
                         // 弧度转角度
                         previousMacroLastJointState.Position[i] *= (180 / Math.PI);
@@ -791,12 +791,12 @@ public class NestPlanner : INestPlanner
                     for (int i = 0; i < curMacroLastJointState.Position.Count; i++)
                     {
                         var jointName = curMacroLastJointState.Name[i];
-                        if (jointName.Contains("slider_joint"))
+                        if (jointName.Contains("mover_joint"))
                         {
                             // 米转毫米
                             curMacroLastJointState.Position[i] *= 1000;
                         }
-                        else if (jointName.Contains("joint_"))
+                        else if (jointName.Contains("cutter_joint"))
                         {
                             // 弧度转角度
                             curMacroLastJointState.Position[i] *= (180 / Math.PI);
@@ -864,4 +864,18 @@ public class NestPlanner : INestPlanner
 
     }
 
+
+    //#region 20250911测试
+    //var protobufnest = await _nestRepository.ToProtobufNest(nest.Id);
+    //var originalWorkpiece = protobufnest.Workpiece.Clone();
+    //protobufnest.Workpiece = project.Workpiece;
+    //            var protobufnestResult = await _nestPlanner.PlanAsync(protobufnest);
+    //protobufnestResult.Workpiece = originalWorkpiece;
+
+    //            var protobufnestJson = Utility.ToJson(protobufnestResult);
+    //var batchTime = DateTime.Now.ToString("yyyyMMddHHmmssfff");
+    //var fileName = $"testnest_{nest?.No}_{nest?.Id}_project_out_{batchTime}.json";
+    //var protobufnestResource = await _resourceProxyDomainService.SaveProtobufNestAsync(protobufnestJson, GlobalConst.Nest2ProtobufNestWithPlanSucceedDirectory, fileName, "Nest2ProtobufNestWithPlanSucceedFiles");
+    //nest.NestData.ProtobufNestDataId = protobufnestResource.Id;
+    //            #endregion
 }
