@@ -461,7 +461,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
             {
                 TargetPoint? lp = null;
-                switch (this.Nest.Profile.Type)
+                switch (this.Nest?.Profile.Type)
                 {
                     case Profile.Types.ShapeType.H:
                     case Profile.Types.ShapeType.U:
@@ -481,7 +481,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     var deltTopZ = leftFirePose.Position.Z - (lp.Pose.MoveZ(10).Position.Z + (this.Nest.Profile.IdealHeight - lp.Pose.Position.Z));
                     var deltBottomZ = leftFirePose.Position.Z - (lp.Pose.MoveZ(10).Position.Z - lp.Pose.Position.Z);
 
-                    leftPose.Position.X += deltX;
+                    //leftPose.Position.X += deltX;
                     leftPose.Position.Y -= deltY;
                     if (leftFirePose.HasTag("Top"))
                     {
@@ -499,7 +499,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                     foreach (var midPose in midPoseQueue)
                     {
-                        midPose.Position.X += deltX;
+                        //midPose.Position.X += deltX;
                         //midPose.Position.Y -= deltY;
                         if (leftFirePose.HasTag("Top"))
                         {
@@ -517,7 +517,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                     foreach (var bottomPose in bottomPoseQueue)
                     {
-                        bottomPose.Position.X += deltX;
+                        //bottomPose.Position.X += deltX;
                         //bottomPose.Position.Y -= deltY;
                         if (leftFirePose.HasTag("Top"))
                         {
@@ -537,7 +537,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             {
                 TargetPoint? rp = null;
-                switch (this.Nest.Profile.Type)
+                switch (this.Nest?.Profile.Type)
                 {
                     case Profile.Types.ShapeType.H:
                     case Profile.Types.ShapeType.U:
@@ -557,7 +557,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     var deltTopZ = rightFirePose.Position.Z - (rp.Pose.MoveZ(10).Position.Z + (this.Nest.Profile.IdealHeight - rp.Pose.Position.Z));
                     var deltBottomZ = rightFirePose.Position.Z - (rp.Pose.MoveZ(10).Position.Z - rp.Pose.Position.Z);
 
-                    rightPose.Position.X += deltX;
+                    //rightPose.Position.X += deltX;
                     rightPose.Position.Y -= deltY;
 
                     if (rightFirePose.HasTag("Top"))
@@ -659,26 +659,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case Macro.Types.Position.Left:
                     leftPose!.Position.X += 0;
                     rightPose!.Position.X += 0;
-
-
                     foreach (var midPose in midPoseQueue)
                     {
                         midPose!.Position.Z += -4;
-                        midPose!.Position.X += -1;
+                        midPose!.Position.X += 0;
                     }
                     break;
                 case Macro.Types.Position.Mid:
 
                     break;
                 case Macro.Types.Position.Right:
-
                     foreach (var midPose in midPoseQueue)
                     {
                         midPose!.Position.Z += -2;
-                        midPose!.Position.X += 30;
+                        midPose!.Position.X += 0;
                     }
-                    leftPose!.Position.X += 21;
-                    rightPose!.Position.X += 11;
+                    leftPose!.Position.X += 0;
+                    rightPose!.Position.X += 0;
                     break;
                 default:
                     break;
