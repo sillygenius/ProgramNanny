@@ -4113,7 +4113,7 @@ namespace Robim.Execution.ProfileCutting
             AddCustomCommand(newApproachProc, "WAIT    .20(sec)");
             AddCustomCommand(newApproachProc, "PR[60]=JPOS-JPOS");
             AddCustomCommand(newApproachProc, "PR[60]=JPOS");
-            AddCustomCommand(newApproachProc, "J PR[60] 5% CNT100");
+            AddCustomCommand(newApproachProc, "J PR[60] 5% FINE");
             newApproachProc.AddProc(
                 new ProcArmExecutePlan
                 {
