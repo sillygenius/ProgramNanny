@@ -4114,15 +4114,18 @@ namespace Robim.Execution.ProfileCutting
             AddCustomCommand(newApproachProc, "PR[60]=JPOS-JPOS");
             AddCustomCommand(newApproachProc, "PR[60]=JPOS");
             AddCustomCommand(newApproachProc, "J PR[60] 5% FINE");
-            newApproachProc.AddProc(
-                new ProcArmExecutePlan
+            var procShiftMoveLine = new RDP.Process()
+            {
+                ArmExecutePlan = new ProcArmExecutePlan
                 {
                     ArmExecutionData =
                     {
                     newApproach
                     }
-                });
-            newApproachProc.Tags.AddRange(processSequence2.ProcessList[cutIndex].Tags);
+                }
+            };
+            procShiftMoveLine.Tags.AddRange(processSequence2.ProcessList[cutIndex].Tags);
+            newApproachProc.AddProc(procShiftMoveLine);
             //DumpMsg(newApproach, "newApproach_after.json");
 
             // 如果已经移位过一次了，则替换上次的移位Process
