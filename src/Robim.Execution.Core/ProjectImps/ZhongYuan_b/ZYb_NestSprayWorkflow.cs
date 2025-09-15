@@ -901,8 +901,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             // 采集个数
             int meausePointCount = printRobot.RpRobotInterface.ReadVarInt("R[229]");
             log.Debug($"读取喷码机器人R[229]测量点个数:{meausePointCount}");
-            param.RefSystem = printRobot.RpRobotInterface.ReadVarPose($"PR[228]");
-            log.Debug($"读取喷码机器人PR[228]平面baseRef:{param.RefSystem.ToStr()}");
+            param.WorkpieceOriginPose = printRobot.RpRobotInterface.ReadVarPose($"PR[228]");
+            log.Debug($"读取喷码机器人PR[228]平面baseRef:{param.WorkpieceOriginPose.ToStr()}");
             param.ZeroOffsetX = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
             log.Debug($"读取喷码机器人R[101]端面offsetX:{param.ZeroOffsetX:F2}");
             param.ZeroOffsetY = printRobot.RpRobotInterface.ReadVarFloat($"R[100]");
@@ -919,8 +919,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 wp.FaceType = FaceType.Flange;  // 测的都是腹板
                 wp.ExternalAixs = printRobot.RpRobotInterface.ReadVarFloat($"R[{250 + i}]");
                 wp.Pose = printRobot.RpRobotInterface.ReadVarPose($"PR[{230 + i}]");
-
-                log.Debug($"读取喷码点激光测量数据[{i}]:{wp.Pose.ToStr}, exAxis={wp.ExternalAixs:F2}");
+                log.Debug($"读取喷码点激光测量数据[{i}]:{wp.Pose.ToStr()}, exAxis={wp.ExternalAixs:F2}");
+                param.MeasurementPoints.Add(wp);
 
                 if (i > 0 && i % 3 == 0)
                 {
