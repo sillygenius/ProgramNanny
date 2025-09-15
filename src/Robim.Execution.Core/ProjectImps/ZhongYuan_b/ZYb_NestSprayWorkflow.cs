@@ -646,7 +646,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <param name="pose"></param>
         /// <param name="selfModify"></param>
         /// <returns></returns>
-        public RDP.Pose WorkpieceToPrint(RDP.Pose pose, bool selfModify = false)
+        public virtual RDP.Pose WorkpieceToPrint(RDP.Pose pose, bool selfModify = false)
         {
             RDP.Pose newPose = selfModify ? pose : pose.Clone();
 
@@ -754,7 +754,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <param name="scriptProcess"></param>
         /// <param name="part"></param>
         /// <param name="measureResult"></param>
-        double AddScriptParam(RDP.Process scriptProcess, Part part, float measureResult)
+        protected double AddScriptParam(RDP.Process scriptProcess, Part part, float measureResult)
         {
             //R[53]:喷码位喷码轴值=460+喷码位置-R[101]
             //R[50]:型材面板投影
@@ -799,7 +799,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// </summary>
         /// <param name="part"></param>
         /// <returns></returns>
-        public List<RDP.Process> GenBendingScript(Part part, float measureResult)
+        public virtual List<RDP.Process> GenBendingScript(Part part, float measureResult)
         {
             // 生成逆直线后处理的需求聊天记录
             // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ%2F42FisFgAM%3D

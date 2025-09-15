@@ -734,9 +734,9 @@ public class NestPlanner : INestPlanner
 
 
             //从规划好的宏的仿真数据planData中，获取起始轴值点，终点，单位是弧度和米
-            var curMacroFirstJointState = adjustedMacroProcess.GetSimulationFirstJointState();
-            var curMacroLastJointState = adjustedMacroProcess.GetSimulationLastJointState();
-            //起始轴值点和终点的单位转换，弧度转角度，米转毫米，关节名称已换成外高桥
+            var curMacroFirstJointState = adjustProcessResult.GetSimulationFirstJointState();
+            var curMacroLastJointState = adjustProcessResult.GetSimulationLastJointState();
+            //起始轴值点和终点的单位转换，弧度转角度，米转毫米
             var convertedFirstPositions = new List<double>();
             var convertedLastPositions = new List<double>();
             for (int i = 0; i < curMacroFirstJointState.Position.Count; i++)
@@ -1344,4 +1344,18 @@ public class NestPlanner : INestPlanner
         //}
     }
 
+
+    //#region 20250911测试
+    //var protobufnest = await _nestRepository.ToProtobufNest(nest.Id);
+    //var originalWorkpiece = protobufnest.Workpiece.Clone();
+    //protobufnest.Workpiece = project.Workpiece;
+    //            var protobufnestResult = await _nestPlanner.PlanAsync(protobufnest);
+    //protobufnestResult.Workpiece = originalWorkpiece;
+
+    //            var protobufnestJson = Utility.ToJson(protobufnestResult);
+    //var batchTime = DateTime.Now.ToString("yyyyMMddHHmmssfff");
+    //var fileName = $"testnest_{nest?.No}_{nest?.Id}_project_out_{batchTime}.json";
+    //var protobufnestResource = await _resourceProxyDomainService.SaveProtobufNestAsync(protobufnestJson, GlobalConst.Nest2ProtobufNestWithPlanSucceedDirectory, fileName, "Nest2ProtobufNestWithPlanSucceedFiles");
+    //nest.NestData.ProtobufNestDataId = protobufnestResource.Id;
+    //            #endregion
 }

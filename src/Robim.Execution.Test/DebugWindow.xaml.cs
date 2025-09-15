@@ -128,6 +128,11 @@ namespace Robim.Execution.Test
             txtConfigName.Text = NestWorkflow.ConfigName;
             cmbConfigName.Text = NestWorkflow.ConfigName;
 
+            if(!string.IsNullOrEmpty(NestWorkflow.Config.ProjectName))
+            {
+                txtConfigName.Text = NestWorkflow.Config.ProjectName;
+            }
+
             NestWorkflow.NestChanged += (object? sender, EventArgs e) =>
             {
                 Dispatcher.Invoke(() =>
