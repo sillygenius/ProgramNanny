@@ -897,7 +897,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return null;
             }
             var param = new AdjustProcessParam();
-
+            //printRobot.RpRobotInterface.WriteVar("R[229]", "6", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
             // 采集个数
             int meausePointCount = printRobot.RpRobotInterface.ReadVarInt("R[229]");
             log.Debug($"读取喷码机器人R[229]测量点个数:{meausePointCount}");
