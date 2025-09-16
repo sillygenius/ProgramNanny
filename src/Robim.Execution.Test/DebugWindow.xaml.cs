@@ -1544,7 +1544,7 @@ namespace Robim.Execution.Test
                     await nestSprayWorkflow.PrintBendingLine(nestWorkflow.NestSprayWorkflow.CurPartIndex);
                     break;
                 case "读取激光测量值":
-                    await nestSprayWorkflow.ReadAdjustProcessParam();
+                    nestSprayWorkflow.ReadAdjustProcessParam();
                     break;
                 case "板卡连续打印":
                     //printer.StopPrint();
@@ -1756,5 +1756,33 @@ namespace Robim.Execution.Test
             this.LogInfo($"气压={airPressure:F2}MPA");
         }
 
+        private void OnButtonGenPostScript(object sender, RoutedEventArgs e)
+        {
+            OpenFileDialog ofd = new OpenFileDialog()
+            {
+                Title = "选择文件",
+                FileName = string.Empty,
+                FilterIndex = 1,
+                RestoreDirectory = true,
+                DefaultExt = "",
+                Filter = "JSON文件(*.json)|*.json|所有文件(*.*)|*.*",
+            };
+            if (ofd.ShowDialog() != true)
+            {
+                return;
+            }
+
+            RDP.Process proc = Robim.Data.Utility.FromJsonFile<RDP.Process>(ofd.FileName);
+            if(null == proc)
+            {
+                MessageBox.Show($"读取文件：{ofd.FileName}，错误！");
+                return;
+            }
+
+            var src = NestWorkflow.Executor.CutRobot.GenerateRobotProgram(proc);
+            string srcFileName = Path.Combine(Path.GetDirectoryName(ofd.FileName), src.Name);
+            System.IO.File.WriteAllText(srcFileName, src.Content);
+            this.LogDebug($"生成{srcFileName}");
+        }
     }
 }

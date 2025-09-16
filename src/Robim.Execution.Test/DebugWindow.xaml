@@ -198,6 +198,7 @@
                         <Expander.Header>规划测试</Expander.Header>
 
                         <StackPanel Margin="10">
+                            <Button Click="OnButtonGenPostScript" Background="RosyBrown" >生成后处理</Button>
                             <Button Click="OnButtonSimulation" Background="DarkCyan" >仿真</Button>
                             <Button Click="OnButtonLoadUrdf">加载场景</Button>
                             <Button Click="OnButtonPlan">规划</Button>

@@ -888,8 +888,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
 
 
-        public async Task<AdjustProcessParam?> ReadAdjustProcessParam()
+        public AdjustProcessParam ReadAdjustProcessParam()
         {
+            string testFileName = @"D:/喷码机器人测量参数_TEST.json";
+            if (System.IO.File.Exists(testFileName))
+            {
+                return Robim.Data.Utility.FromJsonFile<AdjustProcessParam>(testFileName);
+            }
             var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
             if (printRobot == null)
             {
@@ -932,7 +937,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             DumpHelper.DumpMsg(param, "喷码机器人测量参数.json", true);
 
-            return await Task.FromResult(param);
+            return param;
         }
 
         #endregion ExecuteMethod
