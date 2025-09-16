@@ -382,43 +382,47 @@ public class NestPlanner : INestPlanner
 
         //获取零件相对于套料的位置，以及宏相对于零件的位置
         var distanceInProfile = nest.GetPart(partIndex).DistanceInProfile;
-        //var originDistance = macro.OriginDistance;
-        float exchangeOriginDistance = 0;
+        var originDistance = macro.OriginDistance;
+        
+        
+        
+        //float exchangeOriginDistance = 0;
 
         // 如果是左端宏，使用右端宏的originDistance
-        if (macro.Position == Macro.Types.Position.Left)
-        {
-            // 查找同一零件的右端宏
-            var rightMacro = nest.GetPart(partIndex).RightMacro;
+        //if (macro.Position == Macro.Types.Position.Left)
+        //{
+        //    // 查找同一零件的右端宏
+        //    var rightMacro = nest.GetPart(partIndex).RightMacro;
 
-            if (rightMacro != null)
-            {
-                exchangeOriginDistance = rightMacro.OriginDistance;
-            }
-        }
-        // 如果是右端宏，使用左端宏的originDistance
-        else if (macro.Position == Macro.Types.Position.Right)
-        {
-            // 查找同一零件的左端宏
-            var leftMacro = nest.GetPart(partIndex).LeftMacro;
+        //    if (rightMacro != null)
+        //    {
+        //        exchangeOriginDistance = rightMacro.OriginDistance;
+        //    }
+        //}
+        //// 如果是右端宏，使用左端宏的originDistance
+        //else if (macro.Position == Macro.Types.Position.Right)
+        //{
+        //    // 查找同一零件的左端宏
+        //    var leftMacro = nest.GetPart(partIndex).LeftMacro;
 
-            if (leftMacro != null)
-            {
-                exchangeOriginDistance = leftMacro.OriginDistance;
-            }
-        }
-        else if (macro.Position == Macro.Types.Position.Mid)
-        {
-            // TODO:观察中间宏的重定位
-            //var leftMacro = nest.GetPart(partIndex).LeftMacro;
+        //    if (leftMacro != null)
+        //    {
+        //        exchangeOriginDistance = leftMacro.OriginDistance;
+        //    }
+        //}
+        //else if (macro.Position == Macro.Types.Position.Mid)
+        //{
+        //    // TODO:观察中间宏的重定位
+        //    //var leftMacro = nest.GetPart(partIndex).LeftMacro;
 
-            //if (leftMacro != null)
-            //{
-            //    exchangeOriginDistance = leftMacro.OriginDistance;
-            //}
-        }
+        //    //if (leftMacro != null)
+        //    //{
+        //    //    exchangeOriginDistance = leftMacro.OriginDistance;
+        //    //}
+        //}
 
-        totalDistance = (float)(exchangeOriginDistance + distanceInProfile + partIndex * distance);
+
+        totalDistance = (float)(-originDistance + distanceInProfile + partIndex * distance);
 
         // 深拷贝原始对象
         var normalizedMacro = macro.Clone();
