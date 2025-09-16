@@ -76,10 +76,27 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         newTargetPoint.Pose = targetPoint.Pose.Multiply(_matWorkpieceInWorld);
 
-        // 喷码抬高高度
-        newTargetPoint.Pose = newTargetPoint.Pose.MoveZ(-20);
-
         log.Debug($"喷码工件坐标:{targetPoint.Pose.ToStr()} ->世界坐标:{newTargetPoint.Pose.ToStr()}, 外部轴:{newTargetPoint.ExternalAxis:F2}");
+
+        return newTargetPoint;
+    }
+
+    /// <summary>
+    /// 工艺坐标转工件坐标
+    /// </summary>
+    /// <param name="targetPoint"></param>
+    /// <returns></returns>
+    public RDP.TargetPoint TechToWorkpiece(RDP.TargetPoint targetPoint)
+    {
+        var newTargetPoint = targetPoint.Clone();
+
+        newTargetPoint.ExternalAxis.Add(_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
+        //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
+        double y = newTargetPoint.Pose.Position.Y + Nest.Profile.WebProjectionWidth / 2;
+        newTargetPoint.Pose = _printPoseInWorkpiece.Clone();
+        newTargetPoint.Pose.Position.Y = y;
+
+        log.Debug($"喷码工艺坐标:{targetPoint.Pose.ToStr()} ->工件坐标:{newTargetPoint.Pose.ToStr()}, 外部轴:{newTargetPoint.ExternalAxis:F2}");
 
         return newTargetPoint;
     }
@@ -198,7 +215,11 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         //point.ExternalAxis.Add(_measurementData.ZeroOffsetX + point.Pose.Position.X);
                         //point.Pose.Position.X = _printPoseInWorkpiece.Position.X;
 
-                        point = WorkpieceToPrint(point);
+                        //point = WorkpieceToPrint(point);
+                        point = TechToWorkpiece(point);
+                        // 喷头抬高
+                        point.Pose = point.Pose.MoveZ(-20);
+
                         armExecutionData.TargetPoint[i] = point;
 
                         firstTarget ??= point;
@@ -208,8 +229,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                     //armExecutionData.TargetPoint.Clear();
                     //armExecutionData.TargetPoint.AddRange(t);
 
-                    //armExecutionData.RefSys = _measurementData.WorkpieceOriginPose;
-                    armExecutionData.RefSys = RDP.Pose.Create();
+                    armExecutionData.RefSys = _measurementData.WorkpieceOriginPose;
+                    //armExecutionData.RefSys = RDP.Pose.Create();
                 }
                 return true;
             });
