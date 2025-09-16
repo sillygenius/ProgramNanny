@@ -732,9 +732,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             for(int i = 0;i < procList.Count; i ++)
             {
                 var scriptProcess = procList[i];
-                var src = NestWorkflow.Executor.CutRobot.GenerateRobotProgram(scriptProcess);
+                var src = printRobot.GenerateRobotProgram(scriptProcess);
                 this.LogInfo($"生成逆直线后处理{src.Name},开始上传...");
-                var bret = NestWorkflow.Executor.CutRobot.UploadScript(src);
+                var bret = printRobot.UploadScript(src);
                 if (!bret)
                 {
                     this.LogError($"逆直线后处理{src.Name}上传失败！停止执行。");

@@ -48,6 +48,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     AdjustProcessParam _measurementData;
     RDP.Pose _printPoseInWorkpiece;
 
+    RDP.Pose[] _laserPlanes;
+
     /// <summary>
     /// 从工件坐标到打印坐标
     /// </summary>
@@ -69,10 +71,20 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         //newTargetPoint.Pose.Y = 
 
+        newTargetPoint.ExternalAxis.Add(_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
+        newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
+
+        newTargetPoint.Pose = targetPoint.Pose.Multiply(_matWorkpieceInWorld);
+
+        // 喷码抬高高度
+        newTargetPoint.Pose = newTargetPoint.Pose.MoveZ(-20);
+
         log.Debug($"喷码工件坐标:{targetPoint.Pose.ToStr()} ->世界坐标:{newTargetPoint.Pose.ToStr()}, 外部轴:{newTargetPoint.ExternalAxis:F2}");
 
         return newTargetPoint;
     }
+
+
 
     void SetMatrixWorkpieceInWorld(AdjustProcessParam param)
     {
@@ -107,7 +119,27 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         _printPoseInWorkpiece = _robotTcpWorld * matWorldInWorkpiece;
         DumpHelper.DumpMsg(_printPoseInWorkpiece, "printPoseInWorkpiece.json");
+
+        int laserPlaneCount = param.MeasurementPoints.Count / 3;
+        _laserPlanes = new Pose[laserPlaneCount];
+        for (int i = 0; i < laserPlaneCount; i ++)
+        {
+            _laserPlanes[i] = PlaneFrom3Point(param.MeasurementPoints[i].Pose, param.MeasurementPoints[i + 1].Pose, param.MeasurementPoints[i + 2].Pose);
+        }
     }
+
+    public static RDP.Pose PlaneFrom3Point(RDP.Pose pose1, RDP.Pose pose2,RDP.Pose pose3)
+    {
+        RDP.Pose pose = RDP.Pose.Create(
+            (pose1.Position.X + pose1.Position.X + pose1.Position.X) / 3,
+            (pose1.Position.Y + pose1.Position.Y + pose1.Position.Y) / 3,
+            (pose1.Position.Z + pose1.Position.Z + pose1.Position.Z) / 3);
+
+        pose.Orientation = pose1.Orientation;
+
+        return pose;
+    }
+
 
     /// <summary>
     /// 生成逆直线后处理
@@ -125,7 +157,6 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         // 生成逆直线后处理的需求聊天记录
         // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ%2F42FisFgAM%3D
-
 
 
         //part.BendingTableGroup.BendingTable
@@ -155,6 +186,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         //point.Pose.Position.Y /= 2; // 先把尺寸减半为了测试
 
                         point.Velocity = 100;
+                        point.Cnt = 100;
                         // 定制生成的后处理
                         //point.ArmOffset = ArmOffset.Create(ArmOffsetRefType.Tool, ArmOffsetScopeType.SinglePoint, 58);
 
@@ -163,8 +195,11 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         // targetPoint.X = 0
                         // 这时候target.ext = _measurementData.ZeroOffsetX + targetPoint.X,
                         // targetPoint.X换成_printPoseInWorkpiece.X,
-                        point.ExternalAxis.Add(_measurementData.ZeroOffsetX + point.Pose.Position.X);
-                        point.Pose.Position.X = _printPoseInWorkpiece.Position.X;
+                        //point.ExternalAxis.Add(_measurementData.ZeroOffsetX + point.Pose.Position.X);
+                        //point.Pose.Position.X = _printPoseInWorkpiece.Position.X;
+
+                        point = WorkpieceToPrint(point);
+                        armExecutionData.TargetPoint[i] = point;
 
                         firstTarget ??= point;
                         lastTarget = point;
@@ -173,11 +208,12 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                     //armExecutionData.TargetPoint.Clear();
                     //armExecutionData.TargetPoint.AddRange(t);
 
-                    armExecutionData.RefSys = _measurementData.WorkpieceOriginPose;
+                    //armExecutionData.RefSys = _measurementData.WorkpieceOriginPose;
+                    armExecutionData.RefSys = RDP.Pose.Create();
                 }
                 return true;
             });
-
+            process.AddTag("coord");
             //foreach (var bendingTable in part.BendingTableGroup.BendingTable)
             //{
             //    Robim.Data.Process.ArmExecutionData armExecutionData = new Robim.Data.Process.ArmExecutionData();
@@ -206,22 +242,34 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                 return null;
 
             var firstTargetUp = firstTarget.Clone();
-            firstTargetUp.Pose.Position.Z += safeUpZ;
+            firstTargetUp.Pose.Position.X -= safeUpZ;
             var lastTargetUp = lastTarget.Clone();
-            lastTargetUp.Pose.Position.Z += safeUpZ;
+            lastTargetUp.Pose.Position.X -= safeUpZ;
 
-            RDP.Process procApproach = new RDP.Process
-            {
-                ProcessSequence = new ProcessSequence
-                {
-                    ProcessList =
-                    {
-                        RDP.Process.Create(ProcArmP2P.Create(firstTargetUp.Pose)),
+            //RDP.Process procApproach = new RDP.Process
+            //{
+            //    ProcessSequence = new ProcessSequence
+            //    {
+            //        ProcessList =
+            //        {
+            //            RDP.Process.Create(ProcArmP2P.Create(firstTargetUp.Pose)),
 
-                    }
-                }
-            };
+            //        }
+            //    }
+            //};
+            RDP.Process procApproach = process.Clone();
+            procApproach.AddTag("Approach");
+            var exeData = procApproach.ArmExecutePlan.ArmExecutionData[0];
+            exeData.TargetPoint.Clear();
+            exeData.TargetPoint.Add(firstTargetUp);
+            exeData.TargetPoint.Add(firstTarget);
 
+            RDP.Process procLeave = process.Clone();
+            procLeave.AddTag("Leave");
+            exeData = procLeave.ArmExecutePlan.ArmExecutionData[0];
+            exeData.TargetPoint.Clear();
+            exeData.TargetPoint.Add(lastTarget);
+            exeData.TargetPoint.Add(lastTargetUp);
 
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
@@ -233,13 +281,15 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             //scriptProcess.AddProc(RDP.ProcDeclareArmOffset.Create(ArmOffsetRefType.User, 58));
             scriptProcess.AddProc(procApproach);
-            scriptProcess.AddCustomCommand("CALL A_INKJET_START");
+            scriptProcess.AddCustomCommand("CALL A_LNITAL_BIT");
             scriptProcess.AddProc(process);
-            scriptProcess.AddCustomCommand("CALL A_INKJET_STOP");
+            scriptProcess.AddCustomCommand("CALL A_LNITAL_BIT");
+            scriptProcess.AddProc(procLeave);
 
+            scriptProcess.SetParam("group_mask", "1,1,*,*,*");
             procList.Add(scriptProcess);
 
-            DumpHelper.DumpMsg(scriptProcess, "BendingScript.json", true);
+            DumpHelper.DumpMsg(scriptProcess, "BendingScript.json", false);
 
         }
 
