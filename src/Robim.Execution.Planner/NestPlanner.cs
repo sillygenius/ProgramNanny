@@ -1,9 +1,11 @@
 ﻿using Google.Protobuf.Collections;
+using MathNet.Numerics;
 using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device.Robot;
 using System;
+using System.Drawing;
 using System.Security.Cryptography;
 using System.Text;
 using static Robim.Robot.RobotSystem;
@@ -364,7 +366,15 @@ public class NestPlanner : INestPlanner
         //TODO:坡口零件间距???,怎么放在公式中
         double bevelPartClearance = nest.NestParam.BevelPartClearance;
         //微小间隔
-        double distance = (usedLength - sumLengthParts - edgeDistance - partClearance) / (totalPartsCount - 1);
+        double distance = 0;
+        if(totalPartsCount >= 1)
+        {
+            distance = (usedLength - sumLengthParts - edgeDistance - partClearance) / (totalPartsCount - 1);
+        }
+        if(totalPartsCount == 1)
+        {
+            distance = usedLength - sumLengthParts - edgeDistance - partClearance;
+        }
 
 
         if (macro?.Process?.ProcessSequence?.ProcessList == null)
@@ -372,8 +382,43 @@ public class NestPlanner : INestPlanner
 
         //获取零件相对于套料的位置，以及宏相对于零件的位置
         var distanceInProfile = nest.GetPart(partIndex).DistanceInProfile;
-        var originDistance = macro.OriginDistance;
-        totalDistance = originDistance + distanceInProfile;
+        //var originDistance = macro.OriginDistance;
+        float exchangeOriginDistance = 0;
+
+        // 如果是左端宏，使用右端宏的originDistance
+        if (macro.Position == Macro.Types.Position.Left)
+        {
+            // 查找同一零件的右端宏
+            var rightMacro = nest.GetPart(partIndex).RightMacro;
+
+            if (rightMacro != null)
+            {
+                exchangeOriginDistance = rightMacro.OriginDistance;
+            }
+        }
+        // 如果是右端宏，使用左端宏的originDistance
+        else if (macro.Position == Macro.Types.Position.Right)
+        {
+            // 查找同一零件的左端宏
+            var leftMacro = nest.GetPart(partIndex).LeftMacro;
+
+            if (leftMacro != null)
+            {
+                exchangeOriginDistance = leftMacro.OriginDistance;
+            }
+        }
+        else if (macro.Position == Macro.Types.Position.Mid)
+        {
+            // TODO:观察中间宏的重定位
+            //var leftMacro = nest.GetPart(partIndex).LeftMacro;
+
+            //if (leftMacro != null)
+            //{
+            //    exchangeOriginDistance = leftMacro.OriginDistance;
+            //}
+        }
+
+        totalDistance = (float)(exchangeOriginDistance + distanceInProfile + partIndex * distance);
 
         // 深拷贝原始对象
         var normalizedMacro = macro.Clone();
@@ -404,10 +449,11 @@ public class NestPlanner : INestPlanner
                             if (waypoint?.Pose?.Position != null)
                             {
                                 //20250915 重定位修正
-                                var test = waypoint.Pose.Position.X + totalDistance + partIndex * distance;
+                                //var test = waypoint.Pose.Position.X + totalDistance + partIndex * distance;
 
                                 // 重定位x
-                                waypoint.Pose.Position.X -= totalDistance;
+                                //waypoint.Pose.Position.X -= totalDistance;
+                                waypoint.Pose.Position.X += totalDistance;
 
                                 // 记录修改值和位置路径
                                 modifications.Add((
@@ -528,7 +574,9 @@ public class NestPlanner : INestPlanner
                                     if (modDict.TryGetValue(pathKey, out var mod))
                                     {
                                         //不用修改x，只修改外部轴
-                                        var externalAxis = execData.TargetPoint[k].ExternalAxis[0] - totalDistance;
+                                        //var externalAxis = execData.TargetPoint[k].ExternalAxis[0] - totalDistance;
+                                        //20250915
+                                        var externalAxis = execData.TargetPoint[k].ExternalAxis[0] + totalDistance;
                                         execData.TargetPoint[k].ExternalAxis.Clear();
                                         execData.TargetPoint[k].ExternalAxis.Add(externalAxis);
 
@@ -556,7 +604,9 @@ public class NestPlanner : INestPlanner
                                 if (point?.Positions != null && point.Positions.Count > 0)
                                 {
                                     int lastIndex = point.Positions.Count - 1;
-                                    point.Positions[lastIndex] -= totalDistance / 1000;
+                                    //point.Positions[lastIndex] -= totalDistance / 1000;
+                                    //20250915
+                                    point.Positions[lastIndex] += totalDistance / 1000;
                                 }
 
                             }
@@ -734,8 +784,8 @@ public class NestPlanner : INestPlanner
 
 
             //从规划好的宏的仿真数据planData中，获取起始轴值点，终点，单位是弧度和米
-            var curMacroFirstJointState = adjustProcessResult.GetSimulationFirstJointState();
-            var curMacroLastJointState = adjustProcessResult.GetSimulationLastJointState();
+            var curMacroFirstJointState = adjustedMacroProcess.GetSimulationFirstJointState();
+            var curMacroLastJointState = adjustedMacroProcess.GetSimulationLastJointState();
             //起始轴值点和终点的单位转换，弧度转角度，米转毫米
             var convertedFirstPositions = new List<double>();
             var convertedLastPositions = new List<double>();
@@ -1251,111 +1301,146 @@ public class NestPlanner : INestPlanner
                 TagReleaseHandMacros(macro.PlannedProcess);
             }
         }
-
-
-        // 这里还有过渡段的规划
-        //macro.PlannedProcess = planResult.Value.Process;
-
-        //if (useNestPlan)
-        //{
-        //    //nest转换为protobufnest
-        //    var protobufNest = await _nestRepository.ToProtobufNest(nest.Id);
-        //    // 保存原始的 workpiece
-        //    var originalWorkpiece = protobufNest.Workpiece.Clone();
-
-        //    //更新workpiece
-        //    protobufNest.Workpiece = project.Workpiece;
-
-
-        //    //调用规划加速
-        //    var protobufNestResult = await _nestPlanner.PlanAsync(protobufNest);
-
-        //    if (protobufNestResult == null)
-        //    {
-        //        _logger.LogWarning($"Nest规划返回空值，将使用备用规划方案 NestId:{nest.Id}");
-        //        retProject = await _robotPlanner.PlanAndGetResultAsync(project);
-        //        return retProject;
-        //    }
-
-        //    //恢复原始的workpiece
-        //    protobufNestResult.Workpiece = originalWorkpiece;
-
-        //    //保存拼好的protobufnest
-        //    var protobufNestJson1 = Utility.ToJson(protobufNestResult);
-        //    var batchTime2 = DateTime.Now.ToString("yyyyMMddHHmmssfff");
-        //    var fileName2 = $"testNest_{nest.Id}_{nest.No}_{batchTime2}.json";
-        //    var protobufNestResource1 = await _resourceProxyDomainService.SaveProtobufNestAsync(protobufNestJson1, GlobalConst.Nest2ProtobufNestWithPlanSucceedDirectory, fileName2, "Nest2ProtobufNestWithPlanSucceedFiles");
-        //    //nest.NestData.ProtobufNestDataId = protobufNestResource1.Id;
-
-        //    #region 拼一个仿真数据plandata来验证
-        //    //var a = new Robim.Data.Process.Process()
-        //    //{
-        //    //    ProcessSequence = new ProcessSequence()
-        //    //    {
-        //    //        ProcessList =
-        //    //        {
-        //    //            new Robim.Data.Process.Process()
-        //    //            {
-        //    //                ProcessSequence = new ProcessSequence()
-        //    //                {
-        //    //                    Name = protobufNestResult.Parts[0].Id,
-        //    //                    FabName = protobufNestResult.Parts[0].Id,
-        //    //                    ProcessList =
-        //    //                    {
-
-        //    //                        protobufNestResult.Parts[0].RightMacro.PlannedProcess,
-        //    //                        protobufNestResult.Parts[0].LeftMacro.PlannedProcess,
-        //    //                        //ProtobufNestResult.Parts[1].RightMacro.PlannedProcess,
-        //    //                        //ProtobufNestResult.Parts[1].LeftMacro.PlannedProcess,
-        //    //                    }
-
-        //    //                }
-        //    //            }
-        //    //        },
-        //    //        Name = nest.Id.ToString(),
-        //    //        FabName = nest.Id.ToString(),
-        //    //    }
-        //    //};
-        //    ////保存仿真数据
-        //    //var projectContent = Robim.Data.Utility.ToJson(a);
-        //    //var batchTime = DateTime.Now.ToString("yyyyMMddHHmmssfff");
-        //    //var fileName = $"a_nest_plan_{nest?.No}_{nest?.Id}_project_out_{batchTime}.json";
-        //    //var planDataResource = await _resourceProxyDomainService.SavePlanedFileNestAsync(projectContent, fileName);
-        //    //nest!.NestData!.PlanDataId = planDataResource?.Id;
-        //    #endregion
-
-        //    // 从protobufNestResult生成nest级的process
-        //    var nestProcess = GenerateNestProcessFromProtobufNest(protobufNestResult);
-
-        //    // 创建Project对象
-        //    var nestProject = new Robim.Data.Process.Project
-        //    {
-        //        Workpiece = protobufNestResult.Workpiece,
-        //        Process = nestProcess
-        //    };
-
-        //    //保存nest层级的process
-        //    var nestProcessContent = Robim.Data.Utility.ToJson(nestProcess);
-        //    var batchTime1 = DateTime.Now.ToString("yyyyMMddHHmmssfff");
-        //    var fileName1 = $"test_nest_plan_{nest?.No}_{nest?.Id}_project_out_{batchTime1}.json";
-        //    var planDataResource1 = await _resourceProxyDomainService.SavePlanedFileNestAsync(nestProcessContent, fileName1);
-
-        //    retProject = nestProject;
-        //}
+      
     }
 
+    #region 调用加速
+    //bool useNestPlan = true;
+    //                if (useNestPlan)
+    //                {
+    //                    //nest转换为protobufnest
+    //                    var protobufNest = await _nestRepository.ToProtobufNest(nest.Id);
+    //                    // 保存原始的 workpiece
+    //                    var originalWorkpiece = protobufNest.Workpiece.Clone();
 
-    //#region 20250911测试
-    //var protobufnest = await _nestRepository.ToProtobufNest(nest.Id);
-    //var originalWorkpiece = protobufnest.Workpiece.Clone();
-    //protobufnest.Workpiece = project.Workpiece;
-    //            var protobufnestResult = await _nestPlanner.PlanAsync(protobufnest);
-    //protobufnestResult.Workpiece = originalWorkpiece;
+    //                    //更新workpiece
+    //                    protobufNest.Workpiece = project.Workpiece;
 
-    //            var protobufnestJson = Utility.ToJson(protobufnestResult);
-    //var batchTime = DateTime.Now.ToString("yyyyMMddHHmmssfff");
-    //var fileName = $"testnest_{nest?.No}_{nest?.Id}_project_out_{batchTime}.json";
-    //var protobufnestResource = await _resourceProxyDomainService.SaveProtobufNestAsync(protobufnestJson, GlobalConst.Nest2ProtobufNestWithPlanSucceedDirectory, fileName, "Nest2ProtobufNestWithPlanSucceedFiles");
-    //nest.NestData.ProtobufNestDataId = protobufnestResource.Id;
-    //            #endregion
+
+    //                    //调用规划加速
+    //                    var protobufNestResult = await _nestPlanner.PlanAsync(protobufNest);
+
+    //                    if (protobufNestResult == null)
+    //                    {
+    //                        _logger.LogWarning($"Nest规划返回空值，将使用备用规划方案 NestId:{nest.Id}");
+    //                        retProject = await _robotPlanner.PlanAndGetResultAsync(project);
+    //                        return retProject;
+    //                    }
+
+    //                    //恢复原始的workpiece
+    //                    protobufNestResult.Workpiece = originalWorkpiece;
+
+    //                    //保存拼好的protobufnest
+    //                    var protobufNestJson1 = Utility.ToJson(protobufNestResult);
+    //                    var batchTime2 = DateTime.Now.ToString("yyyyMMddHHmmssfff");
+    //                    var fileName2 = $"testNest_{nest.Id}_{nest.No}_{batchTime2}.json";
+    //                    var protobufNestResource1 = await _resourceProxyDomainService.SaveProtobufNestAsync(protobufNestJson1, GlobalConst.Nest2ProtobufNestWithPlanSucceedDirectory, fileName2, "Nest2ProtobufNestWithPlanSucceedFiles");
+    //                    //nest.NestData.ProtobufNestDataId = protobufNestResource1.Id;
+
+    //                    #region 拼一个仿真数据plandata来验证
+    //                    //var a = new Robim.Data.Process.Process()
+    //                    //{
+    //                    //    ProcessSequence = new ProcessSequence()
+    //                    //    {
+    //                    //        ProcessList =
+    //                    //        {
+    //                    //            new Robim.Data.Process.Process()
+    //                    //            {
+    //                    //                ProcessSequence = new ProcessSequence()
+    //                    //                {
+    //                    //                    Name = protobufNestResult.Parts[0].Id,
+    //                    //                    FabName = protobufNestResult.Parts[0].Id,
+    //                    //                    ProcessList =
+    //                    //                    {
+
+    //                    //                        protobufNestResult.Parts[0].RightMacro.PlannedProcess,
+    //                    //                        protobufNestResult.Parts[0].LeftMacro.PlannedProcess,
+    //                    //                        //ProtobufNestResult.Parts[1].RightMacro.PlannedProcess,
+    //                    //                        //ProtobufNestResult.Parts[1].LeftMacro.PlannedProcess,
+    //                    //                    }
+
+    //                    //                }
+    //                    //            }
+    //                    //        },
+    //                    //        Name = nest.Id.ToString(),
+    //                    //        FabName = nest.Id.ToString(),
+    //                    //    }
+    //                    //};
+    //                    ////保存仿真数据
+    //                    //var projectContent = Robim.Data.Utility.ToJson(a);
+    //                    //var batchTime = DateTime.Now.ToString("yyyyMMddHHmmssfff");
+    //                    //var fileName = $"a_nest_plan_{nest?.No}_{nest?.Id}_project_out_{batchTime}.json";
+    //                    //var planDataResource = await _resourceProxyDomainService.SavePlanedFileNestAsync(projectContent, fileName);
+    //                    //nest!.NestData!.PlanDataId = planDataResource?.Id;
+    //                    #endregion
+
+    //                    // 从protobufNestResult生成nest级的process
+    //                    var nestProcess = GenerateNestProcessFromProtobufNest(protobufNestResult, project);
+
+    //                    // 创建Project对象
+    //                    var nestProject = new Robim.Data.Process.Project
+    //                    {
+    //                        Workpiece = protobufNestResult.Workpiece,
+    //                        Process = nestProcess
+    //                    };
+
+    //                    //保存nest层级的process
+    //                    var nestProcessContent = Robim.Data.Utility.ToJson(nestProcess);
+    //                    var batchTime1 = DateTime.Now.ToString("yyyyMMddHHmmssfff");
+    //                    var fileName1 = $"test_nest_plan_{nest?.No}_{nest?.Id}_project_out_{batchTime1}.json";
+    //                    var planDataResource1 = await _resourceProxyDomainService.SavePlanedFileNestAsync(nestProcessContent, fileName1);
+
+    //                    retProject = nestProject;
+    //                }
+    //                else
+    //                {
+    //                    retProject = await _robotPlanner.PlanAndGetResultAsync(project);
+    //                }
+
+    //public RDP.Process GenerateNestProcessFromProtobufNest(RDPC.Nest protobufNest, Robim.Data.Process.Project Project)
+    //{
+    //    if (protobufNest?.Parts == null) return null;
+
+    //    // 创建最外层Process
+    //    var nestProcess = new RDP.Process
+    //    {
+
+    //        ProcessSequence = new RDP.ProcessSequence()
+    //    };
+
+    //    // 直接使用原始Process对象（不转换）
+    //    foreach (var part in protobufNest.Parts)
+    //    {
+    //        var partProcess = new RDP.Process
+    //        {
+    //            ProcessSequence = new RDP.ProcessSequence()
+    //        };
+
+    //        // 右宏（直接引用Process）
+    //        if (part.RightMacro?.PlannedProcess != null)
+    //        {
+    //            partProcess.ProcessSequence.ProcessList.Add(part.RightMacro.PlannedProcess);
+    //        }
+
+    //        // 中宏（直接引用Process）
+    //        foreach (var midMacro in part.MidMacros)
+    //        {
+    //            if (midMacro?.PlannedProcess != null)
+    //            {
+    //                partProcess.ProcessSequence.ProcessList.Add(midMacro.PlannedProcess);
+    //            }
+    //        }
+
+    //        // 左宏（直接引用Process）
+    //        if (part.LeftMacro?.PlannedProcess != null)
+    //        {
+    //            partProcess.ProcessSequence.ProcessList.Add(part.LeftMacro.PlannedProcess);
+    //        }
+
+    //        nestProcess.ProcessSequence.ProcessList.Add(partProcess);
+    //    }
+
+    //    return nestProcess;
+    //}
+    #endregion
 }
