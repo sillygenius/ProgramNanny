@@ -90,8 +90,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         //    0, -_workpieceXOffset, 0, 1
         //    );
 
-        //var matWorkpieceInWorld = param.WorkpieceOriginPose.ToMatrix4x4();
-        var matWorkpieceInWorld = param.RefSystem.ToMatrix4x4();
+        var matWorkpieceInWorld = param.WorkpieceOriginPose.ToMatrix4x4();
+        //var matWorkpieceInWorld = param.RefSystem.ToMatrix4x4();
 
         //// matWorkpieceInWorld只是把X坐标轴方向弄对了，Z要旋转个腹板对水平面的夹角
         //double webTiltAngle = 90 - Nest.Profile.FlangeTiltAngle;
@@ -238,9 +238,11 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             scriptProcess.AddCustomCommand("CALL A_INKJET_STOP");
 
             procList.Add(scriptProcess);
+
+            DumpHelper.DumpMsg(scriptProcess, "BendingScript.json", true);
+
         }
 
-        DumpHelper.DumpMsg(procList, "");
         return procList;
 
     }

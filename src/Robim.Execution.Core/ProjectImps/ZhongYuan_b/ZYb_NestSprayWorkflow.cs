@@ -890,7 +890,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public AdjustProcessParam ReadAdjustProcessParam()
         {
-            string testFileName = @"f:/喷码机器人测量参数_TEST.json";
+            string testFileName = @"D:/喷码机器人测量参数_TEST.json";
             if (System.IO.File.Exists(testFileName))
             {
                 return Robim.Data.Utility.FromJsonFile<AdjustProcessParam>(testFileName);
