@@ -1544,7 +1544,7 @@ namespace Robim.Execution.Test
                     await nestSprayWorkflow.PrintBendingLine(nestWorkflow.NestSprayWorkflow.CurPartIndex);
                     break;
                 case "读取激光测量值":
-                    await nestSprayWorkflow.ReadAdjustProcessParam();
+                    nestSprayWorkflow.ReadAdjustProcessParam();
                     break;
                 case "板卡连续打印":
                     //printer.StopPrint();
