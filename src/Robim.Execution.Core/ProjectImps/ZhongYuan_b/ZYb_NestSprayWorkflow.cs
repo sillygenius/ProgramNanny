@@ -1,4 +1,5 @@
-﻿using Robim.Data.Process;
+﻿using Org.BouncyCastle.Asn1.Mozilla;
+using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
@@ -748,6 +749,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ActivityResult.Completed;
         }
 
+
+
         /// <summary>
         /// 因为喷码和喷逆直线都要用到，就把这里单独摘出来了
         /// </summary>
@@ -883,8 +886,54 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return procList;
         }
 
-        
 
+
+        public async Task<AdjustProcessParam?> ReadAdjustProcessParam()
+        {
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            if (printRobot == null)
+            {
+                log.Error($"读取喷码机器人参数失败，喷码机器人未连接！");
+                return null;
+            }
+            var param = new AdjustProcessParam();
+            //printRobot.RpRobotInterface.WriteVar("R[229]", "6", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            // 采集个数
+            int meausePointCount = printRobot.RpRobotInterface.ReadVarInt("R[229]");
+            log.Debug($"读取喷码机器人R[229]测量点个数:{meausePointCount}");
+            param.WorkpieceOriginPose = printRobot.RpRobotInterface.ReadVarPose($"PR[228]");
+            log.Debug($"读取喷码机器人PR[228]平面baseRef:{param.WorkpieceOriginPose.ToStr()}");
+            param.ZeroOffsetX = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
+            log.Debug($"读取喷码机器人R[101]端面offsetX:{param.ZeroOffsetX:F2}");
+            param.ZeroOffsetY = printRobot.RpRobotInterface.ReadVarFloat($"R[100]");
+            log.Debug($"读取喷码机器人R[100]端面offsetY:{param.ZeroOffsetY:F2}");
+
+            //float[] axisValues = new float[meausePointCount];
+            //RDP.Pose[] poses = new RDP.Pose[meausePointCount];
+            RDP.Pose[] laserPlane = new RDP.Pose[meausePointCount / 3];
+
+            for (int i = 0; i < meausePointCount; i++)
+            {
+                MeasurementWayPoint wp = new MeasurementWayPoint();
+                wp.IsMeasurementPoint = true;
+                wp.FaceType = FaceType.Flange;  // 测的都是腹板
+                wp.ExternalAixs = printRobot.RpRobotInterface.ReadVarFloat($"R[{250 + i}]");
+                wp.Pose = printRobot.RpRobotInterface.ReadVarPose($"PR[{230 + i}]");
+                log.Debug($"读取喷码点激光测量数据[{i}]:{wp.Pose.ToStr()}, exAxis={wp.ExternalAixs:F2}");
+                param.MeasurementPoints.Add(wp);
+
+                if (i > 0 && i % 3 == 0)
+                {
+                    int planeIndex = i / 3;
+
+                    //laserPlane[planeIndex] = 
+                }
+            }
+
+            DumpHelper.DumpMsg(param, "喷码机器人测量参数.json", true);
+
+            return await Task.FromResult(param);
+        }
 
         #endregion ExecuteMethod
 
