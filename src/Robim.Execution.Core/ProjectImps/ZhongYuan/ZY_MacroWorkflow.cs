@@ -596,7 +596,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         private void CheckPoseDeltValue(Pose leftFirePose, double deltX, double deltY, double deltTopZ, double deltBottomZ)
         {
-            CheckDeltValue(deltX);
+            //CheckDeltValue(deltX);
             CheckDeltValue(deltY);
             if (leftFirePose.HasTag("Top"))
             {
@@ -622,21 +622,42 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 case Macro.Types.Position.Left:
 
+                    foreach (var bottomPose in bottomPoseQueue)
+                    {
+                        bottomPose.Position.X += -1;
+                    }
+                    rightPose!.Position.X += 0.5;
+                    leftPose!.Position.X += -1;
+
+
+                    //缩短零件长度
+                    foreach (var bottomPose in bottomPoseQueue)
+                    {
+                        bottomPose.Position.X += 0;
+                    }
+                    foreach (var midPose in midPoseQueue)
+                    {
+                        midPose.Position.X += 0;
+                    }
+                    rightPose!.Position.X += 0;
+                    leftPose!.Position.X += 0;
+
                     break;
                 case Macro.Types.Position.Mid:
                     break;
                 case Macro.Types.Position.Right:
-                    //foreach (var bottomPose in bottomPoseQueue)
-                    //{
-                    //    bottomPose.Position.Z += 4;
-                    //}
-
-                    foreach (var midPose in midPoseQueue)
+                    foreach (var bottomPose in bottomPoseQueue)
                     {
-                        midPose.Position.X += 1;
+                        bottomPose.Position.X += -1.5;
                     }
 
-                    rightPose!.Position.X += -1;
+                    //foreach (var midPose in midPoseQueue)
+                    //{
+                    //    midPose.Position.X += 1;
+                    //}
+
+                    //rightPose!.Position.X += -1;
+                    leftPose!.Position.X += -1;
                     break;
                 default:
                     break;
@@ -661,7 +682,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     rightPose!.Position.X += 0;
                     foreach (var midPose in midPoseQueue)
                     {
-                        midPose!.Position.Z += -4;
+                        midPose!.Position.Z += -6;
                         midPose!.Position.X += 0;
                     }
                     break;
@@ -1110,7 +1131,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                                                         break;
                                                     case FaceType.ProfileHBottom:
-                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-4f);
+                                                        //targetPoint.Pose = targetPoint.Pose.MoveZ(-2f);
                                                         break;
                                                 }
                                             }
@@ -1365,7 +1386,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { ArmExecutePlan = new ProcArmExecutePlan() { ArmExecutionData = { ptpExecutionData } } });
                 if (planeIdx == 0)
                 {
-                    scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" DO[27]=OFF" } });
+                    //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" `=OFF" } });
                     scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" DO[29]=ON" } });
                 }
 
