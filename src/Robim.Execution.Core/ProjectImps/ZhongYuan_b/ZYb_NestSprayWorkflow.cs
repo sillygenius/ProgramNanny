@@ -716,7 +716,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //    return ActivityResult.Failed;
             //}
             //// 4.发送逆直线模板
-            string sprayStr = $"@PrintData|3.zhl@";
+            string sprayStr = $"@PrintData|3.zhl@$$$$";
             this.LogInfo($"发送零件[{partIndex + 1}]喷逆直线模板命令:{sprayStr}");
             printRet = printer.SendCmd(sprayStr);
             if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
@@ -908,8 +908,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             log.Debug($"读取喷码机器人R[229]测量点个数:{meausePointCount}");
             param.WorkpieceOriginPose = printRobot.RpRobotInterface.ReadVarPose($"PR[228]");
             log.Debug($"读取喷码机器人PR[228]平面baseRef:{param.WorkpieceOriginPose.ToStr()}");
-            param.ZeroOffsetX = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
-            log.Debug($"读取喷码机器人R[101]端面offsetX:{param.ZeroOffsetX:F2}");
+            param.RefSystem = printRobot.RpRobotInterface.ReadVarPose($"PR[227]");
+            log.Debug($"读取喷码机器人PR[227]工具头TCP:{param.RefSystem.ToStr()}");
+
+            param.ZeroOffsetX = -printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
+            log.Debug($"读取喷码机器人R[101]端面offsetX:{-param.ZeroOffsetX:F2}, 取负号为:{param.ZeroOffsetX:F2}");
             param.ZeroOffsetY = printRobot.RpRobotInterface.ReadVarFloat($"R[100]");
             log.Debug($"读取喷码机器人R[100]端面offsetY:{param.ZeroOffsetY:F2}");
 
