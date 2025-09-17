@@ -45,6 +45,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     private RDP.Pose _robotTcpWorld = RDP.Pose.CreateWithEuler(320.699, 894.160, 878.800, -90.524, 0.5, 89.852, true);
 
     private System.Numerics.Matrix4x4 _matWorkpieceInWorld;
+    private System.Numerics.Matrix4x4 _matWorldInWorkpiece;
     AdjustProcessParam _measurementData;
     RDP.Pose _printPoseInWorkpiece;
 
@@ -92,7 +93,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         newTargetPoint.ExternalAxis.Add(_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
         //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
-        double y = newTargetPoint.Pose.Position.Y + Nest.Profile.WebProjectionWidth / 2;
+        double y = newTargetPoint.Pose.Position.Y - Nest.Profile.WebProjectionWidth / 2;
         newTargetPoint.Pose = _printPoseInWorkpiece.Clone();
         newTargetPoint.Pose.Position.Y = y;
 
@@ -130,6 +131,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         _matWorkpieceInWorld = matWorkpieceInWorld;
 
         System.Numerics.Matrix4x4.Invert(_matWorkpieceInWorld, out var matWorldInWorkpiece);
+        _matWorldInWorkpiece = matWorldInWorkpiece;
 
         _printPoseInWorkpiece = (_matWorkpieceInWorld * _robotTcpWorld.ToMatrix4x4()).ToPose();
         DumpHelper.DumpMsg(_printPoseInWorkpiece, "printPoseInWorkpiece_test.json");
@@ -168,7 +170,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     /// <returns></returns>
     public override List<RDP.Process> GenBendingScript(Part part, float measureResult)
     {
-        float safeUpZ = 30f;
+        float safeUpZ = 100f;
         var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
 
         var adustParam = ReadAdjustProcessParam();
@@ -221,7 +223,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         //point = WorkpieceToPrint(point);
                         point = TechToWorkpiece(point);
                         // 喷头抬高
-                        point.Pose = point.Pose.MoveZ(-50);
+                        point.Pose = point.Pose.MoveZ(20);
 
                         armExecutionData.TargetPoint[i] = point;
 
@@ -266,9 +268,9 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                 return null;
 
             var firstTargetUp = firstTarget.Clone();
-            firstTargetUp.Pose.Position.X -= safeUpZ;
+            firstTargetUp.Pose.Position.Z  += safeUpZ;
             var lastTargetUp = lastTarget.Clone();
-            lastTargetUp.Pose.Position.X -= safeUpZ;
+            lastTargetUp.Pose.Position.Z += safeUpZ;
 
             //RDP.Process procApproach = new RDP.Process
             //{
@@ -281,10 +283,20 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             //        }
             //    }
             //};
+
+            TargetPoint testTarget = new TargetPoint
+            {
+                Pose = _measurementData.MeasurementPoints[0].Pose.Clone(),
+                ExternalAxis = {_measurementData.ZeroOffsetX}
+            };
+            testTarget.Pose = testTarget.Pose.Multiply(_matWorldInWorkpiece);
             RDP.Process procApproach = process.Clone();
             procApproach.AddTag("Approach");
             var exeData = procApproach.ArmExecutePlan.ArmExecutionData[0];
             exeData.TargetPoint.Clear();
+            
+            exeData.TargetPoint.Add(testTarget);
+
             exeData.TargetPoint.Add(firstTargetUp);
             exeData.TargetPoint.Add(firstTarget);
 
