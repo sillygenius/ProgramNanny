@@ -41,18 +41,27 @@ namespace Robim.Execution.Planner
                 await _fileLock.WaitAsync(_lockTimeout);
                 try
                 {
-                    // 读取文件字节（与_resourceProxyDomainService.LoadContentByResourceIdAsync一致）
+                    // 读取文件字节
                     byte[] fileBytes = await File.ReadAllBytesAsync(filePath);
 
-                    // 转换为JSON字符串（与现有代码流程一致）
+                    // 转换为JSON字符串
                     string json = Encoding.UTF8.GetString(fileBytes);
                     var process = Utility.FromJson<Robim.Data.Process.Process>(json, true);
-                    Console.WriteLine($"[JSON缓存] 命中: {tag} | 大小: {fileBytes.Length / 1024}KB");
+
+                    var macroInfo = ParseMacroInfoFromTag(tag);
+
+                    // 添加详细的调试信息
+                    Console.WriteLine($"[规划数据] 命中 - " +
+                        $"macro: {macroInfo.SerialNumber}, " +
+                        $"{macroInfo.Position}, " +
+                        $"文件大小: {fileBytes.Length / 1024}KB, ");
+
+                    //Console.WriteLine($"[JSON缓存] 命中: {tag} | 大小: {fileBytes.Length / 1024}KB");
                     return CacheResult<TResult>.FromValue((TResult)(object)process, true);
                 }
                 catch (Exception ex) when (ex is JsonException || ex is InvalidOperationException)
                 {
-                    Console.WriteLine($"[JSON缓存] 文件损坏: {tag} | {ex.Message}");
+                    Console.WriteLine($"[规划数据] 文件损坏: {tag} | {ex.Message}");
                     File.Delete(filePath);
                 }
                 finally
@@ -62,7 +71,7 @@ namespace Robim.Execution.Planner
             }
 
             // 2. 计算并存储
-            Console.WriteLine($"[JSON缓存] 未命中: {tag}");
+            Console.WriteLine($"[规划数据] 未命中: {tag}");
             var computedResult = await computeFunc();
             await StoreValueAsync(filePath, computedResult);
             return CacheResult<TResult>.FromValue(computedResult);
@@ -89,6 +98,17 @@ namespace Robim.Execution.Planner
             {
                 _fileLock.Release();
             }
+        }
+
+        // 从tag中解析宏信息
+        private (string SerialNumber, string Position) ParseMacroInfoFromTag(string tag)
+        {
+            var parts = tag.Split('_');
+            if (parts.Length >= 3)
+            {
+                return (parts[1], parts[2]);
+            }
+            return ("Unknown", "Unknown");
         }
 
         public async Task<bool> ExistsAsync(string tag)
