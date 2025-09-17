@@ -1778,8 +1778,8 @@ namespace Robim.Execution.Test
                 MessageBox.Show($"读取文件：{ofd.FileName}，错误！");
                 return;
             }
-
-            var src = NestWorkflow.Executor.CutRobot.GenerateRobotProgram(proc);
+            var printRobot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            var src = printRobot.GenerateRobotProgram(proc);
             string srcFileName = Path.Combine(Path.GetDirectoryName(ofd.FileName), src.Name);
             System.IO.File.WriteAllText(srcFileName, src.Content);
             this.LogDebug($"生成{srcFileName}");
