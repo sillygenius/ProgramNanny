@@ -332,12 +332,12 @@ public class NestPlanner : INestPlanner
     /// </summary>
     /// <param name="keyObj"></param>
     /// <returns></returns>
-    private string GeneratePlanTag(object keyObj)
-    {
+    private string GeneratePlanTag(object keyObj, RDPC.Macro macro)
+    {       
         var json = System.Text.Json.JsonSerializer.Serialize(keyObj);
         using var sha = SHA256.Create();
         var hash = Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(json)));
-        return hash;
+        return $"Macro_{macro.SerialNumber}_{macro.Position}_{hash}";
     }
 
     /// <summary>
@@ -383,46 +383,46 @@ public class NestPlanner : INestPlanner
         //获取零件相对于套料的位置，以及宏相对于零件的位置
         var distanceInProfile = nest.GetPart(partIndex).DistanceInProfile;
         var originDistance = macro.OriginDistance;
-        
-        
-        
-        //float exchangeOriginDistance = 0;
-
-        // 如果是左端宏，使用右端宏的originDistance
-        //if (macro.Position == Macro.Types.Position.Left)
-        //{
-        //    // 查找同一零件的右端宏
-        //    var rightMacro = nest.GetPart(partIndex).RightMacro;
-
-        //    if (rightMacro != null)
-        //    {
-        //        exchangeOriginDistance = rightMacro.OriginDistance;
-        //    }
-        //}
-        //// 如果是右端宏，使用左端宏的originDistance
-        //else if (macro.Position == Macro.Types.Position.Right)
-        //{
-        //    // 查找同一零件的左端宏
-        //    var leftMacro = nest.GetPart(partIndex).LeftMacro;
-
-        //    if (leftMacro != null)
-        //    {
-        //        exchangeOriginDistance = leftMacro.OriginDistance;
-        //    }
-        //}
-        //else if (macro.Position == Macro.Types.Position.Mid)
-        //{
-        //    // TODO:观察中间宏的重定位
-        //    //var leftMacro = nest.GetPart(partIndex).LeftMacro;
-
-        //    //if (leftMacro != null)
-        //    //{
-        //    //    exchangeOriginDistance = leftMacro.OriginDistance;
-        //    //}
-        //}
 
 
-        totalDistance = (float)(-originDistance + distanceInProfile + partIndex * distance);
+        //20250917，工艺补偿了不同零件之间的间距，仅在外高桥适用，后续可能会修改
+        float exchangeOriginDistance = 0;
+
+        //如果是左端宏，使用右端宏的originDistance
+        if (macro.Position == Macro.Types.Position.Left)
+        {
+            // 查找同一零件的右端宏
+            var rightMacro = nest.GetPart(partIndex).RightMacro;
+
+            if (rightMacro != null)
+            {
+                exchangeOriginDistance = rightMacro.OriginDistance;
+            }
+        }
+        // 如果是右端宏，使用左端宏的originDistance
+        else if (macro.Position == Macro.Types.Position.Right)
+        {
+            // 查找同一零件的左端宏
+            var leftMacro = nest.GetPart(partIndex).LeftMacro;
+
+            if (leftMacro != null)
+            {
+                exchangeOriginDistance = leftMacro.OriginDistance;
+            }
+        }
+        else if (macro.Position == Macro.Types.Position.Mid)
+        {
+            // TODO:观察中间宏的重定位
+            //var leftMacro = nest.GetPart(partIndex).LeftMacro;
+
+            //if (leftMacro != null)
+            //{
+            //    exchangeOriginDistance = leftMacro.OriginDistance;
+            //}
+        }
+
+
+        totalDistance = (float)(exchangeOriginDistance + distanceInProfile + partIndex * distance);
 
         // 深拷贝原始对象
         var normalizedMacro = macro.Clone();
@@ -537,13 +537,7 @@ public class NestPlanner : INestPlanner
 
         // 创建深拷贝
         var restoredProcess = process.Clone();
-
-        //// 构建路径到修改值的映射字典（提高查找效率）
-        //var modDict = modifications.ToDictionary(
-        //    m => m.Path,
-        //    m => m.OriginalX,
-        //    StringComparer.OrdinalIgnoreCase);
-        // 构建路径到修改值和名称的映射字典
+        
         var modDict = modifications.ToDictionary(
             m => m.Path,
             m => (m.OriginalX, m.MoveLineName),
@@ -692,7 +686,7 @@ public class NestPlanner : INestPlanner
         };
 
         //生成标签
-        string tag = GeneratePlanTag(factors);
+        string tag = GeneratePlanTag(factors,macro);
 
 
         //保存重定位后的宏

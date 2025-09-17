@@ -145,10 +145,34 @@ namespace Robim.Execution.Planner
 
         private string GetCacheFilePath(string tag)
         {
-            using var sha256 = SHA256.Create();
-            var hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(tag));
-            var hashString = BitConverter.ToString(hashBytes).Replace("-", "").Substring(0, 16);
-            return Path.Combine(_cacheDirectory, $"{hashString}.json");
+            //using var sha256 = SHA256.Create();
+            //var hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(tag));
+            //var hashString = BitConverter.ToString(hashBytes).Replace("-", "").Substring(0, 16);
+            //return Path.Combine(_cacheDirectory, $"{hashString}.json");
+
+            // 提取关键信息：SerialNumber 和 Position
+            string[] cacheName = tag.Split('_');
+            if (cacheName.Length >= 3)
+            {
+                string serialNumber = cacheName[1]; 
+                string position = cacheName[2];   
+
+                // 计算短哈希（取前8位，避免文件名过长）
+                using var sha256 = SHA256.Create();
+                byte[] hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(tag));
+                string shortHash = BitConverter.ToString(hashBytes).Replace("-", "").Substring(0, 8); 
+
+                // 组合成文件名：Macro_SerialNumber_Position_ShortHash.json
+                return Path.Combine(_cacheDirectory, $"Macro_{serialNumber}_{position}_{shortHash}.json");
+            }
+
+            // 如果tag格式不符合预期，回退到纯哈希模式（保险逻辑）
+            using var fallbackSha = SHA256.Create();
+            var fallbackHash = BitConverter.ToString(fallbackSha.ComputeHash(Encoding.UTF8.GetBytes(tag)))
+                .Replace("-", "")
+                .Substring(0, 16);
+            return Path.Combine(_cacheDirectory, $"{fallbackHash}.json");
+
         }
 
         public void Dispose()
