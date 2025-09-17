@@ -143,6 +143,9 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         {
             _laserPlanes[i] = PlaneFrom3Point(param.MeasurementPoints[i].Pose, param.MeasurementPoints[i + 1].Pose, param.MeasurementPoints[i + 2].Pose);
         }
+
+        // 目前只用第一个激光平面
+        _printPoseInWorkpiece = _laserPlanes[0] * matWorldInWorkpiece;
     }
 
     public static RDP.Pose PlaneFrom3Point(RDP.Pose pose1, RDP.Pose pose2,RDP.Pose pose3)
@@ -218,7 +221,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         //point = WorkpieceToPrint(point);
                         point = TechToWorkpiece(point);
                         // 喷头抬高
-                        point.Pose = point.Pose.MoveZ(-20);
+                        point.Pose = point.Pose.MoveZ(-50);
 
                         armExecutionData.TargetPoint[i] = point;
 
@@ -302,9 +305,9 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             //scriptProcess.AddProc(RDP.ProcDeclareArmOffset.Create(ArmOffsetRefType.User, 58));
             scriptProcess.AddProc(procApproach);
-            scriptProcess.AddCustomCommand("CALL A_LNITAL_BIT");
+            //scriptProcess.AddCustomCommand("CALL A_LNITAL_BIT");
             scriptProcess.AddProc(process);
-            scriptProcess.AddCustomCommand("CALL A_LNITAL_BIT");
+            //scriptProcess.AddCustomCommand("CALL A_LNITAL_BIT");
             scriptProcess.AddProc(procLeave);
 
             scriptProcess.SetParam("group_mask", "1,1,*,*,*");

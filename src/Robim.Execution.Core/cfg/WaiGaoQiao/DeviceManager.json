@@ -378,8 +378,8 @@
 						"value": "DO7"
 					}
 				],
-				"UToolNum": "-1",
-				"UFrameNum": "-1",
+				"UToolNum": "1",
+				"UFrameNum": "2",
 				"ToolPRAddr": 52,
 				"FramePRAddr": 51,
 				"joint_groups": [
@@ -418,8 +418,20 @@
 								"index": 5
 							}
 						]
+					},
+					{
+						"group_id": 2,
+						"unit": "mm",
+						"Joints": [
+							{
+								"name": "J1",
+								"type": 1,
+								"index": 0
+							}
+						]
 					}
 				],
+
 				"upload_protocal": "FTP",
 				"upload_port": 21,
 				"upload_dir": "md:\\",
