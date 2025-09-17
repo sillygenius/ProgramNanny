@@ -1,4 +1,5 @@
-﻿using Robim.Data.Process;
+﻿using Org.BouncyCastle.Asn1.Mozilla;
+using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
@@ -401,6 +402,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public string GetSprayStr(int partIndex = -1)
         {
+            //return @"@PrintData|2.zhl@TXT1/|N1131-DH2P-LB37B-S3,QR1/|0-0-123,TXT2/|U-DNV/A36,TXT3/|250x9x14x16x12000,TXT4/|2503B0058";
             var nest = Nest;
             var part = Nest.Parts[partIndex];
             string timeString = DateTime.Now.ToString("yyMMddHHmm");
@@ -421,12 +423,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //船级社
             string certificate = Nest?.Certificate == "" ? "LR+CCS" : Nest?.Certificate; 
             string txt1 = $"{projectNumber}-{part.SerialNumber}";
-            string txt2 = $"{part.WorkingLacation}-{certificate}/{part.Quality}";
-            if(string.IsNullOrEmpty(txt2))
+            string workingLacation = part.WorkingLacation;
+            if (string.IsNullOrEmpty(workingLacation) || workingLacation=="空")
             {
-                txt2 = "LW";
-                log.Warn($"零件{part.SerialNumber}流向和材质为空，强制设置为LW");
+                workingLacation = "LW";
+                log.Warn($"零件{part.SerialNumber}流向为空，强制设置为LW");
             }
+            string txt2 = $"{workingLacation}-{certificate}/{part.Quality}";
+
             //string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
             string txt3 = $"{Nest?.Profile.Dimension}x{part.MLength}";
             string txt4 = $"{Nest?.SteelNumber}";
@@ -643,7 +647,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <param name="pose"></param>
         /// <param name="selfModify"></param>
         /// <returns></returns>
-        public RDP.Pose WorkpieceToPrint(RDP.Pose pose, bool selfModify = false)
+        public virtual RDP.Pose WorkpieceToPrint(RDP.Pose pose, bool selfModify = false)
         {
             RDP.Pose newPose = selfModify ? pose : pose.Clone();
 
@@ -728,9 +732,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             for(int i = 0;i < procList.Count; i ++)
             {
                 var scriptProcess = procList[i];
-                var src = NestWorkflow.Executor.CutRobot.GenerateRobotProgram(scriptProcess);
+                var src = printRobot.GenerateRobotProgram(scriptProcess);
                 this.LogInfo($"生成逆直线后处理{src.Name},开始上传...");
-                var bret = NestWorkflow.Executor.CutRobot.UploadScript(src);
+                var bret = printRobot.UploadScript(src);
                 if (!bret)
                 {
                     this.LogError($"逆直线后处理{src.Name}上传失败！停止执行。");
@@ -745,13 +749,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ActivityResult.Completed;
         }
 
+
+
         /// <summary>
         /// 因为喷码和喷逆直线都要用到，就把这里单独摘出来了
         /// </summary>
         /// <param name="scriptProcess"></param>
         /// <param name="part"></param>
         /// <param name="measureResult"></param>
-        double AddScriptParam(RDP.Process scriptProcess, Part part, float measureResult)
+        protected double AddScriptParam(RDP.Process scriptProcess, Part part, float measureResult)
         {
             //R[53]:喷码位喷码轴值=460+喷码位置-R[101]
             //R[50]:型材面板投影
@@ -796,7 +802,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// </summary>
         /// <param name="part"></param>
         /// <returns></returns>
-        public List<RDP.Process> GenBendingScript(Part part, float measureResult)
+        public virtual List<RDP.Process> GenBendingScript(Part part, float measureResult)
         {
             // 生成逆直线后处理的需求聊天记录
             // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ%2F42FisFgAM%3D
@@ -880,8 +886,59 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return procList;
         }
 
-        
 
+
+        public AdjustProcessParam ReadAdjustProcessParam()
+        {
+            string testFileName = @"D:/喷码机器人测量参数_TEST.json";
+            if (System.IO.File.Exists(testFileName))
+            {
+                return Robim.Data.Utility.FromJsonFile<AdjustProcessParam>(testFileName);
+            }
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            if (printRobot == null)
+            {
+                log.Error($"读取喷码机器人参数失败，喷码机器人未连接！");
+                return null;
+            }
+            var param = new AdjustProcessParam();
+            //printRobot.RpRobotInterface.WriteVar("R[229]", "6", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+            // 采集个数
+            int meausePointCount = printRobot.RpRobotInterface.ReadVarInt("R[229]");
+            log.Debug($"读取喷码机器人R[229]测量点个数:{meausePointCount}");
+            param.WorkpieceOriginPose = printRobot.RpRobotInterface.ReadVarPose($"PR[228]");
+            log.Debug($"读取喷码机器人PR[228]平面baseRef:{param.WorkpieceOriginPose.ToStr()}");
+            param.ZeroOffsetX = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
+            log.Debug($"读取喷码机器人R[101]端面offsetX:{param.ZeroOffsetX:F2}");
+            param.ZeroOffsetY = printRobot.RpRobotInterface.ReadVarFloat($"R[100]");
+            log.Debug($"读取喷码机器人R[100]端面offsetY:{param.ZeroOffsetY:F2}");
+
+            //float[] axisValues = new float[meausePointCount];
+            //RDP.Pose[] poses = new RDP.Pose[meausePointCount];
+            RDP.Pose[] laserPlane = new RDP.Pose[meausePointCount / 3];
+
+            for (int i = 0; i < meausePointCount; i++)
+            {
+                MeasurementWayPoint wp = new MeasurementWayPoint();
+                wp.IsMeasurementPoint = true;
+                wp.FaceType = FaceType.Flange;  // 测的都是腹板
+                wp.ExternalAixs = printRobot.RpRobotInterface.ReadVarFloat($"R[{250 + i}]");
+                wp.Pose = printRobot.RpRobotInterface.ReadVarPose($"PR[{230 + i}]");
+                log.Debug($"读取喷码点激光测量数据[{i}]:{wp.Pose.ToStr()}, exAxis={wp.ExternalAixs:F2}");
+                param.MeasurementPoints.Add(wp);
+
+                if (i > 0 && i % 3 == 0)
+                {
+                    int planeIndex = i / 3;
+
+                    //laserPlane[planeIndex] = 
+                }
+            }
+
+            DumpHelper.DumpMsg(param, "喷码机器人测量参数.json", true);
+
+            return param;
+        }
 
         #endregion ExecuteMethod
 

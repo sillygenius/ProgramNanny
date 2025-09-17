@@ -417,6 +417,17 @@
                 "index": 5
               }
             ]
+          },
+          {
+            "group_id": 2,
+            "unit": "mm",
+            "Joints": [
+              {
+                "name": "J1",
+                "type": 1,
+                "index": 0
+              }
+            ]
           }
         ],
         "upload_protocal": "FTP",
