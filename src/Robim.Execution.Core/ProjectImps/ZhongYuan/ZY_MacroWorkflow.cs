@@ -624,7 +624,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                     foreach (var bottomPose in bottomPoseQueue)
                     {
-                        bottomPose.Position.X += -1;
+                        bottomPose.Position.X += -0.5;
                     }
                     rightPose!.Position.X += 0.5;
                     leftPose!.Position.X += -1;
@@ -633,14 +633,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     //缩短零件长度
                     foreach (var bottomPose in bottomPoseQueue)
                     {
-                        bottomPose.Position.X += 0;
+                        bottomPose.Position.X += -1;
                     }
                     foreach (var midPose in midPoseQueue)
                     {
-                        midPose.Position.X += 0;
+                        midPose.Position.X += -1;
                     }
-                    rightPose!.Position.X += 0;
-                    leftPose!.Position.X += 0;
+                    rightPose!.Position.X += -1;
+                    leftPose!.Position.X += -1;
 
                     break;
                 case Macro.Types.Position.Mid:
@@ -648,7 +648,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case Macro.Types.Position.Right:
                     foreach (var bottomPose in bottomPoseQueue)
                     {
-                        bottomPose.Position.X += -1.5;
+                        bottomPose.Position.X += -2;
                     }
 
                     //foreach (var midPose in midPoseQueue)
