@@ -50,6 +50,12 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     RDP.Pose _printPoseInWorkpiece;
 
     RDP.Pose[] _laserPlanes;
+    RDP.Pose ToolTcp => _measurementData.RefSystem;
+
+    RDP.Pose GetRefSys(double x)
+    {
+        return _measurementData.MeasurementPoints[0].Pose;
+    }
 
     /// <summary>
     /// 从工件坐标到打印坐标
@@ -102,9 +108,29 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         return newTargetPoint;
     }
 
+    /// <summary>
+    /// 工艺坐标转点激光打点坐标系
+    /// </summary>
+    /// <param name="targetPoint"></param>
+    /// <returns></returns>
+    public RDP.TargetPoint TechToLaserPoint(RDP.TargetPoint targetPoint)
+    {
+        var newTargetPoint = targetPoint.Clone();
+
+        newTargetPoint.ExternalAxis.Add(_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
+        //newTargetPoint.ExternalAxis.Add(0);
+        //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
+        double y = newTargetPoint.Pose.Position.Y - Nest.Profile.WebProjectionWidth / 2;
+        newTargetPoint.Pose = RDP.Pose.Create();
+        newTargetPoint.Pose.Position.Y = y;
+
+        log.Debug($"喷码工艺坐标:{targetPoint.Pose.ToStr()} ->点激光打点坐标系:{newTargetPoint.Pose.ToStr()}, 外部轴:{newTargetPoint.ExternalAxis:F2}");
+
+        return newTargetPoint;
+    }
 
 
-    void SetMatrixWorkpieceInWorld(AdjustProcessParam param)
+    void InitParam(AdjustProcessParam param)
     {
         _measurementData = param;
 
@@ -174,7 +200,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
 
         var adustParam = ReadAdjustProcessParam();
-        SetMatrixWorkpieceInWorld(adustParam);
+        InitParam(adustParam);
 
 
         // 生成逆直线后处理的需求聊天记录
@@ -221,7 +247,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         //point.Pose.Position.X = _printPoseInWorkpiece.Position.X;
 
                         //point = WorkpieceToPrint(point);
-                        point = TechToWorkpiece(point);
+                        //point = TechToWorkpiece(point);
+                        point = TechToLaserPoint(point);
                         // 喷头抬高
                         point.Pose = point.Pose.MoveZ(20);
 
@@ -234,7 +261,10 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                     //armExecutionData.TargetPoint.Clear();
                     //armExecutionData.TargetPoint.AddRange(t);
 
-                    armExecutionData.RefSys = _measurementData.WorkpieceOriginPose;
+                    //armExecutionData.RefSys = _measurementData.WorkpieceOriginPose;
+                    armExecutionData.RefSys = GetRefSys(0);
+
+                    armExecutionData.Tools = ToolTcp;
                     //armExecutionData.RefSys = RDP.Pose.Create();
                 }
                 return true;
@@ -284,18 +314,19 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             //    }
             //};
 
-            TargetPoint testTarget = new TargetPoint
-            {
-                Pose = _measurementData.MeasurementPoints[0].Pose.Clone(),
-                ExternalAxis = {_measurementData.ZeroOffsetX}
-            };
-            testTarget.Pose = testTarget.Pose.Multiply(_matWorldInWorkpiece);
+
             RDP.Process procApproach = process.Clone();
             procApproach.AddTag("Approach");
             var exeData = procApproach.ArmExecutePlan.ArmExecutionData[0];
             exeData.TargetPoint.Clear();
-            
-            exeData.TargetPoint.Add(testTarget);
+
+            //TargetPoint testTarget = new TargetPoint
+            //{
+            //    Pose = _measurementData.MeasurementPoints[0].Pose.Clone(),
+            //    ExternalAxis = { _measurementData.ZeroOffsetX }
+            //};
+            //testTarget.Pose = testTarget.Pose.Multiply(_matWorldInWorkpiece);
+            //exeData.TargetPoint.Add(testTarget);
 
             exeData.TargetPoint.Add(firstTargetUp);
             exeData.TargetPoint.Add(firstTarget);
