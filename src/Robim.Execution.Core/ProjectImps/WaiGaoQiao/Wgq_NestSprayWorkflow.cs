@@ -120,7 +120,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         newTargetPoint.ExternalAxis.Add(_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
         //newTargetPoint.ExternalAxis.Add(0);
         //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
-        double y = newTargetPoint.Pose.Position.Y - Nest.Profile.WebProjectionWidth / 2;
+        double y = newTargetPoint.Pose.Position.Y + Nest.Profile.WebProjectionWidth / 2;
         newTargetPoint.Pose = RDP.Pose.Create();
         newTargetPoint.Pose.Position.Y = y;
 
@@ -186,6 +186,51 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         pose.Orientation = pose1.Orientation;
 
         return pose;
+    }
+
+
+    /// <summary>
+    /// 根据点激光的测量数据分割线段
+    /// </summary>
+    /// <param name="process"></param>
+    /// <returns></returns>
+    RDP.Process SplitLineByLaserData(RDP.ArmExecutionData exeData)
+    {
+        var groupsDict = _measurementData.MeasurementPoints.ToDictionary(
+            p => p.ExternalAixs,
+            p => new RDP.ArmExecutionData()
+            {
+                RefSys = p.Pose,
+                Type = ArmExecutionData.Types.Type.Line,
+                Tools = ToolTcp
+            }
+            );
+
+        foreach (var target in exeData.TargetPoint)
+        {
+            var ext = target.ExternalAxis[0];
+
+            // 找到和 b 最近的轴值
+            var closest = groupsDict
+                .OrderBy(a => Math.Abs(a.Key - ext))
+                .First();
+
+            closest.Value.TargetPoint.Add(target);
+        }
+
+        RDP.Process proc = new RDP.Process
+        {
+            ArmExecutePlan = new Robim.Data.Process.ProcArmExecutePlan()
+        };
+
+        foreach (var item in groupsDict.OrderBy(x=>x.Key))
+        {
+            if (item.Value.TargetPoint.Count < 1)
+                continue;
+            proc.ArmExecutePlan.ArmExecutionData.Add(item.Value);
+        }
+        
+        return proc;
     }
 
 
@@ -269,7 +314,11 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                 }
                 return true;
             });
+
+            process = SplitLineByLaserData(process.ArmExecutePlan.ArmExecutionData[0]);
             process.AddTag("coord");
+
+
             //foreach (var bendingTable in part.BendingTableGroup.BendingTable)
             //{
             //    Robim.Data.Process.ArmExecutionData armExecutionData = new Robim.Data.Process.ArmExecutionData();
@@ -294,6 +343,12 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             //approachExe?.ArmExecutionData[0].TargetPoint.Clear();
             //approachExe?.ArmExecutionData[0].TargetPoint.Add(firstPoint);
 
+            var firstExeData = process.ArmExecutePlan.ArmExecutionData.First().Clone();
+            var lastExeData = process.ArmExecutePlan.ArmExecutionData.Last().Clone();
+
+            firstTarget = firstExeData.TargetPoint.First();
+            lastTarget = lastExeData.TargetPoint.Last();
+
             if (null == firstTarget || null == lastTarget)
                 return null;
 
@@ -302,41 +357,53 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             var lastTargetUp = lastTarget.Clone();
             lastTargetUp.Pose.Position.Z += safeUpZ;
 
-            //RDP.Process procApproach = new RDP.Process
-            //{
-            //    ProcessSequence = new ProcessSequence
-            //    {
-            //        ProcessList =
-            //        {
-            //            RDP.Process.Create(ProcArmP2P.Create(firstTargetUp.Pose)),
+            firstExeData.TargetPoint.Clear();
+            firstExeData.TargetPoint.Add(firstTargetUp);
+            firstExeData.TargetPoint.Add(firstTarget);
 
-            //        }
-            //    }
-            //};
+            lastExeData.TargetPoint.Clear();
+            lastExeData.TargetPoint.Add(lastTarget);
+            lastExeData.TargetPoint.Add(lastTargetUp);
 
 
-            RDP.Process procApproach = process.Clone();
+            RDP.Process procApproach = new RDP.Process
+            {
+                ArmExecutePlan = new ProcArmExecutePlan
+                {
+                    ArmExecutionData =
+                    {
+                        firstExeData
+                    }
+                },
+                Tags = { "coord" }
+            };
+
             procApproach.AddTag("Approach");
-            var exeData = procApproach.ArmExecutePlan.ArmExecutionData[0];
-            exeData.TargetPoint.Clear();
+            //var exeData = procApproach.ArmExecutePlan.ArmExecutionData[0];
+            //exeData.TargetPoint.Clear();
 
-            //TargetPoint testTarget = new TargetPoint
-            //{
-            //    Pose = _measurementData.MeasurementPoints[0].Pose.Clone(),
-            //    ExternalAxis = { _measurementData.ZeroOffsetX }
-            //};
-            //testTarget.Pose = testTarget.Pose.Multiply(_matWorldInWorkpiece);
-            //exeData.TargetPoint.Add(testTarget);
 
-            exeData.TargetPoint.Add(firstTargetUp);
-            exeData.TargetPoint.Add(firstTarget);
+            //exeData.TargetPoint.Add(firstTargetUp);
+            //exeData.TargetPoint.Add(firstTarget);
 
-            RDP.Process procLeave = process.Clone();
+            //RDP.Process procLeave = process.Clone();
+            RDP.Process procLeave = new RDP.Process
+            {
+                ArmExecutePlan = new ProcArmExecutePlan
+                {
+                    ArmExecutionData =
+                    {
+                        lastExeData
+                    }
+                },
+                Tags = { "coord" }
+            };
+
             procLeave.AddTag("Leave");
-            exeData = procLeave.ArmExecutePlan.ArmExecutionData[0];
-            exeData.TargetPoint.Clear();
-            exeData.TargetPoint.Add(lastTarget);
-            exeData.TargetPoint.Add(lastTargetUp);
+            //exeData = procLeave.ArmExecutePlan.ArmExecutionData[0];
+            //exeData.TargetPoint.Clear();
+            //exeData.TargetPoint.Add(lastTarget);
+            //exeData.TargetPoint.Add(lastTargetUp);
 
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
