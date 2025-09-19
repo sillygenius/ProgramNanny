@@ -1526,6 +1526,9 @@ namespace Robim.Execution.Test
                 case "小车回Home":
                     await nestSprayWorkflow.RobotGoHome();
                     break;
+                case "设备回Home":
+                    await nestSprayWorkflow.RobotGoHomeAll();
+                    break;
                 case "启动打印":
                     printer.StartPrint();
                     break;
