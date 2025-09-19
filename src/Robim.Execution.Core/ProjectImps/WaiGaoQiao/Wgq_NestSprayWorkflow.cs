@@ -17,6 +17,7 @@ namespace Robim.Execution.ProfileCutting.WaiGaoQiao;
 public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestSprayWorkflow
 {
     #region Properties
+    protected Robim.Device.PLC.PlcHostService InkjetControlService = new Robim.Device.PLC.PlcHostService();
 
     #endregion  Properties
 
@@ -30,13 +31,119 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     {
 
     }
-    #endregion  Constructor
 
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        DeviceManager = NestWorkflow.DeviceManager;
+        Executor = NestWorkflow.Executor;
+        CuttingProcessClient = NestWorkflow.CuttingProcessClient;
+
+        // 初始化plc服务
+        var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+        InkjetControlService.Init(NodeID_喷墨控制字节, NodeID_上位机喷墨状态字节, plc, OnInkjetControlCmd, OnBeforeInkjetControlAck);
+    }
+    #endregion  Constructor
 
     #region EventHandler
 
 
+    //int unloadPartIdx = -1;
+    byte _inkjetControlParam = 0;
+    //string unloadNestId = "";
+    protected async Task<int> OnBeforeInkjetControlAck(int cmd)
+    {
+        //unloadPartIdx = await UnloadService.ReadValueAsync<Int16>(ZYB_NodeID_出料工位零件索引);
+        _inkjetControlParam = await InkjetControlService.ReadValueAsync<Byte>(NodeID_喷墨参数字节);
+        //unloadNestId = await UnloadService.ReadValueAsync<string>(ZYB_NodeID_出料工位型材ID);
+        //this.LogInfo($"读取到[出料工位零件索引]={unloadPartIdx},[出料参数字节]={unloadParam}, [出料工位型材ID]={unloadNestId}。");
+        return 0;
+    }
+
+    /// <summary>
+    /// 下料命令处理
+    /// </summary>
+    /// <param name="cmd"></param>
+    /// <returns></returns>
+    protected async Task<int> OnInkjetControlCmd(int cmd)
+    {
+        this.LogInfo($"OnInkjetControlCmd喷墨控制服务:开始");
+        var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+
+        // Step1 读取 下料参数
+        //int partIdx = await UnloadService.ReadValueAsync<Int16>(ZYB_NodeID_出料工位零件索引);
+        //byte param = await UnloadService.ReadValueAsync<Byte>(ZYB_NodeID_出料参数字节);
+        //int partIdx = unloadPartIdx;
+        byte param = _inkjetControlParam;
+
+        上位机喷墨状态字节_Value status = 上位机喷墨状态字节_Value.状态正常;
+        ActivityResult ret = ActivityResult.Completed;
+
+        喷墨参数字节_Value inkjetParam = (喷墨参数字节_Value)param;
+        // 1   零件出料
+        // 2   余料出料
+        if (喷墨参数字节_Value.开始喷墨 == inkjetParam)
+        {
+            this.LogInfo($"执行开始喷墨");
+            // 写入后处理正在执行状态
+            var bret = await InkjetControlService.WriteStatusByteAsync((byte)上位机喷墨状态字节_Value.正在执行后处理);
+            if (!bret)
+            {
+                status = 上位机喷墨状态字节_Value.执行错误;
+                return (int)status;
+            }
+
+            var printRet = printer.StartPrint();
+
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Warn($"喷码软件开始失败，返回值={printRet}");
+                status = 上位机喷墨状态字节_Value.开始喷墨失败;
+            }
+            else
+            {
+                log.Info($"开始喷墨成功。");
+                status = 上位机喷墨状态字节_Value.执行完成;
+            }
+        }
+        else if (喷墨参数字节_Value.停止喷墨 == inkjetParam)
+        {
+            this.LogInfo($"执行停止喷墨。");
+            // 写入后处理正在执行状态
+            var bret = await InkjetControlService.WriteStatusByteAsync((byte)上位机喷墨状态字节_Value.正在执行后处理);
+            if (!bret)
+            {
+                status = 上位机喷墨状态字节_Value.执行错误;
+                return (int)status;
+            }
+
+            var printRet = printer.StopPrint();
+
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Warn($"喷码软件停止失败，返回值={printRet}");
+                status = 上位机喷墨状态字节_Value.停止喷墨失败;
+            }
+            else
+            {
+                log.Info($"停止喷墨成功。");
+                status = 上位机喷墨状态字节_Value.执行完成;
+            }
+        }
+        else
+        {
+            this.LogWarn($"不支持的喷墨参数={param}, 无法执行。");
+            status = 上位机喷墨状态字节_Value.参数不支持;
+            return (int)status;
+        }
+
+        return (int)status;
+    }
+
+
     #endregion EventHandler
+
 
 
 
