@@ -517,14 +517,14 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             scriptProcess.ProcessSequence.Name = $"RP_BENDING_CURVE";
 
             // 写型材和零件信息
-            AddScriptParam(scriptProcess, part, measureResult);
+            //AddScriptParam(scriptProcess, part, measureResult);
 
 
             //scriptProcess.AddProc(RDP.ProcDeclareArmOffset.Create(ArmOffsetRefType.User, 58));
             scriptProcess.AddProc(procApproach);
-            //scriptProcess.AddCustomCommand("CALL A_LNITAL_BIT");
+            scriptProcess.AddCustomCommand("CALL A_INKJET_START");
             scriptProcess.AddProc(process);
-            //scriptProcess.AddCustomCommand("CALL A_LNITAL_BIT");
+            scriptProcess.AddCustomCommand("CALL A_LINKING_STOP");
             scriptProcess.AddProc(procLeave);
 
             scriptProcess.SetParam("group_mask", "1,1,*,*,*");
@@ -537,7 +537,6 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         return procList;
 
     }
-
 
     /// <summary>
     /// 点激光测量
@@ -556,7 +555,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
         var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
 
-        var aRet = await CallPostScript($"画线点激光测量", "RP_LASER_MEASUREMENT", "A_LINKING",
+        var aRet = await CallPostScript($"画线点激光测量", "RP_LASER_MEASUREMENT", "A_LINKING_COLLECT_MAIN",
         (Robim.Data.Process.Process scriptProcess) =>
         {
             AddSetVar(scriptProcess, 63, Nest.Profile.ActualLength, "型材理论长度");

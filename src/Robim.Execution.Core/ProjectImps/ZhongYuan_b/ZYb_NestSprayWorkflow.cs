@@ -662,7 +662,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// </summary>
         /// <param name="partIndex"></param>
         /// <returns></returns>
-        public async Task<ActivityResult> PrintBendingLine(int partIndex = -1)
+        public virtual async Task<ActivityResult> PrintBendingLine(int partIndex = -1)
         {
             if (null == Nest)
             {
@@ -744,6 +744,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 {
                     this.LogInfo($"逆直线后处理{src.Name},上传成功。");
                 }
+                var startExtAxis = scriptProcess.FindFirst<RDP.ProcArmExecutePlan>().ArmExecutionData.First().TargetPoint.First().ExternalAxis.First();
+                var aRet = await CallPostScript($"逆置线绘制", "RP_PRINT_BENDING", "A_LINKING",
+                    (Robim.Data.Process.Process scriptProcess) =>
+                    {
+                        AddSetVar(scriptProcess, 227, (float)startExtAxis, "逆直线起点外部轴值");
+
+                    });
+
             }    
 
             return ActivityResult.Completed;
