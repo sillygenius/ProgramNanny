@@ -1499,6 +1499,7 @@ namespace Robim.Execution.Test
 
             Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow nestWorkflow = NestWorkflow.Instance as Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow;
             Robim.Execution.ProfileCutting.ZhongYuan_b.NestSprayWorkflow nestSprayWorkflow = nestWorkflow.NestSprayWorkflow as Robim.Execution.ProfileCutting.ZhongYuan_b.NestSprayWorkflow;
+            Robim.Execution.ProfileCutting.WaiGaoQiao.NestSprayWorkflow nestSprayWorkflowWGQ = nestWorkflow.NestSprayWorkflow as Robim.Execution.ProfileCutting.WaiGaoQiao.NestSprayWorkflow;
             if (null == nestWorkflow || null == nestSprayWorkflow)
             {
                 this.LogError($"这不是中远B的项目！");
@@ -1543,8 +1544,14 @@ namespace Robim.Execution.Test
                 case "画逆直线":
                     await nestSprayWorkflow.PrintBendingLine(nestWorkflow.NestSprayWorkflow.CurPartIndex);
                     break;
-                case "读取激光测量值":
-                    nestSprayWorkflow.ReadAdjustProcessParam();
+                case "点激光测量":
+                    if(nestSprayWorkflowWGQ is null)
+                    {
+                        this.LogError($"这不是外高桥的项目！");
+                        return;
+                    }
+                    //nestSprayWorkflow.ReadAdjustProcessParam();
+                    await nestSprayWorkflowWGQ.LaserMeasurement();
                     break;
                 case "板卡连续打印":
                     //printer.StopPrint();

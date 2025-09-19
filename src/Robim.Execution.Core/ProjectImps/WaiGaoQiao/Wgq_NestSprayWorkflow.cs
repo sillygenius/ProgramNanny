@@ -538,6 +538,40 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
     }
 
+
+    /// <summary>
+    /// 点激光测量
+    /// </summary>
+    /// <returns></returns>
+    public async Task<ActivityResult> LaserMeasurement()
+    {
+        if (null == Nest)
+        {
+            this.LogError("没加载喷码Nest");
+            return ActivityResult.Failed;
+        }
+        var nest = Nest;
+
+
+        var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+        var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+
+        var aRet = await CallPostScript($"画线点激光测量", "RP_LASER_MEASUREMENT", "A_LINKING",
+        (Robim.Data.Process.Process scriptProcess) =>
+        {
+            AddSetVar(scriptProcess, 63, Nest.Profile.ActualLength, "型材理论长度");
+
+        });
+
+        if (!aRet.IsCompleted)
+        {
+            this.LogError($"画线点激光测量失败，返回结果：{aRet}。");
+        }
+
+        return aRet;
+    }
+
+
     #endregion ExecuteMethod
 
     }
