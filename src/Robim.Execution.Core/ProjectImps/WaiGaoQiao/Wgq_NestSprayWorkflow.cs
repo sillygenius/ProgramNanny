@@ -32,6 +32,14 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
     }
 
+    public override bool Init()
+    {
+        base.Init();
+
+        Initialize();
+        return true;
+    }
+
     public override void Initialize()
     {
         base.Initialize();
@@ -402,7 +410,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         //point = TechToWorkpiece(point);
                         point = TechToLaserPoint(point);
                         // 喷头抬高
-                        point.Pose = point.Pose.MoveZ(20);
+                        point.Pose = point.Pose.MoveZ(10);
 
                         armExecutionData.TargetPoint[i] = point;
 
