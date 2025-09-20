@@ -695,42 +695,42 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
 
             var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
-            //// 1.喷码软件停止
-            //var printRet = printer.StopPrint();
-            //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-            //{
-            //    log.Warn($"喷码软件停止失败，返回值={printRet}");
-            //}
-            // 2.切换连续打印模式
-            var printRet = printer.PrintMethodContinuous();
-            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-            {
-                log.Error($"切换分页打印模式失败，返回值={printRet}");
-                return ActivityResult.Failed;
-            }
-            //// 3.喷码软件启动
-            //printRet = printer.StartPrint();
-            //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-            //{
-            //    log.Error($"喷码软件启动失败，返回值={printRet}");
-            //    return ActivityResult.Failed;
-            //}
-            //// 4.发送逆直线模板
-            string sprayStr = $"@PrintData|3.zhl@$$$$";
-            this.LogInfo($"发送零件[{partIndex + 1}]喷逆直线模板命令:{sprayStr}");
-            printRet = printer.SendCmd(sprayStr);
-            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-            {
-                log.Error($"发送逆直线模板失败，返回值={printRet}");
-                return ActivityResult.Failed;
-            }
-
 
             // 生成逆直线后处理
             var procList = GenBendingScript(part, measureResult);
 
             for(int i = 0;i < procList.Count; i ++)
             {
+                //// 1.喷码软件停止
+                //var printRet = printer.StopPrint();
+                //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                //{
+                //    log.Warn($"喷码软件停止失败，返回值={printRet}");
+                //}
+                // 2.切换连续打印模式
+                var printRet = printer.PrintMethodContinuous();
+                if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                {
+                    log.Error($"切换连续打印模式失败，返回值={printRet}");
+                    return ActivityResult.Failed;
+                }
+                //// 3.喷码软件启动
+                //printRet = printer.StartPrint();
+                //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                //{
+                //    log.Error($"喷码软件启动失败，返回值={printRet}");
+                //    return ActivityResult.Failed;
+                //}
+                //// 4.发送逆直线模板
+                string sprayStr = $"@PrintData|3.zhl@$$$$";
+                this.LogInfo($"发送零件[{partIndex + 1}]喷逆直线模板命令:{sprayStr}");
+                printRet = printer.SendCmd(sprayStr);
+                if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                {
+                    log.Error($"发送逆直线模板失败，返回值={printRet}");
+                    return ActivityResult.Failed;
+                }
+
                 var scriptProcess = procList[i];
                 var src = printRobot.GenerateRobotProgram(scriptProcess);
                 this.LogInfo($"生成逆直线后处理{src.Name},开始上传...");

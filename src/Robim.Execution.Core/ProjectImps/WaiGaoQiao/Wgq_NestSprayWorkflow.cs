@@ -467,58 +467,59 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             if (null == firstTarget || null == lastTarget)
                 return null;
 
-            var firstTargetUp = firstTarget.Clone();
-            firstTargetUp.Pose.Position.Z  += safeUpZ;
-            var lastTargetUp = lastTarget.Clone();
-            lastTargetUp.Pose.Position.Z += safeUpZ;
+
+            // 划线路径前后都需要增加100mm的距离进行加速
+            var firstTargetLeft100mm = firstTarget.Clone();
+            firstTargetLeft100mm.ExternalAxis[0] += 100;
+            var lastTargetRight100mm = lastTarget.Clone();
+            lastTargetRight100mm.ExternalAxis[0] -= 100;
+
+            // 抬高到安全高度
+            var firstTargetLeftUp = firstTargetLeft100mm.Clone();
+            firstTargetLeftUp.Pose.Position.Z  += safeUpZ;
+            var lastTargetRightUp = lastTargetRight100mm.Clone();
+            lastTargetRightUp.Pose.Position.Z += safeUpZ;
 
             firstExeData.TargetPoint.Clear();
-            firstExeData.TargetPoint.Add(firstTargetUp);
-            firstExeData.TargetPoint.Add(firstTarget);
-
             lastExeData.TargetPoint.Clear();
-            lastExeData.TargetPoint.Add(lastTarget);
-            lastExeData.TargetPoint.Add(lastTargetUp);
+            var firstExeData1 = firstExeData.Clone();
+            var lastExeData1 = lastExeData.Clone();
+            var firstExeData2 = firstExeData.Clone();
+            var lastExeData2 = lastExeData.Clone();
+
+            firstExeData1.TargetPoint.Add(firstTargetLeftUp);
+            firstExeData1.TargetPoint.Add(firstTargetLeft100mm);
+            firstExeData2.TargetPoint.Add(firstTargetLeft100mm);
+            firstExeData2.TargetPoint.Add(firstTarget);
+
+            lastExeData1.TargetPoint.Add(lastTarget);
+            lastExeData1.TargetPoint.Add(lastTargetRight100mm);
+            lastExeData2.TargetPoint.Add(lastTargetRight100mm);
+            lastExeData2.TargetPoint.Add(lastTargetRightUp);
 
 
-            RDP.Process procApproach = new RDP.Process
+            var createProcess = (RDP.ArmExecutionData exeData, string name) =>
             {
-                ArmExecutePlan = new ProcArmExecutePlan
+                RDP.Process proc = new RDP.Process
                 {
-                    ArmExecutionData =
+                    ArmExecutePlan = new ProcArmExecutePlan
                     {
-                        firstExeData
-                    }
-                },
-                Tags = { "coord" }
+                        ArmExecutionData =
+                        {
+                            exeData
+                        }
+                    },
+                    Tags = { name, "coord" }
+                };
+                return proc;
             };
 
-            procApproach.AddTag("Approach");
-            //var exeData = procApproach.ArmExecutePlan.ArmExecutionData[0];
-            //exeData.TargetPoint.Clear();
+            RDP.Process procApproach1 = createProcess(firstExeData1, "Approach1");
+            RDP.Process procApproach2 = createProcess(firstExeData2, "Approach2");
+            RDP.Process procLeave1 = createProcess(firstExeData1, "Leave1");
+            RDP.Process procLeave2 = createProcess(firstExeData2, "Leave2");
 
 
-            //exeData.TargetPoint.Add(firstTargetUp);
-            //exeData.TargetPoint.Add(firstTarget);
-
-            //RDP.Process procLeave = process.Clone();
-            RDP.Process procLeave = new RDP.Process
-            {
-                ArmExecutePlan = new ProcArmExecutePlan
-                {
-                    ArmExecutionData =
-                    {
-                        lastExeData
-                    }
-                },
-                Tags = { "coord" }
-            };
-
-            procLeave.AddTag("Leave");
-            //exeData = procLeave.ArmExecutePlan.ArmExecutionData[0];
-            //exeData.TargetPoint.Clear();
-            //exeData.TargetPoint.Add(lastTarget);
-            //exeData.TargetPoint.Add(lastTargetUp);
 
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
@@ -529,11 +530,16 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
 
             //scriptProcess.AddProc(RDP.ProcDeclareArmOffset.Create(ArmOffsetRefType.User, 58));
-            scriptProcess.AddProc(procApproach);
+            scriptProcess.AddProc(procApproach1);               // 划线起点过渡段
+            scriptProcess.AddCustomCommand("CALL A_UV_OPEN");   // 调用打开UV灯程序
+            scriptProcess.AddProc(procApproach2);               // 加速段
             scriptProcess.AddCustomCommand("CALL A_INKJET_START");
             scriptProcess.AddProc(process);
             scriptProcess.AddCustomCommand("CALL A_LINKING_STOP");
-            scriptProcess.AddProc(procLeave);
+            scriptProcess.AddProc(procLeave1);                  // 划线引出段
+            scriptProcess.AddCustomCommand("CALL A_UV_CLOSE");   // 调用关闭UV灯程序
+            scriptProcess.AddProc(procLeave2);                  // 结束过渡段
+
 
             scriptProcess.SetParam("group_mask", "1,1,*,*,*");
             procList.Add(scriptProcess);
