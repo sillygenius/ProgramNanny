@@ -456,6 +456,21 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return (ret == Device.InkjetPrinter.XinShanLianPUV.RetValue.Success) ? ActivityResult.Completed : ActivityResult.Failed;
         }
 
+        public async Task<ActivityResult> WritePrinterCurveContent()
+        {
+            var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+
+            string sprayStr = $"@PrintData|3.zhl@$$$$";
+            this.LogInfo($"发送喷逆直线模板命令:{sprayStr}");
+            var printRet = printer.SendCmd(sprayStr);
+            if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+            {
+                log.Error($"发送逆直线模板失败，返回值={printRet}");
+                return ActivityResult.Failed;
+            }
+            return ActivityResult.Completed;
+        }
+
         /// <summary>
         /// 进行二维码喷码
         /// </summary>
@@ -722,12 +737,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //    return ActivityResult.Failed;
                 //}
                 //// 4.发送逆直线模板
-                string sprayStr = $"@PrintData|3.zhl@$$$$";
-                this.LogInfo($"发送零件[{partIndex + 1}]喷逆直线模板命令:{sprayStr}");
-                printRet = printer.SendCmd(sprayStr);
-                if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                //string sprayStr = $"@PrintData|3.zhl@$$$$";
+                //this.LogInfo($"发送零件[{partIndex + 1}]喷逆直线模板命令:{sprayStr}");
+                //printRet = printer.SendCmd(sprayStr);
+                //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                //{
+                //    log.Error($"发送逆直线模板失败，返回值={printRet}");
+                //    return ActivityResult.Failed;
+                //}
+
+                var aret = await WritePrinterCurveContent();
+                if(!aret.IsCompleted)
                 {
-                    log.Error($"发送逆直线模板失败，返回值={printRet}");
                     return ActivityResult.Failed;
                 }
 

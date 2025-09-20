@@ -470,9 +470,9 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             // 划线路径前后都需要增加100mm的距离进行加速
             var firstTargetLeft100mm = firstTarget.Clone();
-            firstTargetLeft100mm.ExternalAxis[0] += 100;
+            firstTargetLeft100mm.ExternalAxis[0] -= 100;
             var lastTargetRight100mm = lastTarget.Clone();
-            lastTargetRight100mm.ExternalAxis[0] -= 100;
+            lastTargetRight100mm.ExternalAxis[0] += 100;
 
             // 抬高到安全高度
             var firstTargetLeftUp = firstTargetLeft100mm.Clone();
@@ -537,7 +537,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             scriptProcess.AddProc(process);
             scriptProcess.AddCustomCommand("CALL A_LINKING_STOP");
             scriptProcess.AddProc(procLeave1);                  // 划线引出段
-            scriptProcess.AddCustomCommand("CALL A_UV_CLOSE");   // 调用关闭UV灯程序
+            scriptProcess.AddCustomCommand("CALL A_UV_CLOSE");  // 调用关闭UV灯程序
             scriptProcess.AddProc(procLeave2);                  // 结束过渡段
 
 
