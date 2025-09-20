@@ -729,13 +729,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     log.Error($"切换连续打印模式失败，返回值={printRet}");
                     return ActivityResult.Failed;
                 }
-                //// 3.喷码软件启动
-                //printRet = printer.StartPrint();
-                //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
-                //{
-                //    log.Error($"喷码软件启动失败，返回值={printRet}");
-                //    return ActivityResult.Failed;
-                //}
+                // 3.喷码软件启动
+                printRet = printer.StartPrint();
+                if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                {
+                    log.Error($"喷码软件启动失败，返回值={printRet}");
+                    return ActivityResult.Failed;
+                }
                 //// 4.发送逆直线模板
                 //string sprayStr = $"@PrintData|3.zhl@$$$$";
                 //this.LogInfo($"发送零件[{partIndex + 1}]喷逆直线模板命令:{sprayStr}");

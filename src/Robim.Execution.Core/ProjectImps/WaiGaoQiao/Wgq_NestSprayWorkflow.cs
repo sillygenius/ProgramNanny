@@ -469,16 +469,16 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
 
             // 划线路径前后都需要增加100mm的距离进行加速
-            var firstTargetLeft100mm = firstTarget.Clone();
-            firstTargetLeft100mm.ExternalAxis[0] -= 100;
-            var lastTargetRight100mm = lastTarget.Clone();
-            lastTargetRight100mm.ExternalAxis[0] += 100;
+            var firstTargetRight100mm = firstTarget.Clone();
+            firstTargetRight100mm.ExternalAxis[0] -= 100;
+            var lastTargetLeft100mm = lastTarget.Clone();
+            lastTargetLeft100mm.ExternalAxis[0] += 100;
 
             // 抬高到安全高度
-            var firstTargetLeftUp = firstTargetLeft100mm.Clone();
-            firstTargetLeftUp.Pose.Position.Z  += safeUpZ;
-            var lastTargetRightUp = lastTargetRight100mm.Clone();
-            lastTargetRightUp.Pose.Position.Z += safeUpZ;
+            var firstTargetRightUp = firstTargetRight100mm.Clone();
+            firstTargetRightUp.Pose.Position.Z  += safeUpZ;
+            var lastTargetLeftUp = lastTargetLeft100mm.Clone();
+            lastTargetLeftUp.Pose.Position.Z += safeUpZ;
 
             firstExeData.TargetPoint.Clear();
             lastExeData.TargetPoint.Clear();
@@ -487,15 +487,15 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             var firstExeData2 = firstExeData.Clone();
             var lastExeData2 = lastExeData.Clone();
 
-            firstExeData1.TargetPoint.Add(firstTargetLeftUp);
-            firstExeData1.TargetPoint.Add(firstTargetLeft100mm);
-            firstExeData2.TargetPoint.Add(firstTargetLeft100mm);
+            firstExeData1.TargetPoint.Add(firstTargetRightUp);
+            firstExeData1.TargetPoint.Add(firstTargetRight100mm);
+            firstExeData2.TargetPoint.Add(firstTargetRight100mm);
             firstExeData2.TargetPoint.Add(firstTarget);
 
             lastExeData1.TargetPoint.Add(lastTarget);
-            lastExeData1.TargetPoint.Add(lastTargetRight100mm);
-            lastExeData2.TargetPoint.Add(lastTargetRight100mm);
-            lastExeData2.TargetPoint.Add(lastTargetRightUp);
+            lastExeData1.TargetPoint.Add(lastTargetLeft100mm);
+            lastExeData2.TargetPoint.Add(lastTargetLeft100mm);
+            lastExeData2.TargetPoint.Add(lastTargetLeftUp);
 
 
             var createProcess = (RDP.ArmExecutionData exeData, string name) =>
@@ -516,10 +516,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             RDP.Process procApproach1 = createProcess(firstExeData1, "Approach1");
             RDP.Process procApproach2 = createProcess(firstExeData2, "Approach2");
-            RDP.Process procLeave1 = createProcess(firstExeData1, "Leave1");
-            RDP.Process procLeave2 = createProcess(firstExeData2, "Leave2");
-
-
+            RDP.Process procLeave1 = createProcess(lastExeData1, "Leave1");
+            RDP.Process procLeave2 = createProcess(lastExeData2, "Leave2");
 
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
