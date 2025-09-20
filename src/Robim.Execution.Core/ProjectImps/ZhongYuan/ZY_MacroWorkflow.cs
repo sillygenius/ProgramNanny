@@ -418,7 +418,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case Profile.Types.ShapeType.H:
                 case Profile.Types.ShapeType.U:
                     HHardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
-                    //HSinglePointHardCompensation(workeProcess, this.Macro.Position);
+                    HSinglePointHardCompensation(workeProcess, this.Macro.Position);
                     break;
                 case Profile.Types.ShapeType.Rhs:
                     RHSHardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
@@ -679,10 +679,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 case Macro.Types.Position.Left:
                     leftPose!.Position.X += 0;
+                    leftPose!.Position.Z += 0.5;
                     rightPose!.Position.X += 0;
+                    rightPose!.Position.Z += 0.5;
                     foreach (var midPose in midPoseQueue)
                     {
-                        midPose!.Position.Z += -6;
+                        midPose!.Position.Z += 0;
                         midPose!.Position.X += 0;
                     }
                     break;
@@ -692,11 +694,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 case Macro.Types.Position.Right:
                     foreach (var midPose in midPoseQueue)
                     {
-                        midPose!.Position.Z += -2;
+                        midPose!.Position.Z += 0;
                         midPose!.Position.X += 0;
                     }
                     leftPose!.Position.X += 0;
+                    leftPose!.Position.Z += 0.5;
                     rightPose!.Position.X += 0;
+                    rightPose!.Position.Z += 0.5;
                     break;
                 default:
                     break;
@@ -1176,13 +1180,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                     {
                                         FaceType? loc = null;
 
-                                        if (data.TargetPoint[0].Pose.Position.Y < this.Nest.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z > this.Nest.Profile.IdealHeight)
+                                        if (data.TargetPoint[0].Pose.Position.Y > 0 
+                                            && data.TargetPoint[0].Pose.Position.Y < this.Nest?.Profile.IdealWidth)
                                             loc = FaceType.ProfileHMid;
-                                        else if (data.TargetPoint[0].Pose.Position.Y < this.Nest.Profile.IdealWidth && data.TargetPoint[0].Pose.Position.Z < 0)
+                                        else if (data.TargetPoint[0].Pose.Position.Y < this.Nest?.Profile.IdealWidth 
+                                            && data.TargetPoint[0].Pose.Position.Z < 0)
                                             loc = FaceType.ProfileHBottom;
                                         else if (data.TargetPoint[0].Pose.Position.Y < 0)
                                             loc = FaceType.ProfileHRight;
-                                        else if (data.TargetPoint[0].Pose.Position.Y > this.Nest.Profile.IdealWidth)
+                                        else if (data.TargetPoint[0].Pose.Position.Y > this.Nest?.Profile.IdealWidth)
                                             loc = FaceType.ProfileHLeft;
 
                                         foreach (var targetPoint in data.TargetPoint)
@@ -1198,7 +1204,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                                                         break;
                                                     case FaceType.ProfileHMid:
-
+                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-3f);
                                                         break;
                                                     case FaceType.ProfileHBottom:
 
