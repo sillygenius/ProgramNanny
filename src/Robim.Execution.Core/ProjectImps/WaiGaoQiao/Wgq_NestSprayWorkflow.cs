@@ -533,7 +533,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             scriptProcess.AddProc(procApproach1);               // 划线起点过渡段
             scriptProcess.AddCustomCommand("CALL A_UV_OPEN");   // 调用打开UV灯程序
             scriptProcess.AddProc(procApproach2);               // 加速段
-            scriptProcess.AddCustomCommand("CALL A_INKJET_START");
+            scriptProcess.AddCustomCommand("CALL A_LINKING_START");
             scriptProcess.AddProc(process);
             scriptProcess.AddCustomCommand("CALL A_LINKING_STOP");
             scriptProcess.AddProc(procLeave1);                  // 划线引出段
