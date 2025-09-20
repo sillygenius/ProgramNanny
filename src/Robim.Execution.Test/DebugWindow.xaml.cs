@@ -1535,8 +1535,11 @@ namespace Robim.Execution.Test
                 case "停止打印":
                     printer.StopPrint();
                     break;
-                case "内容发送":
+                case "喷码内容发送":
                     await nestSprayWorkflow.WritePrinterContent(nestWorkflow.NestSprayWorkflow.CurPartIndex);
+                    break;
+                case "画线内容发送":
+                    await nestSprayWorkflow.WritePrinterCurveContent();
                     break;
                 case "状态获取":
                     printer.GetStatus();
