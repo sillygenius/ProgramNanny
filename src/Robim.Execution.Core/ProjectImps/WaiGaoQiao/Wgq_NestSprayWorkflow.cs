@@ -418,9 +418,10 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         firstTarget ??= point;
                         lastTarget = point;
                     }
-                    //var t = armExecutionData.TargetPoint.Clone().Reverse();
-                    //armExecutionData.TargetPoint.Clear();
-                    //armExecutionData.TargetPoint.AddRange(t);
+                    // 倒顺序一下
+                    var t = armExecutionData.TargetPoint.Clone().Reverse();
+                    armExecutionData.TargetPoint.Clear();
+                    armExecutionData.TargetPoint.AddRange(t);
 
                     //armExecutionData.RefSys = _measurementData.WorkpieceOriginPose;
                     armExecutionData.RefSys = GetRefSys(0);
