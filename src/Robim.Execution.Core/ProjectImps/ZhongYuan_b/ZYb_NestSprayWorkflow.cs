@@ -703,6 +703,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             var part = nest.Parts[partIndex];
             this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}");
 
+            if(part.BendingTableGroup == null || part.BendingTableGroup.ContourCurves.Count < 1)
+            {
+                this.LogWarn($"零件[{partIndex + 1}]没有逆直线数据，跳过喷逆直线");
+                return ActivityResult.Completed;
+            }
+
             var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
             this.LogDebug($"开始读取R[101]");
             float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
