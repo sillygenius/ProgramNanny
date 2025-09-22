@@ -699,9 +699,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return ActivityResult.Failed;
             }
             CurPartIndex = partIndex;
+            // 逆直线是零件从后往前喷的
+            var part = nest.Parts[nest.Parts.Count - 1 - partIndex];
 
-            var part = nest.Parts[partIndex];
-            this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}");
+            this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}。PS：逆直线是零件顺序是从后往前喷的");
 
             if(part.BendingTableGroup == null || part.BendingTableGroup.ContourCurves.Count < 1)
             {
