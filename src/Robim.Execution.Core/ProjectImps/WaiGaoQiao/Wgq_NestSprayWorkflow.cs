@@ -89,8 +89,6 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         ActivityResult ret = ActivityResult.Completed;
 
         喷墨参数字节_Value inkjetParam = (喷墨参数字节_Value)param;
-        // 1   零件出料
-        // 2   余料出料
         if (喷墨参数字节_Value.开始喷墨 == inkjetParam)
         {
             this.LogInfo($"执行开始喷墨");
@@ -231,8 +229,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     public RDP.TargetPoint TechToLaserPoint(RDP.TargetPoint targetPoint)
     {
         var newTargetPoint = targetPoint.Clone();
-
-        double extAxis = Nest.Profile.RawLength - (_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
+        //double remnentLen = Nest.Profile.RawLength - Nest.Profile.UsedLength;
+        double extAxis = Nest.Profile.RawLength - targetPoint.Pose.Position.X + _measurementData.ZeroOffsetX;// - remnentLen;
         newTargetPoint.ExternalAxis.Add(extAxis);
         //newTargetPoint.ExternalAxis.Add(0);
         //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
