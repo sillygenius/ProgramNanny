@@ -232,7 +232,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     {
         var newTargetPoint = targetPoint.Clone();
 
-        newTargetPoint.ExternalAxis.Add(_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
+        double extAxis = Nest.Profile.RawLength - (_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
+        newTargetPoint.ExternalAxis.Add(extAxis);
         //newTargetPoint.ExternalAxis.Add(0);
         //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
         double y = newTargetPoint.Pose.Position.Y + Nest.Profile.WebProjectionWidth / 2;
