@@ -228,6 +228,9 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     /// <returns></returns>
     public RDP.TargetPoint TechToLaserPoint(RDP.TargetPoint targetPoint)
     {
+        // y方向的补偿偏移值
+        double yCompOffset = 0;
+
         var newTargetPoint = targetPoint.Clone();
         //double remnentLen = Nest.Profile.RawLength - Nest.Profile.UsedLength;
         double extAxis = Nest.Profile.RawLength - targetPoint.Pose.Position.X + _measurementData.ZeroOffsetX;// - remnentLen;
@@ -235,6 +238,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         //newTargetPoint.ExternalAxis.Add(0);
         //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
         double y = newTargetPoint.Pose.Position.Y + Nest.Profile.WebProjectionWidth / 2;
+        y += yCompOffset;
+
         newTargetPoint.Pose = RDP.Pose.Create();
         newTargetPoint.Pose.Position.Y = y;
 
