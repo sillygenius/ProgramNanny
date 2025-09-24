@@ -132,7 +132,7 @@ public interface IComputationCache
     /// <param name="computeFunc">实际的计算函数</param>
     /// <param name="forceRecompute">是否强制重新计算</param>
     /// <returns>缓存结果包装器</returns>
-    Task<CacheResult<TResult>> GetOrComputeAsync<TResult>(string tag, Func<Task<TResult>> computeFunc, bool forceRecompute = false);
+    Task<CacheResult<TResult>> GetOrComputeAsync<TResult>(object tag, Func<Task<TResult>> computeFunc, bool forceRecompute = false);
 
     /// <summary>
     /// 判断某个tag的缓存是否存在。

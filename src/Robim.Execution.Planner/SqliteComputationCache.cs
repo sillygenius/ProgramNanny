@@ -47,12 +47,14 @@ namespace Robim.Execution.Planner
         }
 
         public async Task<CacheResult<TResult>> GetOrComputeAsync<TResult>(
-            string tag,
+            object objTag,
             Func<Task<TResult>> computeFunc,
             bool forceRecompute = false)
         {
+            string tag = objTag.ToString();
             if (!await _lock.WaitAsync(_lockTimeout))
             {
+              
                 Console.WriteLine($"[SQLite缓存] 获取锁超时: Key={tag} | 等待时间: {_lockTimeout}");
                 throw new TimeoutException("获取数据库锁超时");
             }

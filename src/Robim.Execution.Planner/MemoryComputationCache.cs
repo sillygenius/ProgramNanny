@@ -13,10 +13,11 @@ namespace Robim.Execution.Planner
         private readonly ConcurrentDictionary<string, object> _cache = new();
 
         public  Task<CacheResult<TResult>> GetOrComputeAsync<TResult>(
-            string tag,
+            object objTag,
             Func<Task<TResult>> computeFunc,
             bool forceRecompute = false)
-        {
+        {          
+            string tag = objTag.ToString();
             //如果不强制重算，并且能查到缓存结果
             if (!forceRecompute && _cache.TryGetValue(tag, out var cached))
             {
