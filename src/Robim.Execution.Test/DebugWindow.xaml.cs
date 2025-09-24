@@ -23,6 +23,7 @@ using ILoggerHost = RP.Log.ILoggerHost;
 using System.Net.Sockets;
 using Robim.Device.Plasma;
 using Robim.Execution.Test.Monitor.zhongyuan_a;
+using HelixToolkit.Wpf.SharpDX;
 
 namespace Robim.Execution.Test
 {
@@ -1575,14 +1576,6 @@ namespace Robim.Execution.Test
         #region 重连
         private async void btnReconn_click(object obj, RoutedEventArgs e)
         {
-            var ret = await MacroWorkflow.RunAsync(Actions.NextPointArc);
-            //ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
-            var bret = await NestWorkflow.WaitForRobotFinish(ret, false);
-            return;
-            NestWorkflow.State = ActivityState.AllCompleted;
-            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
-            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
-            return;
             this.LogInfo("设备重连");
             var device = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
             var device_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>();
@@ -1590,6 +1583,16 @@ namespace Robim.Execution.Test
             this.LogInfo("机器人重连：" + res);
             res = await device.reconnect();
             this.LogInfo("喷码机重连：" + res);
+        }
+
+        //跳点切割
+        private async void OnbtnCutting_click(object obj, RoutedEventArgs e) 
+        {
+            var ret = await MacroWorkflow.RunAsync(Actions.NextPointArc);
+            //ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
+            var bret = await NestWorkflow.WaitForRobotFinish(ret, false);
+            if (bret != true)
+                Logger.Error("跳点切割执行失败");
         }
 
         private async void TriggerException(object o, RoutedEventArgs e) 

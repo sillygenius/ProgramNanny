@@ -89,8 +89,6 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         ActivityResult ret = ActivityResult.Completed;
 
         喷墨参数字节_Value inkjetParam = (喷墨参数字节_Value)param;
-        // 1   零件出料
-        // 2   余料出料
         if (喷墨参数字节_Value.开始喷墨 == inkjetParam)
         {
             this.LogInfo($"执行开始喷墨");
@@ -230,12 +228,23 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     /// <returns></returns>
     public RDP.TargetPoint TechToLaserPoint(RDP.TargetPoint targetPoint)
     {
-        var newTargetPoint = targetPoint.Clone();
+        // y方向的补偿偏移值
+        double yCompOffset = 0;
 
-        newTargetPoint.ExternalAxis.Add(_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
+        var newTargetPoint = targetPoint.Clone();
+        //double remnentLen = Nest.Profile.RawLength - Nest.Profile.UsedLength;
+        double extAxis = Nest.Profile.RawLength - targetPoint.Pose.Position.X + _measurementData.ZeroOffsetX;// - remnentLen;
+        newTargetPoint.ExternalAxis.Add(extAxis);
         //newTargetPoint.ExternalAxis.Add(0);
         //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
-        double y = newTargetPoint.Pose.Position.Y + Nest.Profile.WebProjectionWidth / 2;
+        // Y坐标取反
+        double y = -(newTargetPoint.Pose.Position.Y + Nest.Profile.WebProjectionWidth / 2);
+        y += yCompOffset;
+
+        double yError = ErrorCompensator.Instance.GetError(targetPoint.Pose.Position.X);
+        log.Debug($"在X={targetPoint.Pose.Position.X:F2}处：Y误差补偿值:{yError:F2}mm");
+        y -= yError;
+
         newTargetPoint.Pose = RDP.Pose.Create();
         newTargetPoint.Pose.Position.Y = y;
 
@@ -417,9 +426,10 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         firstTarget ??= point;
                         lastTarget = point;
                     }
-                    //var t = armExecutionData.TargetPoint.Clone().Reverse();
-                    //armExecutionData.TargetPoint.Clear();
-                    //armExecutionData.TargetPoint.AddRange(t);
+                    // 倒顺序一下
+                    var t = armExecutionData.TargetPoint.Clone().Reverse();
+                    armExecutionData.TargetPoint.Clear();
+                    armExecutionData.TargetPoint.AddRange(t);
 
                     //armExecutionData.RefSys = _measurementData.WorkpieceOriginPose;
                     armExecutionData.RefSys = GetRefSys(0);

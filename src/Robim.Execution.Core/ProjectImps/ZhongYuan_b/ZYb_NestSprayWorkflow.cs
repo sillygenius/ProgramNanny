@@ -578,6 +578,17 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return aRet;
             }
 
+
+            // ------------- 临时延时 -------------
+            int delaySeconds = 10;
+            if (delaySeconds > 0)
+            {
+                log.Warn($"临时延时{delaySeconds}秒，用于喷码时序问题测试！");
+                Task.Delay(1000 * delaySeconds).Wait();
+                log.Info($"临时延时{delaySeconds}秒，完成。");
+            }
+            // ------------- 临时延时 -------------
+
             var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
 
             aRet = await CallPostScript($"零件[{partIndex + 1}]喷码", "RP_PRINT_QRCODE", "A_INKJET_AUTO",
@@ -687,6 +698,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             var nest = Nest;
 
+            DumpHelper.DumpMsg(nest, "逆直线Nest.json");
+
             if (-1 == partIndex)
             {
                 partIndex = CurPartIndex;
@@ -699,9 +712,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return ActivityResult.Failed;
             }
             CurPartIndex = partIndex;
-
             var part = nest.Parts[partIndex];
-            this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}");
+
+            this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}。distance_in_profile={part.DistanceInProfile:F2}");
 
             if(part.BendingTableGroup == null || part.BendingTableGroup.ContourCurves.Count < 1)
             {
