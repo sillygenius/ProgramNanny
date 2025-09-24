@@ -679,13 +679,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 case Macro.Types.Position.Left:
                     leftPose!.Position.X += 0;
-                    leftPose!.Position.Z += 0.5;
+                    leftPose!.Position.Z += 0;
                     rightPose!.Position.X += 0;
-                    rightPose!.Position.Z += 0.5;
+                    rightPose!.Position.Z += -1.5;
                     foreach (var midPose in midPoseQueue)
                     {
                         midPose!.Position.Z += 0;
                         midPose!.Position.X += 0;
+                        midPose!.Position.Y += 2;
                     }
                     break;
                 case Macro.Types.Position.Mid:
@@ -696,11 +697,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     {
                         midPose!.Position.Z += 0;
                         midPose!.Position.X += 0;
+                        midPose!.Position.Y += 2;
                     }
                     leftPose!.Position.X += 0;
-                    leftPose!.Position.Z += 0.5;
+                    leftPose!.Position.Z += 0;
                     rightPose!.Position.X += 0;
-                    rightPose!.Position.Z += 0.5;
+                    rightPose!.Position.Z += 0;
                     break;
                 default:
                     break;
@@ -1180,10 +1182,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                     {
                                         FaceType? loc = null;
 
-                                        if (data.TargetPoint[0].Pose.Position.Y > 0 
+                                        if (data.TargetPoint[0].Pose.Position.Y > 0
                                             && data.TargetPoint[0].Pose.Position.Y < this.Nest?.Profile.IdealWidth)
                                             loc = FaceType.ProfileHMid;
-                                        else if (data.TargetPoint[0].Pose.Position.Y < this.Nest?.Profile.IdealWidth 
+                                        else if (data.TargetPoint[0].Pose.Position.Y < this.Nest?.Profile.IdealWidth
                                             && data.TargetPoint[0].Pose.Position.Z < 0)
                                             loc = FaceType.ProfileHBottom;
                                         else if (data.TargetPoint[0].Pose.Position.Y < 0)
@@ -1204,7 +1206,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                                                         break;
                                                     case FaceType.ProfileHMid:
-                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-3f);
+                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-4.5f);
                                                         break;
                                                     case FaceType.ProfileHBottom:
 
