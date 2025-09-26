@@ -454,8 +454,10 @@ public class NestPlanner : INestPlanner
         double edgeDistance = nest.NestParam.EdgeDistance;
         //零件间距
         double partClearance = nest.NestParam.PartClearance;
-        //零件总间距
-        partClearance *= (nest.Parts.Count - 1);
+
+        //double test1 = nest.NestParam.PartClearance;
+        ////零件总间距
+        //partClearance *= (nest.Parts.Count - 1);
         //TODO:坡口零件间距???,怎么放在公式中
         double bevelPartClearance = nest.NestParam.BevelPartClearance;
         //型材的实际长度
@@ -464,7 +466,7 @@ public class NestPlanner : INestPlanner
         double distance = 0;
         if (totalPartsCount > 1)
         {
-            distance = (usedLength - sumLengthParts - edgeDistance - partClearance) / (totalPartsCount - 1);
+            distance = (usedLength - sumLengthParts - edgeDistance - partClearance* (totalPartsCount - 1)) / (totalPartsCount - 1);
         }
         if (totalPartsCount == 1)
         {
@@ -482,8 +484,17 @@ public class NestPlanner : INestPlanner
         //从机械臂往零件方向看时，宏相对于零件的位置
         var relativeDistance = partLength - originDistance;
 
-        totalDistance = (float)(relativeDistance + distanceInProfile + partIndex * distance - rawLength);
+        // 计算当前零件之前的所有零件长度之和
+        float sumPreviousPartsLength = nest.Parts.Take(partIndex).Sum(part => part.Length);
+        // 计算当前零件之前的所有零件间距之和
+        double sumPreviousPartClearances = partIndex * partClearance;
 
+
+        //totalDistance = (float)(relativeDistance + distanceInProfile + partIndex * distance - rawLength);
+        //20250924重定位新修正
+        totalDistance = (float)(relativeDistance + edgeDistance + sumPreviousPartsLength + sumPreviousPartClearances - rawLength);
+
+        
 
         // 深拷贝原始对象
         var normalizedMacro = macro.Clone();
@@ -1214,7 +1225,7 @@ public class NestPlanner : INestPlanner
 
 
         //保存重定位后的宏
-        //DumpHelper.DumpMsg(adjustedMacro.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustMacro.json", true);
+        DumpHelper.DumpMsg(adjustedMacro.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustMacro.json", true);
 
         //重定位宏的project，包含过渡段
         var adjustedMacroProject = new RDP.Project
@@ -1245,6 +1256,10 @@ public class NestPlanner : INestPlanner
                     PlanFactors = factors
                 };
             });
+            if (planResult.Value.Process == null)
+            {
+                Console.WriteLine($"当前宏规划失败：{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.Position}");
+            }
 
 
             //var planResult = await _computationCache.GetOrComputeAsync<RDP.Process>(tag, async () =>
@@ -1323,7 +1338,7 @@ public class NestPlanner : INestPlanner
                     // 外部轴：米转毫米
                     convertedFirstPositions.Add(originalValue * 1000);
                 }
-                else if (jointName.Contains("cutter_joint"))
+                else 
                 {
                     // 旋转关节：弧度转角度
                     convertedFirstPositions.Add(originalValue * (180 / Math.PI));
@@ -1370,7 +1385,7 @@ public class NestPlanner : INestPlanner
                         // 米转毫米
                         previousMacroLastJointState.Position[i] *= 1000;
                     }
-                    else if (jointName.Contains("cutter_joint"))
+                    else 
                     {
                         // 弧度转角度
                         previousMacroLastJointState.Position[i] *= (180 / Math.PI);
@@ -1405,10 +1420,18 @@ public class NestPlanner : INestPlanner
                 Workpiece = nest.Workpiece,
                 Process = previousMacroLastWaypointProcess
             };
+            Console.WriteLine($"开始规划过渡段：{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.Position}| 时间: {DateTime.Now:HH:mm:ss.fff}");
+            DumpHelper.DumpMsg(previousMacroLastWaypointProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn.json", true);
+
             #endregion
 
             #region 规划当前宏的上一个过渡段并保存，startJoint为上一个宏的终点
             var continuousStartProjectResult = await _robotPlanner.PlanAndGetResultAsync(continuousProjectIn, previousMacroLastJointState);
+            if(continuousStartProjectResult == null)
+            {
+                Console.WriteLine($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.Position}过渡段规划失败");
+            }
+
             var continuousStartProcessResult = continuousStartProjectResult.Process;
             //DumpHelper.DumpMsg(continuousStartProcessResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continiousProcessResult.json", true);
             if (continuousStartProcessResult != null)
@@ -1476,7 +1499,7 @@ public class NestPlanner : INestPlanner
                             // 米转毫米
                             curMacroLastJointState.Position[i] *= 1000;
                         }
-                        else if (jointName.Contains("cutter_joint"))
+                        else 
                         {
                             // 弧度转角度
                             curMacroLastJointState.Position[i] *= (180 / Math.PI);
