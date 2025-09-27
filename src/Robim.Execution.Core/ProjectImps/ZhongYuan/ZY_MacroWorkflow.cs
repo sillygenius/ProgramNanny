@@ -500,7 +500,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     foreach (var midPose in midPoseQueue)
                     {
                         //midPose.Position.X += deltX;
-                        //midPose.Position.Y -= deltY;
+                        midPose.Position.Y -= deltY;
                         if (leftFirePose.HasTag("Top"))
                         {
                             midPose.Position.Z -= deltTopZ;
@@ -518,7 +518,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     foreach (var bottomPose in bottomPoseQueue)
                     {
                         //bottomPose.Position.X += deltX;
-                        //bottomPose.Position.Y -= deltY;
+                        bottomPose.Position.Y -= deltY;
                         if (leftFirePose.HasTag("Top"))
                         {
                             bottomPose.Position.Z -= deltTopZ;
@@ -674,35 +674,74 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// <param name="rightPose"></param>
         private void HHardFrameCompensation(Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
         {
+            var hardCompensationList = this.Nest?.Compensation.HCompensation.HardCompensationList;
 
             switch (macro.Position)
             {
                 case Macro.Types.Position.Left:
-                    leftPose!.Position.X += 0;
-                    leftPose!.Position.Z += 0;
-                    rightPose!.Position.X += 0;
-                    rightPose!.Position.Z += -1.5;
-                    foreach (var midPose in midPoseQueue)
                     {
-                        midPose!.Position.Z += 0;
-                        midPose!.Position.X += 0;
-                        midPose!.Position.Y += 2;
+                        var leftHardCompensationList = hardCompensationList?.Where(x => x.Positon == (int)Macro.Types.Position.Left);
+                        var leftFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHLeft);
+                        var midFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHMid);
+                        var bottomFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHBottom);
+                        var rightFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHRight);
+
+                        leftPose!.Position.X += leftFaceCompensation?.OffsetX ?? 0;
+                        leftPose!.Position.Y += leftFaceCompensation?.OffsetY ?? 0;
+                        leftPose!.Position.Z += leftFaceCompensation?.OffsetZ ?? 0;
+
+                        foreach (var midPose in midPoseQueue)
+                        {
+                            midPose!.Position.X += midFaceCompensation?.OffsetX ?? 0;
+                            midPose!.Position.Y += midFaceCompensation?.OffsetY ?? 0;
+                            midPose!.Position.Z += midFaceCompensation?.OffsetZ ?? 0;
+                        }
+
+                        foreach (var bottomPose in bottomPoseQueue)
+                        {
+                            bottomPose!.Position.X += bottomFaceCompensation?.OffsetX ?? 0;
+                            bottomPose!.Position.Y += bottomFaceCompensation?.OffsetY ?? 0;
+                            bottomPose!.Position.Z += bottomFaceCompensation?.OffsetZ ?? 0;
+                        }
+
+                        rightPose!.Position.X += rightFaceCompensation?.OffsetX ?? 0;
+                        rightPose!.Position.Y += rightFaceCompensation?.OffsetY ?? 0;
+                        rightPose!.Position.Z += rightFaceCompensation?.OffsetZ ?? 0;
                     }
                     break;
                 case Macro.Types.Position.Mid:
 
                     break;
                 case Macro.Types.Position.Right:
-                    foreach (var midPose in midPoseQueue)
                     {
-                        midPose!.Position.Z += 0;
-                        midPose!.Position.X += 0;
-                        midPose!.Position.Y += 2;
+                        var rightHardCompensationList = hardCompensationList?.Where(x => x.Positon == (int)Macro.Types.Position.Right);
+                        var leftFaceCompensation = rightHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHLeft);
+                        var midFaceCompensation = rightHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHMid);
+                        var bottomFaceCompensation = rightHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHBottom);
+                        var rightFaceCompensation = rightHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHRight);
+
+                        leftPose!.Position.X += leftFaceCompensation?.OffsetX ?? 0;
+                        leftPose!.Position.Y += leftFaceCompensation?.OffsetY ?? 0;
+                        leftPose!.Position.Z += leftFaceCompensation?.OffsetZ ?? 0;
+
+                        foreach (var midPose in midPoseQueue)
+                        {
+                            midPose!.Position.X += midFaceCompensation?.OffsetX ?? 0;
+                            midPose!.Position.Y += midFaceCompensation?.OffsetY ?? 0;
+                            midPose!.Position.Z += midFaceCompensation?.OffsetZ ?? 0;
+                        }
+
+                        foreach (var bottomPose in bottomPoseQueue)
+                        {
+                            bottomPose!.Position.X += bottomFaceCompensation?.OffsetX ?? 0;
+                            bottomPose!.Position.Y += bottomFaceCompensation?.OffsetY ?? 0;
+                            bottomPose!.Position.Z += bottomFaceCompensation?.OffsetZ ?? 0;
+                        }
+
+                        rightPose!.Position.X += rightFaceCompensation?.OffsetX ?? 0;
+                        rightPose!.Position.Y += rightFaceCompensation?.OffsetY ?? 0;
+                        rightPose!.Position.Z += rightFaceCompensation?.OffsetZ ?? 0;
                     }
-                    leftPose!.Position.X += 0;
-                    leftPose!.Position.Z += 0;
-                    rightPose!.Position.X += 0;
-                    rightPose!.Position.Z += 0;
                     break;
                 default:
                     break;
