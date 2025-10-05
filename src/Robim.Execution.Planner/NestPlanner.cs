@@ -220,22 +220,29 @@ public class NestPlanner : INestPlanner
     public async Task<RDPC.Nest> PlanAsync(RDPC.Nest nest)
     {
 
-
-        for (int partIndex = 0; partIndex < nest.Parts.Count; partIndex++)
+        try
         {
-            RDPC.Part part = nest.GetPart(partIndex);
-
-            for (int macroIndex = 0; macroIndex < part.MacroCount; macroIndex++)
+            for (int partIndex = 0; partIndex < nest.Parts.Count; partIndex++)
             {
-                await PlanMacroAsync(nest, partIndex, macroIndex);
+                RDPC.Part part = nest.GetPart(partIndex);
+
+                for (int macroIndex = 0; macroIndex < part.MacroCount; macroIndex++)
+                {
+                    await PlanMacroAsync(nest, partIndex, macroIndex);
+                }
             }
+            //return await Task.FromResult<RDPC.Nest>(null);
+
+            //// 整合所有规划结果到最终的nest
+            //return CombineAllPlanResults(nest);
+
+            return nest;
         }
-        //return await Task.FromResult<RDPC.Nest>(null);
-
-        //// 整合所有规划结果到最终的nest
-        //return CombineAllPlanResults(nest);
-
-        return nest;
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Nest 规划失败，回退到备用方案: {ex.Message}");
+            return null; // 返回 null，让外层调用 `GenerateArmPlanDataAsync` 回退到备用方案
+        }
     }
 
 
@@ -486,15 +493,18 @@ public class NestPlanner : INestPlanner
 
         // 计算当前零件之前的所有零件长度之和
         float sumPreviousPartsLength = nest.Parts.Take(partIndex).Sum(part => part.Length);
-        // 计算当前零件之前的所有零件间距之和
+        // 计算当前零件之前的所有零件间距之和（不包括工艺补偿的间距）
         double sumPreviousPartClearances = partIndex * partClearance;
+
+        // 计算当前零件之前的所有零件间距之和（包括工艺补偿的间距）
+        double sumPreviousClearances = partIndex * (partClearance+ distance);
 
 
         //totalDistance = (float)(relativeDistance + distanceInProfile + partIndex * distance - rawLength);
         //20250924重定位新修正
-        totalDistance = (float)(relativeDistance + edgeDistance + sumPreviousPartsLength + sumPreviousPartClearances - rawLength);
+        //totalDistance = (float)(relativeDistance + edgeDistance + sumPreviousPartsLength + sumPreviousPartClearances - rawLength);
 
-        
+        totalDistance = (float)(relativeDistance + edgeDistance + sumPreviousPartsLength + sumPreviousClearances- relativeDistance);
 
         // 深拷贝原始对象
         var normalizedMacro = macro.Clone();
@@ -1215,9 +1225,8 @@ public class NestPlanner : INestPlanner
         // 检查标签是否有效
         if (tag == "Invalid_Macro_Tag")
         {
-            var errorMsg = $"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position} 的标签生成失败，终止规划";
-            Console.WriteLine(errorMsg);
-            throw new InvalidOperationException(errorMsg);
+            Console.WriteLine($"当前宏规划失败：{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.Position}");
+            throw new Exception("宏规划失败，回退到备用方案");
         }
 
         //20250923
@@ -1258,7 +1267,7 @@ public class NestPlanner : INestPlanner
             });
             if (planResult.Value.Process == null)
             {
-                Console.WriteLine($"当前宏规划失败：{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.Position}");
+                throw new InvalidOperationException($"当前宏规划失败:{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.Position}");
             }
 
 
@@ -1344,6 +1353,8 @@ public class NestPlanner : INestPlanner
                     convertedFirstPositions.Add(originalValue * (180 / Math.PI));
                 }
             }
+
+
 
             #region 创建当前宏的上一个过渡段的project
             // 上一个宏的最后一个点位
