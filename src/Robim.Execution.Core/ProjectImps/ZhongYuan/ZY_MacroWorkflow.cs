@@ -1055,8 +1055,34 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return midPose;
         }
 
-        private (Matrix<double> leftTransform, Matrix<double> middleTransform, Matrix<double> rightTransform) GetTransform(Compensate compensate, Compensate.PlaneData leftPlane, Compensate.PlaneData middlePlane, Compensate.PlaneData rightPlane, Pose? refSys)
+        private (Matrix<double> leftTransform, Matrix<double> middleTransform, Matrix<double> rightTransform) GetTransform(Compensate compensate, Compensate.PlaneData leftPlaneOrigin, Compensate.PlaneData middlePlaneOrigin, Compensate.PlaneData rightPlaneOrigin, Pose? refSys)
         {
+
+            Compensate.PlaneData leftPlane = new()
+            {
+                cutExt = leftPlaneOrigin.cutExt,
+                laserExt = leftPlaneOrigin.laserExt,
+                LowerEdge = leftPlaneOrigin.LowerEdge,
+                PlanePoints = leftPlaneOrigin.PlanePoints,
+                UpperEdge = leftPlaneOrigin.UpperEdge,
+            };
+            Compensate.PlaneData middlePlane = new()
+            {
+                cutExt = middlePlaneOrigin.cutExt,
+                laserExt = middlePlaneOrigin.laserExt,
+                LowerEdge = middlePlaneOrigin.LowerEdge,
+                PlanePoints = middlePlaneOrigin.PlanePoints,
+                UpperEdge = middlePlaneOrigin.UpperEdge,
+            };
+            Compensate.PlaneData rightPlane = new()
+            {
+                cutExt = rightPlaneOrigin.cutExt,
+                laserExt = rightPlaneOrigin.laserExt,
+                LowerEdge = rightPlaneOrigin.LowerEdge,
+                PlanePoints = rightPlaneOrigin.PlanePoints,
+                UpperEdge = rightPlaneOrigin.UpperEdge,
+            };
+
             var matrix4x4 = refSys.ToMatrix4x4();
 
             //理想坐标系
@@ -1245,7 +1271,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                                                         break;
                                                     case FaceType.ProfileHMid:
-                                                        targetPoint.Pose = targetPoint.Pose.MoveZ(-4.5f);
+                                                        //targetPoint.Pose = targetPoint.Pose.MoveZ(-4.5f);
                                                         break;
                                                     case FaceType.ProfileHBottom:
 
