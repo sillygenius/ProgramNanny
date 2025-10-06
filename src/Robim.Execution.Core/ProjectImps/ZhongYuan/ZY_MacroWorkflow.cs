@@ -500,7 +500,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     foreach (var midPose in midPoseQueue)
                     {
                         //midPose.Position.X += deltX;
-                        midPose.Position.Y -= deltY;
+                        //midPose.Position.Y -= deltY;
                         if (leftFirePose.HasTag("Top"))
                         {
                             midPose.Position.Z -= deltTopZ;
@@ -518,7 +518,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     foreach (var bottomPose in bottomPoseQueue)
                     {
                         //bottomPose.Position.X += deltX;
-                        bottomPose.Position.Y -= deltY;
+                        //bottomPose.Position.Y -= deltY;
                         if (leftFirePose.HasTag("Top"))
                         {
                             bottomPose.Position.Z -= deltTopZ;
