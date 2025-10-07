@@ -395,6 +395,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var rightPlane = activityContext.HasParam("RightPlaneData") ? activityContext.GetParam<Compensate.PlaneData>("RightPlaneData") : null;
             var leftFirePose = activityContext.HasParam("LeftFirePose") ? activityContext.GetParam<Pose>("LeftFirePose") : null;
             var rightFirePose = activityContext.HasParam("RightFirePose") ? activityContext.GetParam<Pose>("RightFirePose") : null;
+
+            var userFramePose = activityContext.HasParam("UserFramePose") ? activityContext.GetParam<Pose>("UserFramePose") : null;
+            var worldFramePose = activityContext.HasParam("WorldFramePose") ? activityContext.GetParam<Pose>("WorldFramePose") : null;
+
             var robot = activityContext.Executor.CutRobot;
 
             //机器人坐标系下，外部轴实际方向
@@ -411,7 +415,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var (leftPose, midPoseQueue, bottomPoseQueue, rightPose, _, _, _, _) = GetPose(compensate, macroProcess, leftPlane, middlePlane, rightPlane);
 
             //对点激光补偿进行二次补偿
-            SecondaryCompensation(leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
+            SecondaryCompensation(userFramePose, worldFramePose, leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
 
             switch (this.Nest?.Profile.Type)
             {
@@ -439,7 +443,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// <param name="rightPose"></param>
         /// <param name="workeProcess"></param>
         /// <exception cref="Exception"></exception>
-        private void SecondaryCompensation(Pose? leftFirePose, Pose? rightFirePose, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose, RDP.Process workeProcess)
+        private void SecondaryCompensation(Pose? userFramePose,
+                                                Pose? worldFramePose,
+                                                Pose? leftFirePose,
+                                                Pose? rightFirePose,
+                                                ref Pose? leftPose,
+                                                ref Queue<Pose> midPoseQueue,
+                                                ref Queue<Pose> bottomPoseQueue,
+                                                ref Pose? rightPose,
+                                                RDP.Process workeProcess)
         {
             if (leftFirePose == null || rightFirePose == null)
                 throw new Exception("找不到点激光采样的左右翼板的起弧点，不能进行动态硬补偿!");
@@ -460,6 +472,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             if (rightPose!=null)
                 rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
             {
+                #region leftFirePose
                 TargetPoint? lp = null;
                 switch (this.Nest?.Profile.Type)
                 {
@@ -533,9 +546,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         CheckPoseDeltValue(bottomPose, deltX, deltY, deltTopZ, deltBottomZ);
                     }
                 }
+                #endregion
             }
 
             {
+                #region rightFirePose
                 TargetPoint? rp = null;
                 switch (this.Nest?.Profile.Type)
                 {
@@ -590,6 +605,49 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     //}
                     //}
 
+                }
+                #endregion
+            }
+            {
+
+                TargetPoint? mp = null;
+                switch (this.Nest?.Profile.Type)
+                {
+                    case Profile.Types.ShapeType.H:
+                    case Profile.Types.ShapeType.U:
+                        mp = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileMid"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1];
+                        break;
+                    case Profile.Types.ShapeType.Rhs:
+                        mp = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileMid"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[0];
+                        break;
+                    default:
+                        break;
+                }
+                if (mp!=null)
+                {
+                    foreach (var midPose in midPoseQueue)
+                    {
+                        if (midPose!=null)
+                        {
+                            var userFramePoseFromWorld = ChangeToUserFrame(worldFramePose, midPose);
+                            var deltY = userFramePoseFromWorld.Position.Y - userFramePose.Position.Y;
+                            midPose.Position.Y -= deltY;
+                            CheckDeltValue(deltY);
+                            _logger.LogInformation($"腹板Y方向单独补偿了{deltY}mm");
+                        }
+                    }
+
+                    foreach (var bottomPose in bottomPoseQueue)
+                    {
+                        if (bottomPose!=null)
+                        {
+                            var userFramePoseFromWorld = ChangeToUserFrame(worldFramePose, bottomPose);
+                            var deltY = userFramePoseFromWorld.Position.Y - userFramePose.Position.Y;
+                            bottomPose.Position.Y -= deltY;
+                            CheckDeltValue(deltY);
+                            _logger.LogInformation($"下腹板Y方向单独补偿了{deltY}mm");
+                        }
+                    }
                 }
             }
         }
@@ -774,12 +832,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             // 执行转换
             Vector33 userPoint = CoordinateConverter.ConvertToUserCoordinateSystem(
                 worldPoint, userOrigin, wDeg, pDeg, rDeg);
-            leftFirePose.Position.X = userPoint.X;
-            leftFirePose.Position.Y = userPoint.Y;
-            leftFirePose.Position.Z = userPoint.Z;
-            leftFirePose.Euler = leftPose.Euler;
-            leftFirePose.Orientation = leftPose.Orientation;
-            return leftFirePose;
+            var p = new Pose()
+            {
+                Position = new Point(userPoint.X, userPoint.Y, userPoint.Z),
+                Euler = leftPose.Euler?.Clone(),
+                Orientation = leftPose.Orientation?.Clone()
+            };
+            //leftFirePose.Position.X = userPoint.X;
+            //leftFirePose.Position.Y = userPoint.Y;
+            //leftFirePose.Position.Z = userPoint.Z;
+            //leftFirePose.Euler = leftPose.Euler;
+            //leftFirePose.Orientation = leftPose.Orientation;
+            return p;
         }
 
         private Pose? SetRefsys(RDP.Process workeProcess, Pose? leftPose, Queue<Pose> midPoseQueue, Queue<Pose> bottomPoseQueue, Pose? rightPose)
