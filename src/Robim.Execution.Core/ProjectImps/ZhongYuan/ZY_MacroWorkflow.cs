@@ -510,41 +510,41 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                     CheckPoseDeltValue(leftFirePose, deltX, deltY, deltTopZ, deltBottomZ);
 
-                    foreach (var midPose in midPoseQueue)
-                    {
-                        //midPose.Position.X += deltX;
-                        //midPose.Position.Y -= deltY;
-                        if (leftFirePose.HasTag("Top"))
-                        {
-                            midPose.Position.Z -= deltTopZ;
-                        }
-                        else if (leftFirePose.HasTag("Bottom"))
-                        {
-                            midPose.Position.Z -= deltBottomZ;
-                        }
+                    //foreach (var midPose in midPoseQueue)
+                    //{
+                    //    //midPose.Position.X += deltX;
+                    //    //midPose.Position.Y -= deltY;
+                    //    if (leftFirePose.HasTag("Top"))
+                    //    {
+                    //        midPose.Position.Z -= deltTopZ;
+                    //    }
+                    //    else if (leftFirePose.HasTag("Bottom"))
+                    //    {
+                    //        midPose.Position.Z -= deltBottomZ;
+                    //    }
 
-                        Logger.LogDebug($"上腹部板用户坐标系:X=>({midPose.Position.X}mm),Y=>({midPose.Position.Y}mm),TopZ=>({midPose.Position.Z}mm),BottomZ=>({midPose.Position.Z}mm)");
+                    //    Logger.LogDebug($"上腹部板用户坐标系:X=>({midPose.Position.X}mm),Y=>({midPose.Position.Y}mm),TopZ=>({midPose.Position.Z}mm),BottomZ=>({midPose.Position.Z}mm)");
 
-                        CheckPoseDeltValue(midPose, deltX, deltY, deltTopZ, deltBottomZ);
-                    }
+                    //    CheckPoseDeltValue(midPose, deltX, deltY, deltTopZ, deltBottomZ);
+                    //}
 
-                    foreach (var bottomPose in bottomPoseQueue)
-                    {
-                        //bottomPose.Position.X += deltX;
-                        //bottomPose.Position.Y -= deltY;
-                        if (leftFirePose.HasTag("Top"))
-                        {
-                            bottomPose.Position.Z -= deltTopZ;
-                        }
-                        else if (leftFirePose.HasTag("Bottom"))
-                        {
-                            bottomPose.Position.Z -= deltBottomZ;
-                        }
+                    //foreach (var bottomPose in bottomPoseQueue)
+                    //{
+                    //    //bottomPose.Position.X += deltX;
+                    //    //bottomPose.Position.Y -= deltY;
+                    //    if (leftFirePose.HasTag("Top"))
+                    //    {
+                    //        bottomPose.Position.Z -= deltTopZ;
+                    //    }
+                    //    else if (leftFirePose.HasTag("Bottom"))
+                    //    {
+                    //        bottomPose.Position.Z -= deltBottomZ;
+                    //    }
 
-                        Logger.LogDebug($"下腹部板用户坐标系:X=>({bottomPose.Position.X}mm),Y=>({bottomPose.Position.Y}mm),TopZ=>({bottomPose.Position.Z}mm),BottomZ=>({bottomPose.Position.Z}mm)");
+                    //    Logger.LogDebug($"下腹部板用户坐标系:X=>({bottomPose.Position.X}mm),Y=>({bottomPose.Position.Y}mm),TopZ=>({bottomPose.Position.Z}mm),BottomZ=>({bottomPose.Position.Z}mm)");
 
-                        CheckPoseDeltValue(bottomPose, deltX, deltY, deltTopZ, deltBottomZ);
-                    }
+                    //    CheckPoseDeltValue(bottomPose, deltX, deltY, deltTopZ, deltBottomZ);
+                    //}
                 }
                 #endregion
             }
@@ -631,9 +631,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         {
                             var userFramePoseFromWorld = ChangeToUserFrame(worldFramePose, midPose);
                             var deltY = userFramePoseFromWorld.Position.Y - userFramePose.Position.Y;
+                            var deltZ = userFramePoseFromWorld.Position.Z - userFramePose.Position.Z;
                             midPose.Position.Y -= deltY;
+                            midPose.Position.Z -= deltZ;
                             CheckDeltValue(deltY);
+                            CheckDeltValue(deltZ);
                             _logger.LogInformation($"腹板Y方向单独补偿了{deltY}mm");
+                            _logger.LogInformation($"腹板Z方向单独补偿了{deltZ}mm");
                         }
                     }
 
@@ -643,9 +647,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         {
                             var userFramePoseFromWorld = ChangeToUserFrame(worldFramePose, bottomPose);
                             var deltY = userFramePoseFromWorld.Position.Y - userFramePose.Position.Y;
+                            var deltZ = userFramePoseFromWorld.Position.Z - userFramePose.Position.Z;
                             bottomPose.Position.Y -= deltY;
+                            bottomPose.Position.Z -= deltZ;
                             CheckDeltValue(deltY);
-                            _logger.LogInformation($"下腹板Y方向单独补偿了{deltY}mm");
+                            CheckDeltValue(deltZ);
+                            _logger.LogInformation($"腹板Y方向单独补偿了{deltY}mm");
+                            _logger.LogInformation($"腹板Z方向单独补偿了{deltZ}mm");
                         }
                     }
                 }
