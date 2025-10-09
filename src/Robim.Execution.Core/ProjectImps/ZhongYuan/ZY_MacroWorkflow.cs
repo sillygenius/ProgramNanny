@@ -751,13 +751,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         var midFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHMid);
                         var bottomFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHBottom);
                         var rightFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHRight);
+                        var globalX = -2.5d;
 
+                        leftPose!.Position.X += globalX;
                         leftPose!.Position.X += leftFaceCompensation?.OffsetX ?? 0;
                         leftPose!.Position.Y += leftFaceCompensation?.OffsetY ?? 0;
                         leftPose!.Position.Z += leftFaceCompensation?.OffsetZ ?? 0;
 
                         foreach (var midPose in midPoseQueue)
                         {
+                            midPose!.Position.X += globalX;
                             midPose!.Position.X += midFaceCompensation?.OffsetX ?? 0;
                             midPose!.Position.Y += midFaceCompensation?.OffsetY ?? 0;
                             midPose!.Position.Z += midFaceCompensation?.OffsetZ ?? 0;
@@ -765,11 +768,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                         foreach (var bottomPose in bottomPoseQueue)
                         {
+                            bottomPose!.Position.X += globalX;
                             bottomPose!.Position.X += bottomFaceCompensation?.OffsetX ?? 0;
                             bottomPose!.Position.Y += bottomFaceCompensation?.OffsetY ?? 0;
                             bottomPose!.Position.Z += bottomFaceCompensation?.OffsetZ ?? 0;
                         }
 
+                        rightPose!.Position.X += globalX;
                         rightPose!.Position.X += rightFaceCompensation?.OffsetX ?? 0;
                         rightPose!.Position.Y += rightFaceCompensation?.OffsetY ?? 0;
                         rightPose!.Position.Z += rightFaceCompensation?.OffsetZ ?? 0;
