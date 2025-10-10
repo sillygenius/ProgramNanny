@@ -849,8 +849,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 Position = new Point(userPoint.X, userPoint.Y, userPoint.Z),
                 Euler = leftPose.Euler?.Clone(),
-                Orientation = leftPose.Orientation?.Clone()
+                Orientation = leftPose.Orientation?.Clone(),
             };
+            foreach (var tag in leftFirePose.Tags)
+            {
+                p.Tags.Add(tag);
+            }
             //leftFirePose.Position.X = userPoint.X;
             //leftFirePose.Position.Y = userPoint.Y;
             //leftFirePose.Position.Z = userPoint.Z;
