@@ -1183,6 +1183,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             if (!System.IO.Directory.Exists(directory))
                 Directory.CreateDirectory(directory);
             var path = Path.Combine(directory, $"{name}_lastin.json");
+            var path_specialized = Path.Combine(directory, $"{name}_specialized_lastin.json");
 
             var h = 0d;
             switch (this.Nest.Profile.Type)
@@ -1198,6 +1199,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     throw new Exception("不支持的型材类型");
             }
 
+            System.IO.File.AppendAllLines(path_specialized, [leftPlane.ToJson(),
+                rightPlane.ToJson(),
+                middlePlane.ToJson()]);
             System.IO.File.AppendAllLines(path, ["输入:"]);
             System.IO.File.AppendAllLines(path, [$"leftPlane.PlanePoints:{leftPlane.PlanePoints.Count}"]);
             System.IO.File.AppendAllLines(path, [$"rightPlane.PlanePoints:{rightPlane.PlanePoints.Count}"]);
