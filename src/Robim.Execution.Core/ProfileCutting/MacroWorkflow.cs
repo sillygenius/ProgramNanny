@@ -424,6 +424,8 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             });
+            log.Info($"程序名称:{compareScriptProcess.ProcessSequence.Name},型材理论长度:{NestWorkflow.Nest.Profile.RawLength:F3},余料理论长度:{(NestWorkflow.Nest.Profile.RawLength - NestWorkflow.Nest.Profile.UsedLength):F3}");
+
             Robim.Data.Process.ActionResult actionResult = await Task.FromResult(activityContext.Executor.DoProcess(compareScriptProcess, "", CancellationToken));
             if (actionResult.Ret != RDP.ErrorCode.Ok)
             {
@@ -456,8 +458,9 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"ProfileLenMeasure：读取型材实测长度失败");
                 return ActivityResult.Failed;
             }
-            this.LogInfo($"ProfileLenMeasure,理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr},理论剩余长度：{profileRestLen}");
             float realProfileLen = float.Parse(realProfileLenStr);
+            float realProfileRestLen = realProfileLen - NestWorkflow.Nest.Profile.UsedLength;
+            this.LogInfo($"ProfileLenMeasure,理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr},理论剩余长度：{profileRestLen:F3},实际余料长度:{realProfileRestLen:F3}");
             //校验
             float offsetLen = NestWorkflow.Nest.Profile.RawLength - realProfileLen;
             //实际长度短 && 余料长度不够用
@@ -603,8 +606,9 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"ProfileLenOffset：读取型材实测长度失败");
                 return ActivityResult.Failed;
             }
-            this.LogInfo($"ProfileLenOffset,理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr},理论剩余长度:{profileRestLen}");
             float realProfileLen = float.Parse(realProfileLenStr);
+            float realProfileRestLen = realProfileLen - NestWorkflow.Nest.Profile.UsedLength;
+            //this.LogInfo($"ProfileLenMeasure,理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr},理论剩余长度：{profileRestLen},实际余料长度:{realProfileRestLen:F3}");
             //校验
             float offsetLen = NestWorkflow.Nest.Profile.RawLength - realProfileLen;
             //实际长度短 && 余料长度不够用
@@ -614,7 +618,7 @@ namespace Robim.Execution.ProfileCutting
             //    return ActivityResult.Failed;
             //}
             //偏移
-            this.LogInfo($"ProfileLenOffset,理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr},理论剩余长度:{profileRestLen},offsetLen:{offsetLen}");
+            this.LogInfo($"ProfileLenOffset,理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr},理论剩余长度:{profileRestLen:F3},实际余料长度:{realProfileRestLen:F3},offsetLen:{offsetLen:F3}");
             DumpMsg(GetWorkProcess(context.Data), "ProfileLenOffset_in.json", true);
             float pushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(context.Data), 0);
             OffsetPushAxis(GetWorkProcess(context.Data), offsetLen);
