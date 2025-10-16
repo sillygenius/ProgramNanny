@@ -461,6 +461,9 @@ namespace Robim.Execution.ProfileCutting
             float realProfileLen = float.Parse(realProfileLenStr);
             float realProfileRestLen = realProfileLen - NestWorkflow.Nest.Profile.UsedLength;
             this.LogInfo($"ProfileLenMeasure,理论长度:{NestWorkflow.Nest.Profile.RawLength},实际长度:{realProfileLenStr},理论剩余长度：{profileRestLen:F3},实际余料长度:{realProfileRestLen:F3}");
+            NestWorkflow.Executor.CutRobot.RpRobotInterface.WriteVar("R[142]", $"{realProfileRestLen:F3}", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT);
+            log.Info($"写入余料长度R[142]={realProfileRestLen:F3}");
+
             //校验
             float offsetLen = NestWorkflow.Nest.Profile.RawLength - realProfileLen;
             //实际长度短 && 余料长度不够用
