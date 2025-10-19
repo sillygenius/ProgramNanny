@@ -15,8 +15,8 @@
 			<MenuItem Header="_机器人外部控制" Click="机器人外部控制_Click"/>
 			<MenuItem Header="_调试窗口" Click="调试窗口_Click"/>
             <MenuItem Header="_加载nest文件" Click="加载nest文件_Click"/>
-
-		</Menu>
+            <MenuItem Header="_坐标转换" Click="坐标转换_Click"/>
+        </Menu>
 
 		<!-- 子页面显示区域 -->
 		<ContentControl x:Name="MainContentArea" Margin="0,24,0,10" DataContextChanged="MainContentChanged"/>
