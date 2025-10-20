@@ -1,4 +1,5 @@
-﻿using Robim.Execution.ProfileCutting.ZhongYuan;
+﻿using Microsoft.Extensions.Logging;
+using Robim.Execution.ProfileCutting.ZhongYuan;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,13 +14,14 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using ILogger = RP.Log.ILogger;
 
 namespace Robim.Execution.Test.Monitor.zhongyuan_a
 {
     /// <summary>
     /// TransformationCoordinatesUserControl.xaml 的交互逻辑
     /// </summary>
-    public partial class TransformationCoordinatesUserControl : System.Windows.Controls.UserControl
+    public partial class TransformationCoordinatesUserControl : System.Windows.Controls.UserControl, RP.Log.ILoggerHost
     {
         private static volatile TransformationCoordinatesUserControl _TransformationCoordinatesUserControl;
         public static TransformationCoordinatesUserControl TransformationCoordinatesUserControlInstance
@@ -33,6 +35,8 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
                 return _TransformationCoordinatesUserControl;
             }
         }
+
+        public ILogger Logger { get; set; }
         public TransformationCoordinatesUserControl()
         {
             InitializeComponent();
@@ -198,7 +202,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             }
             catch (Exception ex)
             {
-                //MessageBox.Show("计算失败：" + ex.Message, "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                Logger.LogError($"计算失败：{ex.Message}");
             }
         }
 
@@ -218,7 +222,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             }
             catch (Exception ex)
             {
-                //MessageBox.Show("计算失败：" + ex.Message, "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                Logger.LogError($"读取机器人当前tcp坐标失败：{ex.Message}");
             }
         }
 
