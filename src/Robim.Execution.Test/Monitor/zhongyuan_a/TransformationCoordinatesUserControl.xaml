@@ -5,7 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:Robim.Execution.Test.Monitor.zhongyuan_a"
              mc:Ignorable="d" 
-             d:DesignHeight="600" d:DesignWidth="1200" Background="#FF86C1F7">
+             d:DesignHeight="600" d:DesignWidth="1200">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -13,7 +13,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- 左侧区域 -->
-        <StackPanel Grid.Column="0" Margin="20" Background="WhiteSmoke"  VerticalAlignment="Top">
+        <StackPanel Grid.Column="0" Margin="20,20,10,0" Background="WhiteSmoke"  VerticalAlignment="Top" Height="570">
             <TextBlock Text="原TCP" FontWeight="Bold" Margin="0,0,0,10" />
 
             <!-- TCP 输入行 -->
@@ -25,6 +25,8 @@
                 <TextBox Name="TxtRY" Text="0" Width="80" HorizontalAlignment="Left" />
                 <TextBox Name="TxtRZ" Text="0" Width="80" HorizontalAlignment="Left" />
             </UniformGrid>
+            <Button Content="读取机器人坐标按钮" Background="Blue" Foreground="White" Width="137" Height="30"
+        Click="BtnReadRobotTcp_Click" HorizontalAlignment="Right" />
 
             <!-- 顺序下拉框 -->
             <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
@@ -55,6 +57,8 @@
                     <TextBox Name="TxtOffsetZ" Text="0" Width="80" Margin="5,0" />
                 </StackPanel>
             </StackPanel>
+            <Button Content="偏移" Background="Blue" Foreground="White" Width="80" Height="30"
+                    Click="BtnTransform_Click" HorizontalAlignment="Right" />
 
             <!-- （只读，由系统计算） -->
             <TextBlock Text="计算得出" FontWeight="Bold" Margin="0,10,0,5" />
@@ -62,16 +66,12 @@
          FontFamily="Consolas" IsReadOnly="True" Background="LightBlue" />
 
             <!-- 偏移按钮 -->
-            <Button Content="偏移" Background="Blue" Foreground="White" Width="80" Height="30" Margin="0,10,0,0"
-                    Click="BtnTransform_Click" HorizontalAlignment="Left" />
 
             <!-- 读取机器人坐标按钮 -->
-            <Button Content="读取机器人坐标按钮" Background="Blue" Foreground="White" Width="80" Height="30" Margin="0,50,0,0"
-        Click="BtnReadRobotTcp_Click" HorizontalAlignment="Left" />
         </StackPanel>
 
         <!-- 右侧区域 -->
-        <StackPanel Grid.Column="1" Margin="20" Background="WhiteSmoke" VerticalAlignment="Top">
+        <StackPanel Grid.Column="1" Margin="20,20,20,0" Background="WhiteSmoke" VerticalAlignment="Top" Height="570">
             <TextBlock Text="结果" FontWeight="Bold" Margin="0,0,0,10" />
             <StackPanel Orientation="Horizontal">
                 <StackPanel Margin="0,0,15,0">
