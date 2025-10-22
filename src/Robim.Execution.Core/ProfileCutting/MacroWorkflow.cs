@@ -1259,7 +1259,12 @@ namespace Robim.Execution.ProfileCutting
             //退料前压辊控制
             RDP.Process prePushRollerContolScript = CreatePrePushRollerControlScript(activityContext);
             //推料
-            RDP.Process pushScriptProcess = GeneratePushScriptProcess(activityContext, 0);
+            RDP.Process? pushScriptProcess = GeneratePushScriptProcess(activityContext, 0);
+            if(null == pushScriptProcess)
+            {
+                log.Error($"生成推料后处理失败！");
+                return ActivityResult.Failed;
+            }
             float curtPushAxisVal = ExtractMacroPreparePushVal(GetWorkProcess(Macro), 0, out Pose refSys);
             this.LogInfo($"零件[{NestWorkflow.CurPartIndex + 1}]宏[{PartWorkflow.CurMacroIndex + 1}]推料值:{pushScriptProcess:F2}, 推料+refSys.Z={curtPushAxisVal + refSys.Position.Z:F2}");
 
@@ -1311,13 +1316,26 @@ namespace Robim.Execution.ProfileCutting
             return ToActivityResult(ret);
         }
 
-        protected virtual RDP.Process GeneratePushScriptProcess(MacroContext activityContext, int? cutIndex)
+        protected virtual RDP.Process? GeneratePushScriptProcess(MacroContext activityContext, int? cutIndex)
         {
             ProfileCutPushScript pushScript = GeneratePushScript(activityContext, cutIndex);
             Robim.Data.Process.Process pushScriptProcess = new Data.Process.Process();
             pushScriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(120, 0));
             pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(139, pushScript.partIdx));
+            // 脱手宏
+            // 如果当前宏为脱手宏并且零件长度小于安全阈值就触发异常给到PLC，PLC显示异常处理方式
+            // 目前统一都是1200mm
+            // https://applink.feishu.cn/client/message/link/open?token=AmeNskKDh4ACaPcwtWHbgAM%3D
+            const float minSafePartLenght = 1200f;
+            if (false == pushScript.CarSafe)
+            {
+                if(Part.ActualLength < minSafePartLenght)
+                {
+                    log.Error($"零件[{pushScript.partIdx}]实际长度为:{Part.ActualLength:F2},小于零件长度安全阈值{minSafePartLenght:F2},无法执行。");
+                    return null;
+                }
+            }
             if (pushScript.WaitPartTrslateSignal)
             {
                 if (pushScript.WaitPartTrslateSignalDiCondition)
@@ -1348,6 +1366,9 @@ namespace Robim.Execution.ProfileCutting
             {
                 pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(157, (int)pushScript.PreCutType));
             }
+            // 推料要刷零件长度
+            pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(141, Part.ActualLength));
+
             pushScriptProcess.ProcessSequence.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
             return pushScriptProcess;
         }
