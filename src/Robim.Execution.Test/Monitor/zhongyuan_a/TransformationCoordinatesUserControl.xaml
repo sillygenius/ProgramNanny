@@ -17,13 +17,19 @@
             <TextBlock Text="原TCP" FontWeight="Bold" Margin="0,0,0,10" />
 
             <!-- TCP 输入行 -->
-            <UniformGrid Rows="1" Columns="6" Margin="0,0,0,10">
-                <TextBox Name="TxtX" Text="0" Width="80" HorizontalAlignment="Left" />
-                <TextBox Name="TxtY" Text="0" Width="80" HorizontalAlignment="Left" />
-                <TextBox Name="TxtZ" Text="0" Width="80" HorizontalAlignment="Left" />
-                <TextBox Name="TxtRX" Text="0" Width="80" HorizontalAlignment="Left" />
-                <TextBox Name="TxtRY" Text="0" Width="80" HorizontalAlignment="Left" />
-                <TextBox Name="TxtRZ" Text="0" Width="80" HorizontalAlignment="Left" />
+            <UniformGrid Rows="1" Columns="12" Margin="0,0,0,10">
+                <TextBlock Text="X:" HorizontalAlignment="Left" />
+                <TextBox Name="TxtX" Text="0" Width="80" HorizontalAlignment="Left" Margin="-50,0" />
+                <TextBlock Text="Y:" HorizontalAlignment="Left" />
+                <TextBox Name="TxtY" Text="0" Width="80" HorizontalAlignment="Left" Margin="-50,0"/>
+                <TextBlock Text="Z:" HorizontalAlignment="Left" />
+                <TextBox Name="TxtZ" Text="0" Width="80" HorizontalAlignment="Left" Margin="-50,0"/>
+                <TextBlock Text="RX:" HorizontalAlignment="Left" />
+                <TextBox Name="TxtRX" Text="0" Width="80" HorizontalAlignment="Left" Margin="-45,0"/>
+                <TextBlock Text="RY:" HorizontalAlignment="Left" />
+                <TextBox Name="TxtRY" Text="0" Width="80" HorizontalAlignment="Left" Margin="-45,0"/>
+                <TextBlock Text="RZ:" HorizontalAlignment="Left" />
+                <TextBox Name="TxtRZ" Text="0" Width="80" HorizontalAlignment="Left" Margin="-45,0"/>
             </UniformGrid>
             <Button Content="读取机器人坐标按钮" Background="Blue" Foreground="White" Width="137" Height="30"
         Click="BtnReadRobotTcp_Click" HorizontalAlignment="Right" />
@@ -62,12 +68,21 @@
 
             <!-- （只读，由系统计算） -->
             <TextBlock Text="计算得出" FontWeight="Bold" Margin="0,10,0,5" />
-            <TextBox Name="TxtMatrix" TextWrapping="Wrap" AcceptsReturn="True" Height="150" 
+            <TextBox Name="TxtMatrix" TextWrapping="Wrap" AcceptsReturn="True" Height="118" 
          FontFamily="Consolas" IsReadOnly="True" Background="LightBlue" />
 
-            <!-- 偏移按钮 -->
+            <!-- （读取数据库点激光tcp显示） -->
+            <TextBlock Text="数据库点激光tcp" FontWeight="Bold" Margin="0,10,0,5" />
+            <TextBox Name="LaserTCPTxt" TextWrapping="Wrap" AcceptsReturn="True" Height="118" 
+FontFamily="Consolas" IsReadOnly="True" Background="LightBlue" />
 
-            <!-- 读取机器人坐标按钮 -->
+            <!-- 读数据库点激光tcp按钮 -->
+            <Button Content="读数据库点激光tcp" Background="Blue" Foreground="White" Width="244" Height="30"
+Click="BtnReadDataBaseTCP_Click" HorizontalAlignment="Left" />
+
+            <!-- 写点激光tcp到机器人工具坐标系中按钮 -->
+            <Button Content="写点激光tcp到机器人工具坐标系中" Background="Blue" Foreground="White" Width="244" Height="30"
+Click="BtnWriteLaserTCPToRobotTcp_Click" HorizontalAlignment="Left" />
         </StackPanel>
 
         <!-- 右侧区域 -->

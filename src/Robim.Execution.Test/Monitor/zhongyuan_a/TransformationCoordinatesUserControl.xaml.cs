@@ -226,7 +226,20 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             }
         }
 
+        private async void  BtnReadDataBaseTCP_Click(object sender, RoutedEventArgs e)
+        {
+            string url = "http://localhost:8081/web-cam/api/laserPosition/queryAll";
+            var webResponse = await FuncPublicStaticClass.HTTPGET(url);
+
+        }
+
+        private void BtnWriteLaserTCPToRobotTcp_Click(object sender, RoutedEventArgs e)
+        {
+
+        }
         #endregion
+
+
     }
 
 }
