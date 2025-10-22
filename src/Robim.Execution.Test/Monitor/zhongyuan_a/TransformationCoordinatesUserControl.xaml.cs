@@ -94,28 +94,28 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             catch { /* 忽略非法输入 */ }
         }
 
-        // ✅ 正确的内旋（intrinsic）旋转矩阵：顺序为动轴旋转
+        //✅ 正确的内旋（intrinsic）旋转矩阵：顺序为动轴旋转
         private double[,] GetIntrinsicRotationMatrix(double rx, double ry, double rz, string order)
         {
             var Rx = RotationX(rx);
             var Ry = RotationY(ry);
             var Rz = RotationZ(rz);
 
-            double[,] result = Identity3x3();
+            var result = Identity3x3();
 
-            // 逆序相乘：ZYX => R = Rx * Ry * Rz
-            foreach (char c in order.Reverse())
+            // 按照旋转顺序从最后一个旋转开始（最右边的字母先应用）
+            foreach (char axis in order.Trim().ToUpper().Reverse())
             {
-                switch (c)
+                switch (axis)
                 {
                     case 'X':
-                        result = Multiply3x3(result, Rx);
+                        result = Multiply3x3(RotationX(rx), result);
                         break;
                     case 'Y':
-                        result = Multiply3x3(result, Ry);
+                        result = Multiply3x3(RotationY(ry), result);
                         break;
                     case 'Z':
-                        result = Multiply3x3(result, Rz);
+                        result = Multiply3x3(RotationZ(rz), result);
                         break;
                 }
             }
@@ -212,12 +212,12 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             {
                 var robot = Robim.Execution.ProfileCutting.NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
                 var p = robot.RpRobotInterface.GetTcpCurPose();
-                TxtX.Text = p.AxisX.ToString();
-                TxtY.Text = p.AxisY.ToString();
-                TxtZ.Text = p.AxisZ.ToString();
-                TxtRX.Text = p.Euler.W.ToString();
-                TxtRY.Text = p.Euler.P.ToString();
-                TxtRZ.Text = p.Euler.R.ToString();
+                TxtX.Text = p.Position.X.ToString("F3");
+                TxtY.Text = p.Position.Y.ToString("F3");
+                TxtZ.Text = p.Position.Z.ToString("F3");
+                TxtRX.Text = p.Euler.R.ToString("F3");
+                TxtRY.Text = p.Euler.P.ToString("F3");
+                TxtRZ.Text = p.Euler.W.ToString("F3");
                 TxtOffsetZ.Text = robot.RpRobotInterface.ReadVar("R[112]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT);
             }
             catch (Exception ex)
