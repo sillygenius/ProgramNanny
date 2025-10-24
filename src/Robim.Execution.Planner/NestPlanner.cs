@@ -363,8 +363,8 @@ public class NestPlanner : INestPlanner
         totalDistance = 0;
         //// 获取零件总数
         //int totalPartsCount = nest.Parts.Count;
-        ////零件长度
-        //float partLength = nest.GetPart(partIndex).Length;
+        //零件长度
+        float partLength = nest.GetPart(partIndex).Length;
         ////套料的使用长度
         //double usedLength = nest.Profile.UsedLength;
         ////所有零件的长度
@@ -380,7 +380,7 @@ public class NestPlanner : INestPlanner
         //TODO:坡口零件间距???,怎么放在公式中
         //double bevelPartClearance = nest.NestParam.BevelPartClearance;
         ////型材的实际长度
-        //float rawLength = nest.Profile.RawLength;
+        float rawLength = nest.Profile.RawLength;
         ////微小间隔
         //double distance = 0;
         //if (totalPartsCount > 1)
@@ -404,8 +404,8 @@ public class NestPlanner : INestPlanner
         var distanceInProfile = nest.GetPart(partIndex).DistanceInProfile;
         var originDistance = macro.OriginDistance;
 
-        ////从机械臂往零件方向看时，宏相对于零件的位置
-        //var relativeDistance = partLength - originDistance;
+        //从机械臂往零件方向看时，宏相对于零件的位置
+        var relativeDistance = partLength - originDistance;
 
         //// 计算当前零件之前的所有零件长度之和
         //float sumPreviousPartsLength = nest.Parts.Take(partIndex).Sum(part => part.Length);
@@ -423,7 +423,12 @@ public class NestPlanner : INestPlanner
         //totalDistance = (float)(relativeDistance + edgeDistance + sumPreviousPartsLength + sumPreviousClearances- rawLength);
 
         //20251010，工艺回填字段后，重新确定坐标偏移距离
-        totalDistance = (float)(-originDistance-distanceInProfile);
+        //totalDistance = (float)(-originDistance-distanceInProfile);
+
+        //20251016,工艺回填字段后，重新确定坐标偏移距离
+        //totalDistance = (float)(rawLength - relativeDistance - distanceInProfile);
+
+        totalDistance = (float)( relativeDistance + distanceInProfile - rawLength);
 
 
 
@@ -461,6 +466,10 @@ public class NestPlanner : INestPlanner
                                 // 重定位x
                                 //waypoint.Pose.Position.X -= totalDistance;
                                 var test = waypoint.Pose.Position.X;
+                                //waypoint.Pose.Position.X += totalDistance;
+
+                                //20251016,重定位修正
+                                //waypoint.Pose.Position.X = waypoint.Pose.Position.X - totalDistance;
                                 waypoint.Pose.Position.X += totalDistance;
 
                                 // 记录修改值和位置路径
@@ -982,6 +991,7 @@ public class NestPlanner : INestPlanner
             if(continuousStartProjectResult == null)
             {
                 log.Error($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}过渡段规划失败");
+                throw new InvalidOperationException($"当前宏的过渡段规划失败:{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}");
             }
 
             var continuousStartProcessResult = continuousStartProjectResult.Process;
