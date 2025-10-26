@@ -411,13 +411,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             // 实例化 Compensate 类
             var compensate = new Compensate(axis, 90.6);
 
-            var laserProcess = activityContext.Data.LaserMeasurementProcess;
-            var macroProcess = activityContext.Data.PlannedProcess;
-            var (leftPose, midPoseQueue, bottomPoseQueue, rightPose, _, _, _, _) = GetPose(compensate, macroProcess, leftPlane, middlePlane, rightPlane);
+            var (leftPose, midPoseQueue, bottomPoseQueue, rightPose, _, _, _, _) = GetPose(compensate, workeProcess, leftPlane, middlePlane, rightPlane);
 
+            var laserProcess = activityContext.Data.LaserMeasurementProcess.Clone();
             //对点激光补偿进行二次补偿
             SecondaryCompensation(userFramePose, worldFramePose, leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
-
+            //ExternalCompensation(laserProcess, workeProcess, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
+            //CartCompensation(ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
             switch (this.Nest?.Profile.Type)
             {
                 case Profile.Types.ShapeType.H:
@@ -470,6 +470,79 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         }
 
         /// <summary>
+        /// 外部轴补偿
+        /// </summary>
+        /// <param name="laserProcess"></param>
+        /// <param name="workeProcess"></param>
+        /// <param name="leftPose"></param>
+        /// <param name="midPoseQueue"></param>
+        /// <param name="bottomPoseQueue"></param>
+        /// <param name="rightPose"></param>
+        public void ExternalCompensation(RDP.Process laserProcess, RDP.Process workeProcess, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
+        {
+            (double leftDalue, double midDvalue, double rightDValue, double bottomDValue) = GetExternalJointDValue(laserProcess, workeProcess);
+
+            leftPose.Position.Z -= leftDalue;
+            rightPose.Position.Z -= rightDValue;
+            foreach (var midPose in midPoseQueue)
+            {
+                midPose.Position.Z -= midDvalue;
+            }
+
+            foreach (var bottomPose in bottomPoseQueue)
+            {
+                bottomPose.Position.Z -= bottomDValue;
+            }
+        }
+
+        /// <summary>
+        /// 推料补偿
+        /// </summary>
+        /// <param name="laserProcess"></param>
+        /// <param name="workeProcess"></param>
+        /// <param name="leftPose"></param>
+        /// <param name="midPoseQueue"></param>
+        /// <param name="bottomPoseQueue"></param>
+        /// <param name="rightPose"></param>
+        public void CartCompensation(Part part, Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
+        {
+            if (macro.Position == Macro.Types.Position.Left)
+            {
+                var dValue = part.Length * 2.5 / 300;
+
+                leftPose.Position.X -= dValue;
+                rightPose.Position.X -= dValue;
+                foreach (var midPose in midPoseQueue)
+                {
+                    midPose.Position.X -= dValue;
+                }
+
+                foreach (var bottomPose in bottomPoseQueue)
+                {
+                    bottomPose.Position.X -= dValue;
+                }
+            }
+        }
+
+        public (double leftDalue, double midDvalue, double rightDValue, double bottomDValue) GetExternalJointDValue(RDP.Process laserProcess, RDP.Process workeProcess)
+        {
+            var leftFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+            var midFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileMid"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+            var rightFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+            var bottomFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileBottom"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+
+
+            var leftFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+            var midFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileMid"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+            var rightFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+
+            //var leftDalue = (leftFirePointCutExternalAxis - leftFirePointLaserExternalAxis) / 100;
+            //var leftDalue = (leftFirePointCutExternalAxis - leftFirePointLaserExternalAxis) / 100;
+            //var leftDalue = (leftFirePointCutExternalAxis - leftFirePointLaserExternalAxis) / 100;
+            return (0, 0, 0, 0);
+        }
+
+        /// <summary>
         /// 点激光二次补偿
         /// </summary>
         /// <param name="leftFirePose"></param>
@@ -500,11 +573,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             var poses = new[] { leftPose, rightPose };
 
-            if (poses.Where(x => x!=null).Any(p => p.Position.X == 0 || p.Position.Y == 0 || p.Position.Z == 0 || p.Orientation.X == 0 || p.Orientation.Y == 0 || p.Orientation.Z == 0 || p.Orientation.W == 0))
+            if (poses.Where(x => x != null).Any(p => p.Position.X == 0 || p.Position.Y == 0 || p.Position.Z == 0 || p.Orientation.X == 0 || p.Orientation.Y == 0 || p.Orientation.Z == 0 || p.Orientation.W == 0))
                 throw new Exception("用户坐标系为空！");
-            if (leftPose!=null)
+            if (leftPose != null)
                 leftFirePose = ChangeToUserFrame(leftFirePose, leftPose);
-            if (rightPose!=null)
+            if (rightPose != null)
                 rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
             {
                 #region leftFirePose
@@ -522,7 +595,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         break;
                 }
 
-                if (leftFirePose != null && lp!=null)
+                if (leftFirePose != null && lp != null)
                 {
                     var deltX = leftFirePose.Position.X - lp.Pose.MoveZ(10).Position.X;
                     var deltY = leftFirePose.Position.Y - lp.Pose.MoveZ(10).Position.Y;
@@ -600,7 +673,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         break;
                 }
 
-                if (rightFirePose != null && rp!=null)
+                if (rightFirePose != null && rp != null)
                 {
                     var deltX = rightFirePose.Position.X - rp.Pose.MoveZ(10).Position.X;
                     var deltY = rightFirePose.Position.Y - rp.Pose.MoveZ(10).Position.Y;
@@ -658,11 +731,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     default:
                         break;
                 }
-                if (mp!=null)
+                if (mp != null)
                 {
                     foreach (var midPose in midPoseQueue)
                     {
-                        if (midPose!=null)
+                        if (midPose != null)
                         {
                             var userFramePoseFromWorld = ChangeToUserFrame(worldFramePose, midPose);
                             var deltY = userFramePoseFromWorld.Position.Y - userFramePose.Position.Y;
@@ -678,7 +751,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
                     foreach (var bottomPose in bottomPoseQueue)
                     {
-                        if (bottomPose!=null)
+                        if (bottomPose != null)
                         {
                             var userFramePoseFromWorld = ChangeToUserFrame(worldFramePose, bottomPose);
                             var deltY = userFramePoseFromWorld.Position.Y - userFramePose.Position.Y;
@@ -1044,7 +1117,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             #region leftPose
             {
                 var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                if (refSys!=null)
+                if (refSys != null)
                 {
                     var (leftTransform, _, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
 
@@ -1084,7 +1157,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 var refSys = macroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
 
-                if (refSys!=null)
+                if (refSys != null)
                 {
                     var (_, _, rightTransform) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
 
@@ -1125,7 +1198,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileMid")))
                 {
                     var refSys = process?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                    if (refSys!=null)
+                    if (refSys != null)
                     {
                         var (_, middleTransform, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
                         var midPose = GetPose(middleTransform);
@@ -1140,7 +1213,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 foreach (var process in macroProcess.ProcessSequence.ProcessList.Where(x => x.HasTag("ProfileBottom")))
                 {
                     var refSys = process?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].RefSys;
-                    if (refSys!=null)
+                    if (refSys != null)
                     {
                         var (_, middleTransform, _) = GetTransform(compensate, leftPlane, middlePlane, rightPlane, refSys);
                         var midPose = GetPose(middleTransform);
@@ -1464,7 +1537,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                             {
                                                                 var sign = Math.Sign(data.TargetPoint[data.TargetPoint.Count - 1].Pose.Position.Z - data.TargetPoint[0].Pose.Position.Z);
                                                                 var deltXValue = 1.5d;
-                                                                var deltRadian = Math.Atan(deltXValue/100);
+                                                                var deltRadian = Math.Atan(deltXValue / 100);
                                                                 var deltDegree = deltRadian * 180 / Math.PI;
                                                                 var deltX = Math.Tan(deltRadian) * this.Nest?.Profile.IdealHeight;
                                                                 var deltPerX = deltX! / (data.TargetPoint.Count - 1);
@@ -1483,7 +1556,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                                             {
                                                                 var sign = Math.Sign(data.TargetPoint[0].Pose.Position.Y - data.TargetPoint[data.TargetPoint.Count - 1].Pose.Position.Y);
                                                                 var deltXValue = 1.5d;
-                                                                var deltRadian = Math.Atan(deltXValue/100);
+                                                                var deltRadian = Math.Atan(deltXValue / 100);
                                                                 var deltDegree = deltRadian * 180 / Math.PI;
                                                                 var deltX = Math.Tan(deltRadian) * this.Nest?.Profile.IdealWidth;
                                                                 var deltPerX = deltX! / (data.TargetPoint.Count - 1);
