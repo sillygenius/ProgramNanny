@@ -526,10 +526,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var midFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileMid"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
             var rightFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
 
-            var leftDalue = (leftFirePointCutExternalAxis - leftFirePointLaserExternalAxis) / 100;
             //var leftDalue = (leftFirePointCutExternalAxis - leftFirePointLaserExternalAxis) / 100;
             //var leftDalue = (leftFirePointCutExternalAxis - leftFirePointLaserExternalAxis) / 100;
-            return (leftDalue, 0, 0, 0);
+            //var leftDalue = (leftFirePointCutExternalAxis - leftFirePointLaserExternalAxis) / 100;
+            return (0, 0, 0, 0);
         }
 
         /// <summary>
