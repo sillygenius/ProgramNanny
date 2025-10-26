@@ -16,6 +16,7 @@ using RP.Common.Json;
 using RP.Log;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Tasks;
 using RDP = Robim.Data.Process;
 
 namespace Robim.Execution.ProfileCutting.ZhongYuan
@@ -436,7 +437,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return workeProcess;
         }
 
-        private void BuildWprLogs(Pose? leftPose, Queue<Pose> midPoseQueue, Pose? rightPose)
+        private async Task BuildWprLogs(Pose? leftPose, Queue<Pose> midPoseQueue, Pose? rightPose)
         {
             var name = DateTime.Now.ToString("yyyy-MM-ddHHmmssfff");
             var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, $"LaserLogs");
@@ -449,14 +450,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var path = Path.Combine($"{directory}/lastin_wpr", $"{this.Part?.SerialNumber}_{this.Part?.Id}_wpr_lastin.json");
             System.IO.File.AppendAllLines(path, [""]);
             var leftPoseEuler = leftPose?.Orientation.ToEuler();
-            System.IO.File.AppendAllLines(path, [$"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系左翼板wpr:{Math.Round(leftPoseEuler?.C??0, 4)}°,{Math.Round(leftPoseEuler?.B??0, 4)}°,{Math.Round(leftPoseEuler?.A??0, 4)}°"]);
+            var log = $"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系左翼板xyz:{Math.Round(leftPoseEuler?.X??0, 4)}°,{Math.Round(leftPoseEuler?.Y??0, 4)}°,{Math.Round(leftPoseEuler?.Z??0, 4)}°";
+            log = $"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系左翼板wpr:{Math.Round(leftPoseEuler?.C??0, 4)}°,{Math.Round(leftPoseEuler?.B??0, 4)}°,{Math.Round(leftPoseEuler?.A??0, 4)}°";
+            System.IO.File.AppendAllLines(path, [log]);
+            _logger.LogWarning(log);
             foreach (var midPose in midPoseQueue)
             {
                 var midPoseEuler = midPose?.Orientation.ToEuler();
-                System.IO.File.AppendAllLines(path, [$"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系腹板  wpr:{Math.Round(midPoseEuler?.C??0, 4)}°,{Math.Round(midPoseEuler?.B??0, 4)}°,{Math.Round(midPoseEuler?.A??0, 4)}°"]);
+                log = $"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系腹板  xyz:{Math.Round(midPoseEuler?.X??0, 4)}°,{Math.Round(midPoseEuler?.Y??0, 4)}°,{Math.Round(midPoseEuler?.Z??0, 4)}°";
+                log = $"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系腹板  wpr:{Math.Round(midPoseEuler?.C??0, 4)}°,{Math.Round(midPoseEuler?.B??0, 4)}°,{Math.Round(midPoseEuler?.A??0, 4)}°";
+                System.IO.File.AppendAllLines(path, [log]);
+                _logger.LogWarning(log);
             }
             var rightPoseEuler = rightPose?.Orientation.ToEuler();
-            System.IO.File.AppendAllLines(path, [$"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系右翼板wpr:{Math.Round(rightPoseEuler?.C ?? 0, 4)}°,{Math.Round(rightPoseEuler?.B ?? 0, 4)}°,{Math.Round(rightPoseEuler?.A ?? 0, 4)}°"]);
+            log = $"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系右翼板xyz:{Math.Round(rightPoseEuler?.X ?? 0, 4)}°,{Math.Round(rightPoseEuler?.Y ?? 0, 4)}°,{Math.Round(rightPoseEuler?.Z ?? 0, 4)}°";
+            log = $"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系右翼板wpr:{Math.Round(rightPoseEuler?.C ?? 0, 4)}°,{Math.Round(rightPoseEuler?.B ?? 0, 4)}°,{Math.Round(rightPoseEuler?.A ?? 0, 4)}°";
+            System.IO.File.AppendAllLines(path, [log]);
+            _logger.LogWarning(log);
         }
 
         /// <summary>
