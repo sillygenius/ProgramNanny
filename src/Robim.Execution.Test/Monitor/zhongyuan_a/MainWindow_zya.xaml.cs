@@ -48,7 +48,9 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 			}
 			robotExternalControlUserControl = null;
 			debuggingWindowUserControl_zya = null;
-		}
+            transformationCoordinatesUserControl = null;
+
+        }
 
 		#region 菜单栏
 		private void RobimExecutionLog查询_Click(object sender, RoutedEventArgs e)
@@ -75,7 +77,8 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
         private void 机器人外部控制_Click(object sender, RoutedEventArgs e)
 		{
 			debuggingWindowUserControl_zya = null;
-			winFormsHost.Child = null;
+			transformationCoordinatesUserControl = null;
+            winFormsHost.Child = null;
 			robotExternalControlUserControl = RobotExternalControlUserControl.RobotExternalControlUserControlInstance;
             robotExternalControlUserControl.更新机器人状态timer.Enabled = false;
             MainContentArea.Content = robotExternalControlUserControl;
@@ -89,7 +92,8 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 				robotExternalControlUserControl.更新机器人状态timer.Enabled = false;
 			}
 			robotExternalControlUserControl = null;
-			winFormsHost.Child = null;
+			transformationCoordinatesUserControl = null;
+            winFormsHost.Child = null;
 			debuggingWindowUserControl_zya = new DebuggingWindowUserControl_zya();
 			MainContentArea.Content = debuggingWindowUserControl_zya;
 			
@@ -106,6 +110,16 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             // 将 WinForm 控件添加到容器
             winFormsHost.Child = winFormControl;
             MainContentArea.Content = null;
+        }
+
+		TransformationCoordinatesUserControl transformationCoordinatesUserControl;
+        private void 坐标转换_Click(object sender, RoutedEventArgs e)
+        {
+            debuggingWindowUserControl_zya = null;
+			robotExternalControlUserControl = null;
+            winFormsHost.Child = null;
+            transformationCoordinatesUserControl = TransformationCoordinatesUserControl.TransformationCoordinatesUserControlInstance;
+            MainContentArea.Content = transformationCoordinatesUserControl;
         }
 
         #endregion

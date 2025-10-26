@@ -430,8 +430,33 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     break;
             }
 
+            BuildWprLogs(leftPose, midPoseQueue, rightPose);
+
             var originRefsys = SetRefsys(workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
             return workeProcess;
+        }
+
+        private void BuildWprLogs(Pose? leftPose, Queue<Pose> midPoseQueue, Pose? rightPose)
+        {
+            var name = DateTime.Now.ToString("yyyy-MM-ddHHmmssfff");
+            var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, $"LaserLogs");
+            if (!System.IO.Directory.Exists(directory))
+            {
+                Directory.CreateDirectory($"{directory}/lastin");
+                Directory.CreateDirectory($"{directory}/lastin_specialized");
+                Directory.CreateDirectory($"{directory}/lastin_wpr");
+            }
+            var path = Path.Combine($"{directory}/lastin_wpr", $"{this.Part?.SerialNumber}_{this.Part?.Id}_wpr_lastin.json");
+            System.IO.File.AppendAllLines(path, [""]);
+            var leftPoseEuler = leftPose?.Orientation.ToEuler();
+            System.IO.File.AppendAllLines(path, [$"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系左翼板wpr:{Math.Round(leftPoseEuler?.C??0, 4)}°,{Math.Round(leftPoseEuler?.B??0, 4)}°,{Math.Round(leftPoseEuler?.A??0, 4)}°"]);
+            foreach (var midPose in midPoseQueue)
+            {
+                var midPoseEuler = midPose?.Orientation.ToEuler();
+                System.IO.File.AppendAllLines(path, [$"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系腹板  wpr:{Math.Round(midPoseEuler?.C??0, 4)}°,{Math.Round(midPoseEuler?.B??0, 4)}°,{Math.Round(midPoseEuler?.A??0, 4)}°"]);
+            }
+            var rightPoseEuler = rightPose?.Orientation.ToEuler();
+            System.IO.File.AppendAllLines(path, [$"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系右翼板wpr:{Math.Round(rightPoseEuler?.C ?? 0, 4)}°,{Math.Round(rightPoseEuler?.B ?? 0, 4)}°,{Math.Round(rightPoseEuler?.A ?? 0, 4)}°"]);
         }
 
         /// <summary>
@@ -824,7 +849,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         var midFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHMid);
                         var bottomFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHBottom);
                         var rightFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHRight);
-                        var globalX = -2.5d;
+                        var globalX = 0d;
 
                         leftPose!.Position.X += globalX;
                         leftPose!.Position.X += leftFaceCompensation?.OffsetX ?? 0;
@@ -1254,9 +1279,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var name = DateTime.Now.ToString("yyyy-MM-ddHHmmssfff");
             var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, $"LaserLogs/");
             if (!System.IO.Directory.Exists(directory))
+            {
                 Directory.CreateDirectory(directory);
-            var path = Path.Combine(directory, $"{name}_lastin.json");
-            var path_specialized = Path.Combine(directory, $"{name}_specialized_lastin.json");
+                Directory.CreateDirectory($"{directory}/lastin");
+                Directory.CreateDirectory($"{directory}/lastin_specialized");
+                Directory.CreateDirectory($"{directory}/lastin_wpr");
+            }
+            var path = Path.Combine($"{directory}/lastin", $"{name}_lastin.json");
+            var path_specialized = Path.Combine($"{directory}/lastin_specialized", $"{name}_specialized_lastin.json");
 
             var h = 0d;
             switch (this.Nest.Profile.Type)
@@ -1272,9 +1302,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     throw new Exception("不支持的型材类型");
             }
 
-            System.IO.File.AppendAllLines(path_specialized, [leftPlane.ToJson(),
-                rightPlane.ToJson(),
-                middlePlane.ToJson()]);
+            System.IO.File.AppendAllLines(path_specialized, [(new List<Compensate.PlaneData>() { leftPlane, rightPlane, middlePlane }).ToJson()]);
             System.IO.File.AppendAllLines(path, ["输入:"]);
             System.IO.File.AppendAllLines(path, [$"leftPlane.PlanePoints:{leftPlane.PlanePoints.Count}"]);
             System.IO.File.AppendAllLines(path, [$"rightPlane.PlanePoints:{rightPlane.PlanePoints.Count}"]);
@@ -1288,6 +1316,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 h.ToString()]);
 
             (bool isValid, Matrix<double> leftTransform, Matrix<double> rightTransform, Matrix<double> middleTransform, double height, double width) =
+                compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth, h);
+
+            (isValid, leftTransform, rightTransform, middleTransform, height, width) =
                 compensate.CalculateAll(leftPlane, rightPlane, middlePlane, refFrame, (double)this.Nest.Profile.IdealHeight, (double)this.Nest.Profile.IdealWidth, h);
 
             System.IO.File.AppendAllLines(path, ["输出:"]);
