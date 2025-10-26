@@ -417,7 +417,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var laserProcess = activityContext.Data.LaserMeasurementProcess.Clone();
             //对点激光补偿进行二次补偿
             SecondaryCompensation(userFramePose, worldFramePose, leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
-            //ExternalCompensation(laserProcess, workeProcess, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
+            ExternalCompensation(laserProcess, workeProcess, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
             //CartCompensation(ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
             switch (this.Nest?.Profile.Type)
             {
@@ -486,16 +486,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         {
             (double leftDalue, double midDvalue, double rightDValue, double bottomDValue) = GetExternalJointDValue(laserProcess, workeProcess);
 
-            leftPose.Position.Z -= leftDalue;
-            rightPose.Position.Z -= rightDValue;
+            leftPose.Position.Z += leftDalue;
+            rightPose.Position.Z += rightDValue;
             foreach (var midPose in midPoseQueue)
             {
-                midPose.Position.Z -= midDvalue;
+                midPose.Position.Z += midDvalue;
             }
 
             foreach (var bottomPose in bottomPoseQueue)
             {
-                bottomPose.Position.Z -= bottomDValue;
+                bottomPose.Position.Z += bottomDValue;
             }
         }
 
@@ -536,14 +536,21 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var bottomFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileBottom"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
 
 
-            var leftFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
-            var midFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileMid"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
-            var rightFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+            var leftFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileHLeft"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[1].ExternalAxis;
+            var midFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileHMid"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[1].ExternalAxis;
+            var rightFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileHRight"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[1].ExternalAxis;
+            var bottomFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileHBottom"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[1].ExternalAxis;
 
-            //var leftDalue = (leftFirePointCutExternalAxis - leftFirePointLaserExternalAxis) / 100;
-            //var leftDalue = (leftFirePointCutExternalAxis - leftFirePointLaserExternalAxis) / 100;
-            //var leftDalue = (leftFirePointCutExternalAxis - leftFirePointLaserExternalAxis) / 100;
-            return (0, 0, 0, 0);
+            double leftDalue = 0d, midDalue = 0d, rightDalue = 0d, bottomDalue = 0d;
+            if (leftFirePointCutExternalAxis?.Count > 0 && leftFirePointLaserExternalAxis?.Count > 0)
+                leftDalue = (leftFirePointCutExternalAxis[0] - leftFirePointLaserExternalAxis[0]) / 100;
+            if (midFirePointCutExternalAxis?.Count > 0 && midFirePointLaserExternalAxis?.Count > 0)
+                midDalue = (midFirePointCutExternalAxis[0] - midFirePointLaserExternalAxis[0]) / 100;
+            if (rightFirePointCutExternalAxis?.Count > 0 && rightFirePointLaserExternalAxis?.Count > 0)
+                rightDalue = (rightFirePointCutExternalAxis[0] - rightFirePointLaserExternalAxis[0]) / 100;
+            if (bottomFirePointCutExternalAxis?.Count > 0 && bottomFirePointLaserExternalAxis?.Count > 0)
+                bottomDalue = (bottomFirePointCutExternalAxis[0] - bottomFirePointLaserExternalAxis[0]) / 100;
+            return (leftDalue, midDalue, rightDalue, bottomDalue);
         }
 
         /// <summary>
@@ -584,7 +591,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             if (rightPose != null)
                 rightFirePose = ChangeToUserFrame(rightFirePose, rightPose);
             {
-                #region leftFirePose
+                #region 左翼板YZ补偿
                 TargetPoint? lp = null;
                 switch (this.Nest?.Profile.Type)
                 {
@@ -662,7 +669,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
 
             {
-                #region rightFirePose
+                #region 右翼板YZ补偿
                 TargetPoint? rp = null;
                 switch (this.Nest?.Profile.Type)
                 {
@@ -721,7 +728,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 #endregion
             }
             {
-
+                #region 腹板YZ补偿
                 TargetPoint? mp = null;
                 switch (this.Nest?.Profile.Type)
                 {
@@ -769,6 +776,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         }
                     }
                 }
+                #endregion
+            }
+            {
+                #region 统一三个面的X补偿
+                rightPose.Position.X = leftPose.Position.X;
+                foreach (var midPose in midPoseQueue)
+                {
+                    midPose.Position.X = leftPose.Position.X;
+                }
+                foreach (var bottomPose in bottomPoseQueue)
+                {
+                    bottomPose.Position.X = leftPose.Position.X;
+                }
+                #endregion
             }
         }
 
