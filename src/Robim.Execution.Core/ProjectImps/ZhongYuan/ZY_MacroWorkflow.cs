@@ -485,7 +485,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         public void ExternalCompensation(RDP.Process laserProcess, RDP.Process workeProcess, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
         {
             (double leftDalue, double midDvalue, double rightDValue, double bottomDValue) = GetExternalJointDValue(laserProcess, workeProcess);
-
+            _logger.LogInformation($"外部轴误差Z方向补偿{leftDalue}mm,{midDvalue}mm,{rightDValue}mm,{bottomDValue}mm");
             leftPose.Position.Z += leftDalue;
             rightPose.Position.Z += rightDValue;
             foreach (var midPose in midPoseQueue)
