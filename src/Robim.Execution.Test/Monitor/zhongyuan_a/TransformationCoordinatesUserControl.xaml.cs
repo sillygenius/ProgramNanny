@@ -1,9 +1,15 @@
 ﻿using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Robim.Execution.ProfileCutting.ZhongYuan;
+using Robim.WebCam.Entities;
+using Robim.WebCam.Production.Dtos.LaserPosition;
 using System;
 using System.Collections.Generic;
+using System.Dynamic;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,7 +20,9 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using static Robim.Robot.RpCppRobotInterface;
 using ILogger = RP.Log.ILogger;
+using JsonSerializer = System.Text.Json.JsonSerializer;
 
 namespace Robim.Execution.Test.Monitor.zhongyuan_a
 {
@@ -37,6 +45,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
         }
 
         public ILogger Logger { get; set; }
+
         public TransformationCoordinatesUserControl()
         {
             InitializeComponent();
@@ -226,15 +235,87 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             }
         }
 
+        List<Dictionary<string, object>> laserResultList = new List<Dictionary<string, object>>();
+
         private async void  BtnReadDataBaseTCP_Click(object sender, RoutedEventArgs e)
         {
             string url = "http://localhost:8081/web-cam/api/laserPosition/queryAll";
             var webResponse = await FuncPublicStaticClass.HTTPGET(url);
+            var t = webResponse.Data.ToString();
+            try
+            {
+                var data = JsonConvert.DeserializeObject<dynamic>(t);
+                laserResultList = JsonConvert.DeserializeObject<List<Dictionary<string, object>>>(data.laserResultList.ToString());
 
+                var sb = new System.Text.StringBuilder();
+                var faceName = string.Empty;
+                foreach (var item in laserResultList)
+                {
+                    if (item["faceType"].ToString() == "3")
+                    {
+                        faceName="右翼板";
+                    }
+                    else if (item["faceType"].ToString() == "4")
+                    {
+                        faceName = "左翼板";
+                    }
+                    else if (item["faceType"].ToString() == "5")
+                    {
+                        faceName = "腹板";
+                    }
+                    sb.AppendLine($"faceName: {faceName},faceType: {item["faceType"]}, x: {item["x"]}, y: {item["y"]}, z: {item["z"]}, w: {item["w"]}, p: {item["p"]}, r: {item["r"]}");
+                }
+                LaserTCPTxt.Text = sb.ToString().Trim();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("解析失败：" + ex.Message);
+            }
         }
 
         private void BtnWriteLaserTCPToRobotTcp_Click(object sender, RoutedEventArgs e)
-        {
+        {            
+            try
+            {
+                var robot = Robim.Execution.ProfileCutting.NestWorkflow.Instance.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
+                RpRobCart tool_frame = new RpRobCart();
+                var faceName = string.Empty;
+                foreach (var item in laserResultList)
+                {
+                    tool_frame.x = Convert.ToSingle(item["x"]);
+                    tool_frame.y = Convert.ToSingle(item["y"]);
+                    tool_frame.z = Convert.ToSingle(item["z"]);
+                    tool_frame.rx = Convert.ToSingle(item["w"]);
+                    tool_frame.ry = Convert.ToSingle(item["p"]);
+                    tool_frame.rz = Convert.ToSingle(item["r"]);
+                    int p = 1000;
+                    if(item["faceType"].ToString()=="3")
+                    {
+                        p = robot.RpRobotInterface.SetTool(9, tool_frame);
+                        faceName = "右翼板";
+                    }
+                    else if(item["faceType"].ToString() == "4")
+                    {
+                        p = robot.RpRobotInterface.SetTool(8, tool_frame);
+                        faceName = "左翼板";
+                    }
+                    else if (item["faceType"].ToString() == "5")
+                    {
+                        p = robot.RpRobotInterface.SetTool(2, tool_frame);
+                        faceName = "腹板";
+                    }
+
+                    if(p!=0)
+                    {
+                        Console.WriteLine($"faceName: {faceName},faceType: {item["faceType"]}写入机器人tool坐标系失败");
+                    }
+                    Task.Delay(1000);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"写机器人tool失败：{ex.Message}");
+            }
 
         }
         #endregion

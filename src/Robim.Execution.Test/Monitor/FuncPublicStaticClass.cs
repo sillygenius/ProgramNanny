@@ -6,7 +6,6 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using ILogger = RP.Log.ILogger;
 using WebResponse = Robim.Execution.Test.DTO.WebResponse;
 
 
@@ -14,12 +13,6 @@ namespace Robim.Execution.Test.Monitor
 {
     public static class FuncPublicStaticClass
     {
-        // 默认的日志实现
-        private static FunAuxiliaryPublicClass funAuxiliaryPublicClass =  new FunAuxiliaryPublicClass();
-        private static ILogger _logger = funAuxiliaryPublicClass.Logger;
-
-        // 可以在程序启动时更换实现
-        public static void SetLogger(ILogger logger) => _logger = logger;
 
         #region http
         /// <summary>
@@ -55,22 +48,22 @@ namespace Robim.Execution.Test.Monitor
                         webResponse = JsonSerializer.Deserialize<WebResponse>(responseBody, options);
                         if (webResponse.Code == 0)
                         {
-                            _logger.LogInformation($"响应Code: {webResponse.Code} Message: {webResponse.Message}");
+                            Console.WriteLine($"响应Code: {webResponse.Code} Message: {webResponse.Message}");
                         }
                         else
                         {
-                            _logger.LogError($"响应Code: {webResponse.Code} Message: {webResponse.Message}");
+                            Console.WriteLine($"响应Code: {webResponse.Code} Message: {webResponse.Message}");
                         }
                     }
                     else
                     {
-                        _logger.LogError($"响应Error: {response.StatusCode} Reason: {await response.Content.ReadAsStringAsync()}");
+                        Console.WriteLine($"响应Error: {response.StatusCode} Reason: {await response.Content.ReadAsStringAsync()}");
                     }
                 }
                 catch (Exception ex)
                 {
                     // 处理异常
-                    _logger.LogError($"An error occurred: {ex.Message}");
+                    Console.WriteLine($"An error occurred: {ex.Message}");
                 }
                 return webResponse;
             }
@@ -103,22 +96,22 @@ namespace Robim.Execution.Test.Monitor
 
                         if (webResponse.Code == 0)
                         {
-                            _logger.LogInformation($"响应Code: {webResponse.Code} Message: {webResponse.Message}");
+                            Console.WriteLine($"响应Code: {webResponse.Code} Message: {webResponse.Message}");
                         }
                         else
                         {
-                            _logger.LogError($"响应Code: {webResponse.Code} Message: {webResponse.Message}");
+                            Console.WriteLine($"响应Code: {webResponse.Code} Message: {webResponse.Message}");
                         }
                     }
                     else
                     {
-                        _logger.LogError($"响应Error: {response.StatusCode} Reason: {await response.Content.ReadAsStringAsync()}");
+                        Console.WriteLine($"响应Error: {response.StatusCode} Reason: {await response.Content.ReadAsStringAsync()}");
                     }
 
                 }
                 catch (HttpRequestException e)
                 {
-                    _logger.LogError($"Exception Caught! Message :{e.Message}");
+                    Console.WriteLine($"Exception Caught! Message :{e.Message}");
                 }
                 return webResponse;
             }

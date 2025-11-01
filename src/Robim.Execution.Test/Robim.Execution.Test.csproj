@@ -22,6 +22,7 @@
 		<ProjectReference Include="..\..\..\robim_data\src\Robim.Service.Core\Robim.Service.Core.csproj" />
 		<ProjectReference Include="..\..\..\robim_device\src\Robim.Device.Core\Robim.Device.Core.csproj" />
 		<ProjectReference Include="..\..\..\robim_resource\src\Robim.Robot.Simulation\Robim.Robot.Simulation.csproj" />
+		<ProjectReference Include="..\..\..\web_cam\src\Robim.WebCam.Application.Contracts\Robim.WebCam.Application.Contracts.csproj" />
 		<ProjectReference Include="..\Robim.Execution.Core\Robim.Execution.Core.csproj" />
 	</ItemGroup>
 	<ItemGroup>
