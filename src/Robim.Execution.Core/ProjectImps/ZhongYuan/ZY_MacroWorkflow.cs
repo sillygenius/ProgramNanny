@@ -190,10 +190,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 macroPosition = 1;
             }
             pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]={macroPosition}" } });
-            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[17]=800" } });
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[17]=1200" } });
             //推料时间
             //double pushSeconds = (extVal + NestWorkflow.Nest.Profile.RawLength) / 160;
-            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[243]=120" } });
+            pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[243]=177" } });
             //pushScriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[204]={Math.Round(pushSeconds, 3).ToString("F3")}" } });
             //if (macro.Position == RDP.Cutting.Macro.Types.Position.Right)
             //{
