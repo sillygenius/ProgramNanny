@@ -285,6 +285,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_PUSH_ADJUST";
             this.LogWarn($"宏精定位...");
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[17]=800" } });
+            //推料时间
+            //double pushSeconds = (extVal + NestWorkflow.Nest.Profile.RawLength) / 160;
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[243]=120" } });
 
             //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[243]=160" } });
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[200]={pos200} " } });
