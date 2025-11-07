@@ -888,7 +888,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                         var midFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHMid);
                         var bottomFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHBottom);
                         var rightFaceCompensation = leftHardCompensationList?.FirstOrDefault(x => x.FaceType == (int)FaceType.ProfileHRight);
-                        var globalX = 0d;
+                        var globalX = -1d;
 
                         leftPose!.Position.X += globalX;
                         leftPose!.Position.X += leftFaceCompensation?.OffsetX ?? 0;
