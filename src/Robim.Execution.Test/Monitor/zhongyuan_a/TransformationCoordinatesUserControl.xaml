@@ -1,0 +1,107 @@
+﻿<UserControl x:Class="Robim.Execution.Test.Monitor.zhongyuan_a.TransformationCoordinatesUserControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:Robim.Execution.Test.Monitor.zhongyuan_a"
+             mc:Ignorable="d" 
+             d:DesignHeight="600" d:DesignWidth="1200">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="400" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 左侧区域 -->
+        <StackPanel Grid.Column="0" Margin="20,20,10,0" Background="WhiteSmoke"  VerticalAlignment="Top" Height="570">
+            <TextBlock Text="原TCP" FontWeight="Bold" Margin="0,0,0,10" />
+
+            <!-- TCP 输入行 -->
+            <UniformGrid Rows="1" Columns="12" Margin="0,0,0,10">
+                <TextBlock Text="X:" HorizontalAlignment="Left" />
+                <TextBox Name="TxtX" Text="0" Width="80" HorizontalAlignment="Left" Margin="-50,0" />
+                <TextBlock Text="Y:" HorizontalAlignment="Left" />
+                <TextBox Name="TxtY" Text="0" Width="80" HorizontalAlignment="Left" Margin="-50,0"/>
+                <TextBlock Text="Z:" HorizontalAlignment="Left" />
+                <TextBox Name="TxtZ" Text="0" Width="80" HorizontalAlignment="Left" Margin="-50,0"/>
+                <TextBlock Text="RX:" HorizontalAlignment="Left" />
+                <TextBox Name="TxtRX" Text="0" Width="80" HorizontalAlignment="Left" Margin="-45,0"/>
+                <TextBlock Text="RY:" HorizontalAlignment="Left" />
+                <TextBox Name="TxtRY" Text="0" Width="80" HorizontalAlignment="Left" Margin="-45,0"/>
+                <TextBlock Text="RZ:" HorizontalAlignment="Left" />
+                <TextBox Name="TxtRZ" Text="0" Width="80" HorizontalAlignment="Left" Margin="-45,0"/>
+            </UniformGrid>
+            <Button Content="读取机器人坐标按钮" Background="Blue" Foreground="White" Width="137" Height="30"
+        Click="BtnReadRobotTcp_Click" HorizontalAlignment="Right" />
+
+            <!-- 顺序下拉框 -->
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                <TextBlock Text="顺序" VerticalAlignment="Center" Margin="0,0,10,0" FontWeight="Bold"/>
+                <ComboBox Name="ComboOrder" Width="80" SelectedIndex="0">
+                    <ComboBoxItem>ZYX</ComboBoxItem>
+                    <ComboBoxItem>XYZ</ComboBoxItem>
+                    <ComboBoxItem>YZX</ComboBoxItem>
+                    <ComboBoxItem>XZY</ComboBoxItem>
+                    <ComboBoxItem>ZXY</ComboBoxItem>
+                    <ComboBoxItem>YXZ</ComboBoxItem>
+                </ComboBox>
+            </StackPanel>
+
+            <!-- 偏移 -->
+            <TextBlock Text="偏移" FontWeight="Bold" Margin="0,10,0,5" />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
+                    <TextBlock Text="X偏移" VerticalAlignment="Center" />
+                    <TextBox Name="TxtOffsetX" Text="0" Width="80" Margin="5,0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
+                    <TextBlock Text="Y偏移" VerticalAlignment="Center" />
+                    <TextBox Name="TxtOffsetY" Text="0" Width="80" Margin="5,0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Z偏移" VerticalAlignment="Center" />
+                    <TextBox Name="TxtOffsetZ" Text="0" Width="80" Margin="5,0" />
+                </StackPanel>
+            </StackPanel>
+            <Button Content="偏移" Background="Blue" Foreground="White" Width="80" Height="30"
+                    Click="BtnTransform_Click" HorizontalAlignment="Right" />
+
+            <!-- （只读，由系统计算） -->
+            <TextBlock Text="计算得出" FontWeight="Bold" Margin="0,10,0,5" />
+            <TextBox Name="TxtMatrix" TextWrapping="Wrap" AcceptsReturn="True" Height="118" 
+         FontFamily="Consolas" IsReadOnly="True" Background="LightBlue" />
+
+            <!-- （读取数据库点激光tcp显示） -->
+            <TextBlock Text="数据库点激光tcp" FontWeight="Bold" Margin="0,10,0,5" />
+            <TextBox Name="LaserTCPTxt" TextWrapping="Wrap" AcceptsReturn="True" Height="118" 
+FontFamily="Consolas" IsReadOnly="True" Background="LightBlue" />
+
+            <!-- 读数据库点激光tcp按钮 -->
+            <Button Content="读数据库点激光tcp" Background="Blue" Foreground="White" Width="244" Height="30"
+Click="BtnReadDataBaseTCP_Click" HorizontalAlignment="Left" />
+
+            <!-- 写点激光tcp到机器人工具坐标系中按钮 -->
+            <Button Content="写点激光tcp到机器人工具坐标系中" Background="Blue" Foreground="White" Width="244" Height="30"
+Click="BtnWriteLaserTCPToRobotTcp_Click" HorizontalAlignment="Left" />
+        </StackPanel>
+
+        <!-- 右侧区域 -->
+        <StackPanel Grid.Column="1" Margin="20,20,20,0" Background="WhiteSmoke" VerticalAlignment="Top" Height="570">
+            <TextBlock Text="结果" FontWeight="Bold" Margin="0,0,0,10" />
+            <StackPanel Orientation="Horizontal">
+                <StackPanel Margin="0,0,15,0">
+                    <TextBlock Text="X" HorizontalAlignment="Center" />
+                    <TextBox Name="TxtResultX" IsReadOnly="True" Width="120" Height="25" Margin="0,5,0,0" />
+                </StackPanel>
+                <StackPanel Margin="0,0,15,0">
+                    <TextBlock Text="Y" HorizontalAlignment="Center" />
+                    <TextBox Name="TxtResultY" IsReadOnly="True" Width="120" Height="25" Margin="0,5,0,0" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Z" HorizontalAlignment="Center" />
+                    <TextBox Name="TxtResultZ" IsReadOnly="True" Width="120" Height="25" Margin="0,5,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>
