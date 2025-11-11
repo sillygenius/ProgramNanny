@@ -377,7 +377,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             var enableLaserMeasurement = activityContext.HasParam("EnableLaserMeasurement") ? activityContext.GetParam<bool>("EnableLaserMeasurement") : true;
             if (enableLaserMeasurement)
-                workeProcess =EnabledLaserCompensation(workeProcess, activityContext);
+                workeProcess = EnabledLaserCompensation(workeProcess, activityContext);
             else
                 workeProcess = DisabledLaserCompensation(workeProcess, activityContext);
             WorkProcess = workeProcess;
@@ -420,7 +420,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             var laserProcess = activityContext.Data.LaserMeasurementProcess.Clone();
             //对点激光补偿进行二次补偿
-            SecondaryCompensation(userFramePose, worldFramePose, leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
+            SecondaryYZCompensation(userFramePose, worldFramePose, leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
+            SecondaryXCompensation(laserProcess, workeProcess, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, rightPose);
             ExternalCompensation(laserProcess, workeProcess, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
             //CartCompensation(ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
             switch (this.Nest?.Profile.Type)
@@ -438,7 +439,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             BuildWprLogs(leftPose, midPoseQueue, rightPose);
 
-            var originRefsys = SetRefsys(workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
+            var originRefsys = SetRefsys(ref workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
             return workeProcess;
         }
 
@@ -457,16 +458,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var leftPoseEuler = leftPose?.Orientation.ToEuler();
             var leftPosePosition = leftPose?.Position;
             var log1 = $"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系左翼板:";
-            var logxyz = $"{name}xyz:{Math.Round(leftPosePosition?.X??0, 4)}mm,{Math.Round(leftPosePosition?.Y??0, 4)}mm,{Math.Round(leftPosePosition?.Z??0, 4)}mm ";
-            var logwpr = $"{name}wpr:{Math.Round(leftPoseEuler?.C??0, 4)}°,{Math.Round(leftPoseEuler?.B??0, 4)}°,{Math.Round(leftPoseEuler?.A??0, 4)}°";
+            var logxyz = $"{name}xyz:{Math.Round(leftPosePosition?.X ?? 0, 4)}mm,{Math.Round(leftPosePosition?.Y ?? 0, 4)}mm,{Math.Round(leftPosePosition?.Z ?? 0, 4)}mm ";
+            var logwpr = $"{name}wpr:{Math.Round(leftPoseEuler?.C ?? 0, 4)}°,{Math.Round(leftPoseEuler?.B ?? 0, 4)}°,{Math.Round(leftPoseEuler?.A ?? 0, 4)}°";
             System.IO.File.AppendAllLines(path, [log1, logxyz, logwpr]);
             foreach (var midPose in midPoseQueue)
             {
                 var midPoseEuler = midPose?.Orientation.ToEuler();
                 var midPosePosition = midPose?.Position;
                 var log3 = $"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系腹板:";
-                var logxyz3 = $"{name}xyz:{Math.Round(midPosePosition?.X??0, 4)}mm,{Math.Round(midPosePosition?.Y??0, 4)}mm,{Math.Round(midPosePosition?.Z??0, 4)}mm ";
-                var logwpr3 = $"{name}wpr:{Math.Round(midPoseEuler?.C??0, 4)}°,{Math.Round(midPoseEuler?.B??0, 4)}°,{Math.Round(midPoseEuler?.A??0, 4)}°";
+                var logxyz3 = $"{name}xyz:{Math.Round(midPosePosition?.X ?? 0, 4)}mm,{Math.Round(midPosePosition?.Y ?? 0, 4)}mm,{Math.Round(midPosePosition?.Z ?? 0, 4)}mm ";
+                var logwpr3 = $"{name}wpr:{Math.Round(midPoseEuler?.C ?? 0, 4)}°,{Math.Round(midPoseEuler?.B ?? 0, 4)}°,{Math.Round(midPoseEuler?.A ?? 0, 4)}°";
                 System.IO.File.AppendAllLines(path, [log3, logxyz3, logwpr3]);
             }
             var rightPoseEuler = rightPose?.Orientation.ToEuler();
@@ -532,18 +533,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             }
         }
 
+        /// <summary>
+        /// 获取外部轴D值
+        /// </summary>
+        /// <param name="laserProcess"></param>
+        /// <param name="workeProcess"></param>
+        /// <returns></returns>
         public (double leftDalue, double midDvalue, double rightDValue, double bottomDValue) GetExternalJointDValue(RDP.Process laserProcess, RDP.Process workeProcess)
         {
-            var leftFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
-            var midFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileMid"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
-            var rightFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
-            var bottomFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileBottom"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+            Google.Protobuf.Collections.RepeatedField<double>? leftFirePointCutExternalAxis, midFirePointCutExternalAxis, rightFirePointCutExternalAxis, bottomFirePointCutExternalAxis;
+            GetCutPathExternalAxis(workeProcess, out leftFirePointCutExternalAxis, out midFirePointCutExternalAxis, out rightFirePointCutExternalAxis, out bottomFirePointCutExternalAxis);
 
-
-            var leftFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileHLeft"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[1].ExternalAxis;
-            var midFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileHMid"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[1].ExternalAxis;
-            var rightFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileHRight"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[1].ExternalAxis;
-            var bottomFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileHBottom"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[1].ExternalAxis;
+            Google.Protobuf.Collections.RepeatedField<double>? leftFirePointLaserExternalAxis, midFirePointLaserExternalAxis, rightFirePointLaserExternalAxis, bottomFirePointLaserExternalAxis;
+            GetLaserPathExternalAxis(laserProcess, out leftFirePointLaserExternalAxis, out midFirePointLaserExternalAxis, out rightFirePointLaserExternalAxis, out bottomFirePointLaserExternalAxis);
 
             double leftDalue = 0d, midDalue = 0d, rightDalue = 0d, bottomDalue = 0d;
             if (leftFirePointCutExternalAxis?.Count > 0 && leftFirePointLaserExternalAxis?.Count > 0)
@@ -557,6 +559,22 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return (leftDalue, midDalue, rightDalue, bottomDalue);
         }
 
+        private static void GetLaserPathExternalAxis(RDP.Process laserProcess, out Google.Protobuf.Collections.RepeatedField<double>? leftFirePointLaserExternalAxis, out Google.Protobuf.Collections.RepeatedField<double>? midFirePointLaserExternalAxis, out Google.Protobuf.Collections.RepeatedField<double>? rightFirePointLaserExternalAxis, out Google.Protobuf.Collections.RepeatedField<double>? bottomFirePointLaserExternalAxis)
+        {
+            leftFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileHLeft"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[1].ExternalAxis;
+            midFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileHMid"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[1].ExternalAxis;
+            rightFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileHRight"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[1].ExternalAxis;
+            bottomFirePointLaserExternalAxis = laserProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileHBottom"))?.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData[1].TargetPoint[1].ExternalAxis;
+        }
+
+        private static void GetCutPathExternalAxis(RDP.Process workeProcess, out Google.Protobuf.Collections.RepeatedField<double>? leftFirePointCutExternalAxis, out Google.Protobuf.Collections.RepeatedField<double>? midFirePointCutExternalAxis, out Google.Protobuf.Collections.RepeatedField<double>? rightFirePointCutExternalAxis, out Google.Protobuf.Collections.RepeatedField<double>? bottomFirePointCutExternalAxis)
+        {
+            leftFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileLeft"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+            midFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileMid"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+            rightFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileRight"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+            bottomFirePointCutExternalAxis = workeProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.HasTag("ProfileBottom"))?.ProcessSequence.ProcessList[2].ArmExecutePlan.ArmExecutionData[0].TargetPoint[1].ExternalAxis;
+        }
+
         /// <summary>
         /// 点激光二次补偿
         /// </summary>
@@ -566,7 +584,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// <param name="rightPose"></param>
         /// <param name="workeProcess"></param>
         /// <exception cref="Exception"></exception>
-        private void SecondaryCompensation(Pose? userFramePose,
+        private void SecondaryYZCompensation(Pose? userFramePose,
                                                 Pose? worldFramePose,
                                                 Pose? leftFirePose,
                                                 Pose? rightFirePose,
@@ -731,6 +749,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
                 #endregion
             }
+
             {
                 #region 腹板YZ补偿
                 TargetPoint? mp = null;
@@ -782,19 +801,37 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 }
                 #endregion
             }
+        }
+
+        /// <summary>
+        /// x方向二次补偿
+        /// </summary>
+        /// <param name="laserProcess"></param>
+        /// <param name="workeProcess"></param>
+        /// <param name="leftPose"></param>
+        /// <param name="midPoseQueue"></param>
+        /// <param name="bottomPoseQueue"></param>
+        /// <param name="rightPose"></param>
+        private static void SecondaryXCompensation(RDP.Process laserProcess, RDP.Process workeProcess, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, Pose? rightPose)
+        {
+            Google.Protobuf.Collections.RepeatedField<double>? leftFirePointCutExternalAxis, midFirePointCutExternalAxis, rightFirePointCutExternalAxis, bottomFirePointCutExternalAxis;
+            GetCutPathExternalAxis(workeProcess, out leftFirePointCutExternalAxis, out midFirePointCutExternalAxis, out rightFirePointCutExternalAxis, out bottomFirePointCutExternalAxis);
+
+            double midDalue = leftFirePointCutExternalAxis[1] - midFirePointCutExternalAxis[1], 
+                rightDalue = leftFirePointCutExternalAxis[1] - rightFirePointCutExternalAxis[1], 
+                bottomDalue = leftFirePointCutExternalAxis[1] - midFirePointCutExternalAxis[1];
+
+            #region 统一三个面的X补偿
+            rightPose.Position.X = leftPose.Position.X - rightDalue;
+            foreach (var midPose in midPoseQueue)
             {
-                #region 统一三个面的X补偿
-                rightPose.Position.X = leftPose.Position.X;
-                foreach (var midPose in midPoseQueue)
-                {
-                    midPose.Position.X = leftPose.Position.X;
-                }
-                foreach (var bottomPose in bottomPoseQueue)
-                {
-                    bottomPose.Position.X = leftPose.Position.X;
-                }
-                #endregion
+                midPose.Position.X = leftPose.Position.X - midDalue;
             }
+            foreach (var bottomPose in bottomPoseQueue)
+            {
+                bottomPose.Position.X = leftPose.Position.X - bottomDalue;
+            }
+            #endregion
         }
 
         private void CheckPoseDeltValue(Pose leftFirePose, double deltX, double deltY, double deltTopZ, double deltBottomZ)
@@ -1000,7 +1037,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return p;
         }
 
-        private Pose? SetRefsys(RDP.Process workeProcess, Pose? leftPose, Queue<Pose> midPoseQueue, Queue<Pose> bottomPoseQueue, Pose? rightPose)
+        private Pose? SetRefsys(ref RDP.Process workeProcess, Pose? leftPose, Queue<Pose> midPoseQueue, Queue<Pose> bottomPoseQueue, Pose? rightPose)
         {
             Pose? originRefsys = null;
             foreach (var process in workeProcess.ProcessSequence.ProcessList)
@@ -1137,7 +1174,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// <param name="middlePlane"></param>
         /// <param name="rightPlane"></param>
         /// <returns></returns>
-        private (Pose? leftPose, Queue<Pose> midPoseQueue, Queue<Pose> bottomPoseQueue, Pose? rightPose, Pose? leftTopLaserPose, Pose? leftBottomLaserPose, Pose? rightTopLaserPose, Pose? rightBottomLaserPose) GetPose(Compensate compensate, RDP.Process macroProcess, Compensate.PlaneData? leftPlane, Compensate.PlaneData? middlePlane, Compensate.PlaneData? rightPlane)
+        private (Pose? leftPose,
+            Queue<Pose> midPoseQueue,
+            Queue<Pose> bottomPoseQueue,
+            Pose? rightPose,
+            Pose? leftTopLaserPose,
+            Pose? leftBottomLaserPose,
+            Pose? rightTopLaserPose,
+            Pose? rightBottomLaserPose) GetPose(Compensate compensate, RDP.Process macroProcess, Compensate.PlaneData? leftPlane, Compensate.PlaneData? middlePlane, Compensate.PlaneData? rightPlane)
         {
             Pose? leftPose = null, rightPose = null;
             Queue<Pose> midPoseQueue = new(), bottomPoseQueue = new();
