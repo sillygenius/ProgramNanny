@@ -240,10 +240,10 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         // Y坐标取反
         double y = -(newTargetPoint.Pose.Position.Y + Nest.Profile.WebProjectionWidth / 2);
         y += yCompOffset;
-
-        double yError = ErrorCompensator.Instance.GetError(targetPoint.Pose.Position.X);
-        log.Debug($"在X={targetPoint.Pose.Position.X:F2}处：Y误差补偿值:{yError:F2}mm");
-        y -= yError;
+        double workpieceX = Nest.Profile.RawLength - targetPoint.Pose.Position.X;
+        double yError = ErrorCompensator.Instance.GetError(workpieceX);
+        log.Debug($"在工件X={workpieceX:F2}处：Y误差补偿值:{yError:F2}mm，RawLength={Nest.Profile.RawLength:F2}");
+        y += yError;
 
         newTargetPoint.Pose = RDP.Pose.Create();
         newTargetPoint.Pose.Position.Y = y;
