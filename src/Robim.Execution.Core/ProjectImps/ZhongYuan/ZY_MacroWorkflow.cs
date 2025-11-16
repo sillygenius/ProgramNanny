@@ -421,7 +421,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var laserProcess = activityContext.Data.LaserMeasurementProcess.Clone();
             //对点激光补偿进行二次补偿
             SecondaryYZCompensation(userFramePose, worldFramePose, leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
-            SecondaryXCompensation(laserProcess, workeProcess, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, rightPose);
+            //SecondaryXCompensation(laserProcess, workeProcess, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, rightPose);
             ExternalCompensation(laserProcess, workeProcess, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
             //CartCompensation(ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
             switch (this.Nest?.Profile.Type)
