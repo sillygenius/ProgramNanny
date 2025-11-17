@@ -973,7 +973,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 MeasurementWayPoint wp = new MeasurementWayPoint();
                 wp.IsMeasurementPoint = true;
                 wp.FaceType = FaceType.Flange;  // 测的都是腹板
-                wp.ExternalAixs = printRobot.RpRobotInterface.ReadVarFloat($"R[{250 + i}]");
+                wp.ExternalAixs = printRobot.RpRobotInterface.ReadVarFloat($"R[{270 + i}]");
                 wp.Pose = printRobot.RpRobotInterface.ReadVarPose($"PR[{230 + i}]");
                 log.Debug($"读取喷码点激光测量数据[{i}]:{wp.Pose.ToStr()}, exAxis={wp.ExternalAixs:F2}");
                 param.MeasurementPoints.Add(wp);
