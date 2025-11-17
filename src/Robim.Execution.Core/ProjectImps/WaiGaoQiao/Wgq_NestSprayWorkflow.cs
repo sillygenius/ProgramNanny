@@ -536,6 +536,9 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             // 写型材和零件信息
             //AddScriptParam(scriptProcess, part, measureResult);
 
+            // https://applink.feishu.cn/client/message/link/open?token=Ami6T100CYABaRqVCDXNABw%3D
+            AddSetVar(scriptProcess, 224, (float)firstTarget.Pose.Position.X, "逆直线开始位置");
+            AddSetVar(scriptProcess, 225, (float)lastTarget.Pose.Position.X, "逆直线结束位置");
 
             //scriptProcess.AddProc(RDP.ProcDeclareArmOffset.Create(ArmOffsetRefType.User, 58));
             scriptProcess.AddProc(procApproach1);               // 划线起点过渡段
