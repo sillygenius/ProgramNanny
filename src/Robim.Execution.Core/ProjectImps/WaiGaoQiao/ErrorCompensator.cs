@@ -8,14 +8,14 @@ public class ErrorCompensator
     static ErrorCompensator? _instance = null;
     public static ErrorCompensator Instance => _instance ??= new ErrorCompensator(new Dictionary<double, double>
     {
-        {1718+10-300, -3},
-        {1718+10-800, -1},
-        {1718+10-1300, -1},
-        {1718+10-1418, +1},
-        {3763-300, -4},
-        {3763-800, -4},
-        {3763-1300, -3},
-        {3763-1418, 0},
+        //{1718+10-300, -3},
+        //{1718+10-800, -1},
+        //{1718+10-1300, -1},
+        //{1718+10-1418, +1},
+        //{3763-300, -4},
+        //{3763-800, -4},
+        //{3763-1300, -3},
+        //{3763-1418, 0},
     });
 
     // 存放误差表：X位置 -> Y误差
