@@ -571,7 +571,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         var techXToLaserPointExtAxis = (double x) =>
         {
-            return Nest.Profile.RawLength - x + _measurementData.ZeroOffsetX;
+            return Nest.Profile.RawLength - x;
         };
 
         foreach (var curve in part.BendingTableGroup.ContourCurves)
