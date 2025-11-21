@@ -964,6 +964,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             param.ZeroOffsetY = printRobot.RpRobotInterface.ReadVarFloat($"R[100]");
             log.Debug($"读取喷码机器人R[100]端面offsetY:{param.ZeroOffsetY:F2}");
 
+
+            int axisStartAddr = printRobot.RpRobotInterface.ReadVarInt($"PR[198]");
+            log.Debug($"读取喷码机器人R[198]外部轴打点位置:{axisStartAddr}");
+            int planStartAddr = printRobot.RpRobotInterface.ReadVarInt($"PR[199]");
+            log.Debug($"读取喷码机器人R[199]平面储存起始地址:{planStartAddr}");
+
+
             //float[] axisValues = new float[meausePointCount];
             //RDP.Pose[] poses = new RDP.Pose[meausePointCount];
             RDP.Pose[] laserPlane = new RDP.Pose[meausePointCount / 3];
@@ -973,9 +980,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 MeasurementWayPoint wp = new MeasurementWayPoint();
                 wp.IsMeasurementPoint = true;
                 wp.FaceType = FaceType.Flange;  // 测的都是腹板
-                wp.ExternalAixs = printRobot.RpRobotInterface.ReadVarFloat($"R[{270 + i}]");
-                wp.Pose = printRobot.RpRobotInterface.ReadVarPose($"PR[{230 + i}]");
-                log.Debug($"读取喷码点激光测量数据[{i}]:{wp.Pose.ToStr()}, exAxis={wp.ExternalAixs:F2}");
+                wp.ExternalAixs = printRobot.RpRobotInterface.ReadVarFloat($"R[{axisStartAddr + i}]");
+                wp.Pose = printRobot.RpRobotInterface.ReadVarPose($"PR[{planStartAddr + i}]");
+                log.Debug($"读取喷码点激光测量数据[{i}]=PR[{planStartAddr + i}]={wp.Pose.ToStr()}, exAxis=R[{axisStartAddr + i}]={wp.ExternalAixs:F2}");
                 param.MeasurementPoints.Add(wp);
 
                 if (i > 0 && i % 3 == 0)

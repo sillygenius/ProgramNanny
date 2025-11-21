@@ -371,10 +371,11 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         var adustParam = ReadAdjustProcessParam();
         InitParam(adustParam);
 
-
         // 生成逆直线后处理的需求聊天记录
         // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ%2F42FisFgAM%3D
 
+        float nozzleHeight = printRobot.RpRobotInterface.ReadVarFloat($"PR[197]");
+        log.Debug($"读取喷码机器人R[197]画线高度补偿:{nozzleHeight:F2}");
 
         //part.BendingTableGroup.BendingTable
 
@@ -419,7 +420,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         //point = TechToWorkpiece(point);
                         point = TechToLaserPoint(point);
                         // 喷头抬高
-                        point.Pose = point.Pose.MoveZ(10);
+                        point.Pose = point.Pose.MoveZ(nozzleHeight);
 
                         armExecutionData.TargetPoint[i] = point;
 
@@ -563,6 +564,34 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
     }
 
+
+    Robim.Data.Common.Range GetMeasurementRange(Part part)
+    {
+        Robim.Data.Common.Range range = new Robim.Data.Common.Range() { Max = 0, Min = 0 };
+
+        var techXToLaserPointExtAxis = (double x) =>
+        {
+            return Nest.Profile.RawLength - x + _measurementData.ZeroOffsetX;
+        };
+
+        foreach (var curve in part.BendingTableGroup.ContourCurves)
+        {
+            if (curve.PolyLineCurve is null)
+                continue;
+
+            foreach (var point in curve.PolyLineCurve.Points)
+            {
+                double extAxis = techXToLaserPointExtAxis(point.X);
+                if (extAxis < range.Min)
+                    range.Min = extAxis;
+                if (extAxis > range.Max)
+                    range.Max = extAxis;
+            }
+        }
+        return range;
+    }
+
+
     /// <summary>
     /// 点激光测量
     /// </summary>
@@ -576,6 +605,16 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         }
         var nest = Nest;
 
+        var part = CurPart;
+        if (null == part)
+        {
+            this.LogError("没加载喷码零件");
+            return ActivityResult.Failed;
+        }
+
+
+        var range = GetMeasurementRange(part);
+
 
         var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
         var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
@@ -583,7 +622,9 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         var aRet = await CallPostScript($"画线点激光测量", "RP_LASER_MEASUREMENT", "A_LINKING_COLLECT_MAIN",
         (Robim.Data.Process.Process scriptProcess) =>
         {
-            AddSetVar(scriptProcess, 63, Nest.Profile.ActualLength, "型材理论长度");
+            //AddSetVar(scriptProcess, 63, Nest.Profile.ActualLength, "型材理论长度");
+            AddSetVar(scriptProcess, 224, (float)range.Min, "逆直线开始位置");
+            AddSetVar(scriptProcess, 225, (float)range.Max, "逆直线结束位置");
 
         });
 
