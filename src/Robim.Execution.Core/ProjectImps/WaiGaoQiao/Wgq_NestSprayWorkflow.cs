@@ -374,7 +374,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         // 生成逆直线后处理的需求聊天记录
         // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ%2F42FisFgAM%3D
 
-        float nozzleHeight = printRobot.RpRobotInterface.ReadVarFloat($"PR[197]");
+        float nozzleHeight = printRobot.RpRobotInterface.ReadVarFloat($"R[197]");
         log.Debug($"读取喷码机器人R[197]画线高度补偿:{nozzleHeight:F2}");
 
         //part.BendingTableGroup.BendingTable
@@ -567,25 +567,31 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
     Robim.Data.Common.Range GetMeasurementRange(Part part)
     {
-        Robim.Data.Common.Range range = new Robim.Data.Common.Range() { Max = 0, Min = 0 };
+        Robim.Data.Common.Range range = new Robim.Data.Common.Range()
+        {
+            Max = double.MinValue,  
+            Min = double.MaxValue  
+        };
 
         var techXToLaserPointExtAxis = (double x) =>
         {
             return Nest.Profile.RawLength - x;
         };
-
-        foreach (var curve in part.BendingTableGroup.ContourCurves)
+        if (part.BendingTableGroup != null)
         {
-            if (curve.PolyLineCurve is null)
-                continue;
-
-            foreach (var point in curve.PolyLineCurve.Points)
+            foreach (var curve in part.BendingTableGroup.ContourCurves)
             {
-                double extAxis = techXToLaserPointExtAxis(point.X);
-                if (extAxis < range.Min)
-                    range.Min = extAxis;
-                if (extAxis > range.Max)
-                    range.Max = extAxis;
+                if (curve.PolyLineCurve is null)
+                    continue;
+
+                foreach (var point in curve.PolyLineCurve.Points)
+                {
+                    double extAxis = techXToLaserPointExtAxis(point.X);
+                    if (extAxis < range.Min)
+                        range.Min = extAxis;
+                    if (extAxis > range.Max)
+                        range.Max = extAxis;
+                }
             }
         }
         return range;
