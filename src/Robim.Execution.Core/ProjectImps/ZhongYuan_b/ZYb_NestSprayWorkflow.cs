@@ -723,18 +723,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
 
             var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
-            this.LogDebug($"开始读取R[101]");
-            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
-            this.LogDebug($"读取R[101]型材端面测量差={measureResult:F2}");
+            this.LogDebug($"开始读取R[220]");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[220]");
+            this.LogDebug($"读取R[220]型材端面测量差={measureResult:F2}");
 
 
             var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
 
             // 生成逆直线后处理
             var procList = GenBendingScript(part, measureResult);
-
+            log.Info($"零件[{partIndex + 1}]逆直线数量:{procList.Count}");
             for(int i = 0;i < procList.Count; i ++)
             {
+                log.Info($"开始绘制零件[{partIndex + 1}]逆直线[{i + 1}/{procList.Count}]");
                 //// 1.喷码软件停止
                 //var printRet = printer.StopPrint();
                 //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
@@ -791,7 +792,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         AddSetVar(scriptProcess, 227, (float)startExtAxis, "逆直线起点外部轴值");
 
                     });
-
+                if (aRet.IsCompleted)
+                {
+                    log.Info($"完成绘制零件[{partIndex + 1}]逆直线[{i + 1}/{procList.Count}]");
+                }
+                else
+                {
+                    log.Error($"绘制零件[{partIndex + 1}]逆直线[{i + 1}/{procList.Count}] 失败！{aRet.Message}");
+                    return aRet;
+                }
             }    
 
             return ActivityResult.Completed;
@@ -959,8 +968,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             param.RefSystem = printRobot.RpRobotInterface.ReadVarPose($"PR[227]");
             log.Debug($"读取喷码机器人PR[227]工具头TCP:{param.RefSystem.ToStr()}");
 
-            param.ZeroOffsetX = -printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
-            log.Debug($"读取喷码机器人R[101]端面offsetX:{-param.ZeroOffsetX:F2}, 取负号为:{param.ZeroOffsetX:F2}");
+            param.ZeroOffsetX = -printRobot.RpRobotInterface.ReadVarFloat($"R[220]");
+            log.Debug($"读取喷码机器人R[220]端面offsetX:{-param.ZeroOffsetX:F2}, 取负号为:{param.ZeroOffsetX:F2}");
             param.ZeroOffsetY = printRobot.RpRobotInterface.ReadVarFloat($"R[100]");
             log.Debug($"读取喷码机器人R[100]端面offsetY:{param.ZeroOffsetY:F2}");
 
