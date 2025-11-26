@@ -567,6 +567,13 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     }
 
 
+
+    //List<RDP.Process> GenAssemblyScript(Part part)
+    //{
+
+    //}
+
+
     /// <summary>
     /// 生成逆直线后处理
     /// </summary>

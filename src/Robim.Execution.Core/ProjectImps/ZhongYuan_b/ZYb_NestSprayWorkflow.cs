@@ -149,7 +149,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     this.LogInfo($"型材初始后先启动喷码。");
                     var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
                     var res = printer.GetStatus();
-                    if(res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
+                    if (res != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
                         res = printer.StartPrint();
                     return;
                     break;
@@ -421,10 +421,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             string projectNumber = part.ProjectNumber;
             //projectNumber = "N1252";
             //船级社
-            string certificate = Nest?.Certificate == "" ? "LR+CCS" : Nest?.Certificate; 
+            string certificate = Nest?.Certificate == "" ? "LR+CCS" : Nest?.Certificate;
             string txt1 = $"{projectNumber}-{part.SerialNumber}";
             string workingLacation = part.WorkingLacation;
-            if (string.IsNullOrEmpty(workingLacation) || workingLacation=="空")
+            if (string.IsNullOrEmpty(workingLacation) || workingLacation == "空")
             {
                 workingLacation = "LW";
                 log.Warn($"零件{part.SerialNumber}流向为空，强制设置为LW");
@@ -451,7 +451,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             string sprayStr = GetSprayStr(partIndex);
             var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
             //printer.ClearBuffer();
-            this.LogInfo($"发送零件[{partIndex+1}]喷码命令:{sprayStr}");
+            this.LogInfo($"发送零件[{partIndex + 1}]喷码命令:{sprayStr}");
             var ret = printer.SendCmd(sprayStr);
             return (ret == Device.InkjetPrinter.XinShanLianPUV.RetValue.Success) ? ActivityResult.Completed : ActivityResult.Failed;
         }
@@ -491,7 +491,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 partIndex = CurPartIndex;
             }
 
-            if(partIndex >= nest.Parts.Count)
+            if (partIndex >= nest.Parts.Count)
             {
                 this.LogError($"零件索引[{partIndex}]超出范围");
                 this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintQRCode。");
@@ -534,13 +534,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         Logger.Info("喷码机重新启动成功。");
                         break;
                     }
-                    if(i> 5) 
+                    if (i > 5)
                     {
                         Logger.Error("喷码机重新启动超时");
                         return ActivityResult.Failed;
                     }
                 }
-               
+
                 //res = printer.ClearBuffer();
             }
             else
@@ -550,12 +550,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             //判断喷码机是否上电
             var StatusRes = printer.GetStatus();
-            if(StatusRes != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success) 
+            if (StatusRes != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
             {
                 Logger.Error($"喷码机未就绪，返回值={StatusRes}");
                 return ActivityResult.Failed;
             }
-                
+
             // 2.切换分页打印模式
             var printRet = printer.PrintMethodPaging();
             if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
@@ -611,14 +611,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 double angleFlange = AddScriptParam(scriptProcess, part, measureResult);
                 double angleWeb = 90 - angleFlange;
                 //AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X - (tagLen / 2), "喷码X");
-                AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X , "喷码X");
+                AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X, "喷码X");
 
                 float saftyMargin = NestWorkflow.Config.InkjetPrinterSafetyMargin;
                 float saftyMarginY = (float)(saftyMargin * Math.Cos(angleWeb * Math.PI / 180));
                 float y = (float)part.TagPose.Position.Y;
                 log.Debug($"面板水平夹角={angleFlange:F2}°，腹板水平夹角={angleWeb:F2}");
                 log.Debug($"安全边距={saftyMargin:F2}，安全边距Y轴投影={saftyMarginY:F2}, 喷码Y坐标为{y:F2}");
-                if (y< saftyMarginY)
+                if (y < saftyMarginY)
                 {
                     log.Warn($"喷码Y坐标为{y:F2},小于安全边距Y轴投影，强制y={saftyMarginY:F2}");
                     y = saftyMarginY;
@@ -690,15 +690,41 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <returns></returns>
         public virtual async Task<ActivityResult> PrintBendingLine(int partIndex = -1)
         {
+            return await PrintLine(PrintLineType.逆直线, partIndex);
+        }
+
+        /// <summary>
+        /// 打印装配线
+        /// </summary>
+        /// <param name="partIndex"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> PrintAssemblyLine(int partIndex = -1)
+        {
+            return await PrintLine(PrintLineType.装配线, partIndex);
+        }
+
+        public enum PrintLineType
+        {
+            逆直线,
+            装配线
+        };
+
+        /// <summary>
+        /// 打印逆直线或者装配线
+        /// </summary>
+        /// <param name="partIndex"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> PrintLine(PrintLineType lineType, int partIndex = -1)
+        {
             if (null == Nest)
             {
                 this.LogError("没加载喷码Nest");
-                this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintQRCode。");
+                this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintLine({lineType})。");
                 return ActivityResult.Failed;
             }
             var nest = Nest;
 
-            DumpHelper.DumpMsg(nest, "逆直线Nest.json");
+            DumpHelper.DumpMsg(nest, $"直线_{lineType}_Nest.json");
 
             if (-1 == partIndex)
             {
@@ -708,7 +734,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             if (partIndex >= nest.Parts.Count)
             {
                 this.LogError($"零件索引[{partIndex}]超出范围");
-                this.LogInfo($"完成零件[{partIndex + 1}]喷码。PrintBendingLine。");
+                this.LogInfo($"完成零件[{partIndex + 1}]_{lineType}_画线。PrintLine。");
                 return ActivityResult.Failed;
             }
             CurPartIndex = partIndex;
@@ -716,11 +742,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}。distance_in_profile={part.DistanceInProfile:F2}");
 
-            if(part.BendingTableGroup == null || part.BendingTableGroup.ContourCurves.Count < 1)
+            if (((lineType == PrintLineType.逆直线) && (part.BendingTableGroup == null || part.BendingTableGroup.ContourCurves.Count < 1))
+                || (lineType == PrintLineType.装配线 && (part.GeneraMarkingDataGroup == null || part.GeneraMarkingDataGroup.ContourCurves.Count < 1)))
             {
-                this.LogWarn($"零件[{partIndex + 1}]没有逆直线数据，跳过喷逆直线");
+                this.LogWarn($"零件[{partIndex + 1}]没有{lineType}数据，跳过喷{lineType}");
                 return ActivityResult.Completed;
             }
+
 
             var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
             this.LogDebug($"开始读取R[220]");
@@ -732,10 +760,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             // 生成逆直线后处理
             var procList = GenBendingScript(part, measureResult);
-            log.Info($"零件[{partIndex + 1}]逆直线数量:{procList.Count}");
+            log.Info($"零件[{partIndex + 1}]{lineType}数量:{procList.Count}");
             for(int i = 0;i < procList.Count; i ++)
             {
-                log.Info($"开始绘制零件[{partIndex + 1}]逆直线[{i + 1}/{procList.Count}]");
+                log.Info($"开始绘制零件[{partIndex + 1}]{lineType}[{i + 1}/{procList.Count}]");
                 //// 1.喷码软件停止
                 //var printRet = printer.StopPrint();
                 //if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
@@ -774,31 +802,31 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
                 var scriptProcess = procList[i];
                 var src = printRobot.GenerateRobotProgram(scriptProcess);
-                this.LogInfo($"生成逆直线后处理{src.Name},开始上传...");
+                this.LogInfo($"生成{lineType}后处理{src.Name},开始上传...");
                 var bret = printRobot.UploadScript(src);
                 if (!bret)
                 {
-                    this.LogError($"逆直线后处理{src.Name}上传失败！停止执行。");
+                    this.LogError($"{lineType}后处理{src.Name}上传失败！停止执行。");
                     //ret.Ret = ErrorCode.Error;
                 }
                 else
                 {
-                    this.LogInfo($"逆直线后处理{src.Name},上传成功。");
+                    this.LogInfo($"{lineType}后处理{src.Name},上传成功。");
                 }
                 var startExtAxis = scriptProcess.FindFirst<RDP.ProcArmExecutePlan>().ArmExecutionData.First().TargetPoint.First().ExternalAxis.First();
-                var aRet = await CallPostScript($"逆置线绘制", "RP_PRINT_BENDING", "A_LINKING",
+                var aRet = await CallPostScript($"逆直线绘制", "RP_PRINT_BENDING", postScriptName: "A_LINKING",
                     (Robim.Data.Process.Process scriptProcess) =>
                     {
-                        AddSetVar(scriptProcess, 227, (float)startExtAxis, "逆直线起点外部轴值");
+                        AddSetVar(scriptProcess, 227, (float)startExtAxis, "{lineType}起点外部轴值");
 
                     });
                 if (aRet.IsCompleted)
                 {
-                    log.Info($"完成绘制零件[{partIndex + 1}]逆直线[{i + 1}/{procList.Count}]");
+                    log.Info($"完成绘制零件[{partIndex + 1}]{lineType}[{i + 1}/{procList.Count}]");
                 }
                 else
                 {
-                    log.Error($"绘制零件[{partIndex + 1}]逆直线[{i + 1}/{procList.Count}] 失败！{aRet.Message}");
+                    log.Error($"绘制零件[{partIndex + 1}]{lineType}[{i + 1}/{procList.Count}] 失败！{aRet.Message}");
                     return aRet;
                 }
             }    
