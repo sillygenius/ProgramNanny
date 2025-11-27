@@ -193,12 +193,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             ActivityResult aret = ActivityResult.Completed;
             float partlen = part.Length;
             string partName = partIndex >= 0 ? $"{partIndex + 1}" : "";
+            // 余料长度
+            float restLen = NestWorkflow.MacroWorkflow.GetRemnantLength(NestWorkflow.Nest);
             aret = await NestWorkflow.CallPostScript($"零件[{partName}]出料", "RP_PART_UNLOAD", "",
                     (Robim.Data.Process.Process scriptProcess) =>
                     {
                         var nest = Nest;
                         AddSetVar(scriptProcess, 120, 0, "");
+                        AddSetVar(scriptProcess, 125, IsLastPart ? 1 : 0, "是否最后一个零件");
                         AddSetVar(scriptProcess, 141, partlen, "零件长度");
+                        AddSetVar(scriptProcess, 142, restLen, "余料长度");
                         AddSetVar(scriptProcess, 109, NestWorkflow.IsLastMacro ? 1 : 0, "是否是最后一个宏");
                         AddCustomCommand(scriptProcess, "  WAIT((R[164]=0) AND (R[167]=0))");
                         AddSetVar(scriptProcess, 167, 1, "");
@@ -228,8 +232,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             // 如果是最后一个零件
             if (IsLastPart)
             {
-                // 余料长度
-                float restLen = NestWorkflow.MacroWorkflow.GetRemnantLength(NestWorkflow.Nest);
                 var lenType = NestWorkflow.GetWorkpieceLengthType(restLen, true);
                 if (lenType == WorkpieceLengthType.WorkpieceLengthScrap)  // 废料
                 {

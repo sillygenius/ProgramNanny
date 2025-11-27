@@ -476,7 +476,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// </summary>
         /// <param name="partIndex">索引从0开始，-1表示使用NestWorkflow当前零件索引</param>
         /// <returns>返回执行结果</returns>
-        public async Task<ActivityResult> PrintQRCode(int partIndex = -1)
+        public virtual async Task<ActivityResult> PrintQRCode(int partIndex = -1)
         {
             if (null == Nest)
             {

@@ -208,6 +208,15 @@ namespace Robim.Execution.Test
                 });
             };
 
+
+            // 确保在初始化后立即加载上次保存的位置和大小
+            this.Loaded += DebugWindow_Loaded;
+
+            // 在关闭时保存当前状态
+            this.Closing += DebugWindow_Closing;
+
+            this.SourceInitialized += DebugWindow_SourceInitialized;
+
             //bool i1 = typeof(Robim.Data.Process.Process).IsAssignableTo(typeof(Google.Protobuf.IMessage));
             //bool i2 = typeof(Robim.Data.Process.Process).IsAssignableFrom(typeof(Google.Protobuf.IMessage));
             //bool i3 = typeof(Robim.Data.Process.Process).IsAssignableTo(typeof(Robim.Device.IDevice));
@@ -221,6 +230,7 @@ namespace Robim.Execution.Test
 
             //commonServer_.Start(9527);
         }
+
 
         Robim.Device.PLC.PLC plc = null;
         private async void OnButtonOPC_Test_Click(object sender, RoutedEventArgs e)

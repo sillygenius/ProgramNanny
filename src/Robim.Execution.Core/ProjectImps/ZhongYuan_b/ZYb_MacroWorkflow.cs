@@ -531,12 +531,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //bool partTranslate = partLeftOriginDis - OUT_ROLLER_HORIZONTAL_DIS_ARR[0] >= partlen * 0.5;
                 bool partTranslate = true;
                 int frameNum = await GetShortPartBinNumAsync();
+                // 余料长度
+                float restLen = NestWorkflow.MacroWorkflow.GetRemnantLength(NestWorkflow.Nest);
                 aret = await NestWorkflow.CallPostScript($"零件[{partIdx + 1}]出料", "RP_PART_UNLOAD", "",
                     (Robim.Data.Process.Process scriptProcess) =>
                     {
                         var nest = Nest;
                         AddSetVar(scriptProcess, 120, 0, "");
+                        AddSetVar(scriptProcess, 125, NestWorkflow.IsLastPart ? 1 : 0, "是否最后一个零件");
                         AddSetVar(scriptProcess, 141, partlen, "零件长度");
+                        AddSetVar(scriptProcess, 142, restLen, "余料长度");
                         AddSetVar(scriptProcess, 109, NestWorkflow.IsLastMacro ? 1 : 0, "是否是最后一个宏");
                         AddCustomCommand(scriptProcess, "  WAIT((R[164]=0) AND (R[167]=0))");
                         AddSetVar(scriptProcess, 167, 1, "");
