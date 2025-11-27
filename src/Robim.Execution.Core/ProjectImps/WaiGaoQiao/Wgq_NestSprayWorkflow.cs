@@ -71,6 +71,29 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     }
 
     /// <summary>
+    /// 计算喷码坐标原点
+    /// 外高桥需要从工艺坐标转成喷码坐标
+    /// </summary>
+    /// <param name="part"></param>
+    /// <returns></returns>
+    protected override Robim.Data.Geometry.Point GetTagPoint(Part part)
+    {
+        double webWidth = Nest.Profile.ParamB;   // 腹板宽度
+        double flangeWidth = Nest.Profile.ParamA; // 面板宽度
+        double hypotenuse = Math.Sqrt(webWidth * webWidth + flangeWidth * flangeWidth);
+        double profileHeight = (webWidth * flangeWidth) / hypotenuse;
+
+        Robim.Data.Geometry.Point tagPoint = new Data.Geometry.Point(
+            -(part.TagPose.Position.X - Nest.Profile.RawLength),
+            -(part.TagPose.Position.Y + Nest.Profile.ParamB),
+            part.TagPose.Position.Z + profileHeight
+            );
+
+        return tagPoint;
+    }
+
+
+    /// <summary>
     /// 进行二维码喷码
     /// </summary>
     /// <param name="partIndex">索引从0开始，-1表示使用NestWorkflow当前零件索引</param>
@@ -215,13 +238,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             double profileHeight = webWidth * Math.Sin(angleWeb / 180 * Math.PI);  // 型材高度
             log.Info($"腹板宽度{webWidth:F2},面板宽度{flangeWidth:F2},型材高度为:{profileHeight:F2},面板夹角{angleFlange:F2},腹板夹角{angleWeb:F2}");
             log.Info($"喷码工艺坐标:{part.TagPose.ToStr()}");
-            Robim.Data.Geometry.Point tagPoint = new Data.Geometry.Point(
-                -(part.TagPose.Position.X - Nest.Profile.RawLength),
-                -(part.TagPose.Position.Y+Nest.Profile.ParamB),
-                part.TagPose.Position.Z + profileHeight
-                );
+            Robim.Data.Geometry.Point tagPoint = GetTagPoint(part);
             log.Info($"喷码坐标:{tagPoint.ToStr()}");
-
 
             AddSetVar(scriptProcess, 54, (float)tagPoint.X, "喷码X");
 
