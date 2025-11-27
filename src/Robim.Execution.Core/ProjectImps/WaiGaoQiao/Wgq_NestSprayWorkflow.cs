@@ -799,6 +799,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             //AddSetVar(scriptProcess, 224, (float)firstTarget.Pose.Position.X, $"{lineType}开始位置");
             //AddSetVar(scriptProcess, 225, (float)lastTarget.Pose.Position.X, $"{lineType}结束位置");
 
+            AddSetVar(scriptProcess, 219, (int)(lineType == PrintLineType.逆直线 ? 1 : 2), "画线类型标志（1:逆直线;2:装配线）");
+
             //scriptProcess.AddProc(RDP.ProcDeclareArmOffset.Create(ArmOffsetRefType.User, 58));
             scriptProcess.AddProc(procApproach1);               // 划线起点过渡段
             scriptProcess.AddCustomCommand("CALL A_UV_OPEN");   // 调用打开UV灯程序
@@ -854,6 +856,12 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         range.Max = extAxis;
                 }
             }
+        }
+        else
+        {
+            range.Min = part.DistanceInProfile;
+            range.Max = part.DistanceInProfile + part.Length;
+            log.Warn($"没有逆直线，测量距离按零件范围[{range.Min:F2},{range.Max:F2}]");
         }
         return range;
     }

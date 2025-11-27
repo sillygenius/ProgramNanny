@@ -49,6 +49,12 @@ namespace Robim.Execution.ProfileCutting
             log.Info($"R[{regIndex}]{comment}={value:F2}。");
         }
 
+        protected void AddSetVar(RDP.Process prc, int regIndex, int value, string comment = "")
+        {
+            prc.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(regIndex, value));
+            log.Info($"R[{regIndex}]{comment}={value}。");
+        }
+
 
         protected void AddCustomCommand(RDP.Process prc, string cmd, string comment = "")
         {
