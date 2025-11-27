@@ -759,7 +759,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
 
             // 生成逆直线后处理
-            var procList = GenBendingScript(part, measureResult);
+            //var procList = GenBendingScript(part, measureResult);
+            var procList = GenLineScript(lineType, part, measureResult);
+
             log.Info($"零件[{partIndex + 1}]{lineType}数量:{procList.Count}");
             for(int i = 0;i < procList.Count; i ++)
             {
@@ -813,8 +815,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 {
                     this.LogInfo($"{lineType}后处理{src.Name},上传成功。");
                 }
+
+                string processName = lineType == PrintLineType.逆直线 ? "RP_PRINT_BENDING" : "RP_PRINT_ASSEMBLY";
+                string postScriptName = lineType == PrintLineType.逆直线 ? "A_LINKING" : "A_ASSEMBLY";
+
                 var startExtAxis = scriptProcess.FindFirst<RDP.ProcArmExecutePlan>().ArmExecutionData.First().TargetPoint.First().ExternalAxis.First();
-                var aRet = await CallPostScript($"逆直线绘制", "RP_PRINT_BENDING", postScriptName: "A_LINKING",
+                var aRet = await CallPostScript($"逆直线绘制", processName, postScriptName: postScriptName,
                     (Robim.Data.Process.Process scriptProcess) =>
                     {
                         AddSetVar(scriptProcess, 227, (float)startExtAxis, "{lineType}起点外部轴值");
@@ -982,6 +988,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return procList;
         }
 
+        public virtual List<RDP.Process> GenLineScript(PrintLineType lineType, Part part, float measureResult)
+        {
+            return GenBendingScript(part, measureResult);
+
+            //if (lineType == PrintLineType.逆直线)
+            //    return GenBendingScript(part, measureResult);
+            //else
+            //    return GenAssemblyLineScript(part, measureResult);
+        }
 
 
         public AdjustProcessParam ReadAdjustProcessParam()

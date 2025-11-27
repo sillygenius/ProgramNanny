@@ -567,11 +567,15 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     }
 
 
-
-    //List<RDP.Process> GenAssemblyScript(Part part)
-    //{
-
-    //}
+    /// <summary>
+    /// 生成逆直线后处理
+    /// </summary>
+    /// <param name="part"></param>
+    /// <returns></returns>
+    public override List<RDP.Process> GenBendingScript(Part part, float measureResult)
+    {
+        return GenLineScript(PrintLineType.逆直线, part, measureResult);
+    }
 
 
     /// <summary>
@@ -579,7 +583,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     /// </summary>
     /// <param name="part"></param>
     /// <returns></returns>
-    public override List<RDP.Process> GenBendingScript(Part part, float measureResult)
+    public override List<RDP.Process> GenLineScript(PrintLineType lineType, Part part, float measureResult)
     {
         float safeUpZ = 100f;
         var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
@@ -597,12 +601,18 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         List<RDP.Process> procList = new List<RDP.Process>();
         var sortedCurves = new List<Curve>();
-        var curves = part.BendingTableGroup.ContourCurves;
-        if (curves.Count()> 0)
+        IList<Robim.Data.Geometry.Curve> curves;
+        if (lineType == PrintLineType.逆直线)
         {
-            sortedCurves = part.BendingTableGroup.ContourCurves
-    .OrderByDescending(curve => curve.PolyLineCurve.Points.First().X)
-    .ToList();
+            curves = part.BendingTableGroup.ContourCurves;
+        }
+        else  // 装配线
+        {
+            curves = part.GeneraMarkingDataGroup.ContourCurves;
+        }
+        if (curves.Count() > 0)
+        {
+            sortedCurves = curves.OrderByDescending(curve => curve.PolyLineCurve.Points.First().X).ToList();
         }
 
         foreach (var curve in sortedCurves)
@@ -619,6 +629,27 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             {
                 foreach (var armExecutionData in armExecutePlan.ArmExecutionData)
                 {
+                    if(lineType == PrintLineType.装配线)
+                    {
+                        if(armExecutionData.TargetPoint.Count != 2)
+                        {
+                            log.Warn($"装配线只支持两个点的直线，当前点数={armExecutionData.TargetPoint.Count}");
+                            continue;
+                            //return false;
+                        }
+                        else
+                        {
+                            // 修正Y从小到大的点顺序
+                            if (armExecutionData.TargetPoint[0].Pose.Position.Y > armExecutionData.TargetPoint[1].Pose.Position.Y)
+                            {
+                                log.Debug($"装配线修正Y从小到大的点顺序");
+                                // 点顺序不对，倒一下
+                                var tTarget = armExecutionData.TargetPoint.Clone().Reverse();
+                                armExecutionData.TargetPoint.Clear();
+                                armExecutionData.TargetPoint.AddRange(tTarget);
+                            }
+                        }
+                    }
                     for (int i = 0; i < armExecutionData.TargetPoint.Count; i++)
                     {
                         var point = armExecutionData.TargetPoint[i];
@@ -707,11 +738,14 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             var firstTargetRight100mm = firstTarget.Clone();
             firstTargetRight100mm.ExternalAxis[0] -= 100;
             var lastTargetLeft100mm = lastTarget.Clone();
-            lastTargetLeft100mm.ExternalAxis[0] += 100;
+            if (lineType == PrintLineType.逆直线)
+                lastTargetLeft100mm.ExternalAxis[0] -= 100;
+            else // 装配线是Y方向增加 100mm
+                lastTargetLeft100mm.Pose.Position.Y += 100;
 
             // 抬高到安全高度
             var firstTargetRightUp = firstTargetRight100mm.Clone();
-            firstTargetRightUp.Pose.Position.Z  += safeUpZ;
+            firstTargetRightUp.Pose.Position.Z += safeUpZ;
             var lastTargetLeftUp = lastTargetLeft100mm.Clone();
             lastTargetLeftUp.Pose.Position.Z += safeUpZ;
 
@@ -756,19 +790,22 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
-            scriptProcess.ProcessSequence.Name = $"RP_BENDING_CURVE";
+            scriptProcess.ProcessSequence.Name = lineType == PrintLineType.逆直线 ? $"RP_BENDING_CURVE" : $"RP_ASSEMBLY_CURVE";
 
             // 写型材和零件信息
             //AddScriptParam(scriptProcess, part, measureResult);
 
             // https://applink.feishu.cn/client/message/link/open?token=Ami6T100CYABaRqVCDXNABw%3D
-            AddSetVar(scriptProcess, 224, (float)firstTarget.Pose.Position.X, "逆直线开始位置");
-            AddSetVar(scriptProcess, 225, (float)lastTarget.Pose.Position.X, "逆直线结束位置");
+            //AddSetVar(scriptProcess, 224, (float)firstTarget.Pose.Position.X, $"{lineType}开始位置");
+            //AddSetVar(scriptProcess, 225, (float)lastTarget.Pose.Position.X, $"{lineType}结束位置");
 
             //scriptProcess.AddProc(RDP.ProcDeclareArmOffset.Create(ArmOffsetRefType.User, 58));
             scriptProcess.AddProc(procApproach1);               // 划线起点过渡段
             scriptProcess.AddCustomCommand("CALL A_UV_OPEN");   // 调用打开UV灯程序
-            scriptProcess.AddProc(procApproach2);               // 加速段
+            if (lineType == PrintLineType.逆直线)  // 只有逆直线才有加速段
+            {
+                scriptProcess.AddProc(procApproach2);               // 加速段
+            }
             scriptProcess.AddCustomCommand("CALL A_LINKING_START");
             scriptProcess.AddProc(process);
             scriptProcess.AddCustomCommand("CALL A_LINKING_STOP");
@@ -780,7 +817,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             scriptProcess.SetParam("group_mask", "1,1,*,*,*");
             procList.Add(scriptProcess);
 
-            DumpHelper.DumpMsg(scriptProcess, "BendingScript.json", false);
+            DumpHelper.DumpMsg(scriptProcess, $"{lineType}Script.json", false);
 
         }
 

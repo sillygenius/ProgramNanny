@@ -1561,6 +1561,9 @@ namespace Robim.Execution.Test
                 case "画逆直线":
                     await nestSprayWorkflow.PrintBendingLine(nestWorkflow.NestSprayWorkflow.CurPartIndex);
                     break;
+                case "画装配线":
+                    await nestSprayWorkflow.PrintAssemblyLine(nestWorkflow.NestSprayWorkflow.CurPartIndex);
+                    break;
                 case "点激光测量":
                     if(nestSprayWorkflowWGQ is null)
                     {
