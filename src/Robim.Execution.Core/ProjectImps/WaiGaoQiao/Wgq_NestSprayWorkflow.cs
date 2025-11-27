@@ -1,4 +1,5 @@
 ﻿using NPOI.Util;
+using Robim.Data.Geometry;
 using Robim.Data.Math.Old;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
@@ -380,8 +381,16 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         //part.BendingTableGroup.BendingTable
 
         List<RDP.Process> procList = new List<RDP.Process>();
+        var sortedCurves = new List<Curve>();
+        var curves = part.BendingTableGroup.ContourCurves;
+        if (curves.Count()> 0)
+        {
+            sortedCurves = part.BendingTableGroup.ContourCurves
+    .OrderByDescending(curve => curve.PolyLineCurve.Points.First().X)
+    .ToList();
+        }
 
-        foreach (var curve in part.BendingTableGroup.ContourCurves)
+        foreach (var curve in sortedCurves)
         {
             if (curve.PolyLineCurve is null)
                 continue;
