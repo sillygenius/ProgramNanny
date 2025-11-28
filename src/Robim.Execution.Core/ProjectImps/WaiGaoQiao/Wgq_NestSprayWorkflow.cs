@@ -736,12 +736,17 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             // 划线路径前后都需要增加100mm的距离进行加速
             var firstTargetRight100mm = firstTarget.Clone();
-            firstTargetRight100mm.ExternalAxis[0] -= 100;
             var lastTargetLeft100mm = lastTarget.Clone();
             if (lineType == PrintLineType.逆直线)
-                lastTargetLeft100mm.ExternalAxis[0] -= 100;
-            else // 装配线是Y方向增加 100mm
+            {
+                firstTargetRight100mm.ExternalAxis[0] -= 100;
+                lastTargetLeft100mm.ExternalAxis[0] += 100;
+            }
+            else 
+            {
+                // 装配线最后的点Y方向增加 100mm，开始点不变
                 lastTargetLeft100mm.Pose.Position.Y += 100;
+            }
 
             // 抬高到安全高度
             var firstTargetRightUp = firstTargetRight100mm.Clone();
