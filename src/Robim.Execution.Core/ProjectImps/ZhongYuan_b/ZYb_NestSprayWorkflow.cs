@@ -724,7 +724,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             var nest = Nest;
 
-            DumpHelper.DumpMsg(nest, $"直线_{lineType}_Nest.json");
+            DumpHelper.DumpMsg(nest, $"PrintLine_{lineType}_Nest.json");
 
             if (-1 == partIndex)
             {

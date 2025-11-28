@@ -736,12 +736,17 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             // 划线路径前后都需要增加100mm的距离进行加速
             var firstTargetRight100mm = firstTarget.Clone();
-            firstTargetRight100mm.ExternalAxis[0] -= 100;
             var lastTargetLeft100mm = lastTarget.Clone();
             if (lineType == PrintLineType.逆直线)
-                lastTargetLeft100mm.ExternalAxis[0] -= 100;
-            else // 装配线是Y方向增加 100mm
+            {
+                firstTargetRight100mm.ExternalAxis[0] -= 100;
+                lastTargetLeft100mm.ExternalAxis[0] += 100;
+            }
+            else 
+            {
+                // 装配线最后的点Y方向增加 100mm，开始点不变
                 lastTargetLeft100mm.Pose.Position.Y += 100;
+            }
 
             // 抬高到安全高度
             var firstTargetRightUp = firstTargetRight100mm.Clone();
@@ -799,6 +804,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             //AddSetVar(scriptProcess, 224, (float)firstTarget.Pose.Position.X, $"{lineType}开始位置");
             //AddSetVar(scriptProcess, 225, (float)lastTarget.Pose.Position.X, $"{lineType}结束位置");
 
+            AddSetVar(scriptProcess, 219, (int)(lineType == PrintLineType.逆直线 ? 1 : 2), "画线类型标志（1:逆直线;2:装配线）");
+
             //scriptProcess.AddProc(RDP.ProcDeclareArmOffset.Create(ArmOffsetRefType.User, 58));
             scriptProcess.AddProc(procApproach1);               // 划线起点过渡段
             scriptProcess.AddCustomCommand("CALL A_UV_OPEN");   // 调用打开UV灯程序
@@ -854,6 +861,12 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         range.Max = extAxis;
                 }
             }
+        }
+        else
+        {
+            range.Min = part.DistanceInProfile;
+            range.Max = part.DistanceInProfile + part.Length;
+            log.Warn($"没有逆直线，测量距离按零件范围[{range.Min:F2},{range.Max:F2}]");
         }
         return range;
     }
