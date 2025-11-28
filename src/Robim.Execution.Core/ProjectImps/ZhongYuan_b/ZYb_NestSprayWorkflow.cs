@@ -1028,10 +1028,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             log.Debug($"读取喷码机器人R[100]端面offsetY:{param.ZeroOffsetY:F2}");
 
 
-            int axisStartAddr = printRobot.RpRobotInterface.ReadVarInt($"R[198]");
-            log.Debug($"读取喷码机器人R[198]外部轴打点位置:{axisStartAddr}");
-            int planStartAddr = printRobot.RpRobotInterface.ReadVarInt($"R[199]");
-            log.Debug($"读取喷码机器人R[199]平面储存起始地址:{planStartAddr}");
+            int axisStartAddr = printRobot.RpRobotInterface.ReadVarInt($"R[195]");
+            log.Debug($"读取喷码机器人R[195]外部轴打点位置:{axisStartAddr}");
+            int planStartAddr = printRobot.RpRobotInterface.ReadVarInt($"R[196]");
+            log.Debug($"读取喷码机器人R[196]平面储存起始地址:{planStartAddr}");
 
 
             //float[] axisValues = new float[meausePointCount];
