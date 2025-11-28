@@ -435,7 +435,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     /// </summary>
     /// <param name="targetPoint"></param>
     /// <returns></returns>
-    public RDP.TargetPoint TechToLaserPoint(RDP.TargetPoint targetPoint)
+    public RDP.TargetPoint TechToLaserPoint(RDP.TargetPoint targetPoint, PrintLineType lineType)
     {
         // y方向的补偿偏移值
         double yCompOffset = 0;
@@ -456,6 +456,12 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         newTargetPoint.Pose = RDP.Pose.Create();
         newTargetPoint.Pose.Position.Y = y;
+
+        if(lineType == PrintLineType.装配线)
+        {
+            // 装配线Z旋转-90度
+            newTargetPoint.Pose.Orientation = new Data.Math.Quaternion(0, 0, -0.7071, 0.7071);
+        }
 
         log.Debug($"喷码工艺坐标:{targetPoint.Pose.ToStr()} ->点激光打点坐标系:{newTargetPoint.Pose.ToStr()}, 外部轴:{newTargetPoint.ExternalAxis:F2}");
 
@@ -639,8 +645,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         }
                         else
                         {
-                            // 修正Y从小到大的点顺序
-                            if (armExecutionData.TargetPoint[0].Pose.Position.Y > armExecutionData.TargetPoint[1].Pose.Position.Y)
+                            // 修正Y从大到小的点顺序
+                            if (armExecutionData.TargetPoint[0].Pose.Position.Y < armExecutionData.TargetPoint[1].Pose.Position.Y)
                             {
                                 log.Debug($"装配线修正Y从小到大的点顺序");
                                 // 点顺序不对，倒一下
@@ -673,7 +679,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
                         //point = WorkpieceToPrint(point);
                         //point = TechToWorkpiece(point);
-                        point = TechToLaserPoint(point);
+                        point = TechToLaserPoint(point, lineType);
                         // 喷头抬高
                         point.Pose = point.Pose.MoveZ(nozzleHeight);
 

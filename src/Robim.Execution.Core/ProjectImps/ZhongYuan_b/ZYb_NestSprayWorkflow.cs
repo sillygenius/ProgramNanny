@@ -820,7 +820,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 string postScriptName = lineType == PrintLineType.逆直线 ? "A_LINKING" : "A_ASSEMBLY";
 
                 var startExtAxis = scriptProcess.FindFirst<RDP.ProcArmExecutePlan>().ArmExecutionData.First().TargetPoint.First().ExternalAxis.First();
-                var aRet = await CallPostScript($"逆直线绘制", processName, postScriptName: postScriptName,
+                var aRet = await CallPostScript($"{lineType}绘制", processName, postScriptName: postScriptName,
                     (Robim.Data.Process.Process scriptProcess) =>
                     {
                         AddSetVar(scriptProcess, 227, (float)startExtAxis, "{lineType}起点外部轴值");
