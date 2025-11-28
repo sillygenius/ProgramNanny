@@ -446,8 +446,22 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         newTargetPoint.ExternalAxis.Add(extAxis);
         //newTargetPoint.ExternalAxis.Add(0);
         //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
-        // Y坐标取反
-        double y = -(newTargetPoint.Pose.Position.Y + Nest.Profile.WebProjectionWidth / 2);
+        // Y原点是腹板的中心点，方向朝向腹板边沿
+        double edgeY = Nest.Profile.WebProjectionWidth / 2;
+        double y = -(newTargetPoint.Pose.Position.Y + edgeY);
+
+        if (lineType == PrintLineType.装配线)
+        {
+            // 装配线安全距离为54mm, Y的0点坐标在腹板的中心
+            const double safeAssemblyLineDistance = 54;
+            double maxY = edgeY - safeAssemblyLineDistance;
+            if (y > maxY)
+            {
+                log.Warn($"装配线到腹板边沿距离为{y:F2}小于安全距离（{safeAssemblyLineDistance:F2}mm),强制使用安全距离。");
+                y = maxY;
+            }
+        }
+
         y += yCompOffset;
         double workpieceX = Nest.Profile.RawLength - targetPoint.Pose.Position.X;
         double yError = ErrorCompensator.Instance.GetError(workpieceX);
@@ -750,8 +764,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             }
             else 
             {
-                // 装配线最后的点Y方向增加 100mm，开始点不变
-                lastTargetLeft100mm.Pose.Position.Y += 100;
+                // 装配线最后的点Y方向减少 100mm，开始点不变
+                lastTargetLeft100mm.Pose.Position.Y -= 100;
             }
 
             // 抬高到安全高度
