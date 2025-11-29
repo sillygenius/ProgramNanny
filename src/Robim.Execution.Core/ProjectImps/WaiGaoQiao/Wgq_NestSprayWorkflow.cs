@@ -385,50 +385,50 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     /// <param name="pose"></param>````
     /// <param name="selfModify"></param>
     /// <returns></returns>
-    public RDP.TargetPoint WorkpieceToPrint(RDP.TargetPoint targetPoint)
-    {
-        var newTargetPoint = targetPoint.Clone();
+    //public RDP.TargetPoint WorkpieceToPrint(RDP.TargetPoint targetPoint)
+    //{
+    //    var newTargetPoint = targetPoint.Clone();
 
-        // 去掉外部轴
-        // target.ext = _measurementData.ZeroOffsetX
-        // targetPoint.X = 0
-        // 这时候target.ext = _measurementData.ZeroOffsetX + targetPoint.X,
-        // targetPoint.X换成_printPoseInWorkpiece.X,
+    //    // 去掉外部轴
+    //    // target.ext = _measurementData.ZeroOffsetX
+    //    // targetPoint.X = 0
+    //    // 这时候target.ext = _measurementData.ZeroOffsetX + targetPoint.X,
+    //    // targetPoint.X换成_printPoseInWorkpiece.X,
 
-        // 先把工件坐标转换到世界坐标
-        //newTargetPoint.Pose = targetPoint.Pose.Multiply(_matWorkpieceInWorld);
+    //    // 先把工件坐标转换到世界坐标
+    //    //newTargetPoint.Pose = targetPoint.Pose.Multiply(_matWorkpieceInWorld);
 
-        //newTargetPoint.Pose.Y = 
+    //    //newTargetPoint.Pose.Y = 
 
-        newTargetPoint.ExternalAxis.Add(_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
-        newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
+    //    newTargetPoint.ExternalAxis.Add(_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
+    //    newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
 
-        newTargetPoint.Pose = targetPoint.Pose.Multiply(_matWorkpieceInWorld);
+    //    newTargetPoint.Pose = targetPoint.Pose.Multiply(_matWorkpieceInWorld);
 
-        log.Debug($"喷码工件坐标:{targetPoint.Pose.ToStr()} ->世界坐标:{newTargetPoint.Pose.ToStr()}, 外部轴:{newTargetPoint.ExternalAxis:F2}");
+    //    log.Debug($"喷码工件坐标:{targetPoint.Pose.ToStr()} ->世界坐标:{newTargetPoint.Pose.ToStr()}, 外部轴:{newTargetPoint.ExternalAxis:F2}");
 
-        return newTargetPoint;
-    }
+    //    return newTargetPoint;
+    //}
 
     /// <summary>
     /// 工艺坐标转工件坐标
     /// </summary>
     /// <param name="targetPoint"></param>
     /// <returns></returns>
-    public RDP.TargetPoint TechToWorkpiece(RDP.TargetPoint targetPoint)
-    {
-        var newTargetPoint = targetPoint.Clone();
+    //public RDP.TargetPoint TechToWorkpiece(RDP.TargetPoint targetPoint)
+    //{
+    //    var newTargetPoint = targetPoint.Clone();
 
-        newTargetPoint.ExternalAxis.Add(_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
-        //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
-        double y = newTargetPoint.Pose.Position.Y - Nest.Profile.WebProjectionWidth / 2;
-        newTargetPoint.Pose = _printPoseInWorkpiece.Clone();
-        newTargetPoint.Pose.Position.Y = y;
+    //    newTargetPoint.ExternalAxis.Add(_measurementData.ZeroOffsetX + targetPoint.Pose.Position.X);
+    //    //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
+    //    double y = newTargetPoint.Pose.Position.Y - Nest.Profile.WebProjectionWidth / 2;
+    //    newTargetPoint.Pose = _printPoseInWorkpiece.Clone();
+    //    newTargetPoint.Pose.Position.Y = y;
 
-        log.Debug($"喷码工艺坐标:{targetPoint.Pose.ToStr()} ->工件坐标:{newTargetPoint.Pose.ToStr()}, 外部轴:{newTargetPoint.ExternalAxis:F2}");
+    //    log.Debug($"喷码工艺坐标:{targetPoint.Pose.ToStr()} ->工件坐标:{newTargetPoint.Pose.ToStr()}, 外部轴:{newTargetPoint.ExternalAxis:F2}");
 
-        return newTargetPoint;
-    }
+    //    return newTargetPoint;
+    //}
 
     /// <summary>
     /// 工艺坐标转点激光打点坐标系
@@ -526,7 +526,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         }
 
         // 目前只用第一个激光平面
-        _printPoseInWorkpiece = _laserPlanes[0] * matWorldInWorkpiece;
+        // 现在不用自己算平面了
+        //_printPoseInWorkpiece = _laserPlanes[0] * matWorldInWorkpiece;
     }
 
     public static RDP.Pose PlaneFrom3Point(RDP.Pose pose1, RDP.Pose pose2,RDP.Pose pose3)
@@ -865,7 +866,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         {
             return Nest.Profile.RawLength - x;
         };
-        if (part.BendingTableGroup != null)
+        if (part.BendingTableGroup != null && part.BendingTableGroup.ContourCurves.Count() > 0)
         {
             foreach (var curve in part.BendingTableGroup.ContourCurves)
             {
