@@ -382,7 +382,7 @@ namespace Robim.Execution.Workflow
             }
             catch(Exception ex)
             {
-                this.LogError($"{CurrentActivity.ActionType} Execute Error., {ex.Message + ex.InnerException?.Message}");
+                this.LogError($"{CurrentActivity.ActionType} Execute Error., {ex.Message + ex.InnerException?.Message}\n{ex.StackTrace}");
                 r = new ActivityResult(ActivityState.Failed, $"{ex.Message + ex.InnerException?.Message}");
             }
             this.LogDebug($"End RunAsync({actionType}).");
