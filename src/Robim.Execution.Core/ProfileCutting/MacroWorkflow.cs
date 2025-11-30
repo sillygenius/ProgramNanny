@@ -210,7 +210,8 @@ namespace Robim.Execution.ProfileCutting
             {
                 return null;
             }
-
+            if (macro.PlannedProcess == null)
+                return null;
             macro.AdjustedProcess ??= macro.PlannedProcess.Clone();
             return macro.AdjustedProcess;
         }
@@ -641,6 +642,13 @@ namespace Robim.Execution.ProfileCutting
         /// <exception cref="NotImplementedException"></exception>
         private static void OffsetPushAxis(RDP.Process plannedProcess, float offset)
         {
+            if(plannedProcess == null)
+            {
+                log.Warn($"plannedProcess为空，无法OffsetPushAxis");
+                return;
+            }
+
+
             if (plannedProcess.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
             {
                 foreach (var subProcess in plannedProcess.ProcessSequence.ProcessList)

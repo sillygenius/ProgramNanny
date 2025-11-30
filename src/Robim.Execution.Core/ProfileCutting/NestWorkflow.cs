@@ -319,15 +319,27 @@ namespace Robim.Execution.ProfileCutting
                         log.Warn($"Part[{i}].LeftMacro.AdjustedProcess was not null. Set it to null!");
                         part!.LeftMacro.AdjustedProcess = null;
                     }
+                    List<Macro> deleteMacros = new List<Macro>();
                     for(int m = 0; m < part.MidMacros.Count; m++)
                     {
                         var macro = part.MidMacros[m];
+                        // 喷码宏和无规划数据宏从中间宏中删除
+                        if(macro.SerialNumber == "MARKING_DATA" || macro.PlannedProcess == null || macro.Process == null)
+                        {
+                            deleteMacros.Add(macro);
+                            log.Warn($"零件[{i}]中间宏[{m}]{macro.SerialNumber}无规划数据，从宏中删除");
+                        }
                         if (null != macro.AdjustedProcess)
                         {
                             log.Warn($"Part[{i}].MidMacros[{m}].AdjustedProcess was not null. Set it to null!");
                             macro.AdjustedProcess = null;
                         }
                     }
+                    foreach (var macro in deleteMacros)
+                    {
+                        part.MidMacros.Remove(macro);
+                    }
+
                     if (null != part!.RightMacro.AdjustedProcess)
                     {
                         log.Warn($"Part[{i}].RightMacro.AdjustedProcess was not null. Set it to null!");
