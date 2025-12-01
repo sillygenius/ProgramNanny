@@ -4,6 +4,8 @@ using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device.Robot;
+using Robim.Robot;
+using RP.Log;
 using System;
 using System.Drawing;
 using System.Security.Cryptography;
@@ -11,14 +13,36 @@ using System.Text;
 using static Robim.Robot.RobotSystem;
 using RDP = Robim.Data.Process;
 using RDPC = Robim.Data.Process.Cutting;
-using RP.Log;
 
 namespace Robim.Execution.Planner;
+
+
+/// <summary>
+/// 规划逻辑委托
+/// </summary>
+public delegate Task<Project> PlanLogicDelegate(PlanRequest planRequest);
+
+
+
+/// <summary>
+/// 规划的输入参数
+/// </summary>
+public class PlanRequest
+{
+
+    public required Project Project { get; set; }
+
+    public RobotSystem.PlanParam? PlanParam { get; set; }
+
+    public JointState? StartJointState { get; set; }
+
+}
+
 
 /// <summary>
 /// Nest规划
 /// </summary>
-public class NestPlanner : INestPlanner
+public class NestPlanner 
 {
     public static Robim.Data.DumpHelper DumpHelper => _dumpHelper;
     static Robim.Data.DumpHelper _dumpHelper = new Data.DumpHelper(@"Dump\NestPlanner");
@@ -220,7 +244,9 @@ public class NestPlanner : INestPlanner
     /// </summary>
     /// <param name="nest">包含工艺数据的Nest（每个Macro里有Process)</param>
     /// <returns>返回规划后的Nest（每个Macro里有PlannedProcess)</returns>
-    public async Task<RDPC.Nest> PlanAsync(RDPC.Nest nest)
+    public async Task<RDPC.Nest> PlanAsync(RDPC.Nest nest, PlanLogicDelegate planLogic,
+        RobotSystem.PlanParam? globalPlanParam = null,
+        JointState? globalStartJointState = null)
     {      
         try
         {
@@ -242,7 +268,7 @@ public class NestPlanner : INestPlanner
 
                 for (int macroIndex = 0; macroIndex < part.MacroCount; macroIndex++)
                 {
-                    await PlanMacroAsync(nest, partIndex, macroIndex);
+                    await PlanMacroAsync(nest, partIndex, macroIndex, planLogic, globalPlanParam, globalStartJointState);
                 }
             }
             //return await Task.FromResult<RDPC.Nest>(null);
@@ -603,6 +629,27 @@ public class NestPlanner : INestPlanner
                                     }
                                 }
                             }
+
+                            //第二刀的过渡段
+                            if (execData.Type == ArmExecutionData.Types.Type.Ptp && execData.TargetPoint.Count > 0)
+                            {
+                                for (int k = 0; k < execData.TargetPoint.Count; k++)
+                                {
+                                    string pathKey = $"ProcessSequence.ProcessList[{i}].ProcessSequence.ProcessList[{j}].ArmMoveLine.WaypointList[{k}].Pose.Position.X";
+
+                                    if (modDict.TryGetValue(pathKey, out var mod))
+                                    {
+                                        //不用修改x，只修改外部轴，因为参考坐标系也变化了
+                                        //var externalAxis = execData.TargetPoint[k].ExternalAxis[0] - totalDistance;
+                                        //20250915
+                                        var externalAxis = execData.TargetPoint[k].ExternalAxis[0] + totalDistance;
+                                        execData.TargetPoint[k].ExternalAxis.Clear();
+                                        execData.TargetPoint[k].ExternalAxis.Add(externalAxis);
+                                    }
+                                }
+                            }
+
+
                         }
                     }
                     //修改仿真数据的外部轴
@@ -667,7 +714,9 @@ public class NestPlanner : INestPlanner
     /// <returns></returns>
     /// <exception cref="InvalidOperationException"></exception>
     /// <exception cref="Exception"></exception>
-    public async Task PlanMacroAsync(RDPC.Nest nest, int partIndex, int macroIndex)
+    public async Task PlanMacroAsync(RDPC.Nest nest, int partIndex, int macroIndex, PlanLogicDelegate planLogic,
+        RobotSystem.PlanParam? globalPlanParam = null,
+        JointState? globalStartJointState = null)
     {
 
         //获取当前宏
@@ -744,7 +793,7 @@ public class NestPlanner : INestPlanner
             WaypointPoses = macroWaypoints
         };
 
-        DumpHelper.DumpMsg(factors, $"part{partIndex}_{macro.Position}_macro{macroIndex}_factors.json", true);
+        //DumpHelper.DumpMsg(factors, $"part{partIndex}_{macro.Position}_macro{macroIndex}_factors.json", true);
 
         //生成标签
         string tag = GeneratePlanTag(factors, macro);
@@ -772,7 +821,7 @@ public class NestPlanner : INestPlanner
 
 
         //保存重定位后的宏
-        DumpHelper.DumpMsg(adjustedMacro.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustMacro.json", true);
+        //DumpHelper.DumpMsg(adjustedMacro.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustMacro.json", true);
 
         //重定位宏的project，包含过渡段
         var adjustedMacroProject = new RDP.Project
@@ -792,22 +841,43 @@ public class NestPlanner : INestPlanner
 
         if (_computationCache != null)
         {
+            //var planResult = await _computationCache.GetOrComputeAsync<MacroPlanResult>(tagObj, async () =>
+            //{
+            //    // 这里可以调用 _robotPlanner.PlanAndGetResultAsync() 来执行实际的规划逻辑
+            //    // 例如：
+            //    var result = await _robotPlanner.PlanAndGetResultAsync(adjustedMacroProject);
+            //    return new MacroPlanResult
+            //    {
+            //        Process = result?.Process,
+            //        PlanFactors = factors
+            //    };
+            //});
+            //if (planResult.Value.Process == null)
+            //{
+            //    log.Error($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}宏规划返回空结果");
+            //    throw new InvalidOperationException($"当前宏规划失败:{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}");
+            //}
+
             var planResult = await _computationCache.GetOrComputeAsync<MacroPlanResult>(tagObj, async () =>
             {
-                // 这里可以调用 _robotPlanner.PlanAndGetResultAsync() 来执行实际的规划逻辑
-                // 例如：
-                var result = await _robotPlanner.PlanAndGetResultAsync(adjustedMacroProject);
+                var planRequest = new PlanRequest
+                {
+                    Project = adjustedMacroProject, // 原有构造的项目
+                    //PlanParam = globalPlanParam ?? RobotPlannerCfg.PlanParam, // 新项目参数（可选）
+                    //StartJointState = globalStartJointState ?? RobotPlannerCfg.StartJointState // 新项目参数（可选）
+                    PlanParam = globalPlanParam, 
+                    StartJointState = globalStartJointState
+                };
+                // 2. 调用委托执行规划（动态切换旧/新项目逻辑）
+                var result = await planLogic(planRequest);
+
+                // 3. 保留原有返回格式
                 return new MacroPlanResult
                 {
                     Process = result?.Process,
-                    PlanFactors = factors
+                    PlanFactors = factors 
                 };
             });
-            if (planResult.Value.Process == null)
-            {
-                log.Error($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}宏规划返回空结果");
-                throw new InvalidOperationException($"当前宏规划失败:{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}");
-            }
 
 
             //var planResult = await _computationCache.GetOrComputeAsync<RDP.Process>(tag, async () =>
@@ -828,6 +898,8 @@ public class NestPlanner : INestPlanner
             try
             {
                 adjustedMacroProcess = RestorePlannedProcessOriginalX(planResult.Value.Process, modifications, totalDistance, out replacementsMade);
+                //DumpHelper.DumpMsg(planResult.Value.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_originalResultMacro_1.json", true);
+                //DumpHelper.DumpMsg(adjustedMacroProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasPTP_2.json", true);
                 log.Info($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}坐标恢复完成");
             }
             catch(Exception ex)
@@ -879,7 +951,7 @@ public class NestPlanner : INestPlanner
                 }
             }
 
-
+            //DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroNoPTP_3.json", true);
 
             //从规划好的宏的仿真数据planData中，获取起始轴值点，终点，单位是弧度和米
             var curMacroFirstJointState = adjustedMacroProcess.GetSimulationFirstJointState();
@@ -982,13 +1054,29 @@ public class NestPlanner : INestPlanner
                 Process = previousMacroLastWaypointProcess
             };
             log.Info($"开始规划过渡段：{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}");
-            DumpHelper.DumpMsg(previousMacroLastWaypointProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn.json", true);
+            //DumpHelper.DumpMsg(previousMacroLastWaypointProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn.json", true);
 
             #endregion
 
             #region 规划当前宏的上一个过渡段并保存，startJoint为上一个宏的终点
             var continuousStartProjectResult = await _robotPlanner.PlanAndGetResultAsync(continuousProjectIn, previousMacroLastJointState);
-            if(continuousStartProjectResult == null)
+            DumpHelper.DumpMsg(continuousStartProjectResult.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPOut_1.json", true);
+            
+            //test
+            var continuousStartProjectResultTest = await planLogic(
+                new PlanRequest
+                {
+                    Project = continuousProjectIn,
+                    StartJointState = previousMacroLastJointState,
+                    PlanParam = globalPlanParam,
+                }
+                );
+            DumpHelper.DumpMsg(continuousStartProjectResultTest.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousDelegateOut_1.json", true);
+
+
+
+
+            if (continuousStartProjectResult == null)
             {
                 log.Error($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}过渡段规划失败");
                 throw new InvalidOperationException($"当前宏的过渡段规划失败:{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}");
@@ -1104,7 +1192,25 @@ public class NestPlanner : INestPlanner
                 //Console.WriteLine($"开始规划回home段 | 时间: {DateTime.Now:HH:mm:ss.fff}");
 
                 //规划最后回home的过渡段
+                log.Info($"开始规划回home段");
+
                 var goHomeProjectResult = await _robotPlanner.PlanAndGetResultAsync(safePositionProjectIn, curMacroLastJointState);
+
+                DumpHelper.DumpMsg(goHomeProjectResult.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_gohomePOut_1.json", true);
+
+
+                //test
+                var goHomeProjectResultTest = await planLogic(
+                    new PlanRequest
+                    {
+                        Project = safePositionProjectIn,
+                        StartJointState = curMacroLastJointState,
+                        PlanParam = globalPlanParam,
+                    }
+                    );
+                DumpHelper.DumpMsg(goHomeProjectResultTest.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_gohomeDelegatePOut_1.json", true);
+
+
                 var goHomeProcessResult = goHomeProjectResult?.Process;
                 goHomeProcessResult.ProcessSequence.Name = "RP_GO_HOME";
 

@@ -1,29 +1,31 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using HelixToolkit.Wpf.SharpDX;
+using Microsoft.Extensions.Logging;
 using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
+using Robim.Device.Plasma;
 using Robim.Device.PLC;
 using Robim.Execution.Monitor;
 using Robim.Execution.ProfileCutting;
+using Robim.Execution.Test.Monitor.zhongyuan_a;
 using Robim.Execution.Workflow;
+using RP.Common.Config;
 using RP.Log;
 using System.IO;
+using System.Net.Sockets;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using Button = System.Windows.Controls.Button;
 using File = System.IO.File;
+using ILogger = RP.Log.ILogger;
+using ILoggerHost = RP.Log.ILoggerHost;
 using MessageBox = System.Windows.MessageBox;
 using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using RDP = Robim.Data.Process;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using TextBox = System.Windows.Controls.TextBox;
-using ILogger = RP.Log.ILogger;
-using ILoggerHost = RP.Log.ILoggerHost;
-using System.Net.Sockets;
-using Robim.Device.Plasma;
-using Robim.Execution.Test.Monitor.zhongyuan_a;
-using HelixToolkit.Wpf.SharpDX;
+using System.Windows.Media; 
 
 namespace Robim.Execution.Test
 {
@@ -1799,6 +1801,20 @@ namespace Robim.Execution.Test
             string srcFileName = Path.Combine(Path.GetDirectoryName(ofd.FileName), src.Name);
             System.IO.File.WriteAllText(srcFileName, src.Content);
             this.LogDebug($"生成{srcFileName}");
+        }
+
+        private async void OnButtonPlanAcc(object sender, RoutedEventArgs e)
+        {
+            // 读取当前状态 → 取反 → 写入文件
+            var currentState = PlanConfigFileHelper.ReadUseNestPlan();
+            var newState = !currentState;
+            PlanConfigFileHelper.WriteUseNestPlan(newState);
+
+            // 更新按钮UI
+            var button = sender as Button;
+            button.Content = newState ? "规划加速：开启" : "规划加速：关闭";
+            button.Background = newState ? System.Windows.Media.Brushes.Green : System.Windows.Media.Brushes.Gray;
+            Console.WriteLine($"规划加速状态已切换：{newState}");
         }
     }
 }

@@ -205,6 +205,7 @@
                             <Button Click="OnButtonExecuteTest" Content="刷点测试"/>
                             <Button Click="OnButtonGetJointState" Content="读当前轴值"/>
                             <Button Click="OnButtonGetRobotTCP" Content="读当前TCP"/>
+                            <Button Click="OnButtonPlanAcc" Content="规划加速"/>
                             <Button x:Name="btnSetRobotTCP" Content="TCP走点" Background="DarkCyan"  Click="btnSetRobotTCP_Click"/>
                             <Popup x:Name="popupRobotTCP" IsOpen="False" StaysOpen="True" PlacementTarget="{Binding ElementName=btnSetRobotTCP}" >
                                 <Border Background="White" BorderBrush="DarkBlue" BorderThickness="1" Padding="20">
