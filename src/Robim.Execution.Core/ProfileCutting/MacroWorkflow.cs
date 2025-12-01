@@ -210,7 +210,8 @@ namespace Robim.Execution.ProfileCutting
             {
                 return null;
             }
-
+            if (macro.PlannedProcess == null)
+                return null;
             macro.AdjustedProcess ??= macro.PlannedProcess.Clone();
             return macro.AdjustedProcess;
         }
@@ -641,6 +642,13 @@ namespace Robim.Execution.ProfileCutting
         /// <exception cref="NotImplementedException"></exception>
         private static void OffsetPushAxis(RDP.Process plannedProcess, float offset)
         {
+            if(plannedProcess == null)
+            {
+                log.Warn($"plannedProcess为空，无法OffsetPushAxis");
+                return;
+            }
+
+
             if (plannedProcess.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
             {
                 foreach (var subProcess in plannedProcess.ProcessSequence.ProcessList)
@@ -1274,6 +1282,10 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_PUSH";
+            AddSetVar(scriptProcess, 125, NestWorkflow.IsLastPart ? 1 : 0, "是否最后一个零件");
+            // 余料长度
+            float restLen = NestWorkflow.MacroWorkflow.GetRemnantLength(NestWorkflow.Nest);
+            AddSetVar(scriptProcess, 142, restLen, "余料长度");
             scriptProcess.ProcessSequence.ProcessList.AddRange(prePushRollerContolScript.ProcessSequence.ProcessList);
             scriptProcess.ProcessSequence.ProcessList.AddRange(pushScriptProcess.ProcessSequence.ProcessList);
             scriptProcess.ProcessSequence.ProcessList.AddRange(postPushRollerControlScript.ProcessSequence.ProcessList);

@@ -230,7 +230,7 @@ public class NestPlanner
     /// </summary>
     /// <param name="robotPlanner"></param>
     /// <param name="computationCache"></param>
-    public NestPlanner(IRobotPlanner robotPlanner,  IComputationCache computationCache = null)
+    public NestPlanner(IRobotPlanner robotPlanner, IComputationCache computationCache = null)
     {
         _robotPlanner = robotPlanner;
         //_computationCache = computationCache ?? new MemoryComputationCache();
@@ -454,7 +454,7 @@ public class NestPlanner
         //20251016,工艺回填字段后，重新确定坐标偏移距离
         //totalDistance = (float)(rawLength - relativeDistance - distanceInProfile);
 
-        totalDistance = (float)( relativeDistance + distanceInProfile - rawLength);
+        totalDistance = (float)(relativeDistance + distanceInProfile - rawLength);
 
 
 
@@ -602,7 +602,7 @@ public class NestPlanner
                     {
                         foreach (var execData in armExecutePlan.ArmExecutionData)
                         {
-                            if (execData.Type == ArmExecutionData.Types.Type.Line && execData.TargetPoint.Count > 0)
+                            if ((execData.Type == ArmExecutionData.Types.Type.Line) && execData.TargetPoint.Count > 0)
                             {
                                 for (int k = 0; k < execData.TargetPoint.Count; k++)
                                 {
@@ -630,25 +630,21 @@ public class NestPlanner
                                 }
                             }
 
-                            //第二刀的过渡段
-                            if (execData.Type == ArmExecutionData.Types.Type.Ptp && execData.TargetPoint.Count > 0)
+                            //修改多刀时，过渡段p2p的外部轴
+                            else if ((execData.Type == ArmExecutionData.Types.Type.Ptp) && execData.TargetPoint.Count > 0)
                             {
                                 for (int k = 0; k < execData.TargetPoint.Count; k++)
                                 {
-                                    string pathKey = $"ProcessSequence.ProcessList[{i}].ProcessSequence.ProcessList[{j}].ArmMoveLine.WaypointList[{k}].Pose.Position.X";
 
-                                    if (modDict.TryGetValue(pathKey, out var mod))
-                                    {
-                                        //不用修改x，只修改外部轴，因为参考坐标系也变化了
-                                        //var externalAxis = execData.TargetPoint[k].ExternalAxis[0] - totalDistance;
-                                        //20250915
-                                        var externalAxis = execData.TargetPoint[k].ExternalAxis[0] + totalDistance;
-                                        execData.TargetPoint[k].ExternalAxis.Clear();
-                                        execData.TargetPoint[k].ExternalAxis.Add(externalAxis);
-                                    }
+                                    var externalAxis = execData.TargetPoint[k].ExternalAxis[0] + totalDistance;
+                                    execData.TargetPoint[k].ExternalAxis.Clear();
+                                    execData.TargetPoint[k].ExternalAxis.Add(externalAxis);
+
+
+                                    replacementCount++;
+
                                 }
                             }
-
 
                         }
                     }
@@ -694,16 +690,16 @@ public class NestPlanner
         //影响因素
         public MacroPlanFactors Factors { get; }
 
-        public MacroCacheTag(string tag, List<MacroPlanFactors.WaypointPose> waypoints, Macro originalMacro,MacroPlanFactors factors)
+        public MacroCacheTag(string tag, List<MacroPlanFactors.WaypointPose> waypoints, Macro originalMacro, MacroPlanFactors factors)
         {
             Tag = tag;
             Waypoints = waypoints;
             OriginalMacro = originalMacro;
-            Factors = factors; 
+            Factors = factors;
         }
     }
 
- 
+
 
     /// <summary>
     /// 规划每个宏
@@ -762,8 +758,8 @@ public class NestPlanner
         }
 
         //acro adjustedMacro = NormalizeProcessToOriginX(nest, partIndex, macroIndex, macro, out modifications, out totalDistance);
-             
-       
+
+
         //用重定位值后的工艺坐标，提取宏的工艺坐标，并保留小数点后3或4位
         var macroWaypoints = ExtractAllWaypointPoses(adjustedMacro);
         var simplifiedPoses = SimplifyPoses(macroWaypoints);
@@ -894,7 +890,7 @@ public class NestPlanner
 
             //替换缓存结果的坐标X值和name
             int replacementsMade;
-            RDP.Process adjustedMacroProcess ;
+            RDP.Process adjustedMacroProcess;
             try
             {
                 adjustedMacroProcess = RestorePlannedProcessOriginalX(planResult.Value.Process, modifications, totalDistance, out replacementsMade);
@@ -902,7 +898,7 @@ public class NestPlanner
                 //DumpHelper.DumpMsg(adjustedMacroProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasPTP_2.json", true);
                 log.Info($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}坐标恢复完成");
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 log.Error("坐标恢复过程中发生未处理异常");
                 throw new InvalidOperationException("坐标恢复过程失败", ex);
@@ -916,8 +912,9 @@ public class NestPlanner
             {
                 cutPorcess.ProcessSequence.FabName = macro.Process.ProcessSequence.Name;
             }
-            
-             macro.PlannedProcess = adjustedMacroProcess;
+
+            macro.PlannedProcess = adjustedMacroProcess;
+            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasP2P.json", true);
 
             //删除重定位的宏规划结果的第一个P2P，并保存
             bool ptpRemoved = RemoveFirstPtpPoint(ref adjustedMacroProcess);
@@ -950,8 +947,9 @@ public class NestPlanner
 
                 }
             }
+            macro.PlannedProcess = adjustedMacroProcess;
+            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroNoP2P.json", true);
 
-            //DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroNoPTP_3.json", true);
 
             //从规划好的宏的仿真数据planData中，获取起始轴值点，终点，单位是弧度和米
             var curMacroFirstJointState = adjustedMacroProcess.GetSimulationFirstJointState();
@@ -969,7 +967,7 @@ public class NestPlanner
                     // 外部轴：米转毫米
                     convertedFirstPositions.Add(originalValue * 1000);
                 }
-                else 
+                else
                 {
                     // 旋转关节：弧度转角度
                     convertedFirstPositions.Add(originalValue * (180 / Math.PI));
@@ -1018,7 +1016,7 @@ public class NestPlanner
                         // 米转毫米
                         previousMacroLastJointState.Position[i] *= 1000;
                     }
-                    else 
+                    else
                     {
                         // 弧度转角度
                         previousMacroLastJointState.Position[i] *= (180 / Math.PI);
@@ -1060,22 +1058,6 @@ public class NestPlanner
 
             #region 规划当前宏的上一个过渡段并保存，startJoint为上一个宏的终点
             var continuousStartProjectResult = await _robotPlanner.PlanAndGetResultAsync(continuousProjectIn, previousMacroLastJointState);
-            DumpHelper.DumpMsg(continuousStartProjectResult.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPOut_1.json", true);
-            
-            //test
-            var continuousStartProjectResultTest = await planLogic(
-                new PlanRequest
-                {
-                    Project = continuousProjectIn,
-                    StartJointState = previousMacroLastJointState,
-                    PlanParam = globalPlanParam,
-                }
-                );
-            DumpHelper.DumpMsg(continuousStartProjectResultTest.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousDelegateOut_1.json", true);
-
-
-
-
             if (continuousStartProjectResult == null)
             {
                 log.Error($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}过渡段规划失败");
@@ -1083,7 +1065,7 @@ public class NestPlanner
             }
 
             var continuousStartProcessResult = continuousStartProjectResult.Process;
-            //DumpHelper.DumpMsg(continuousStartProcessResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continiousProcessResult.json", true);
+            DumpHelper.DumpMsg(continuousStartProcessResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continiousPOut.json", true);
             if (continuousStartProcessResult != null)
             {
                 log.Info($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}的过渡段已规划完成");
@@ -1125,6 +1107,8 @@ public class NestPlanner
                 }
             }
 
+            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_restored.json", true);
+
             #endregion
 
             #region 构建最后回home点的process，并规划
@@ -1149,7 +1133,7 @@ public class NestPlanner
                             // 米转毫米
                             curMacroLastJointState.Position[i] *= 1000;
                         }
-                        else 
+                        else
                         {
                             // 弧度转角度
                             curMacroLastJointState.Position[i] *= (180 / Math.PI);
