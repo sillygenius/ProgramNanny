@@ -1819,9 +1819,9 @@ namespace Robim.Execution.Test
         private async void OnButtonPlanAcc(object sender, RoutedEventArgs e)
         {
             // 读取当前状态 → 取反 → 写入文件
-            var currentState = PlanConfigFileHelper.ReadUseNestPlan();
+            var currentState = Robim.Execution.Planner.PlanConfigFileHelper.ReadUseNestPlan();
             var newState = !currentState;
-            PlanConfigFileHelper.WriteUseNestPlan(newState);
+            Robim.Execution.Planner.PlanConfigFileHelper.WriteUseNestPlan(newState);
 
             // 更新按钮UI
             var button = sender as Button;
