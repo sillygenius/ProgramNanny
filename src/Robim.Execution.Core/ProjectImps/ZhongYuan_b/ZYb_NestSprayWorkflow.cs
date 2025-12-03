@@ -181,6 +181,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     ret = await RobotGoHome();
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.回Home失败;
                     break;
+                case 喷码参数字节_Value.画线:
+                    this.LogInfo($"{param} - 执行中");
+                    var macroIdx = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.WGQ_NodeID_画线宏索引, true);
+                    this.LogInfo($"读取到[画线宏索引]={macroIdx}");
+                    // PLC给的索引从1开始，这里从0开始要减1
+                    ret = await PrintLine(partIdx - 1, macroIdx);
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.画线失败;
+                    break;
                 default:
                     this.LogWarn($"不支持的喷码参数:{param}({(int)param}).");
                     status = 上位机喷码状态字节_Value.参数不支持;
@@ -709,12 +717,82 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             装配线
         };
 
+
+        /// <summary>
+        /// 先左装配线，再逆直线，最后右装配线
+        /// </summary>
+        /// <param name="partIndex"></param>
+        /// <param name="macroIndex"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> PrintLine(int partIndex = -1, int macroIndex = -1)
+        {
+            if (null == Nest)
+            {
+                this.LogError("没加载喷码Nest");
+                this.LogInfo($"完成零件[{partIndex + 1}]喷码。)。");
+                return ActivityResult.Failed;
+            }
+            var nest = Nest;
+            if (-1 == partIndex)
+            {
+                partIndex = CurPartIndex;
+            }
+
+            if (partIndex >= nest.Parts.Count)
+            {
+                this.LogError($"零件索引[{partIndex}]超出范围");
+                this.LogInfo($"完成零件[{partIndex + 1}]_画线。PrintLine。");
+                return ActivityResult.Failed;
+            }
+            CurPartIndex = partIndex;
+            var part = nest.Parts[partIndex];
+
+            //int macroCount = (short)part.MarkingMacros.Where(macro => macro.SerialNumber == "MARKING_DATA" || macro.SerialNumber == "BENDING_TABLE").Count();
+            int bendingCount = part.BendingTableGroup?.ContourCurves.Count ?? 0;
+            int markingCount = part.GeneraMarkingDataGroup?.ContourCurves.Count ?? 0;
+            int macroCount = bendingCount + markingCount;
+            log.Info($"零件[{partIndex + 1}]画线宏[{macroIndex+1}], 装配线宏数量{markingCount},逆直线数量{bendingCount}, 画线总宏数量:{macroCount}");
+            if(-1 == macroIndex)
+            {
+                // 没有指定宏索引，全部打印
+                return await PrintLine(PrintLineType.逆直线, partIndex, -1);
+                //return ActivityResult.Completed;
+            }
+
+            if (macroIndex==0 && markingCount > 0)
+            {
+                log.Info($"绘制零件[{partIndex + 1}]画线宏[{macroIndex + 1}]， 类型为装配线");
+                // 第一根是装配线
+                //if(markingCount>0)
+                {
+                    return await PrintLine(PrintLineType.装配线, partIndex, 0);
+                }
+            }
+            else if(macroIndex == macroCount-1 && markingCount > 1)
+            {
+                log.Info($"绘制零件[{partIndex + 1}]画线宏[{macroIndex + 1}]， 类型为装配线");
+                // 最后一根是装配线
+                //if (markingCount >1)
+                {
+                    return await PrintLine(PrintLineType.装配线, partIndex, 1);
+                }
+            }
+            else
+            {
+                log.Info($"绘制零件[{partIndex + 1}]画线宏[{macroIndex + 1}]， 类型为逆直线");
+                return await PrintLine(PrintLineType.逆直线, partIndex, macroIndex - 1);
+            }
+
+
+                return ActivityResult.Completed;
+        }
+
         /// <summary>
         /// 打印逆直线或者装配线
         /// </summary>
         /// <param name="partIndex"></param>
         /// <returns></returns>
-        public virtual async Task<ActivityResult> PrintLine(PrintLineType lineType, int partIndex = -1)
+        public virtual async Task<ActivityResult> PrintLine(PrintLineType lineType, int partIndex = -1, int macroIndex = -1)
         {
             if (null == Nest)
             {
@@ -761,10 +839,21 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             // 生成逆直线后处理
             //var procList = GenBendingScript(part, measureResult);
             var procList = GenLineScript(lineType, part, measureResult);
-
             log.Info($"零件[{partIndex + 1}]{lineType}数量:{procList.Count}");
-            for(int i = 0;i < procList.Count; i ++)
+            if (-1 != macroIndex)    // 指定宏索引
             {
+                log.Info($"指定宏索引{macroIndex + 1}");
+            }
+            for (int i = 0;i < procList.Count; i ++)
+            {
+                if(-1 != macroIndex)    // 指定宏索引
+                {
+                    if(i != macroIndex)
+                    {
+                        //log.Info($"跳过零件[{partIndex + 1}]{lineType}宏索引[{i}]");
+                        continue;
+                    }
+                }
                 log.Info($"开始绘制零件[{partIndex + 1}]{lineType}[{i + 1}/{procList.Count}]");
                 //// 1.喷码软件停止
                 //var printRet = printer.StopPrint();
