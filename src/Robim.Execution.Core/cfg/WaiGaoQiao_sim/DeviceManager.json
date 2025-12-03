@@ -183,6 +183,10 @@
           "value": "True"
         },
         {
+          "name": "is_wgq",
+          "value": "True"
+        },
+        {
           "name": "enable_heartbeat",
           "value": "True"
         },
