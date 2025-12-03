@@ -1,6 +1,7 @@
-﻿using Robim.Execution.Workflow;
+﻿using Microsoft.AspNetCore.Components.Web.Virtualization;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
+using Robim.Execution.Workflow;
 using RP.Log;
 
 
@@ -51,6 +52,12 @@ namespace Robim.Execution.ProfileCutting
         /// 零件改变事件
         /// </summary>
         public virtual event EventHandler CurPartChanged;
+
+        /// <summary>
+        /// 宏改变事件
+        /// </summary>
+        public virtual event EventHandler CurMacroChanged;
+
 
         /// <summary>
         /// 请求Nest数据
@@ -181,12 +188,63 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 返回需要加工的第一个宏
         /// </summary>
-        public Macro? FirstMacro => GetFirstMacro(Nest);
+        public virtual Macro? FirstMacro => GetFirstMacro(Nest);
 
         /// <summary>
         /// 返回需要加工的最后一个宏
         /// </summary>
-        public Macro? LastMacro => GetLastMacro(Nest);
+        public virtual Macro? LastMacro => GetLastMacro(Nest);
+
+
+        protected int _curMacroIndex = 0;
+        /// <summary>
+        /// 当前加工零件索引
+        /// </summary>
+        public virtual int CurMacroIndex
+        {
+            get
+            {
+                return _curMacroIndex;
+            }
+            set
+            {
+                if (value >= 0 && value < CurPartMacroCount)
+                {
+                    //if (_curMacroIndex != value)
+                    {
+                        _curMacroIndex = value;
+                        CurMacroChanged?.Invoke(this, EventArgs.Empty);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// 当前零件的宏数量
+        /// </summary>
+        public virtual int CurPartMacroCount
+        {
+            get
+            {
+                if (Nest == null)
+                    return 0;
+
+                return 0;
+            }
+        }
+
+        /// <summary>
+        /// 当前宏
+        /// </summary>
+        public virtual Macro? CurMacro
+        {
+            get
+            {
+                if (null == CurPart)
+                    return null;
+                return null;
+            }
+        }
 
         #endregion  Properties
 

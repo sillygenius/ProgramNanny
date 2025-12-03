@@ -181,6 +181,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     ret = await RobotGoHome();
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.回Home失败;
                     break;
+                case 喷码参数字节_Value.点激光定位:
+                    this.LogInfo($"{param} - 执行中");
+                    ret = await LaserMeasurement();
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.点激光定位失败;
+                    break;
+
                 case 喷码参数字节_Value.画线:
                     this.LogInfo($"{param} - 执行中");
                     var macroIdx = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.WGQ_NodeID_画线宏索引, true);
@@ -711,13 +717,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return await PrintLine(PrintLineType.装配线, partIndex);
         }
 
-        public enum PrintLineType
-        {
-            逆直线,
-            装配线
-        };
-
-
         /// <summary>
         /// 先左装配线，再逆直线，最后右装配线
         /// </summary>
@@ -752,39 +751,33 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             int markingCount = part.GeneraMarkingDataGroup?.ContourCurves.Count ?? 0;
             int macroCount = bendingCount + markingCount;
             log.Info($"零件[{partIndex + 1}]画线宏[{macroIndex+1}], 装配线宏数量{markingCount},逆直线数量{bendingCount}, 画线总宏数量:{macroCount}");
-            if(-1 == macroIndex)
+
+            if (-1 == macroIndex)
             {
-                // 没有指定宏索引，全部打印
+                log.Info($"没有指定宏索引，全部打印");
                 return await PrintLine(PrintLineType.逆直线, partIndex, -1);
                 //return ActivityResult.Completed;
             }
 
-            if (macroIndex==0 && markingCount > 0)
+            (PrintLineType lineType, int subIndex) = GetPrintLine(part, macroIndex);
+            if (-1 == macroIndex || lineType == PrintLineType.Unknown)
             {
-                log.Info($"绘制零件[{partIndex + 1}]画线宏[{macroIndex + 1}]， 类型为装配线");
-                // 第一根是装配线
-                //if(markingCount>0)
-                {
-                    return await PrintLine(PrintLineType.装配线, partIndex, 0);
-                }
+                log.Error($"无法判断零件[{partIndex + 1}]画线宏[{macroIndex + 1}]类型。");
+                return ActivityResult.Failed;
             }
-            else if(macroIndex == macroCount-1 && markingCount > 1)
-            {
-                log.Info($"绘制零件[{partIndex + 1}]画线宏[{macroIndex + 1}]， 类型为装配线");
-                // 最后一根是装配线
-                //if (markingCount >1)
-                {
-                    return await PrintLine(PrintLineType.装配线, partIndex, 1);
-                }
-            }
-            else
+
+            if (lineType == PrintLineType.逆直线)
             {
                 log.Info($"绘制零件[{partIndex + 1}]画线宏[{macroIndex + 1}]， 类型为逆直线");
-                return await PrintLine(PrintLineType.逆直线, partIndex, macroIndex - 1);
+                return await PrintLine(PrintLineType.逆直线, partIndex, subIndex);
+            }
+            else if (lineType == PrintLineType.装配线)
+            {
+                log.Info($"绘制零件[{partIndex + 1}]画线宏[{macroIndex + 1}]， 类型为装配线");
+                return await PrintLine(PrintLineType.装配线, partIndex, subIndex);
             }
 
-
-                return ActivityResult.Completed;
+            return ActivityResult.Failed;
         }
 
         /// <summary>
@@ -1149,6 +1142,17 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             return param;
         }
+
+
+        /// <summary>
+        /// 点激光测量
+        /// </summary>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> LaserMeasurement()
+        {
+            return ActivityResult.Failed;
+        }
+
 
         #endregion ExecuteMethod
 

@@ -408,7 +408,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 当前加工宏索引
         /// </summary>
-        public int CurMacroIndex
+        public override int CurMacroIndex
         {
             get
             {
@@ -430,7 +430,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 当前零件的宏数量
         /// </summary>
-        public int CurPartMacroCount
+        public override int CurPartMacroCount
         {
             get
             {
@@ -445,7 +445,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 当前切割宏
         /// </summary>
-        public Macro CurMacro
+        public override Macro? CurMacro
         {
             get
             {
@@ -496,7 +496,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 第一个宏
         /// </summary>
-        public Macro FirstMacro
+        public override Macro? FirstMacro
         {
             get
             {

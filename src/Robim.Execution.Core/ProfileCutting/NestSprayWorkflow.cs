@@ -10,6 +10,13 @@ namespace Robim.Execution.ProfileCutting
     /// </summary>
     public class NestSprayWorkflow : NestWorklowBase
     {
+        public enum PrintLineType
+        {
+            Unknown,
+            逆直线,
+            装配线,
+        };
+
         #region Properties
 
         Robim.Data.DumpHelper _dumpHelper = new Data.DumpHelper(@"Dump/NestSprayWorkflow");
@@ -51,8 +58,39 @@ namespace Robim.Execution.ProfileCutting
                 RaiseNestChanged();
                 State = ActivityState.NotStarted;
                 CurPartIndex = 0;
+                CurMacroIndex = 0;
                 this.LogDebug($"喷码New Nest: {Nest?.SerialNumber} (id={Nest?.Id}) data has been set.");
 
+            }
+        }
+
+        /// <summary>
+        /// 当前零件的画线宏数量
+        /// </summary>
+        public override int CurPartMacroCount
+        {
+            get
+            {
+                if (Nest == null)
+                    return 0;
+
+                if (CurPart == null)
+                    return 0;
+
+                int bendingCount = CurPart.BendingTableGroup?.ContourCurves.Count ?? 0;
+                int markingCount = CurPart.GeneraMarkingDataGroup?.ContourCurves.Count ?? 0;
+                int macroCount = bendingCount + markingCount;
+                return macroCount;
+            }
+        }
+
+        public override int CurPartIndex
+        {
+            get => base.CurPartIndex;
+            set
+            {
+                base.CurPartIndex = value;
+                CurMacroIndex = 0;
             }
         }
 
@@ -98,7 +136,7 @@ namespace Robim.Execution.ProfileCutting
 
         #region EventHandler
 
- 
+
 
         protected override async Task<bool> OnAfterExecute(ActivityContext activityContext)
         {
@@ -123,7 +161,7 @@ namespace Robim.Execution.ProfileCutting
         #endregion EventHandler
 
         #region Execution
-  
+
         #endregion  Execution
 
 
@@ -142,7 +180,7 @@ namespace Robim.Execution.ProfileCutting
             this.LogDebug("Start WritePlcNestInfo.");
 
             float safetyMargin = NestWorkflow.Config.InkjetPrinterSafetyMargin;
-            if(Profile.Types.ShapeType.L == Nest.Profile.Type)
+            if (Profile.Types.ShapeType.L == Nest.Profile.Type)
             {
                 safetyMargin = NestWorkflow.Config.InkjetPrinterSafetyMarginL;
                 log.Info($"[角钢]喷头到工件边沿的安全距离={safetyMargin:F2}");
@@ -186,11 +224,11 @@ namespace Robim.Execution.ProfileCutting
 
             this.LogDebug("End WritePlcNestInfo.");
 
-            return ToActivityResult(ret); 
+            return ToActivityResult(ret);
         }
 
 
- 
+
         /// <summary>
         /// 新型材到位执行的逻辑
         /// </summary>
@@ -209,7 +247,7 @@ namespace Robim.Execution.ProfileCutting
             }
             try
             {
-                var newNest = await FeedNestRequest.Invoke(null,true);
+                var newNest = await FeedNestRequest.Invoke(null, true);
                 if (null == newNest)
                 {
                     this.LogWarn($"FeedNestRequest得到Nest为null！");
@@ -227,7 +265,7 @@ namespace Robim.Execution.ProfileCutting
                 return null;
             }
 
-            if(Nest == null)
+            if (Nest == null)
             {
                 this.LogWarn("咋获取到的型材为null呢？执行不下去了。");
                 return null;
@@ -263,7 +301,7 @@ namespace Robim.Execution.ProfileCutting
                     this.LogInfo($"喷码状态字节={e},型材到达喷码位，请求型材信息");
                     //this.Nest = await FeedNestRequest.Invoke();
                     var newNest = await OnProfileFeedAsync();
-                    if(null == newNest)
+                    if (null == newNest)
                     {
                         this.LogError($"获取Nest信息失败，无法发送喷码信息。");
                         bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位状态, (Byte)99, true);
@@ -309,6 +347,51 @@ namespace Robim.Execution.ProfileCutting
         }
 
         #endregion  PLC
+
+
+        /// <summary>
+        /// 根据宏索引获取画线类型和子索引
+        /// </summary>
+        /// <param name="part"></param>
+        /// <param name="macroIndex"></param>
+        /// <returns></returns>
+        public (PrintLineType lineType, int subIndex) GetPrintLine(Part part, int macroIndex)
+        {
+            if (part == null)
+                return (PrintLineType.Unknown, -1);
+
+            int bendingCount = part.BendingTableGroup?.ContourCurves.Count ?? 0;
+            int markingCount = part.GeneraMarkingDataGroup?.ContourCurves.Count ?? 0;
+            int macroCount = bendingCount + markingCount;
+
+            if (macroIndex < 0 || macroIndex >= macroCount)
+                return (PrintLineType.Unknown, -1);
+
+            // 第一根是装配线
+            if (macroIndex == 0 && markingCount > 0)
+            {
+                return (PrintLineType.装配线, 0);
+            }
+            // 最后一根是装配线
+            else if (macroIndex == macroCount - 1 && markingCount > 1)
+            {
+                return (PrintLineType.装配线, 1);
+            }
+            else
+            {
+                return (PrintLineType.逆直线, macroIndex - 1);
+            }
+        }
+
+        public (PrintLineType lineType, int subIndex) GetPrintLine(int macroIndex)
+        {
+            return GetPrintLine(CurPart, macroIndex);
+        }
+
+        public (PrintLineType lineType, int subIndex) GetPrintLine()
+        {
+            return GetPrintLine(CurPart, CurMacroIndex);
+        }
 
     }
 }

@@ -897,7 +897,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     /// 点激光测量
     /// </summary>
     /// <returns></returns>
-    public async Task<ActivityResult> LaserMeasurement()
+    public override async Task<ActivityResult> LaserMeasurement()
     {
         if (null == Nest)
         {
