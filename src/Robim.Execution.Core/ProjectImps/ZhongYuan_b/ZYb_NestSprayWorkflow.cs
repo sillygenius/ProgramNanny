@@ -49,6 +49,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
         #region EventHandler
 
+        bool _isRunning = false;
+        private async void Plc_SprayControlByteChanged_wrapper(object? sender, int e)
+        {
+            if (_isRunning)
+            {
+                return;
+            }
+        }
 
         private async void Plc_SprayControlByteChanged(object? sender, int e)
         {
@@ -183,13 +191,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     break;
                 case 喷码参数字节_Value.点激光定位:
                     this.LogInfo($"{param} - 执行中");
+                    CurPartIndex = partIdx - 1;
                     ret = await LaserMeasurement();
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.点激光定位失败;
                     break;
 
                 case 喷码参数字节_Value.画线:
                     this.LogInfo($"{param} - 执行中");
-                    var macroIdx = plc.ReadValue<Byte>(Robim.Device.PLC.ProfilePLC.WGQ_NodeID_画线宏索引, true);
+                    var macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.WGQ_NodeID_画线宏索引, true);
                     this.LogInfo($"读取到[画线宏索引]={macroIdx}");
                     // PLC给的索引从1开始，这里从0开始要减1
                     ret = await PrintLine(partIdx - 1, macroIdx);
