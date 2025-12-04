@@ -38,7 +38,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             if (null != plc)
             {
                 //plc.SprayStatusChanged += Plc_SprayStatusChanged;
-                plc.SprayControlByteChanged += Plc_SprayControlByteChanged;
+                plc.SprayControlByteChanged += Plc_SprayControlByteChanged_wrapper;
             }
             else
             {
@@ -54,11 +54,22 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
             if (_isRunning)
             {
+                log.Warn("上一次喷码请求还在处理中，忽略本次PLC请求。");
                 return;
             }
+            _isRunning = true;
+            try
+            {
+                await Plc_SprayControlByteChanged(sender, e);
+            }
+            catch(Exception ex)
+            {
+                log.Error($"执行Plc_SprayControlByteChanged出错{ex.ToString()}");
+            }
+            _isRunning = false;
         }
 
-        private async void Plc_SprayControlByteChanged(object? sender, int e)
+        private async Task Plc_SprayControlByteChanged(object? sender, int e)
         {
             // 只处理 喷码控制字节 为 请求执行 的
             if ((int)喷码控制字节_Value.请求执行 != e)
