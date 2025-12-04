@@ -1282,6 +1282,10 @@ namespace Robim.Execution.ProfileCutting
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_PUSH";
+            AddSetVar(scriptProcess, 125, NestWorkflow.IsLastPart ? 1 : 0, "是否最后一个零件");
+            // 余料长度
+            float restLen = NestWorkflow.MacroWorkflow.GetRemnantLength(NestWorkflow.Nest);
+            AddSetVar(scriptProcess, 142, restLen, "余料长度");
             scriptProcess.ProcessSequence.ProcessList.AddRange(prePushRollerContolScript.ProcessSequence.ProcessList);
             scriptProcess.ProcessSequence.ProcessList.AddRange(pushScriptProcess.ProcessSequence.ProcessList);
             scriptProcess.ProcessSequence.ProcessList.AddRange(postPushRollerControlScript.ProcessSequence.ProcessList);

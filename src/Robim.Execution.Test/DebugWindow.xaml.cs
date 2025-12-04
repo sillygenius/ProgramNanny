@@ -1,29 +1,31 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using HelixToolkit.Wpf.SharpDX;
+using Microsoft.Extensions.Logging;
 using Robim.Data;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
+using Robim.Device.Plasma;
 using Robim.Device.PLC;
 using Robim.Execution.Monitor;
 using Robim.Execution.ProfileCutting;
+using Robim.Execution.Test.Monitor.zhongyuan_a;
 using Robim.Execution.Workflow;
+using RP.Common.Config;
 using RP.Log;
 using System.IO;
+using System.Net.Sockets;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using Button = System.Windows.Controls.Button;
 using File = System.IO.File;
+using ILogger = RP.Log.ILogger;
+using ILoggerHost = RP.Log.ILoggerHost;
 using MessageBox = System.Windows.MessageBox;
 using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using RDP = Robim.Data.Process;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using TextBox = System.Windows.Controls.TextBox;
-using ILogger = RP.Log.ILogger;
-using ILoggerHost = RP.Log.ILoggerHost;
-using System.Net.Sockets;
-using Robim.Device.Plasma;
-using Robim.Execution.Test.Monitor.zhongyuan_a;
-using HelixToolkit.Wpf.SharpDX;
+using System.Windows.Media; 
 
 namespace Robim.Execution.Test
 {
@@ -207,7 +209,14 @@ namespace Robim.Execution.Test
                     txtSprayCurPartIndex.Text = $"{(NestWorkflow.NestSprayWorkflow.CurPartIndex + 1).ToString()}/{NestWorkflow.NestSprayWorkflow.PartCount}";
                 });
             };
-
+            NestWorkflow.NestSprayWorkflow.CurMacroChanged += (object? sender, EventArgs e) =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    txtCurSprayMacroIndex.Text = $"{(NestWorkflow.NestSprayWorkflow.CurMacroIndex + 1).ToString()}/{NestWorkflow.NestSprayWorkflow.CurPartMacroCount}";
+                    txtSprayMacroType.Text = $"类型: {NestWorkflow.NestSprayWorkflow.GetPrintLine().lineType}";
+                });
+            };
 
             // 确保在初始化后立即加载上次保存的位置和大小
             this.Loaded += DebugWindow_Loaded;
@@ -623,6 +632,20 @@ namespace Robim.Execution.Test
             this.LogInfo($"点击喷码零件[->]按钮。NestSprayWorkflow.CurPartIndex={NestWorkflow.NestSprayWorkflow.CurPartIndex}");
             NestWorkflow.NestSprayWorkflow.CurPartIndex += 1;
             this.LogInfo($"NestSprayWorkflow.CurPartIndex={NestWorkflow.NestSprayWorkflow.CurPartIndex}");
+        }
+
+        private void OnButtonPrevSprayMacro(object sender, RoutedEventArgs e)
+        {
+            this.LogInfo($"点击喷码宏[<-]按钮。NestWorkflow.NestSprayWorkflow.CurMacroIndex={NestWorkflow.NestSprayWorkflow.CurMacroIndex}");
+            NestWorkflow.NestSprayWorkflow.CurMacroIndex -= 1;
+            this.LogInfo($"NestWorkflow.NestSprayWorkflow.CurMacroIndex={NestWorkflow.NestSprayWorkflow.CurMacroIndex}");
+        }
+
+        private void OnButtonNextSprayMacro(object sender, RoutedEventArgs e)
+        {
+            this.LogInfo($"点击喷码宏[->]按钮。NestWorkflow.NestSprayWorkflow.CurMacroIndex={NestWorkflow.NestSprayWorkflow.CurMacroIndex}");
+            NestWorkflow.NestSprayWorkflow.CurMacroIndex += 1;
+            this.LogInfo($"NestWorkflow.NestSprayWorkflow.CurMacroIndex={NestWorkflow.NestSprayWorkflow.CurMacroIndex}");
         }
 
         private void OnButtonAssymbleNest_Click(object sender, RoutedEventArgs e)
@@ -1564,6 +1587,9 @@ namespace Robim.Execution.Test
                 case "画装配线":
                     await nestSprayWorkflow.PrintAssemblyLine(nestWorkflow.NestSprayWorkflow.CurPartIndex);
                     break;
+                case "按索引画直线":
+                    await nestSprayWorkflow.PrintLine();
+                    break;
                 case "点激光测量":
                     if(nestSprayWorkflowWGQ is null)
                     {
@@ -1812,6 +1838,20 @@ namespace Robim.Execution.Test
             string srcFileName = Path.Combine(Path.GetDirectoryName(ofd.FileName), src.Name);
             System.IO.File.WriteAllText(srcFileName, src.Content);
             this.LogDebug($"生成{srcFileName}");
+        }
+
+        private async void OnButtonPlanAcc(object sender, RoutedEventArgs e)
+        {
+            // 读取当前状态 → 取反 → 写入文件
+            var currentState = Robim.Execution.Planner.PlanConfigFileHelper.ReadUseNestPlan();
+            var newState = !currentState;
+            Robim.Execution.Planner.PlanConfigFileHelper.WriteUseNestPlan(newState);
+
+            // 更新按钮UI
+            var button = sender as Button;
+            button.Content = newState ? "规划加速：开启" : "规划加速：关闭";
+            button.Background = newState ? System.Windows.Media.Brushes.Green : System.Windows.Media.Brushes.Gray;
+            Console.WriteLine($"规划加速状态已切换：{newState}");
         }
     }
 }

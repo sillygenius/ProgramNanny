@@ -49,10 +49,9 @@ namespace Robim.Execution.Test.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("")]
-        public System.Windows.WindowState WindowState {
+        public global::System.Windows.WindowState WindowState {
             get {
-                return ((System.Windows.WindowState)(this["WindowState"]));
+                return ((global::System.Windows.WindowState)(this["WindowState"]));
             }
             set {
                 this["WindowState"] = value;
