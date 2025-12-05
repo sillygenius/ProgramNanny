@@ -35,6 +35,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return base.CancellationToken;
         }
 
+        public void  OrderPartStatusChange()
+        {
+            TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, Workflow.ActivityEvent.AllCompleted);
+        }
+
         /// <summary>
         /// Nest数据准备
         /// </summary>
@@ -45,6 +50,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         }
         #endregion
 
+
+        #region 复选框
         /// <summary>
         /// 跳过推料至切割房前传感器位
         /// </summary>
@@ -74,6 +81,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// 跳过机器人在home位手动外部轴禁止运动功能
         /// </summary>
         public bool SkipRobotHomeExternalAxisMovement{ get; set; } = false;
+        #endregion
 
 
     }

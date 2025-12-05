@@ -101,5 +101,9 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
             }
 		}
 
+        private void Button_Click(object sender, RoutedEventArgs e)
+        {
+            ((Robim.Execution.ProfileCutting.ZhongYuan.NestWorkflow)NestWorkflow).OrderPartStatusChange();
+        }
     }
 }

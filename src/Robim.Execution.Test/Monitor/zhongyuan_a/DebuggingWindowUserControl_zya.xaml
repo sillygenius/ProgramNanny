@@ -16,8 +16,8 @@
                 <CheckBox x:Name="跳过机器人在home位手动外部轴禁止运动功能" Content="跳过机器人在home位手动外部轴禁止运动功能" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,160,0,0" Height="26" Width="168" FontSize="18" Click="跳过机器人在home位手动外部轴禁止运动功能_Click"/>
 			</Grid>
 		</GroupBox>
-		<GroupBox Header="写机器人R寄存器值" Margin="540,0,7,6">
-			<Grid Margin="2,0,0,0">
+		<GroupBox Header="写机器人R寄存器值" Margin="540,0,7,324">
+			<Grid Margin="2,0,0,0" Height="489">
 				<Grid.RowDefinitions>
 					<RowDefinition Height="137*"/>
 					<RowDefinition Height="110*"/>
@@ -47,6 +47,9 @@
 
 			</Grid>
 		</GroupBox>
+        <GroupBox Header="按钮" Margin="540,203,7,10">
+            <Button Content="强制零件完成" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Top" Height="29" Width="131" Click="Button_Click"/>
+        </GroupBox>
 
-	</Grid>
+    </Grid>
 </UserControl>
