@@ -210,6 +210,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 if (value >= 0 && value < CurPartMacroCount)
                 {
+                    return;
                     //if (_curMacroIndex != value)
                     {
                         _curMacroIndex = value;
