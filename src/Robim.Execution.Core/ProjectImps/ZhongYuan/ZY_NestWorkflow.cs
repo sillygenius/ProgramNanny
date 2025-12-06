@@ -35,9 +35,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             return base.CancellationToken;
         }
 
-        public void  OrderPartStatusChange()
+        public void  OrderPartStatusChange(NestWorkflowEventType nestWorkflowEventType, Workflow.ActivityEvent activityEvent)
         {
-            TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, Workflow.ActivityEvent.AllCompleted);
+            TriggerNestWorkflowStateChanged(nestWorkflowEventType, activityEvent);
         }
 
         /// <summary>
