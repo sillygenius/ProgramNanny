@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Components.Web.Virtualization;
-using Robim.Data.Process.Cutting;
+﻿using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
 using RP.Log;
