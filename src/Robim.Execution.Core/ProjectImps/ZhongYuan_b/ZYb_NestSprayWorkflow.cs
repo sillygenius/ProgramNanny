@@ -212,7 +212,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     var macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.WGQ_NodeID_画线宏索引, true);
                     this.LogInfo($"读取到[画线宏索引]={macroIdx}");
                     // PLC给的索引从1开始，这里从0开始要减1
-                    ret = await PrintLine(partIdx - 1, macroIdx);
+                    ret = await PrintLine(partIdx - 1, macroIdx - 1);
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.画线失败;
                     break;
                 default:
@@ -756,10 +756,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             {
                 partIndex = CurPartIndex;
             }
-            if (-1 == macroIndex)
-            {
-                macroIndex = CurMacroIndex;
-            }
+          
             if (partIndex >= nest.Parts.Count)
             {
                 this.LogError($"零件索引[{partIndex}]超出范围");
@@ -768,7 +765,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             CurPartIndex = partIndex;
             var part = nest.Parts[partIndex];
-
+            if (-1 == macroIndex)
+            {
+                macroIndex = CurMacroIndex;
+            }
             if (macroIndex >= CurPartMacroCount)
             {
                 this.LogError($"画线宏索引[{macroIndex}]超出范围");

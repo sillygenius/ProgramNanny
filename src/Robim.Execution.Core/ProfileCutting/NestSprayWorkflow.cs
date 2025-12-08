@@ -89,8 +89,11 @@ namespace Robim.Execution.ProfileCutting
             get => base.CurPartIndex;
             set
             {
-                base.CurPartIndex = value;
-                CurMacroIndex = 0;
+                if (base.CurPartIndex != value)
+                {
+                    base.CurPartIndex = value;
+                    CurMacroIndex = 0;
+                }
             }
         }
 

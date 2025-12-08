@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Components.Web.Virtualization;
-using Robim.Data.Process.Cutting;
+﻿using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
 using RP.Log;
@@ -210,6 +209,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 if (value >= 0 && value < CurPartMacroCount)
                 {
+                    return;
                     //if (_curMacroIndex != value)
                     {
                         _curMacroIndex = value;
