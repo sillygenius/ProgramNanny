@@ -44,6 +44,8 @@ namespace Robim.Execution.Planner
 
             string tag = cacheTag.Tag;
             var currentMacro = cacheTag.OriginalMacro;
+            //中远A规划结果，把工艺的process替换为规划的process
+            var currentMacroCopy = currentMacro.Clone();
             var currentWaypoints = cacheTag.Waypoints;
             var currentFactors = cacheTag.Factors;
 
@@ -114,7 +116,8 @@ namespace Robim.Execution.Planner
             if (computedResult is MacroPlanResult macroPlanResult)
             {
                 // 情况1：结果是MacroPlanResult
-                currentMacro.PlannedProcess = macroPlanResult.Process;
+                //currentMacro.PlannedProcess = macroPlanResult.Process;
+                currentMacroCopy.PlannedProcess = macroPlanResult.Process;
             }
 
 
@@ -122,7 +125,8 @@ namespace Robim.Execution.Planner
             //currentMacro.PlannedProcess = computedProcess as Robim.Data.Process.Process            
 
             //var computedResult = await computeFunc();
-            await StoreValueAsync(filePath, currentMacro);
+            //await StoreValueAsync(filePath, currentMacro);
+            await StoreValueAsync(filePath, currentMacroCopy);
             return CacheResult<TResult>.FromValue(computedResult);
         }
 
