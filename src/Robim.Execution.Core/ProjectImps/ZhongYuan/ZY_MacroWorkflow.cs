@@ -33,6 +33,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         {
             //AddChildActivity()
             AddChildActivity(Actions.SetCuttingTorchParam, SetCuttingTorchParam);
+            AddChildActivity(Actions.CarSearchMaterial, CarSearchMaterial);
             AddChildActivity(Actions.FeedToRollBed, PushToCuttingPosition);
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPointV2, false);
             AddChildActivity(Actions.LaserPointCompensation, LaserPointCompensationV3, false);
@@ -107,6 +108,70 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var ar = NestWorkflow.Executor.DoProcess(p.Process, "", CancellationToken);
             return await Task.FromResult(Activity.ToActivityResult(ar));
 
+        }
+
+        /// <summary>
+        /// 小车寻料
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected async Task<ActivityResult> CarSearchMaterial(MacroContext activityContext)
+        {
+            this.LogInfo($"Start CarSearchMaterial----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+            Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
+            scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
+            scriptProcess.ProcessSequence.Name = "RP_Car_Search_Material";
+            Robim.Data.Process.Process macroProcess = GetWorkProcess(Macro);
+            
+            RDP.Process planProcess = new Robim.Data.Process.Process()
+            {
+                ArmExecutePlan = new ProcArmExecutePlan()
+            };
+            var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[0];
+            Google.Protobuf.Collections.RepeatedField<RDP.ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+            RDP.ArmExecutionData firstArmExecutionData = armExecutionData[0];
+            if (firstArmExecutionData.Type != RDP.ArmExecutionData.Types.Type.Ptp)
+            {
+                throw new Exception($"未匹配到小车寻料对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
+            }
+            
+            //宏位置 1:左 2：中 3：右
+            RDP.Cutting.Macro macro = activityContext.Data;
+            int macroPosition;
+            if (macro.Position == RDP.Cutting.Macro.Types.Position.Left)
+            {
+                macroPosition = 3;
+            }
+            else if (macro.Position == RDP.Cutting.Macro.Types.Position.Mid)
+            {
+                macroPosition = 2;
+            }
+            else
+            {
+                macroPosition = 1;
+            }
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[201]={macroPosition}" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[73]=200" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL A_AUTO_PICK_WORKPIECE" } });
+
+
+            Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
+            if (ret.Ret != RDP.ErrorCode.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+            this.LogInfo($"End CarSearchMaterial.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+
+            // 等待后处理执行完成
+            var robot = NestWorkflow.Executor.CutRobot;
+            var waitResp = await robot.WaitForScriptFinish(CancellationToken);
+            this.LogInfo($"End CarSearchMaterial.----------------------------------MacroType:{activityContext.Data.Type} MacroId:{activityContext.Data.Id}");
+
+            if (waitResp != Device.Robot.Robot.WaitResult.Ok)
+            {
+                return ActivityResult.Failed;
+            }
+            return ActivityResult.Completed;
         }
 
         /// <summary>

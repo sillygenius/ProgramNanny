@@ -53,6 +53,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         #region 复选框
         /// <summary>
+        /// 跳过小车寻料
+        /// </summary>
+        public bool SkipCarSearchMaterial { get; set; } = false;
+
+        /// <summary>
         /// 跳过推料至切割房前传感器位
         /// </summary>
         public bool SkipPushProfileToCuttinRoomSensorPosition { get; set; } = false;

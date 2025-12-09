@@ -69,6 +69,7 @@ namespace Robim.Execution.ProfileCutting
         PartLengthCompensation = 27, //零件长度补偿
         ApplyCompensationParam = 28, // 根据配置参数进行补偿
         SetCuttingTorchParam = 29, // 设置切割电源工艺参数
+        CarSearchMaterial = 30,    //小车寻料
     };
 
 
