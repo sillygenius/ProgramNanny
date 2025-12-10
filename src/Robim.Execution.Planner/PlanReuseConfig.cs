@@ -9,18 +9,29 @@ namespace Robim.Execution.Planner
 {
     public static class PlanConfigFileHelper
     {
-        // 共享文件路径（建议用系统公共目录，避免权限问题）
+        // 共享文件路径
         public static string ConfigFilePath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
             "Robim", "PlanConfig", "useNestPlan.txt");
 
+        //强制重算
+        public static string ForceRecalcConfigPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+        "Robim", "PlanConfig", "forceRecalc.txt");
+
         // 静态构造函数（无返回类型、无参数、名称和类名一致）
         static PlanConfigFileHelper()
         {
-            var dir = Path.GetDirectoryName(ConfigFilePath);
-            if (!Directory.Exists(dir))
+            var dir1 = Path.GetDirectoryName(ConfigFilePath);
+            if (!Directory.Exists(dir1))
             {
-                Directory.CreateDirectory(dir); // 确保目录存在
+                Directory.CreateDirectory(dir1); // 确保目录存在
+            }
+
+            var dir2 = Path.GetDirectoryName(ForceRecalcConfigPath);
+            if (!Directory.Exists(dir2))
+            {
+                Directory.CreateDirectory(dir2); // 确保目录存在
             }
         }
 
@@ -66,6 +77,45 @@ namespace Robim.Execution.Planner
             {
                 // 可选：添加日志，方便调试
                 Console.WriteLine($"写入规划状态失败：{ex.Message}");
+            }
+        }
+
+        public static bool ReadForceRecalc()
+        {
+            try
+            {
+                // 默认值：false，不强制重算
+                if (!File.Exists(ForceRecalcConfigPath))
+                {
+                    return false;
+                }
+                    
+                using (var stream = new FileStream(ForceRecalcConfigPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var reader = new StreamReader(stream))
+                {
+                    var content = reader.ReadToEnd().Trim().ToLower();
+                    return bool.TryParse(content, out var state) ? state : false;
+                }
+            }
+            catch (Exception)
+            {
+                return false; 
+            }
+        }
+
+        public static void WriteForceRecalc(bool isForce)
+        {
+            try
+            {
+                using (var stream = new FileStream(ForceRecalcConfigPath, FileMode.Create, FileAccess.Write, FileShare.Read))
+                using (var writer = new StreamWriter(stream))
+                {
+                    writer.Write(isForce.ToString().ToLower());
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"写入强制重算状态失败：{ex.Message}");
             }
         }
 

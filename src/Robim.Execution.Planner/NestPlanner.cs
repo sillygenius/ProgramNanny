@@ -244,7 +244,7 @@ public class NestPlanner
     /// </summary>
     /// <param name="nest">包含工艺数据的Nest（每个Macro里有Process)</param>
     /// <returns>返回规划后的Nest（每个Macro里有PlannedProcess)</returns>
-    public async Task<RDPC.Nest> PlanAsync(RDPC.Nest nest, PlanLogicDelegate planLogic)
+    public async Task<RDPC.Nest> PlanAsync(RDPC.Nest nest, bool isForceCompute, PlanLogicDelegate planLogic)
     {      
         try
         {
@@ -266,7 +266,7 @@ public class NestPlanner
 
                 for (int macroIndex = 0; macroIndex < part.MacroCount; macroIndex++)
                 {
-                    await PlanMacroAsync(nest, partIndex, macroIndex, planLogic);
+                    await PlanMacroAsync(nest, partIndex, macroIndex, planLogic,isForceCompute);
                 }
             }
             //return await Task.FromResult<RDPC.Nest>(null);
@@ -612,18 +612,39 @@ public class NestPlanner
                                             //不用修改x，只修改外部轴，因为参考坐标系也变化了
                                             //var externalAxis = execData.TargetPoint[k].ExternalAxis[0] - totalDistance;
                                             //20250915
-                                            var externalAxis = execData.TargetPoint[k].ExternalAxis[0] + totalDistance;
-                                            execData.TargetPoint[k].ExternalAxis.Clear();
-                                            execData.TargetPoint[k].ExternalAxis.Add(externalAxis);
 
-                                            // 设置原始名称
-                                            if (armExecutePlan.ArmPlanData != null &&
-                                                k < armExecutePlan.ArmPlanData.Count)
+                                            //外高桥
+                                            if(execData.TargetPoint[k].ExternalAxis.Count == 1)
                                             {
-                                                armExecutePlan.ArmPlanData[k].FabName = mod.MoveLineName;
+                                                var externalAxis = execData.TargetPoint[k].ExternalAxis[0] + totalDistance;
+                                                execData.TargetPoint[k].ExternalAxis.Clear();
+                                                execData.TargetPoint[k].ExternalAxis.Add(externalAxis);
+                                                // 设置原始名称
+                                                if (armExecutePlan.ArmPlanData != null &&
+                                                    k < armExecutePlan.ArmPlanData.Count)
+                                                {
+                                                    armExecutePlan.ArmPlanData[k].FabName = mod.MoveLineName;
+                                                }
+
+                                                replacementCount++;
                                             }
 
-                                            replacementCount++;
+                                            //中远H
+                                            if (execData.TargetPoint[k].ExternalAxis.Count == 2)
+                                            {
+                                                var externalAxis = execData.TargetPoint[k].ExternalAxis[1] + totalDistance;
+                                                execData.TargetPoint[k].ExternalAxis.RemoveAt(1);
+                                                execData.TargetPoint[k].ExternalAxis.Add(externalAxis);
+                                                // 设置原始名称
+                                                if (armExecutePlan.ArmPlanData != null &&
+                                                    k < armExecutePlan.ArmPlanData.Count)
+                                                {
+                                                    armExecutePlan.ArmPlanData[k].FabName = mod.MoveLineName;
+                                                }
+
+                                                replacementCount++;
+                                            }
+
 
                                         }
                                     }
@@ -634,14 +655,27 @@ public class NestPlanner
                                 {
                                     for (int k = 0; k < execData.TargetPoint.Count; k++)
                                     {
+                                        //外高桥
+                                        if(execData.TargetPoint[k].ExternalAxis.Count == 1)
+                                        {
+                                            var externalAxis = execData.TargetPoint[k].ExternalAxis[0] + totalDistance;
+                                            execData.TargetPoint[k].ExternalAxis.Clear();
+                                            execData.TargetPoint[k].ExternalAxis.Add(externalAxis);
 
-                                        var externalAxis = execData.TargetPoint[k].ExternalAxis[0] + totalDistance;
-                                        execData.TargetPoint[k].ExternalAxis.Clear();
-                                        execData.TargetPoint[k].ExternalAxis.Add(externalAxis);
+
+                                            replacementCount++;
+                                        }
+
+                                        //中远H
+                                        if (execData.TargetPoint[k].ExternalAxis.Count == 2)
+                                        {
+                                            var externalAxis = execData.TargetPoint[k].ExternalAxis[1] + totalDistance;
+                                            execData.TargetPoint[k].ExternalAxis.RemoveAt(1);
+                                            execData.TargetPoint[k].ExternalAxis.Add(externalAxis);
 
 
-                                        replacementCount++;
-
+                                            replacementCount++;
+                                        }
                                     }
                                 }
 
@@ -709,7 +743,7 @@ public class NestPlanner
     /// <returns></returns>
     /// <exception cref="InvalidOperationException"></exception>
     /// <exception cref="Exception"></exception>
-    public async Task PlanMacroAsync(RDPC.Nest nest, int partIndex, int macroIndex, PlanLogicDelegate planLogic)
+    public async Task PlanMacroAsync(RDPC.Nest nest, int partIndex, int macroIndex, PlanLogicDelegate planLogic, bool isForceCompute)
     {
 
         //获取当前宏
@@ -846,6 +880,8 @@ public class NestPlanner
                 var planRequest = new PlanRequest
                 {
                     Project = adjustedMacroProject, 
+                    StartJointState = Robim.Device.Robot.RobotPlannerCfg.StartJointState
+
                 };
                 // 调用委托执行规划
                 var result = await planLogic(planRequest);
@@ -856,7 +892,7 @@ public class NestPlanner
                     Process = result?.Process,
                     PlanFactors = factors 
                 };
-            });
+            }, isForceCompute);
 
 
             //替换缓存结果的坐标X值和name
@@ -865,8 +901,8 @@ public class NestPlanner
             try
             {
                 adjustedMacroProcess = RestorePlannedProcessOriginalX(planResult.Value.Process, modifications, totalDistance, out replacementsMade);
-                //DumpHelper.DumpMsg(planResult.Value.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_originalResultMacro_1.json", true);
-                //DumpHelper.DumpMsg(adjustedMacroProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasPTP_2.json", true);
+                DumpHelper.DumpMsg(planResult.Value.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_originalResultMacro_1.json", true);
+                DumpHelper.DumpMsg(adjustedMacroProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasPTP_2.json", true);
                 log.Info($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}坐标恢复完成");
             }
             catch (Exception ex)
@@ -885,7 +921,7 @@ public class NestPlanner
             }
 
             macro.PlannedProcess = adjustedMacroProcess;
-            //DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasP2P.json", true);
+            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasP2P.json", true);
 
             //删除重定位的宏规划结果的第一个P2P，并保存
             bool ptpRemoved = RemoveFirstPtpPoint(ref adjustedMacroProcess);
@@ -919,7 +955,7 @@ public class NestPlanner
                 }
             }
             macro.PlannedProcess = adjustedMacroProcess;
-            //DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroNoP2P.json", true);
+            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroNoP2P.json", true);
 
 
             //从规划好的宏的仿真数据planData中，获取起始轴值点，终点，单位是弧度和米
@@ -934,6 +970,11 @@ public class NestPlanner
                 var originalValue = curMacroFirstJointState.Position[i];
 
                 if (jointName.Contains("mover_joint"))
+                {
+                    // 小车推料：米转毫米
+                    convertedFirstPositions.Add(originalValue * 1000);
+                }
+                else if (jointName.Contains("slider_joint"))
                 {
                     // 外部轴：米转毫米
                     convertedFirstPositions.Add(originalValue * 1000);
@@ -984,7 +1025,12 @@ public class NestPlanner
                     var jointName = previousMacroLastJointState.Name[i];
                     if (jointName.Contains("mover_joint"))
                     {
-                        // 米转毫米
+                        // 小车推料，米转毫米
+                        previousMacroLastJointState.Position[i] *= 1000;
+                    }
+                    else if (jointName.Contains("slider_joint"))
+                    {
+                        // 外部轴：米转毫米
                         previousMacroLastJointState.Position[i] *= 1000;
                     }
                     else
@@ -1033,7 +1079,7 @@ public class NestPlanner
             var continuousPlanRequest = new PlanRequest
             {
                 Project = continuousProjectIn,
-                StartJointState = previousMacroLastJointState
+                StartJointState = previousMacroLastJointState??Robim.Device.Robot.RobotPlannerCfg.StartJointState
             };
             // 调用委托执行规划
             var continuousStartProjectResult = await planLogic(continuousPlanRequest);
@@ -1110,7 +1156,7 @@ public class NestPlanner
                 }
             }
 
-            //DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_restored.json", true);
+            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_restored.json", true);
 
             #endregion
 
@@ -1139,7 +1185,12 @@ public class NestPlanner
                             var jointName = curMacroLastJointState.Name[i];
                             if (jointName.Contains("mover_joint"))
                             {
-                                // 米转毫米
+                                // 小车推料，米转毫米
+                                curMacroLastJointState.Position[i] *= 1000;
+                            }
+                            else if (jointName.Contains("slider_joint"))
+                            {
+                                // 外部周，米转毫米
                                 curMacroLastJointState.Position[i] *= 1000;
                             }
                             else
@@ -1157,8 +1208,16 @@ public class NestPlanner
                         Positions = { Robim.Device.Robot.RobotPlannerCfg.StartJointState.Position }
                     };
 
-                    //外部轴位置给0
-                    safePositionProcArmP2P.Positions[safePositionProcArmP2P.Positions.Count - 1] = 0;
+                    //外高桥，外部轴位置给0
+                    if(safePositionProcArmP2P.Positions.Count == 7)
+                    {
+                        safePositionProcArmP2P.Positions[safePositionProcArmP2P.Positions.Count - 1] = 0;
+                    }
+                    ////中远H
+                    //if (safePositionProcArmP2P.Positions.Count == 8)
+                    //{
+                    //    safePositionProcArmP2P.Positions[safePositionProcArmP2P.Positions.Count - 1] = 0;
+                    //}
 
                     specialProcessForLastMacro = new RDP.Process
                     {

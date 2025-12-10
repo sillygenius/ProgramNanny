@@ -37,7 +37,7 @@ namespace Robim.Execution.Planner
         public async Task<CacheResult<TResult>> GetOrComputeAsync<TResult>(
             object tagObj,
             Func<Task<TResult>> computeFunc,
-            bool forceRecompute = false)
+            bool forceRecompute )
         {
             if (tagObj is not MacroCacheTag cacheTag)
                 throw new ArgumentException("tagObj必须是MacroCacheTag类型");
@@ -110,7 +110,7 @@ namespace Robim.Execution.Planner
 
             // 2. 计算并存储
             //Console.WriteLine($"[规划数据] 未命中: {tag}");
-            log.Info($"[规划数据] 未命中: {tag}");
+            log.Info(forceRecompute ? $"[强制重算] {tag}" : $"[缓存未命中] {tag}");
 
             var computedResult = await computeFunc();
             if (computedResult is MacroPlanResult macroPlanResult)
@@ -120,7 +120,10 @@ namespace Robim.Execution.Planner
                 currentMacroCopy.PlannedProcess = macroPlanResult.Process;
             }
 
-
+            if (forceRecompute)
+            {
+                await ClearAsync(tag);
+            }
             // 6. 更新当前宏的PlannedProcess
             //currentMacro.PlannedProcess = computedProcess as Robim.Data.Process.Process            
 
