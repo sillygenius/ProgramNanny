@@ -681,7 +681,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         //point.Pose.Position.Y /= 2; // 先把尺寸减半为了测试
 
                         point.Velocity = 100;
-                        point.Cnt = 100;
+                        point.Cnt = -1; // FINE
                         // 定制生成的后处理
                         //point.ArmOffset = ArmOffset.Create(ArmOffsetRefType.Tool, ArmOffsetScopeType.SinglePoint, 58);
 
