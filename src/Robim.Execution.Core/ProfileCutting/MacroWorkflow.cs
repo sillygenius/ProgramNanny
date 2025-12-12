@@ -1988,6 +1988,44 @@ namespace Robim.Execution.ProfileCutting
                 //}
             }
 
+            // 加一个判断下一个是脱手宏的时候，前一个宏切割完得让机器人回home，那么这个宏为了安全，要从当前位置规划到靠近的起始点
+            if (IsUnclamped(Macro))
+            {
+                log.Warn($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]是脱手宏，靠近前要从当前位置规划到靠近的起始点");
+                RDP.Process approachProcess = ProfileCuttingExecutor.GetApproachArmProcess(WorkProcess);
+                DumpMsg(approachProcess, "ApproachArmProcess.json");
+                var targetJoints = approachProcess.GetFirstTargetPoint();
+                if (targetJoints != null)
+                {
+                    var targetP2p = new RDP.ProcArmP2P(targetJoints);
+                    //var p2pProc = GetGoCustomPoseProcess(targetP2p, "RP_P2P").Result;
+                    //if (null == p2pProc)
+                    //{
+                    //    log.Error($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]计算从当前位置规划到靠近的起始点失败");
+                    //}
+
+                    aRet = await GoCustomPose(activityContext, targetP2p, "RP_P2P_From_Current_To_Approach");
+                    if(!aRet.IsCompleted)
+                    {
+                        log.Error($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]执行从当前位置规划到靠近的起始点失败");
+                        return aRet;
+                    }
+                    var robot = NestWorkflow.Executor.CutRobot;
+                    var wr = await robot.WaitForScriptFinish(CancellationToken);
+                    if (Device.Robot.Robot.WaitResult.Ok != wr)
+                    {
+                        this.LogError($"等待机械臂执行失败：{wr}");
+                        return ActivityResult.Failed;
+                    }
+                    
+                }
+                else
+                {
+                    log.Error($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]是脱手宏，但无法获取其开始关节状态，无法插入回HOME点指令");
+                }
+            }
+
+
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(WorkProcess, CancellationToken);
             Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(WorkProcess, CancellationToken);
             //activityContext.Data
@@ -3945,12 +3983,28 @@ namespace Robim.Execution.ProfileCutting
 
         protected async Task<ActivityResult> GoCustomPose(MacroContext activityContext, RDP.ProcArmP2P p2p, string procName)
         {
+
+            RDP.Process? plannedProcess = await GetGoCustomPoseProcess(p2p, procName);
+
+            if (null == plannedProcess)
+            {
+                this.LogError($"P2P规划失败！");
+                return ActivityResult.Failed;
+            }
+
+            var ar = NestWorkflow.Executor.DoProcess(plannedProcess, "", CancellationToken);
+
+            return ToActivityResult(ar);
+        }
+
+        protected async Task<RDP.Process?> GetGoCustomPoseProcess(RDP.ProcArmP2P p2p, string procName)
+        {
             // 取当前机械臂位置
             var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
             if (cut_robot == null)
             {
                 this.LogError($"切割机器人:robot获取失败。");
-                return ActivityResult.Failed;
+                return null;
 
             }
             else
@@ -3960,7 +4014,6 @@ namespace Robim.Execution.ProfileCutting
             // [ 0, -49.533626556396484, -31.37984275817871, -22.71017837524414, 89.76178741455078, 85.95903015136719, -7.434450149536133 ]
             var cutJoints = cut_robot.RpRobotInterface.GetJointState();
             var exJointState = double.Parse(cut_robot?.RpRobotInterface.ReadVar("R[63]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_FLOAT));
-
 #else
             RDP.JointState cutJoints = new RDP.JointState()
             {
@@ -3983,6 +4036,12 @@ namespace Robim.Execution.ProfileCutting
             // RpRobotInterface.GetJointState取到的第一个值是外部轴，所以从>0的开始
             curJoints.Position.AddRange(cutJoints.Position.Where((x, i) => i > 0));
             curJoints.Position.Add(exJointState);
+            if (NestWorkflow.IsSimulationMode)
+            {
+                curJoints = Robim.Device.Robot.RobotPlannerCfg.StartJointState;
+                exJointState = curJoints.Position.Last();
+            }
+
             this.LogInfo($"切割机器人轴值: {curJoints.Position}");
 
             RDP.Process? plannedProcess = await GetPlannedPtpProcess(p2p, curJoints, procName);
@@ -3990,12 +4049,10 @@ namespace Robim.Execution.ProfileCutting
             if (null == plannedProcess)
             {
                 this.LogError($"P2P规划失败！");
-                return ActivityResult.Failed;
+                return null;
             }
 
-            var ar = NestWorkflow.Executor.DoProcess(plannedProcess, "", CancellationToken);
-
-            return ToActivityResult(ar);
+            return plannedProcess;
         }
 
 
