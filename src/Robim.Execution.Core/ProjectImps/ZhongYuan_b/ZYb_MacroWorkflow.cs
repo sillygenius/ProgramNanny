@@ -99,6 +99,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <returns></returns>
         public override bool? CarCutEdgeDistanceSafe(Macro macro)
         {
+            if (null == macro)
+                return null;
+
             //计算宏轮廓的X范围
             float[]? countorRange = MacroCountorRange(macro, true);
             if (countorRange == null)
@@ -116,6 +119,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public override bool? CarCutEdgeDistanceSafe(Macro macro, int cutIndex)
         {
+            if (null == macro)
+                return null;
+
             //计算宏轮廓的X范围
             float[]? countorRange = MacroCountorRange(macro, true, cutIndex);
             if (countorRange == null)

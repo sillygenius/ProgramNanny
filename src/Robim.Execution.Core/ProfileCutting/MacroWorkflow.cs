@@ -1989,9 +1989,11 @@ namespace Robim.Execution.ProfileCutting
             }
 
             // 加一个判断下一个是脱手宏的时候，前一个宏切割完得让机器人回home，那么这个宏为了安全，要从当前位置规划到靠近的起始点
-            if (IsUnclamped(Macro))
+            bool? carSafe = CarCutEdgeDistanceSafe(macro);  //小车是否安全
+            //if (IsUnclamped(Macro))
+            if (carSafe == false)
             {
-                log.Warn($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]是脱手宏，靠近前要从当前位置规划到靠近的起始点");
+                log.Warn($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]是脱手宏(小车不安全），靠近前要从当前位置规划到靠近的起始点");
                 RDP.Process approachProcess = ProfileCuttingExecutor.GetApproachArmProcess(WorkProcess);
                 DumpMsg(approachProcess, "ApproachArmProcess.json");
                 var targetJoints = approachProcess.GetFirstTargetPoint();
@@ -2541,9 +2543,11 @@ namespace Robim.Execution.ProfileCutting
 
             // 加一个判断下一个是脱手宏的时候，前一个宏切割完得让机器人回home，不加这里会触发的聂那边的保护卡在那
             var nextMacro = NextMacro;
-            if(IsUnclamped(nextMacro))
+            bool? nextCarSafe = CarCutEdgeDistanceSafe(nextMacro);  //小车是否安全
+            //if (IsUnclamped(nextMacro))
+            if (false == nextCarSafe)
             {
-                log.Warn($"零件[{PartIndex+1}]宏[{MacroIndex+1}]下一个宏是脱手宏，切割完后需要插入移动到home点指令");
+                log.Warn($"零件[{PartIndex+1}]宏[{MacroIndex+1}]下一个宏是脱手宏(小车不安全)，切割完后需要插入移动到home点指令");
                 var startJoints = GetWorkProcess(nextMacro!).GetSimulationLastJointState();
                 if (startJoints != null)
                 {
