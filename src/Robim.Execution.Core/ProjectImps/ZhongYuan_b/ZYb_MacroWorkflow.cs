@@ -64,6 +64,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public override bool IsUnclamped(Macro macro)
         {
+            if (macro == null) return false;
             bool carOverInVerticalRoller = CarOverInVerticalRoller(macro, null) ?? false;
             this.LogInfo($"是否是脱手宏zyb:{carOverInVerticalRoller},macroNo:{macro.SerialNumber}, macroId:{macro.Id}");
             return carOverInVerticalRoller;

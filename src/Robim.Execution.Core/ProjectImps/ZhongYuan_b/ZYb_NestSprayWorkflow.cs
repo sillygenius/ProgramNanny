@@ -1027,7 +1027,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             float extAxisValue = (float)(originPos + tagPoint.X - measureResult);
             this.LogInfo($"喷码位喷码轴值: {originPos:F2}+{tagPoint.X:F2}-{measureResult:F2}={extAxisValue:F2}");
             //AddSetVar(scriptProcess, 53, (float)extAxisValue - (tagLen / 2), "喷码位喷码轴值={originPos:F2}+喷码位置-R[101]");
-            AddSetVar(scriptProcess, 53, (float)extAxisValue, "喷码位喷码轴值={originPos:F2}+喷码位置-R[101]");
+            AddSetVar(scriptProcess, 53, (float)extAxisValue, $"喷码位喷码轴值={originPos:F2}+喷码位置-R[101]");
             AddSetVar(scriptProcess, 50, (float)Nest.Profile.FlangeProjectionWidth, "型材面板投影");
             AddSetVar(scriptProcess, 51, (float)Nest.Profile.WebProjectionWidth, "型材腹板投影");
             AddSetVar(scriptProcess, 52, (float)(Nest.Profile.FlangeProjectionWidth + Nest.Profile.WebProjectionWidth), "型材总投影");
