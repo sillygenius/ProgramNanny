@@ -36,6 +36,12 @@ public class PlanRequest
 
     public JointState? StartJointState { get; set; }
 
+    //public RDP.Tool? toolData { get; set; } = null;
+
+    //public Robim.Robot.RobotSystem.PlanParam? planParam { get; set; } = null;
+
+    //public bool wholeMacro { get; set; } = false;
+
 }
 
 
@@ -455,7 +461,9 @@ public class NestPlanner
         //totalDistance = (float)(relativeDistance + distanceInProfile - rawLength);
 
         //test20251205
-        totalDistance = (float)(relativeDistance + distanceInProfile - rawLength + 500);
+        //totalDistance = (float)(relativeDistance + distanceInProfile - rawLength + 500);
+
+        totalDistance = (float)(relativeDistance + distanceInProfile - rawLength+5000);
 
         // 深拷贝原始对象
         var normalizedMacro = macro.Clone();
@@ -886,7 +894,7 @@ public class NestPlanner
 
 
         //保存重定位后的宏
-        //DumpHelper.DumpMsg(adjustedMacro.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustMacro.json", true);
+        DumpHelper.DumpMsg(adjustedMacro.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustMacro.json", true);
 
         //重定位宏的project，包含过渡段
         var adjustedMacroProject = new RDP.Project
@@ -928,9 +936,17 @@ public class NestPlanner
                 var planRequest = new PlanRequest
                 {
                     Project = adjustedMacroProject, 
-                    StartJointState = Robim.Device.Robot.RobotPlannerCfg.StartJointState
-
+                    StartJointState = Robim.Device.Robot.RobotPlannerCfg.StartJointState,
                 };
+
+                //外高桥，外部轴位置给0
+                if (planRequest.StartJointState.Position.Count == 7)
+                {
+                    planRequest.StartJointState.Position[6] = 0;
+                }
+
+
+
                 // 调用委托执行规划
                 var result = await planLogic(planRequest);
 
@@ -1459,11 +1475,11 @@ public class NestPlanner
                     
             #endregion
 
-            //添加脱手宏标记
-            if (isSecondOrLaterMacroInLastPart)
-            {
-                TagReleaseHandMacros(macro.PlannedProcess);
-            }
+            ////添加脱手宏标记
+            //if (isSecondOrLaterMacroInLastPart)
+            //{
+            //    TagReleaseHandMacros(macro.PlannedProcess);
+            //}
 
         }
 

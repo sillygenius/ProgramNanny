@@ -68,14 +68,27 @@ namespace Robim.Execution.Planner
                     var cachedMacro = Utility.FromJson<Robim.Data.Process.Cutting.Macro>(json, true);
                     if (AreMacrosEquivalent(cachedMacro, currentMacro))
                     {
-                        log.Info($"[缓存命中] {tag}");
-                        //Console.WriteLine($"[缓存命中] {tag}");
+                        if(cachedMacro.PlannedProcess == null)
+                        {
+                            log.Info($"缓存的PlannProcess为空:Macro{cachedMacro.SerialNumber}_{cachedMacro.Position}");
+                        }
 
+
+                        //Console.WriteLine($"[缓存命中] {tag}");
+                        var processCopy = cachedMacro.PlannedProcess.Clone();
+                        log.Info($"[缓存命中] {tag}");
+                        processCopy.AddTag("ReusePlan");
                         var result = new MacroPlanResult
                         {
-                            Process = cachedMacro.PlannedProcess,
+                            Process = processCopy,
                             PlanFactors = currentFactors // 使用请求时的factors
                         };
+
+                        //var result = new MacroPlanResult
+                        //{
+                        //    Process = cachedMacro.PlannedProcess,
+                        //    PlanFactors = currentFactors // 使用请求时的factors
+                        //};
                         return CacheResult<TResult>.FromValue((TResult)(object)result, true);
                         //return CacheResult<TResult>.FromValue(
                         //    (TResult)(object)cachedMacro.PlannedProcess,
@@ -129,7 +142,12 @@ namespace Robim.Execution.Planner
 
             //var computedResult = await computeFunc();
             //await StoreValueAsync(filePath, currentMacro);
-            await StoreValueAsync(filePath, currentMacroCopy);
+
+            if(currentMacroCopy.PlannedProcess != null && currentMacroCopy.Process != null && currentMacroCopy.PlannedProcess!= currentMacroCopy.Process)
+            {
+                await StoreValueAsync(filePath, currentMacroCopy);
+            }
+           
             return CacheResult<TResult>.FromValue(computedResult);
         }
 
