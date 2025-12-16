@@ -463,8 +463,11 @@ public class NestPlanner
         //test20251205
         //totalDistance = (float)(relativeDistance + distanceInProfile - rawLength + 500);
 
-        totalDistance = (float)(relativeDistance + distanceInProfile - rawLength+5000);
+        //totalDistance = (float)(relativeDistance + distanceInProfile - rawLength+5000);
 
+        //20251216,按原有的重定位计算公式，宏在重定位后，坐标可能超出小车允许的推料范围，规划失败，所以修改宏的工艺坐标重定位方式
+        totalDistance = distanceInProfile + partLength - rawLength;
+        
         // 深拷贝原始对象
         var normalizedMacro = macro.Clone();
 
@@ -1397,11 +1400,6 @@ public class NestPlanner
                     {
                         safePositionProcArmP2P.Positions[safePositionProcArmP2P.Positions.Count - 1] = 0;
                     }
-                    ////中远H
-                    //if (safePositionProcArmP2P.Positions.Count == 8)
-                    //{
-                    //    safePositionProcArmP2P.Positions[safePositionProcArmP2P.Positions.Count - 1] = 0;
-                    //}
 
                     specialProcessForLastMacro = new RDP.Process
                     {
@@ -1441,22 +1439,7 @@ public class NestPlanner
                     // 调用委托执行规划
                     var goHomeProjectResult = await planLogic(goHomePlanRequest);
 
-
-
                     //DumpHelper.DumpMsg(goHomeProjectResult.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_gohomePOut_1.json", true);
-
-
-                    ////test
-                    //var goHomeProjectResultTest = await planLogic(
-                    //    new PlanRequest
-                    //    {
-                    //        Project = safePositionProjectIn,
-                    //        StartJointState = curMacroLastJointState,
-                    //        PlanParam = globalPlanParam,
-                    //    }
-                    //    );
-                    //DumpHelper.DumpMsg(goHomeProjectResultTest.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_gohomeDelegatePOut_1.json", true);
-
 
                     var goHomeProcessResult = goHomeProjectResult?.Process;
                     goHomeProcessResult.ProcessSequence.Name = "RP_GO_HOME";
