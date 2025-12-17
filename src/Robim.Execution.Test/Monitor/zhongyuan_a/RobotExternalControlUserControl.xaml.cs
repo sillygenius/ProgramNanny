@@ -219,7 +219,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
         #region 按钮
 		private async void 程序启动_Click(object sender, RoutedEventArgs e)
 		{
-            string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
+            string url = "http://localhost:8081/web-cam/api/zy/ManualExceptionHandling/sendRequestControlRobot";
 			requestRobotDto.Request_Address = "R[420]";
 			requestRobotDto.Write_Value = "10";
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
@@ -235,7 +235,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 
 		private async void 中止程序_Click(object sender, RoutedEventArgs e)
 		{
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
+			string url = "http://localhost:8081/web-cam/api/zy/ManualExceptionHandling/sendRequestControlRobot";
 			requestRobotDto.Request_Address = "R[422]";
 			requestRobotDto.Write_Value = "10";
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
@@ -251,7 +251,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 		private async void 暂停_Click(object sender, RoutedEventArgs e)
 		{
 			暂停.Background = new SolidColorBrush(Colors.Blue);
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
+			string url = "http://localhost:8081/web-cam/api/zy/ManualExceptionHandling/sendRequestControlRobot";
 			requestRobotDto.Request_Address = "R[421]";
 			requestRobotDto.Write_Value = "10";
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
@@ -268,7 +268,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 		private async void 再启动_Click(object sender, RoutedEventArgs e)
 		{
 			再启动.Background = new SolidColorBrush(Colors.Blue);
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
+			string url = "http://localhost:8081/web-cam/api/zy/ManualExceptionHandling/sendRequestControlRobot";
 			requestRobotDto.Request_Address = "R[423]";
 			requestRobotDto.Write_Value = "10";
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
@@ -285,7 +285,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 		private async void 复位_Click(object sender, RoutedEventArgs e)
 		{
             复位.Background = new SolidColorBrush(Colors.Blue);
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
+			string url = "http://localhost:8081/web-cam/api/zy/ManualExceptionHandling/sendRequestControlRobot";
 			requestRobotDto.Request_Address = "R[419]";
 			requestRobotDto.Write_Value = "10";
 			int? ResultCode= await HTTPPOST(url,requestRobotDto);
@@ -316,7 +316,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 		private async void 复位_中止_启动_Click(object sender, RoutedEventArgs e)
 		{
 			复位_中止_启动.Background = new SolidColorBrush(Colors.Blue);
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
+			string url = "http://localhost:8081/web-cam/api/zy/ManualExceptionHandling/sendRequestControlRobot";
 
 			requestRobotDto.Request_Address = "R[419]";
 			requestRobotDto.Write_Value = "10";
@@ -343,7 +343,7 @@ namespace Robim.Execution.Test.Monitor.zhongyuan_a
 		private async void 复位_中止_启动_HOME_Click(object sender, RoutedEventArgs e)
 		{
             复位_中止_启动_HOME.Background = new SolidColorBrush(Colors.Blue);
-			string url = "http://localhost:8081/web-cam/api/xn/ManualExceptionHandling/sendRequestControlRobot";
+			string url = "http://localhost:8081/web-cam/api/zy/ManualExceptionHandling/sendRequestControlRobot";
 
 			requestRobotDto.Request_Address = "R[419]";
 			requestRobotDto.Write_Value = "10";
