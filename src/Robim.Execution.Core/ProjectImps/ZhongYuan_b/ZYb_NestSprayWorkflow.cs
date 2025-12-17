@@ -1,4 +1,5 @@
-﻿using Org.BouncyCastle.Asn1.Mozilla;
+﻿using NPOI.HSSF.Record;
+using Org.BouncyCastle.Asn1.Mozilla;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
@@ -17,6 +18,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
     {
         #region Properties
 
+        /// <summary>
+        /// 长短零件长度阈值
+        /// </summary>
+        public virtual float PartLengthThreshold => 500f;
+
         #endregion  Properties
 
 
@@ -30,6 +36,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         }
         #endregion  Constructor
+
+        /// <summary>
+        /// 是否是短零件
+        /// </summary>
+        /// <param name="part"></param>
+        /// <returns></returns>
+        public virtual bool IsShortPart(Part part)
+        {
+            return part.Length <= PartLengthThreshold;
+        }
+
+        /// <summary>
+        /// 返回喷码长度
+        /// </summary>
+        /// <param name="part"></param>
+        /// <returns></returns>
+        public virtual float GetTagLength(Part part)
+        {
+            float tagLen = IsShortPart(part) ? 200 : 320;
+            return tagLen;
+        }
 
         public override bool Init()
         {
@@ -469,7 +496,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             string txt3 = $"{Nest?.Profile.Dimension}x{part.MLength}";
             string txt4 = $"{Nest?.SteelNumber}";
             txt4 = txt4 == "" ? "000" : $"{Nest?.SteelNumber}";
-            string txt5 = part.Length <= 500 ? "1.zhl" : "2.zhl";
+            string txt5 = IsShortPart(part) ? "1.zhl" : "2.zhl";
             string sprayStr = $"@PrintData|{txt5}@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
             return sprayStr;
         }
@@ -967,7 +994,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <returns></returns>
         protected virtual Robim.Data.Geometry.Point GetTagPoint(Part part)
         {
-            return part.TagPose.Position;
+            float tagLen = GetTagLength(part);
+            var point = part.TagPose.Position.Clone();
+            point.X -= tagLen / 2;  // 从中心点移动到端点
+            return point;
         }
 
 
@@ -988,13 +1018,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //R[56]:喷码Z
             //R[57]:型材角度
             //float tagLen = 125;    // 喷码长度
-            float tagLen = part.Length <= 500 ? 200 : 320;
+            //float tagLen = part.Length <= 500 ? 200 : 320;
+            float tagLen = GetTagLength(part);
             float originPos = NestWorkflow.Config.InkjetPrinterExtAxisOrigin;
             this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
-            var tagPoint = GetTagPoint(part);   
+            var tagPoint = GetTagPoint(part);
+            log.Info($"喷码坐标为:{tagPoint.ToStr()}，喷码长度={GetTagLength(part):F2}");
             float extAxisValue = (float)(originPos + tagPoint.X - measureResult);
             this.LogInfo($"喷码位喷码轴值: {originPos:F2}+{tagPoint.X:F2}-{measureResult:F2}={extAxisValue:F2}");
-            AddSetVar(scriptProcess, 53, (float)extAxisValue - (tagLen / 2), "喷码位喷码轴值={originPos:F2}+喷码位置-R[101]");
+            //AddSetVar(scriptProcess, 53, (float)extAxisValue - (tagLen / 2), "喷码位喷码轴值={originPos:F2}+喷码位置-R[101]");
+            AddSetVar(scriptProcess, 53, (float)extAxisValue, $"喷码位喷码轴值={originPos:F2}+喷码位置-R[101]");
             AddSetVar(scriptProcess, 50, (float)Nest.Profile.FlangeProjectionWidth, "型材面板投影");
             AddSetVar(scriptProcess, 51, (float)Nest.Profile.WebProjectionWidth, "型材腹板投影");
             AddSetVar(scriptProcess, 52, (float)(Nest.Profile.FlangeProjectionWidth + Nest.Profile.WebProjectionWidth), "型材总投影");

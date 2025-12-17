@@ -24,7 +24,7 @@
         "model": "kr210",
         "joint_count": 6,
         "ex_axis_count": 1,
-        "urdf_file": "cfg/WaiGaoQiao/waigaoqiao_250829.pes",
+        "urdf_file": "cfg/WaiGaoQiao/waigaoqiao251020.pes",
         "tool_file": "cfg/WaiGaoQiao/toolTcp.json",
         "origin_position": [
           -45.466,

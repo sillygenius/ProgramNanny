@@ -16,6 +16,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media; 
 using Button = System.Windows.Controls.Button;
 using File = System.IO.File;
 using ILogger = RP.Log.ILogger;
@@ -25,7 +26,6 @@ using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using RDP = Robim.Data.Process;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using TextBox = System.Windows.Controls.TextBox;
-using System.Windows.Media; 
 
 namespace Robim.Execution.Test
 {
@@ -1852,6 +1852,20 @@ namespace Robim.Execution.Test
             button.Content = newState ? "规划加速：开启" : "规划加速：关闭";
             button.Background = newState ? System.Windows.Media.Brushes.Green : System.Windows.Media.Brushes.Gray;
             Console.WriteLine($"规划加速状态已切换：{newState}");
+        }
+
+        private async void OnButtonForceCompute(object sender, RoutedEventArgs e)
+        {
+            // 读取当前强制重算状态 → 取反 → 写入文件
+            var currentState = Robim.Execution.Planner.PlanConfigFileHelper.ReadForceRecalc();
+            var newState = !currentState;
+            Robim.Execution.Planner.PlanConfigFileHelper.WriteForceRecalc(newState);
+
+            // 更新按钮UI（和规划加速按钮风格一致）
+            var button = sender as Button;
+            button.Content = newState ? "强制重算：开启" : "强制重算：关闭";
+            button.Background = newState ? System.Windows.Media.Brushes.OrangeRed : System.Windows.Media.Brushes.Gray; // 用不同颜色区分功能
+            Console.WriteLine($"强制重算状态已切换：{newState}");
         }
     }
 }

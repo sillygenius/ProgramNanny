@@ -57,7 +57,6 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
     #region EventHandler
 
-
     //int unloadPartIdx = -1;
     byte _inkjetControlParam = 0;
     //string unloadNestId = "";
@@ -83,8 +82,10 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         double hypotenuse = Math.Sqrt(webWidth * webWidth + flangeWidth * flangeWidth);
         double profileHeight = (webWidth * flangeWidth) / hypotenuse;
 
+        // 工艺给的x坐标是中间， 喷码需要给到x为喷码的最前端x=x-tagLen/2
+        float tagLen = GetTagLength(part);
         Robim.Data.Geometry.Point tagPoint = new Data.Geometry.Point(
-            -(part.TagPose.Position.X - Nest.Profile.RawLength),
+            -(part.TagPose.Position.X - Nest.Profile.RawLength) - tagLen / 2,
             -(part.TagPose.Position.Y + Nest.Profile.ParamB),
             part.TagPose.Position.Z + profileHeight
             );
@@ -256,7 +257,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             AddSetVar(scriptProcess, 55, (float)tagPoint.Y, "喷码Y");
             AddSetVar(scriptProcess, 56, (float)tagPoint.Z, "喷码Z");
             AddSetVar(scriptProcess, 65, (float)part.Length, "零件长度");
-            AddSetVar(scriptProcess, 66, (float)part.Length <= 500 ? 1 : 2, "喷码模板");
+            AddSetVar(scriptProcess, 66, (float)(IsShortPart(part) ? 1 : 2), "喷码模板");
 
         });
 
@@ -680,7 +681,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         //point.Pose.Position.Y /= 2; // 先把尺寸减半为了测试
 
                         point.Velocity = 100;
-                        point.Cnt = 100;
+                        point.Cnt = -1; // FINE
                         // 定制生成的后处理
                         //point.ArmOffset = ArmOffset.Create(ArmOffsetRefType.Tool, ArmOffsetScopeType.SinglePoint, 58);
 

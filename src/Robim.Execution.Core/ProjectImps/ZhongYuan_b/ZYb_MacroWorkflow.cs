@@ -64,6 +64,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public override bool IsUnclamped(Macro macro)
         {
+            if (macro == null) return false;
             bool carOverInVerticalRoller = CarOverInVerticalRoller(macro, null) ?? false;
             this.LogInfo($"是否是脱手宏zyb:{carOverInVerticalRoller},macroNo:{macro.SerialNumber}, macroId:{macro.Id}");
             return carOverInVerticalRoller;
@@ -99,6 +100,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <returns></returns>
         public override bool? CarCutEdgeDistanceSafe(Macro macro)
         {
+            if (null == macro)
+                return null;
+
             //计算宏轮廓的X范围
             float[]? countorRange = MacroCountorRange(macro, true);
             if (countorRange == null)
@@ -116,6 +120,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public override bool? CarCutEdgeDistanceSafe(Macro macro, int cutIndex)
         {
+            if (null == macro)
+                return null;
+
             //计算宏轮廓的X范围
             float[]? countorRange = MacroCountorRange(macro, true, cutIndex);
             if (countorRange == null)
