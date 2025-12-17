@@ -48,12 +48,15 @@ public class PlanRequest
 /// <summary>
 /// Nest规划
 /// </summary>
-public class NestPlanner 
+public class NestPlanner
 {
     public static Robim.Data.DumpHelper DumpHelper => _dumpHelper;
     static Robim.Data.DumpHelper _dumpHelper = new Data.DumpHelper(@"Dump\NestPlanner");
 
     private static readonly RP.Log.ILogger log = LogManager.GetLogger(typeof(FileComputationCache));
+
+    //零件重定位后的偏移
+    private static readonly float MacroOffset = 4000;
 
     /// <summary>
     /// 影响规划结果的因素集合。
@@ -251,7 +254,7 @@ public class NestPlanner
     /// <param name="nest">包含工艺数据的Nest（每个Macro里有Process)</param>
     /// <returns>返回规划后的Nest（每个Macro里有PlannedProcess)</returns>
     public async Task<RDPC.Nest> PlanAsync(RDPC.Nest nest, bool isForceCompute, PlanLogicDelegate planLogic)
-    {      
+    {
         try
         {
             if (nest == null)
@@ -272,7 +275,7 @@ public class NestPlanner
 
                 for (int macroIndex = 0; macroIndex < part.MacroCount; macroIndex++)
                 {
-                    await PlanMacroAsync(nest, partIndex, macroIndex, planLogic,isForceCompute);
+                    await PlanMacroAsync(nest, partIndex, macroIndex, planLogic, isForceCompute);
                 }
             }
             //return await Task.FromResult<RDPC.Nest>(null);
@@ -360,7 +363,7 @@ public class NestPlanner
                 MacroParamV2 = factors.MacroParamV2,
                 MacroParamV3 = factors.MacroParamV3,
                 MacroParamR1 = factors.MacroParamR1,
-                MacroParamR2 = factors.MacroParamR2, 
+                MacroParamR2 = factors.MacroParamR2,
                 MacroExcess = factors.MacroExcess,
                 MacroAlpha = factors.MacroAlpha,
 
@@ -465,9 +468,9 @@ public class NestPlanner
 
         //totalDistance = (float)(relativeDistance + distanceInProfile - rawLength+5000);
 
-        //20251216,按原有的重定位计算公式，宏在重定位后，坐标可能超出小车允许的推料范围，规划失败，所以修改宏的工艺坐标重定位方式
-        totalDistance = distanceInProfile + partLength - rawLength;
-        
+        //20251217,按原有的重定位计算公式，宏在重定位后，坐标可能超出小车允许的推料范围，规划失败，所以修改宏的工艺坐标重定位方式，添加一个偏移4000
+        totalDistance = (float)(relativeDistance + distanceInProfile - rawLength + MacroOffset);
+
         // 深拷贝原始对象
         var normalizedMacro = macro.Clone();
 
@@ -585,6 +588,12 @@ public class NestPlanner
         replacementCount = 0;
 
         // 创建深拷贝
+        if(process == null)
+        {
+            log.Error("坐标恢复过程中传入的process为空");
+            throw new InvalidOperationException("坐标恢复过程中传入的process为空");
+        }
+        
         var restoredProcess = process.Clone();
 
         var modDict = modifications.ToDictionary(
@@ -625,7 +634,7 @@ public class NestPlanner
                                             //20250915
 
                                             //外高桥
-                                            if(execData.TargetPoint[k].ExternalAxis.Count == 1)
+                                            if (execData.TargetPoint[k].ExternalAxis.Count == 1)
                                             {
                                                 var externalAxis = execData.TargetPoint[k].ExternalAxis[0] + totalDistance;
                                                 execData.TargetPoint[k].ExternalAxis.Clear();
@@ -667,7 +676,7 @@ public class NestPlanner
                                     for (int k = 0; k < execData.TargetPoint.Count; k++)
                                     {
                                         //外高桥
-                                        if(execData.TargetPoint[k].ExternalAxis.Count == 1)
+                                        if (execData.TargetPoint[k].ExternalAxis.Count == 1)
                                         {
                                             var externalAxis = execData.TargetPoint[k].ExternalAxis[0] + totalDistance;
                                             execData.TargetPoint[k].ExternalAxis.Clear();
@@ -742,7 +751,7 @@ public class NestPlanner
                         if (armExecutePlan?.ArmExecutionData != null)
                         {
                             foreach (var execData in armExecutePlan.ArmExecutionData)
-                            {                              
+                            {
                                 if ((execData.Type == ArmExecutionData.Types.Type.Ptp) && execData.TargetPoint.Count > 0)
                                 {
                                     for (int k = 0; k < execData.TargetPoint.Count; k++)
@@ -938,7 +947,7 @@ public class NestPlanner
             {
                 var planRequest = new PlanRequest
                 {
-                    Project = adjustedMacroProject, 
+                    Project = adjustedMacroProject,
                     StartJointState = Robim.Device.Robot.RobotPlannerCfg.StartJointState,
                 };
 
@@ -957,7 +966,7 @@ public class NestPlanner
                 return new MacroPlanResult
                 {
                     Process = result?.Process,
-                    PlanFactors = factors 
+                    PlanFactors = factors
                 };
             }, isForceCompute);
 
@@ -1059,7 +1068,7 @@ public class NestPlanner
             // 上一个宏的最后一个点位
             RDP.Process previousMacroLastWaypointProcess = null;
             JointState previousMacroLastJointState = null;
-            
+
             //构建当前宏的上一个过渡段
             if (macroIndex > 0)
             {
@@ -1088,34 +1097,36 @@ public class NestPlanner
 
             if (previousMacroLastJointState != null)
             {
-                // 单位转换，弧度转角度，米转毫米
-                for (int i = 0; i < previousMacroLastJointState.Position.Count; i++)
-                {
-                    var jointName = previousMacroLastJointState.Name[i];
-                    if (jointName.Contains("mover_joint"))
-                    {
-                        // 小车推料，米转毫米
-                        previousMacroLastJointState.Position[i] *= 1000;
-                    }
-                    else if (jointName.Contains("slider_joint"))
-                    {
-                        // 外部轴：米转毫米
-                        previousMacroLastJointState.Position[i] *= 1000;
-                    }
-                    else
-                    {
-                        // 弧度转角度
-                        previousMacroLastJointState.Position[i] *= (180 / Math.PI);
-                    }
-                }               
+                previousMacroLastJointState.RadiansToDegrees();
+
+                //// 单位转换，弧度转角度，米转毫米
+                //for (int i = 0; i < previousMacroLastJointState.Position.Count; i++)
+                //{
+                //    var jointName = previousMacroLastJointState.Name[i];
+                //    if (jointName.Contains("mover_joint"))
+                //    {
+                //        // 小车推料，米转毫米
+                //        previousMacroLastJointState.Position[i] *= 1000;
+                //    }
+                //    else if (jointName.Contains("slider_joint"))
+                //    {
+                //        // 外部轴：米转毫米
+                //        previousMacroLastJointState.Position[i] *= 1000;
+                //    }
+                //    else
+                //    {
+                //        // 弧度转角度
+                //        previousMacroLastJointState.Position[i] *= (180 / Math.PI);
+                //    }
+                //}               
             }
 
 
-            
+
 
             // 创建当前宏的上一个过渡段的ArmP2P，目标点为当前宏的起始轴值点
 
-            ProcArmP2P previousProcArmP2P  = new ProcArmP2P(curMacroFirstJointState,true);
+            ProcArmP2P previousProcArmP2P = new ProcArmP2P(curMacroFirstJointState, true);
 
             //var previousProcArmP2P = new ProcArmP2P
             //{
@@ -1154,7 +1165,7 @@ public class NestPlanner
             var continuousPlanRequest = new PlanRequest
             {
                 Project = continuousProjectIn,
-                StartJointState = previousMacroLastJointState??Robim.Device.Robot.RobotPlannerCfg.StartJointState
+                StartJointState = previousMacroLastJointState ?? Robim.Device.Robot.RobotPlannerCfg.StartJointState
             };
             // 调用委托执行规划
             var continuousStartProjectResult = await planLogic(continuousPlanRequest);
@@ -1240,7 +1251,7 @@ public class NestPlanner
 
             // 判断是否是最后一个零件的最后一个宏
             bool isLastPartLastMacro = (partIndex == nest.Parts.Count - 1) &&
-                                      (macroIndex == nest.GetPart(partIndex).MacroCount - 1);         
+                                      (macroIndex == nest.GetPart(partIndex).MacroCount - 1);
 
             //如果是外高桥的最后一个零件，或者是中远H的每个宏，就添加回home段
             if (isLastPartLastMacro || adjustedMacroProcess.ProcessSequence.ProcessList.Any(x => x.ProcessSequence.Name == "RP_GO_HOME"))
@@ -1249,10 +1260,10 @@ public class NestPlanner
                 if (adjustedMacroProcess.ProcessSequence.ProcessList.Any(x => x.ProcessSequence.Name == "RP_GO_HOME"))
                 {
                     //return;
-                   
+
                     //删掉当前宏的最后回home段
                     var originalGoHomeProcess = adjustedMacroProcess.ProcessSequence.ProcessList.FirstOrDefault(x => x.ProcessSequence.Name == "RP_GO_HOME");
-                    if(originalGoHomeProcess != null)
+                    if (originalGoHomeProcess != null)
                     {
                         adjustedMacroProcess.ProcessSequence.ProcessList.Remove(originalGoHomeProcess);
                     }
@@ -1271,26 +1282,27 @@ public class NestPlanner
 
                     if (curMacroLastJointState != null)
                     {
-                        // 单位转换，弧度转角度，米转毫米
-                        for (int i = 0; i < curMacroLastJointState.Position.Count; i++)
-                        {
-                            var jointName = curMacroLastJointState.Name[i];
-                            if (jointName.Contains("mover_joint"))
-                            {
-                                // 小车推料，米转毫米
-                                curMacroLastJointState.Position[i] *= 1000;
-                            }
-                            else if (jointName.Contains("slider_joint"))
-                            {
-                                // 外部周，米转毫米
-                                curMacroLastJointState.Position[i] *= 1000;
-                            }
-                            else
-                            {
-                                // 弧度转角度
-                                curMacroLastJointState.Position[i] *= (180 / Math.PI);
-                            }
-                        }
+                        curMacroLastJointState.RadiansToDegrees();
+                        //// 单位转换，弧度转角度，米转毫米
+                        //for (int i = 0; i < curMacroLastJointState.Position.Count; i++)
+                        //{
+                        //    var jointName = curMacroLastJointState.Name[i];
+                        //    if (jointName.Contains("mover_joint"))
+                        //    {
+                        //        // 小车推料，米转毫米
+                        //        curMacroLastJointState.Position[i] *= 1000;
+                        //    }
+                        //    else if (jointName.Contains("slider_joint"))
+                        //    {
+                        //        // 外部周，米转毫米
+                        //        curMacroLastJointState.Position[i] *= 1000;
+                        //    }
+                        //    else
+                        //    {
+                        //        // 弧度转角度
+                        //        curMacroLastJointState.Position[i] *= (180 / Math.PI);
+                        //    }
+                        //}
                     }
 
                     //目标点的小车推料值是当前宏的最后一刀的小车推料值，不需要单位转换了
@@ -1366,26 +1378,27 @@ public class NestPlanner
                     curMacroLastJointState = adjustedMacroProcess.GetSimulationLastJointState();
                     if (curMacroLastJointState != null)
                     {
-                        // 单位转换，弧度转角度，米转毫米
-                        for (int i = 0; i < curMacroLastJointState.Position.Count; i++)
-                        {
-                            var jointName = curMacroLastJointState.Name[i];
-                            if (jointName.Contains("mover_joint"))
-                            {
-                                // 小车推料，米转毫米
-                                curMacroLastJointState.Position[i] *= 1000;
-                            }
-                            else if (jointName.Contains("slider_joint"))
-                            {
-                                // 外部周，米转毫米
-                                curMacroLastJointState.Position[i] *= 1000;
-                            }
-                            else
-                            {
-                                // 弧度转角度
-                                curMacroLastJointState.Position[i] *= (180 / Math.PI);
-                            }
-                        }
+                        curMacroLastJointState.RadiansToDegrees();
+                        //// 单位转换，弧度转角度，米转毫米
+                        //for (int i = 0; i < curMacroLastJointState.Position.Count; i++)
+                        //{
+                        //    var jointName = curMacroLastJointState.Name[i];
+                        //    if (jointName.Contains("mover_joint"))
+                        //    {
+                        //        // 小车推料，米转毫米
+                        //        curMacroLastJointState.Position[i] *= 1000;
+                        //    }
+                        //    else if (jointName.Contains("slider_joint"))
+                        //    {
+                        //        // 外部周，米转毫米
+                        //        curMacroLastJointState.Position[i] *= 1000;
+                        //    }
+                        //    else
+                        //    {
+                        //        // 弧度转角度
+                        //        curMacroLastJointState.Position[i] *= (180 / Math.PI);
+                        //    }
+                        //}
                     }
 
                     //目标点应该是默认的起始点，不需要单位转换了
@@ -1396,7 +1409,7 @@ public class NestPlanner
                     };
 
                     //外高桥，外部轴位置给0
-                    if(safePositionProcArmP2P.Positions.Count == 7)
+                    if (safePositionProcArmP2P.Positions.Count == 7)
                     {
                         safePositionProcArmP2P.Positions[safePositionProcArmP2P.Positions.Count - 1] = 0;
                     }
@@ -1455,7 +1468,7 @@ public class NestPlanner
 
                 }
             }
-                    
+
             #endregion
 
             ////添加脱手宏标记
