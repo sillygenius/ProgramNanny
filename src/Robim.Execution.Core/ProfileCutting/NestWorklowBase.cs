@@ -270,6 +270,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 NestChanged(this, EventArgs.Empty);
             }
+            RaiseCurPartChanged();
         }
 
         public virtual void RaiseCurPartChanged()
@@ -277,6 +278,10 @@ namespace Robim.Execution.ProfileCutting
             if (CurPartChanged != null)
             {
                 CurPartChanged(this, EventArgs.Empty);
+            }
+            if(CurMacroChanged != null)
+            {
+                CurMacroChanged(this, EventArgs.Empty);
             }
         }
 
