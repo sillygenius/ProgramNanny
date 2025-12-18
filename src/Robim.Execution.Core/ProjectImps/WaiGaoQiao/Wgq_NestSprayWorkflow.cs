@@ -855,44 +855,6 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     }
 
 
-    Robim.Data.Common.Range GetMeasurementRange(Part part)
-    {
-        Robim.Data.Common.Range range = new Robim.Data.Common.Range()
-        {
-            Max = double.MinValue,  
-            Min = double.MaxValue  
-        };
-
-        var techXToLaserPointExtAxis = (double x) =>
-        {
-            return Nest.Profile.RawLength - x;
-        };
-        if (part.BendingTableGroup != null && part.BendingTableGroup.ContourCurves.Count() > 0)
-        {
-            foreach (var curve in part.BendingTableGroup.ContourCurves)
-            {
-                if (curve.PolyLineCurve is null)
-                    continue;
-
-                foreach (var point in curve.PolyLineCurve.Points)
-                {
-                    double extAxis = techXToLaserPointExtAxis(point.X);
-                    if (extAxis < range.Min)
-                        range.Min = extAxis;
-                    if (extAxis > range.Max)
-                        range.Max = extAxis;
-                }
-            }
-        }
-        else
-        {
-            range.Min = part.DistanceInProfile;
-            range.Max = part.DistanceInProfile + part.Length;
-            log.Warn($"没有逆直线，测量距离按零件范围[{range.Min:F2},{range.Max:F2}]");
-        }
-        return range;
-    }
-
 
     /// <summary>
     /// 点激光测量
@@ -916,6 +878,13 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
 
         var range = GetMeasurementRange(part);
+
+        var rangeList = await GetPartMeasurementRange(part);
+        for(int i = 0; i < rangeList?.Count; i++)
+        {
+            var r = rangeList[i];
+            log.Debug($"零件[{part.SerialNumber}]测量范围[{i + 1}/{rangeList.Count}]: {r.Min:F2} - {r.Max:F2}, Length={r.Length:F2}");
+        }
 
 
         var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();

@@ -5,6 +5,7 @@ using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
 using RP.Log;
+using System.Collections;
 using System.Runtime.CompilerServices;
 using static Robim.Device.PLC.ProfilePLC;
 using RDP = Robim.Data.Process;
@@ -1213,6 +1214,48 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return param;
         }
 
+        /// <summary>
+        /// 根据画线坐标得到每个零件的测量范围
+        /// </summary>
+        /// <param name="part"></param>
+        /// <returns></returns>
+        public virtual Robim.Data.Common.Range GetMeasurementRange(Part part)
+        {
+            Robim.Data.Common.Range range = new Robim.Data.Common.Range()
+            {
+                Max = double.MinValue,
+                Min = double.MaxValue
+            };
+
+            var techXToLaserPointExtAxis = (double x) =>
+            {
+                return Nest.Profile.RawLength - x;
+            };
+            if (part.BendingTableGroup != null && part.BendingTableGroup.ContourCurves.Count() > 0)
+            {
+                foreach (var curve in part.BendingTableGroup.ContourCurves)
+                {
+                    if (curve.PolyLineCurve is null)
+                        continue;
+
+                    foreach (var point in curve.PolyLineCurve.Points)
+                    {
+                        double extAxis = techXToLaserPointExtAxis(point.X);
+                        if (extAxis < range.Min)
+                            range.Min = extAxis;
+                        if (extAxis > range.Max)
+                            range.Max = extAxis;
+                    }
+                }
+            }
+            else
+            {
+                range.Min = part.DistanceInProfile;
+                range.Max = part.DistanceInProfile + part.Length;
+                log.Warn($"没有逆直线，测量距离按零件范围[{range.Min:F2},{range.Max:F2}]");
+            }
+            return range;
+        }
 
         /// <summary>
         /// 点激光测量
@@ -1220,8 +1263,220 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <returns></returns>
         public virtual async Task<ActivityResult> LaserMeasurement()
         {
+
             return ActivityResult.Failed;
         }
+
+
+
+        /// <summary>
+        /// 返回每个立柱的x坐标范围
+        /// </summary>
+        /// <returns></returns>
+        public List<Data.Common.Range> GetSupportColumnXRange()
+        {
+            return new List<Data.Common.Range>
+            {
+                new(-301.302, -251.143),
+                new(-118.026, 92.904),
+                new(236.251, 442.675),
+                new(1149.728, 1194.106),
+                new(2044.054, 2094.054),
+                new(3061.571, 3105.941),
+                new(3614.282, 3824.564),
+                new(3973.111, 4181.629),
+                new(4918.581, 4960.382),
+                new(5488.177, 5702.489),
+                new(5841.545, 6052.471),
+                new(6808.070, 6850.513),
+                new(7362.713, 7576.861),
+                new(7711.900, 7919.297),
+                new(8248.234, 8297.422),
+                new(9229.221, 9441.433),
+                new(9577.761, 9782.260),
+                new(10412.129, 10456.507),
+                new(11102.810, 11311.194),
+                new(11445.580, 11651.371),
+                new(12210.848, 12250.402),
+                new(12947.908, 13163.037),
+                new(13307.719, 13518.945),
+                new(14187.420, 14230.521),
+                new(14835.410, 15049.553),
+            };
+        }
+
+        /// <summary>
+        /// 根据工艺坐标获取外部轴值
+        /// </summary>
+        /// <param name="x"></param>
+        /// <returns></returns>
+        public virtual double GetPrintAxisValueFromTech(double x, double zeroOffsetX)
+        {
+            double extAxis = Nest.Profile.RawLength - x + zeroOffsetX;
+            return extAxis;
+        }
+
+
+        /// <summary>
+        /// 获取零件点激光测量范围
+        /// </summary>
+        /// <returns></returns>
+        public virtual async Task<IList<Robim.Data.Common.Range>> GetPartMeasurementRange(Part part)
+        {
+            List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
+
+            // 端面寻找值（当前基准坐标时端面值）
+            double zeroOffsetX = 0;
+
+            float partMinX =  part.DistanceInProfile;
+            float partMaxX = partMinX + part.Length;
+
+            float minInterval = 10f;        // 点激光打点最小间隔
+            float preferInterval = 100f;    // 点激光打点推荐间隔
+            float maxInterval = 300f;       // 点激光打点最大间隔
+            // 
+            float minGroupInterval = 10f;       // 每组点激光的最小间隔
+            float preferGroupInterval = 100f;   // 每组点激光的推荐间隔
+            float maxGroupInterval = 300f;      // 每组点激光的最大间隔
+
+            float columnRangeExpansionFactor = 1.0f;    // 立柱碰撞区间膨胀系数
+            float minAxisX = -1000.0f;      // 左右端极限外部轴
+            float maxAxisX = 20000;
+
+            // 将工件坐标转换为轴坐标
+            float partMinAsixX = (float) GetPrintAxisValueFromTech(partMinX, zeroOffsetX);
+            float partMaxAsixX = (float) GetPrintAxisValueFromTech(partMaxX, zeroOffsetX);
+
+            if(partMaxAsixX < partMinAsixX)
+            {
+                float t = partMinAsixX;
+                partMinAsixX = partMaxAsixX;
+                partMaxAsixX = t;
+            }
+
+            // 计算避开立柱后的可用空间 (Safe Spaces)
+            var columnRangeList = GetSupportColumnXRange();
+            // 每个立柱膨胀之后的之间才是可以测量的区域
+            List<Robim.Data.Common.Range> totalSpaceRangeList = new List<Data.Common.Range>();
+            double lastX = minAxisX;
+            for (int i = 0; i < columnRangeList.Count; i ++)
+            {
+                var r = columnRangeList[i];
+                // // 计算膨胀量：(宽 * 系数 - 原宽) / 2
+                double offset = Math.Abs(r.Max - r.Min) * (columnRangeExpansionFactor - 1) / 2;
+                double x1 = r.Min - offset;
+                double x2 = r.Max + offset;
+                totalSpaceRangeList.Add(new Data.Common.Range { Min = lastX, Max = x1 });
+                lastX = x2;
+            }
+            totalSpaceRangeList.Add(new Data.Common.Range { Min = lastX, Max = maxAxisX });
+
+            // 我希望可以在partMinAsixX和partMaxAsixX之间形成多个组的Robim.Data.Common.Range
+            // 每组Range的Min和Max相差preferInterval，范围可以在minInterval和maxInterval之间浮动调整
+            // 每组Range之间的间距相差preferGroupInterval，范围可以在minGroupInterval和maxGroupInterval之间浮动调整
+            // 每个Range的Min和Max的值都在spaceRangeList里的范围之内
+            // 最终生成的Range组放在rangeList
+
+            // TODO: 在每个有效工作区内生成测量组 (Measurement Ranges)
+            // 生成零件坐标范围内的测量空间
+            List<Robim.Data.Common.Range> partSpaceRangeList = new List<Data.Common.Range>();
+            foreach (var r in totalSpaceRangeList)
+            {
+                double min = r.Min;
+                double max = r.Max;
+                if (r.Max < partMinAsixX)
+                    continue;
+                if (r.Min > partMaxAsixX)
+                    continue;
+                if (min < partMinAsixX)
+                    min = partMinAsixX;
+                if (max > partMaxAsixX)
+                    max = partMaxAsixX;
+
+                partSpaceRangeList.Add(new Data.Common.Range { Min = min, Max = max });
+            }
+            // 从测量空间里生成测量组
+            // TODO: 在每个有效工作区内生成测量组 (Measurement Ranges)
+
+            double? mStart = partMinAsixX;   // 第一测量点
+            double? mEnd = null;  // 第二测量点（一共开始结束两个测量点)
+
+            // 在一个测量空间内生成测量组
+            // 如果一个测量点都没有合适的，则返回失败
+            var getMeasureGroup = (Robim.Data.Common.Range r) =>
+            {
+                bool bFind = false;
+                // 需要先查找第一个测量点
+                if (null == mStart)
+                {
+                    // 如果之前有结束的测量组，那么根据结束点计算
+                    if (null != mEnd)
+                    {
+                        double mMinStart = mEnd.Value + minGroupInterval;
+                        double mMaxStart = mEnd.Value + maxGroupInterval;
+                        double mPreferStart = mEnd.Value + preferGroupInterval;
+                        // 如果在本区域找到可用测量点
+                        if (r.TryGetClosestInOverlap(mMinStart, mMaxStart, mPreferStart, out double mActrualStart))
+                        {
+                            mStart = mActrualStart;
+                            mEnd = null;    // 需要查找第二个测量点
+                            bFind = true;
+                        }
+                    }
+                    // 如果是从头开始
+                    else
+                    {
+                        mStart = partMinAsixX;
+                    }
+                }
+
+                // 需要查找第二个测量点
+                if (null != mStart && null == mEnd)
+                {
+                    double mMinEnd = mStart.Value + minInterval;
+                    double mMaxEnd = mStart.Value + maxInterval;
+                    double mPreferEnd = mStart.Value + preferInterval;
+
+                    // 如果在本区域找到可用测量点
+                    if (r.TryGetClosestInOverlap(mMinEnd, mMaxEnd, mPreferEnd, out double mActrualEnd))
+                    {
+                        mEnd = mActrualEnd;
+                        rangeList.Add(new Data.Common.Range(mStart.Value, mEnd.Value));
+                        mStart = null;  // 需要查找第一个测量点
+                        bFind = true;
+                    }
+                }
+
+                return bFind;
+            };
+
+
+            foreach (var spaceRange in totalSpaceRangeList)
+            {
+                Robim.Data.Common.Range r = spaceRange.Clone();
+
+                if (r.Max < partMinAsixX) // 不在零件范围内
+                    continue;
+                if (r.Min > partMaxAsixX)
+                    continue;
+
+                if (r.Min < partMinAsixX)
+                    r.Min = partMinAsixX;
+                if (r.Max > partMaxAsixX)
+                    r.Max = partMaxAsixX;
+
+                while (getMeasureGroup(r))
+                {
+
+                }
+            }
+
+            // 最终排序，保证输出的测量路径是单向的
+            rangeList = rangeList.OrderBy(r => r.Min).ToList();
+
+            return rangeList;
+        }
+
 
 
         #endregion ExecuteMethod
