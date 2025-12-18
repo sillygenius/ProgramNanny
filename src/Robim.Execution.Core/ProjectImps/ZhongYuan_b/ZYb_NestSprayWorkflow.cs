@@ -1151,6 +1151,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //    return GenAssemblyLineScript(part, measureResult);
         }
 
+        protected float ReadRobotFloat(string addr, string name = "")
+        {
+            var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+            if (printRobot == null)
+            {
+                //log.Error($"读取喷码机器人参数失败，喷码机器人未连接！");
+                throw new Exception("读取喷码机器人参数失败，喷码机器人未连接！");
+            }
+            float v = printRobot.RpRobotInterface.ReadFloat(addr);
+            log.Debug($"读取喷码机器人{addr},{name}={v:F2}");
+            return v;
+        }
 
         public AdjustProcessParam ReadAdjustProcessParam()
         {
@@ -1186,6 +1198,33 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             int planStartAddr = printRobot.RpRobotInterface.ReadVarInt($"R[196]");
             log.Debug($"读取喷码机器人R[196]平面储存起始地址:{planStartAddr}");
 
+
+            //float minInterval = 10f;        // 点激光打点最小间隔
+            //float preferInterval = 100f;    // 点激光打点推荐间隔
+            //float maxInterval = 300f;       // 点激光打点最大间隔
+            //                                // 
+            //float minGroupInterval = 10f;       // 每组点激光的最小间隔
+            //float preferGroupInterval = 100f;   // 每组点激光的推荐间隔
+            //float maxGroupInterval = 300f;      // 每组点激光的最大间隔
+            //float minAxisX = -1000.0f;      // 左右端极限外部轴
+            //float maxAxisX = 20000;
+            //float columnRangeExpansionFactor = 1.0f;    // 立柱碰撞区间膨胀系数
+
+            minInterval = ReadRobotFloat("R[364]", "点激光打点最小间隔");
+            maxInterval = ReadRobotFloat("R[365]", "点激光打点最大间隔");
+            preferInterval = (maxInterval + minInterval) / 2;
+            log.Debug($"点激光打点推荐间隔={preferInterval:F2}");
+            columnRangeExpansionFactor = ReadRobotFloat("R[366]", "立柱碰撞区间膨胀系数");
+            minAxisX = ReadRobotFloat("R[367]", "左端极限外部轴");
+            maxAxisX = ReadRobotFloat("R[368]", "右端极限外部轴");
+
+            _supportColumnXRange.Clear();
+            for(int i = 0; i < 26; i ++)
+            {
+                float min = ReadRobotFloat($"R[{310 + i * 2}]", $"第{i + 1}段立柱左侧");
+                float max = ReadRobotFloat($"R[{310 + i * 2 + 1}]", $"第{i + 1}段立柱右侧");
+                _supportColumnXRange.Add(new Data.Common.Range(min, max));
+            }
 
             //float[] axisValues = new float[meausePointCount];
             //RDP.Pose[] poses = new RDP.Pose[meausePointCount];
@@ -1275,6 +1314,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <returns></returns>
         public List<Data.Common.Range> GetSupportColumnXRange()
         {
+            return _supportColumnXRange;
             return new List<Data.Common.Range>
             {
                 new(-301.302, -251.143),
@@ -1305,6 +1345,29 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             };
         }
 
+        public List<Data.Common.Range> GetTotalMeasueSpaceRange()
+        {
+            // 计算避开立柱后的可用空间 (Safe Spaces)
+            var columnRangeList = GetSupportColumnXRange();
+
+            // 每个立柱膨胀之后的之间才是可以测量的区域
+            List<Robim.Data.Common.Range> totalSpaceRangeList = new List<Data.Common.Range>();
+            double lastX = minAxisX;
+            for (int i = 0; i < columnRangeList.Count; i++)
+            {
+                var r = columnRangeList[i];
+                // // 计算膨胀量：(宽 * 系数 - 原宽) / 2
+                double offset = Math.Abs(r.Max - r.Min) * (columnRangeExpansionFactor - 1) / 2;
+                double x1 = r.Min - offset;
+                double x2 = r.Max + offset;
+                totalSpaceRangeList.Add(new Data.Common.Range { Min = lastX, Max = x1 });
+                lastX = x2;
+            }
+            totalSpaceRangeList.Add(new Data.Common.Range { Min = lastX, Max = maxAxisX });
+
+            return totalSpaceRangeList;
+        }
+
         /// <summary>
         /// 根据工艺坐标获取外部轴值
         /// </summary>
@@ -1317,11 +1380,23 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
 
+        float minInterval = 10f;        // 点激光打点最小间隔
+        float preferInterval = 100f;    // 点激光打点推荐间隔
+        float maxInterval = 300f;       // 点激光打点最大间隔
+                                        // 
+        float minGroupInterval = 100f;       // 每组点激光的最小间隔
+        float preferGroupInterval = 300f;   // 每组点激光的推荐间隔
+        float maxGroupInterval = 500f;      // 每组点激光的最大间隔
+        float minAxisX = -1000.0f;      // 左右端极限外部轴
+        float maxAxisX = 20000;
+        float columnRangeExpansionFactor = 1.0f;    // 立柱碰撞区间膨胀系数
+        List<Data.Common.Range> _supportColumnXRange = new List<Data.Common.Range>();    // 每个立柱的区间
+
         /// <summary>
         /// 获取零件点激光测量范围
         /// </summary>
         /// <returns></returns>
-        public virtual async Task<IList<Robim.Data.Common.Range>> GetPartMeasurementRange(Part part)
+        public virtual async Task<List<Robim.Data.Common.Range>> GetPartMeasurementRange(Part part)
         {
             List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
 
@@ -1331,17 +1406,17 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             float partMinX =  part.DistanceInProfile;
             float partMaxX = partMinX + part.Length;
 
-            float minInterval = 10f;        // 点激光打点最小间隔
-            float preferInterval = 100f;    // 点激光打点推荐间隔
-            float maxInterval = 300f;       // 点激光打点最大间隔
-            // 
-            float minGroupInterval = 10f;       // 每组点激光的最小间隔
-            float preferGroupInterval = 100f;   // 每组点激光的推荐间隔
-            float maxGroupInterval = 300f;      // 每组点激光的最大间隔
+            //float minInterval = 10f;        // 点激光打点最小间隔
+            //float preferInterval = 100f;    // 点激光打点推荐间隔
+            //float maxInterval = 300f;       // 点激光打点最大间隔
+            //// 
+            //float minGroupInterval = 10f;       // 每组点激光的最小间隔
+            //float preferGroupInterval = 100f;   // 每组点激光的推荐间隔
+            //float maxGroupInterval = 300f;      // 每组点激光的最大间隔
 
-            float columnRangeExpansionFactor = 1.0f;    // 立柱碰撞区间膨胀系数
-            float minAxisX = -1000.0f;      // 左右端极限外部轴
-            float maxAxisX = 20000;
+            //float columnRangeExpansionFactor = 1.0f;    // 立柱碰撞区间膨胀系数
+            //float minAxisX = -1000.0f;      // 左右端极限外部轴
+            //float maxAxisX = 20000;
 
             // 将工件坐标转换为轴坐标
             float partMinAsixX = (float) GetPrintAxisValueFromTech(partMinX, zeroOffsetX);
@@ -1354,22 +1429,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 partMaxAsixX = t;
             }
 
-            // 计算避开立柱后的可用空间 (Safe Spaces)
-            var columnRangeList = GetSupportColumnXRange();
             // 每个立柱膨胀之后的之间才是可以测量的区域
-            List<Robim.Data.Common.Range> totalSpaceRangeList = new List<Data.Common.Range>();
-            double lastX = minAxisX;
-            for (int i = 0; i < columnRangeList.Count; i ++)
-            {
-                var r = columnRangeList[i];
-                // // 计算膨胀量：(宽 * 系数 - 原宽) / 2
-                double offset = Math.Abs(r.Max - r.Min) * (columnRangeExpansionFactor - 1) / 2;
-                double x1 = r.Min - offset;
-                double x2 = r.Max + offset;
-                totalSpaceRangeList.Add(new Data.Common.Range { Min = lastX, Max = x1 });
-                lastX = x2;
-            }
-            totalSpaceRangeList.Add(new Data.Common.Range { Min = lastX, Max = maxAxisX });
+            List<Robim.Data.Common.Range> totalSpaceRangeList = GetTotalMeasueSpaceRange();
 
             // 我希望可以在partMinAsixX和partMaxAsixX之间形成多个组的Robim.Data.Common.Range
             // 每组Range的Min和Max相差preferInterval，范围可以在minInterval和maxInterval之间浮动调整

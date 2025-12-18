@@ -1,4 +1,5 @@
 ﻿using NPOI.Util;
+using Robim.Data.Common;
 using Robim.Data.Geometry;
 using Robim.Data.Math.Old;
 using Robim.Data.Process;
@@ -7,6 +8,7 @@ using Robim.Device;
 using Robim.Execution.Workflow;
 using RP.Log;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using static Robim.Device.PLC.ProfilePLC;
 using RDP = Robim.Data.Process;
 
@@ -885,26 +887,69 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             var r = rangeList[i];
             log.Debug($"零件[{part.SerialNumber}]测量范围[{i + 1}/{rangeList.Count}]: {r.Min:F2} - {r.Max:F2}, Length={r.Length:F2}");
         }
+        var columnRange = GetSupportColumnXRange();
+        var totalSpaceRange = GetTotalMeasueSpaceRange();
+        for (int i = 0; i < columnRange?.Count; i++)
+        {
+            var r = columnRange[i];
+            log.Debug($"立柱[{i + 1}/{columnRange.Count}]: {r.Min:F2} - {r.Max:F2}, Length={r.Length:F2}");
+        }
+        var groups = new List<List<Robim.Data.Common.Range>>
+        {
+            columnRange,
+            totalSpaceRange,
+            rangeList
+        };
+        var names = new List<string>
+        { "Column","Space",$"Part{CurPartIndex+1}" };
 
+        //for(int i = 0; i < Nest.Parts.Count; i ++)
+        //{
+        //    var partRangeList = await GetPartMeasurementRange(Nest.GetPart(i));
+        //    groups.Add(partRangeList);
+        //    names.Add($"Part[{i + 1}]");
+        //}
+
+        //string text = RangeDebugVisualizer.Draw(groups, names, width: 100);
+        string text = VerticalRangeDebugVisualizer.Draw(groups, names, height: 50,
+            //showRangeTicks: true,
+            stepOverride: 20,
+            showRangeIndex: true,
+            reverseAxis: true   // 👈 反向
+            );
+        Console.WriteLine("");
+        Console.WriteLine(text);
 
         var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
         var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
 
-        var aRet = await CallPostScript($"画线点激光测量", "RP_LASER_MEASUREMENT", "A_LINKING_COLLECT_MAIN",
-        (Robim.Data.Process.Process scriptProcess) =>
+        for (int i = 0; i < rangeList.Count; i++)
         {
-            //AddSetVar(scriptProcess, 63, Nest.Profile.ActualLength, "型材理论长度");
-            AddSetVar(scriptProcess, 224, (float)range.Min, "逆直线开始位置");
-            AddSetVar(scriptProcess, 225, (float)range.Max, "逆直线结束位置");
+            log.Info($"画线点激光测量{i + 1}/{rangeList.Count}");
+            range = rangeList[i];
 
-        });
+            var aRet = await CallPostScript($"画线点激光测量", "RP_LASER_MEASUREMENT", "A_LINKING_COLLECT_MAIN",
+            (Robim.Data.Process.Process scriptProcess) =>
+            {
+                //AddSetVar(scriptProcess, 63, Nest.Profile.ActualLength, "型材理论长度");
+                //AddSetVar(scriptProcess, 224, (float)range.Min, "逆直线开始位置");
+                //AddSetVar(scriptProcess, 225, (float)range.Max, "逆直线结束位置");
 
-        if (!aRet.IsCompleted)
-        {
-            this.LogError($"画线点激光测量失败，返回结果：{aRet}。");
+                AddSetVar(scriptProcess, 373, (float)range.Min, "打点外部轴输入");
+                AddSetVar(scriptProcess, 374, (float)range.Length, "打点间距");
+
+            });
+
+            if (!aRet.IsCompleted)
+            {
+                this.LogError($"画线点激光测量失败，返回结果：{aRet}。");
+                return aRet;
+            }
+            var laserPose = printRobot.RpRobotInterface.ReadVarPose("PR[375]");
+            log.Debug($"点激光平面={laserPose.ToStr()}");
+            var laeerExtAxis = ReadRobotFloat("R[375]", "当前点激光打点外部轴值");
         }
-
-        return aRet;
+        return ActivityResult.Completed;
     }
 
 
