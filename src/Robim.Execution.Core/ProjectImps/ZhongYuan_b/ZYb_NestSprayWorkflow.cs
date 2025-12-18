@@ -1192,7 +1192,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             {
                 float min = ReadRobotFloat($"R[{310 + i * 2}]", $"第{i + 1}段立柱左侧");
                 float max = ReadRobotFloat($"R[{310 + i * 2 + 1}]", $"第{i + 1}段立柱右侧");
-                _supportColumnXRange.Add(new Data.Common.Range(min, max));
+                if(max>min)
+                    _supportColumnXRange.Add(new Data.Common.Range(min, max));
+                else
+                {
+                    log.Warn($"左边值{min:F2}大于右边{max:F2}了，这条数据无效了");
+                }
             }
 
         }
@@ -1362,7 +1367,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             {
                 var r = columnRangeList[i];
                 // // 计算膨胀量：(宽 * 系数 - 原宽) / 2
-                double offset = Math.Abs(r.Max - r.Min) * (columnRangeExpansionFactor - 1) / 2;
+                //double offset = Math.Abs(r.Max - r.Min) * (columnRangeExpansionFactor - 1) / 2;
+                double offset = Math.Abs(columnRangeExpansionFactor);
                 double x1 = r.Min - offset;
                 double x2 = r.Max + offset;
                 totalSpaceRangeList.Add(new Data.Common.Range { Min = lastX, Max = x1 });

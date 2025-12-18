@@ -921,6 +921,9 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         Console.WriteLine("");
         Console.WriteLine(text);
 
+        //log.Warn("不执行，先测试计算结果 。。。。");
+        //return ActivityResult.Completed;
+
         var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
         var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
 
@@ -929,7 +932,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             log.Info($"画线点激光测量{i + 1}/{rangeList.Count}");
             range = rangeList[i];
 
-            var aRet = await CallPostScript($"画线点激光测量", "RP_LASER_MEASUREMENT", "A_LINKING_COLLECT_MAIN",
+            //var aRet = await CallPostScript($"画线点激光测量", "RP_LASER_MEASUREMENT", "A_LINKING_COLLECT_MAIN",
+            var aRet = await CallPostScript($"画线点激光测量", "RP_LASER_MEASUREMENT", "A_LINKING_COLLECT_NEW",
             (Robim.Data.Process.Process scriptProcess) =>
             {
                 //AddSetVar(scriptProcess, 63, Nest.Profile.ActualLength, "型材理论长度");
