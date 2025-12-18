@@ -1164,6 +1164,39 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return v;
         }
 
+        public virtual void ReadMeasuementParam()
+        {
+
+            //float minInterval = 10f;        // 点激光打点最小间隔
+            //float preferInterval = 100f;    // 点激光打点推荐间隔
+            //float maxInterval = 300f;       // 点激光打点最大间隔
+            //                                // 
+            //float minGroupInterval = 10f;       // 每组点激光的最小间隔
+            //float preferGroupInterval = 100f;   // 每组点激光的推荐间隔
+            //float maxGroupInterval = 300f;      // 每组点激光的最大间隔
+            //float minAxisX = -1000.0f;      // 左右端极限外部轴
+            //float maxAxisX = 20000;
+            //float columnRangeExpansionFactor = 1.0f;    // 立柱碰撞区间膨胀系数
+
+            minInterval = ReadRobotFloat("R[364]", "点激光打点最小间隔");
+            maxInterval = ReadRobotFloat("R[365]", "点激光打点最大间隔");
+            preferInterval = (maxInterval + minInterval) / 2;
+            log.Debug($"点激光打点推荐间隔={preferInterval:F2}");
+            columnRangeExpansionFactor = ReadRobotFloat("R[366]", "立柱碰撞区间膨胀系数");
+            minAxisX = ReadRobotFloat("R[367]", "左端极限外部轴");
+            maxAxisX = ReadRobotFloat("R[368]", "右端极限外部轴");
+            zeroOffsetX = ReadRobotFloat("R[369]", "端面寻找值");
+
+            _supportColumnXRange.Clear();
+            for (int i = 0; i < 26; i++)
+            {
+                float min = ReadRobotFloat($"R[{310 + i * 2}]", $"第{i + 1}段立柱左侧");
+                float max = ReadRobotFloat($"R[{310 + i * 2 + 1}]", $"第{i + 1}段立柱右侧");
+                _supportColumnXRange.Add(new Data.Common.Range(min, max));
+            }
+
+        }
+
         public AdjustProcessParam ReadAdjustProcessParam()
         {
             string testFileName = @"D:/喷码机器人测量参数_TEST.json";
@@ -1197,34 +1230,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             log.Debug($"读取喷码机器人R[195]外部轴打点位置:{axisStartAddr}");
             int planStartAddr = printRobot.RpRobotInterface.ReadVarInt($"R[196]");
             log.Debug($"读取喷码机器人R[196]平面储存起始地址:{planStartAddr}");
-
-
-            //float minInterval = 10f;        // 点激光打点最小间隔
-            //float preferInterval = 100f;    // 点激光打点推荐间隔
-            //float maxInterval = 300f;       // 点激光打点最大间隔
-            //                                // 
-            //float minGroupInterval = 10f;       // 每组点激光的最小间隔
-            //float preferGroupInterval = 100f;   // 每组点激光的推荐间隔
-            //float maxGroupInterval = 300f;      // 每组点激光的最大间隔
-            //float minAxisX = -1000.0f;      // 左右端极限外部轴
-            //float maxAxisX = 20000;
-            //float columnRangeExpansionFactor = 1.0f;    // 立柱碰撞区间膨胀系数
-
-            minInterval = ReadRobotFloat("R[364]", "点激光打点最小间隔");
-            maxInterval = ReadRobotFloat("R[365]", "点激光打点最大间隔");
-            preferInterval = (maxInterval + minInterval) / 2;
-            log.Debug($"点激光打点推荐间隔={preferInterval:F2}");
-            columnRangeExpansionFactor = ReadRobotFloat("R[366]", "立柱碰撞区间膨胀系数");
-            minAxisX = ReadRobotFloat("R[367]", "左端极限外部轴");
-            maxAxisX = ReadRobotFloat("R[368]", "右端极限外部轴");
-
-            _supportColumnXRange.Clear();
-            for(int i = 0; i < 26; i ++)
-            {
-                float min = ReadRobotFloat($"R[{310 + i * 2}]", $"第{i + 1}段立柱左侧");
-                float max = ReadRobotFloat($"R[{310 + i * 2 + 1}]", $"第{i + 1}段立柱右侧");
-                _supportColumnXRange.Add(new Data.Common.Range(min, max));
-            }
 
             //float[] axisValues = new float[meausePointCount];
             //RDP.Pose[] poses = new RDP.Pose[meausePointCount];
@@ -1379,7 +1384,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return extAxis;
         }
 
-
+        // 端面寻找值（当前基准坐标时端面值）
+        double zeroOffsetX = 0;
         float minInterval = 10f;        // 点激光打点最小间隔
         float preferInterval = 100f;    // 点激光打点推荐间隔
         float maxInterval = 300f;       // 点激光打点最大间隔
@@ -1400,11 +1406,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
             List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
 
-            // 端面寻找值（当前基准坐标时端面值）
-            double zeroOffsetX = 0;
 
             float partMinX =  part.DistanceInProfile;
             float partMaxX = partMinX + part.Length;
+
+            // 端面寻找值（当前基准坐标时端面值）
+            //double zeroOffsetX = 0;
 
             //float minInterval = 10f;        // 点激光打点最小间隔
             //float preferInterval = 100f;    // 点激光打点推荐间隔

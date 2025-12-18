@@ -878,6 +878,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             return ActivityResult.Failed;
         }
 
+        ReadMeasuementParam();
 
         var range = GetMeasurementRange(part);
 
