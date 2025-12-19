@@ -486,21 +486,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var laserProcess = activityContext.Data.LaserMeasurementProcess.Clone();
             //对点激光补偿进行二次补偿
             SecondaryYZCompensation(userFramePose, worldFramePose, leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
-            //SecondaryXCompensation(laserProcess, workeProcess, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, rightPose);
-            ExternalCompensation(laserProcess, workeProcess, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
-            //CartCompensation(ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
             switch (this.Nest?.Profile.Type)
             {
-                case Profile.Types.ShapeType.H:
                 case Profile.Types.ShapeType.U:
-                    HHardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
-                    HSinglePointHardCompensation(workeProcess, this.Macro.Position);
-                    break;
                 case Profile.Types.ShapeType.Rhs:
-                    RHSHardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
-                    RhsSinglePointHardCompensation(workeProcess, this.Macro.Position);
+                    SecondaryXCompensation(laserProcess, workeProcess, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, rightPose);
                     break;
             }
+            ExternalCompensation(laserProcess, workeProcess, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
+            HHardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
+            HSinglePointHardCompensation(workeProcess, this.Macro.Position);
 
             BuildWprLogs(leftPose, midPoseQueue, rightPose);
 
@@ -619,9 +614,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 midDalue = (midFirePointCutExternalAxis[0] - midFirePointLaserExternalAxis[0]) / 100;
             if (rightFirePointCutExternalAxis?.Count > 0 && rightFirePointLaserExternalAxis?.Count > 0)
                 rightDalue = (rightFirePointCutExternalAxis[0] - rightFirePointLaserExternalAxis[0]) / 100;
-            if (bottomFirePointCutExternalAxis?.Count > 0 && bottomFirePointLaserExternalAxis?.Count > 0)
-                bottomDalue = (bottomFirePointCutExternalAxis[0] - bottomFirePointLaserExternalAxis[0]) / 100;
-            return (leftDalue, midDalue, rightDalue, bottomDalue);
+            if (bottomFirePointCutExternalAxis?.Count > 0 && midFirePointCutExternalAxis?.Count > 0)
+                bottomDalue = (bottomFirePointCutExternalAxis[0] - midFirePointCutExternalAxis[0]) / 100;
+            return (leftDalue, midDalue, rightDalue, bottomDalue + midDalue);
         }
 
         private static void GetLaserPathExternalAxis(RDP.Process laserProcess, out Google.Protobuf.Collections.RepeatedField<double>? leftFirePointLaserExternalAxis, out Google.Protobuf.Collections.RepeatedField<double>? midFirePointLaserExternalAxis, out Google.Protobuf.Collections.RepeatedField<double>? rightFirePointLaserExternalAxis, out Google.Protobuf.Collections.RepeatedField<double>? bottomFirePointLaserExternalAxis)
@@ -859,8 +854,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             bottomPose.Position.Z -= deltZ;
                             CheckDeltValue(deltY);
                             CheckDeltValue(deltZ);
-                            _logger.LogInformation($"腹板Y方向单独补偿了{deltY}mm");
-                            _logger.LogInformation($"腹板Z方向单独补偿了{deltZ}mm");
+                            _logger.LogInformation($"底板Y方向单独补偿了{deltY}mm");
+                            _logger.LogInformation($"底板Z方向单独补偿了{deltZ}mm");
                         }
                     }
                 }
@@ -882,8 +877,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             Google.Protobuf.Collections.RepeatedField<double>? leftFirePointCutExternalAxis, midFirePointCutExternalAxis, rightFirePointCutExternalAxis, bottomFirePointCutExternalAxis;
             GetCutPathExternalAxis(workeProcess, out leftFirePointCutExternalAxis, out midFirePointCutExternalAxis, out rightFirePointCutExternalAxis, out bottomFirePointCutExternalAxis);
 
-            double midDalue = leftFirePointCutExternalAxis[1] - midFirePointCutExternalAxis[1], 
-                rightDalue = leftFirePointCutExternalAxis[1] - rightFirePointCutExternalAxis[1], 
+            double midDalue = leftFirePointCutExternalAxis[1] - midFirePointCutExternalAxis[1],
+                rightDalue = leftFirePointCutExternalAxis[1] - rightFirePointCutExternalAxis[1],
                 bottomDalue = leftFirePointCutExternalAxis[1] - midFirePointCutExternalAxis[1];
 
             #region 统一三个面的X补偿
@@ -910,62 +905,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             else if (leftFirePose.HasTag("Bottom"))
             {
                 CheckDeltValue(deltBottomZ);
-            }
-        }
-
-        /// <summary>
-        /// 方钢坐标系补偿
-        /// </summary>
-        /// <param name="macro"></param>
-        /// <param name="leftPose"></param>
-        /// <param name="midPoseQueue"></param>
-        /// <param name="bottomPoseQueue"></param>
-        /// <param name="rightPose"></param>
-        private void RHSHardFrameCompensation(Macro macro, ref Pose? leftPose, ref Queue<Pose> midPoseQueue, ref Queue<Pose> bottomPoseQueue, ref Pose? rightPose)
-        {
-            switch (macro.Position)
-            {
-                case Macro.Types.Position.Left:
-
-                    foreach (var bottomPose in bottomPoseQueue)
-                    {
-                        bottomPose.Position.X += -0.5;
-                    }
-                    rightPose!.Position.X += 0.5;
-                    leftPose!.Position.X += -1;
-
-
-                    //缩短零件长度
-                    foreach (var bottomPose in bottomPoseQueue)
-                    {
-                        bottomPose.Position.X += -1;
-                    }
-                    foreach (var midPose in midPoseQueue)
-                    {
-                        midPose.Position.X += -1;
-                    }
-                    rightPose!.Position.X += -1;
-                    leftPose!.Position.X += -1;
-
-                    break;
-                case Macro.Types.Position.Mid:
-                    break;
-                case Macro.Types.Position.Right:
-                    foreach (var bottomPose in bottomPoseQueue)
-                    {
-                        bottomPose.Position.X += -2;
-                    }
-
-                    //foreach (var midPose in midPoseQueue)
-                    //{
-                    //    midPose.Position.X += 1;
-                    //}
-
-                    //rightPose!.Position.X += -1;
-                    leftPose!.Position.X += -1;
-                    break;
-                default:
-                    break;
             }
         }
 
@@ -1736,6 +1675,22 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             scriptProcess.ProcessSequence.Name = "RP_LASER_MEASURE";
             RDP.Cutting.Macro macro = activityContext.Data;
             RDP.Process laserPlanedProces = macro.LaserMeasurementProcess.Clone();
+            var scanDistance = 5f;
+            switch (this.Nest?.Profile.Type)
+            {
+                case Profile.Types.ShapeType.H:
+                case Profile.Types.ShapeType.Rhs:
+                    var paramE = this.Nest?.Profile.ParamE;
+                    scanDistance = scanDistance > paramE ? scanDistance : paramE!.Value;
+                    break;
+                case Profile.Types.ShapeType.U:
+                    var paramF = this.Nest?.Profile.ParamF;
+                    scanDistance = scanDistance > paramF ? scanDistance : paramF!.Value;
+                    break;
+                default:
+                    break;
+            }
+
             //每一面
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" DO[27]=ON" } });
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[116]=0" } });
@@ -1856,7 +1811,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                 //采集边沿偏移点
                                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{390}]={distanceRNumber[1]}" } });
                                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{391}]={positionPRNumber[1]}" } });
-                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{396}]=-5" } });
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{396}]=-{scanDistance}" } });
                                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT2" } });
                             }
                             else if (closePosition == "Bottom")
@@ -1867,7 +1822,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                                 //采集边沿偏移点
                                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{390}]={distanceRNumber[1]}" } });
                                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{391}]={positionPRNumber[1]}" } });
-                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{396}]=5" } });
+                                scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[{396}]={scanDistance}" } });
                                 scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" CALL RP_LASER_COLLECT2" } });
                             }
                             else
