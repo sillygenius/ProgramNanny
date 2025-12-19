@@ -1432,10 +1432,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //float maxAxisX = 20000;
 
             // 将工件坐标转换为轴坐标
-            float partMinAsixX = (float) GetPrintAxisValueFromTech(partMinX, zeroOffsetX);
-            float partMaxAsixX = (float) GetPrintAxisValueFromTech(partMaxX, zeroOffsetX);
+            //float partMinAsixX = (float) GetPrintAxisValueFromTech(partMinX, zeroOffsetX);
+            //float partMaxAsixX = (float) GetPrintAxisValueFromTech(partMaxX, zeroOffsetX);
+            float partMinAsixX = (float)(partMinX + zeroOffsetX);
+            float partMaxAsixX = (float)(partMaxX + zeroOffsetX);
 
-            if(partMaxAsixX < partMinAsixX)
+            if (partMaxAsixX < partMinAsixX)
             {
                 float t = partMinAsixX;
                 partMinAsixX = partMaxAsixX;
