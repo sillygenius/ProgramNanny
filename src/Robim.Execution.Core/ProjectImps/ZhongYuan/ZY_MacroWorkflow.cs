@@ -122,7 +122,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_Car_Search_Material";
             Robim.Data.Process.Process macroProcess = GetWorkProcess(Macro);
-            
+
             RDP.Process planProcess = new Robim.Data.Process.Process()
             {
                 ArmExecutePlan = new ProcArmExecutePlan()
@@ -134,7 +134,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             {
                 throw new Exception($"未匹配到小车寻料对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
             }
-            
+
             //宏位置 1:左 2：中 3：右
             RDP.Cutting.Macro macro = activityContext.Data;
             int macroPosition;
@@ -497,22 +497,26 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             HHardFrameCompensation(activityContext.Data, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose);
             HSinglePointHardCompensation(workeProcess, this.Macro.Position);
 
-            BuildWprLogs(leftPose, midPoseQueue, rightPose);
+            BuildWprLogs(leftPose, midPoseQueue, rightPose, bottomPoseQueue);
 
             var originRefsys = SetRefsys(ref workeProcess, leftPose, midPoseQueue, bottomPoseQueue, rightPose);
             return workeProcess;
         }
 
-        private void BuildWprLogs(Pose? leftPose, Queue<Pose> midPoseQueue, Pose? rightPose)
+        private void BuildWprLogs(Pose? leftPose, Queue<Pose> midPoseQueue, Pose? rightPose, Queue<Pose> bottomPoseQueue)
         {
             var name = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss fff");
             var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, $"LaserLogs");
             if (!System.IO.Directory.Exists(directory))
-            {
+                Directory.CreateDirectory($"{directory}");
+            if (!System.IO.Directory.Exists($"{directory}/lastin"))
                 Directory.CreateDirectory($"{directory}/lastin");
+            if (!System.IO.Directory.Exists($"{directory}/lastin_specialized"))
                 Directory.CreateDirectory($"{directory}/lastin_specialized");
+            if (!System.IO.Directory.Exists($"{directory}/lastin_wpr"))
                 Directory.CreateDirectory($"{directory}/lastin_wpr");
-            }
+
+
             var path = Path.Combine($"{directory}/lastin_wpr", $"{this.Part?.SerialNumber}_{this.Part?.Id}_wpr_lastin.json");
             System.IO.File.AppendAllLines(path, [""]);
             var leftPoseEuler = leftPose?.Orientation.ToEuler();
@@ -522,6 +526,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var logwpr = $"{name}wpr:{Math.Round(leftPoseEuler?.C ?? 0, 4)}°,{Math.Round(leftPoseEuler?.B ?? 0, 4)}°,{Math.Round(leftPoseEuler?.A ?? 0, 4)}°";
             System.IO.File.AppendAllLines(path, [log1, logxyz, logwpr]);
             foreach (var midPose in midPoseQueue)
+            {
+                var midPoseEuler = midPose?.Orientation.ToEuler();
+                var midPosePosition = midPose?.Position;
+                var log3 = $"{name}[{this.Macro.SerialNumber}_{this.Macro.Position}_{this.Macro.Id}]补偿后最终坐标系底板:";
+                var logxyz3 = $"{name}xyz:{Math.Round(midPosePosition?.X ?? 0, 4)}mm,{Math.Round(midPosePosition?.Y ?? 0, 4)}mm,{Math.Round(midPosePosition?.Z ?? 0, 4)}mm ";
+                var logwpr3 = $"{name}wpr:{Math.Round(midPoseEuler?.C ?? 0, 4)}°,{Math.Round(midPoseEuler?.B ?? 0, 4)}°,{Math.Round(midPoseEuler?.A ?? 0, 4)}°";
+                System.IO.File.AppendAllLines(path, [log3, logxyz3, logwpr3]);
+            }
+            foreach (var midPose in bottomPoseQueue)
             {
                 var midPoseEuler = midPose?.Orientation.ToEuler();
                 var midPosePosition = midPose?.Position;
@@ -1366,17 +1379,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var name = DateTime.Now.ToString("yyyy-MM-ddHHmmssfff");
             var directory = Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, $"LaserLogs/");
             if (!System.IO.Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
+                Directory.CreateDirectory($"{directory}");
+            if (!System.IO.Directory.Exists($"{directory}/lastin"))
                 Directory.CreateDirectory($"{directory}/lastin");
+            if (!System.IO.Directory.Exists($"{directory}/lastin_specialized"))
                 Directory.CreateDirectory($"{directory}/lastin_specialized");
+            if (!System.IO.Directory.Exists($"{directory}/lastin_wpr"))
                 Directory.CreateDirectory($"{directory}/lastin_wpr");
-            }
             var path = Path.Combine($"{directory}/lastin", $"{name}_lastin.json");
             var path_specialized = Path.Combine($"{directory}/lastin_specialized", $"{name}_specialized_lastin.json");
 
             var h = 0d;
-            switch (this.Nest.Profile.Type)
+            switch (this.Nest?.Profile.Type)
             {
                 case Profile.Types.ShapeType.H:
                     h = this.Nest.Profile.IdealHeight / 2 + this.Nest.Profile.ParamD / 2;
