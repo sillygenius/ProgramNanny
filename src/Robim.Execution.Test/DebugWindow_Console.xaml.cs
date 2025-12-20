@@ -526,6 +526,7 @@ public partial class DebugWindow : Window
 
             var consoleRect = GetWindowRectangle(ConsoleHWnd);
             Properties.Settings.Default.ConsoleSize = new System.Windows.Size(consoleRect.Width, consoleRect.Height);
+            //this.LogDebug($"Save Properties.Settings.Default.ConsoleSize={Properties.Settings.Default.ConsoleSize}");
         }
 
         // 3. 立即保存设置到文件
@@ -664,7 +665,8 @@ public partial class DebugWindow : Window
         this.WindowStartupLocation = WindowStartupLocation.Manual;
 
         var consoleSize = Properties.Settings.Default.ConsoleSize;
-        if (consoleSize.IsEmpty)
+        this.LogDebug($"Load Properties.Settings.Default.ConsoleSize={consoleSize}");
+        if (!consoleSize.IsEmpty)
         {
             SetConsoleSize(
                 (int)consoleSize.Width,
@@ -675,11 +677,15 @@ public partial class DebugWindow : Window
 
     private void DebugWindow_SourceInitialized(object? sender, EventArgs e)
     {
+        //this.LogDebug($"start DebugWindow_SourceInitialized,_isLoaded={_isLoaded}");
         RestoreWindowsSizePos();
+        _isLoaded = true;
+        //this.LogDebug($"end DebugWindow_SourceInitialized,_isLoaded={_isLoaded}");
     }
 
     private void DebugWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        //this.LogDebug($"start DebugWindow_Loaded,_isLoaded={_isLoaded}");
         CheckConsole();
 
         AppDomain.CurrentDomain.ProcessExit += CurrentDomain_ProcessExit;
@@ -687,7 +693,7 @@ public partial class DebugWindow : Window
         // 设置 Console (Dock/Undock 逻辑)
         DockConsole(false);
 
-        _isLoaded = true;
+        //this.LogDebug($"end DebugWindow_Loaded,_isLoaded={_isLoaded}");
 
     }
 
@@ -778,7 +784,7 @@ public partial class DebugWindow : Window
 
         // 1. 获取当前的位置 (X, Y)
         System.Drawing.Rectangle currentRect = GetConsoleSize();
-
+        this.LogDebug($"当前Console位置={currentRect}");
         // 如果获取位置失败，返回失败
         if (currentRect.Width == 0 && currentRect.Height == 0)
         {
@@ -791,8 +797,8 @@ public partial class DebugWindow : Window
 
         // 2. 使用 MoveWindow 来设置新的尺寸，保持旧的位置
         // MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint)
+        this.LogDebug($"MoveWindow(ConsoleHWnd, {currentX:F2}, {currentY:F2}, {width:F2}, {height:F2}");
         bool success = MoveWindow(ConsoleHWnd, currentX, currentY, width, height, repaint);
-
         if (!success)
         {
             uint errorCode = GetLastError();
