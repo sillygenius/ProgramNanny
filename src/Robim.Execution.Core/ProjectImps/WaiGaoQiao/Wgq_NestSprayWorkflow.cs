@@ -379,7 +379,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         var newTargetPoint = targetPoint.Clone();
         //double remnentLen = Nest.Profile.RawLength - Nest.Profile.UsedLength;
-        double extAxis = Nest.Profile.RawLength - targetPoint.Pose.Position.X + LaserParam.ZeroOffsetX;// - remnentLen;
+        double extAxis = Nest.Profile.RawLength - targetPoint.Pose.Position.X - LaserParam.ZeroOffsetX;// - remnentLen;
         newTargetPoint.ExternalAxis.Add(extAxis);
         //newTargetPoint.ExternalAxis.Add(0);
         //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;

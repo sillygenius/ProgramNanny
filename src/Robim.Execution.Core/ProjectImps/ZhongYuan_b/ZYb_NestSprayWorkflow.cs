@@ -1371,7 +1371,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 _laserMeasuementParam.ColumnRangeExpansion = ReadRobotFloat("R[366]", "立柱碰撞区间膨胀值");
                 _laserMeasuementParam.MinAxisX = ReadRobotFloat("R[367]", "左端极限外部轴");
                 _laserMeasuementParam.MaxAxisX = ReadRobotFloat("R[368]", "右端极限外部轴");
-                _laserMeasuementParam.ZeroOffsetX = ReadRobotFloat("R[369]", "端面寻找值");
                 _laserMeasuementParam.PreferGroupInterval = ReadRobotFloat("R[376]", "测量平面推荐间距");
                 _laserMeasuementParam.MinGroupInterval = ReadRobotFloat("R[371]", "测量平面最小间距");
                 _laserMeasuementParam.MaxGroupInterval = ReadRobotFloat("R[372]", "测量平面最大间距");
@@ -1398,11 +1397,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     log.Error($"点激光测量参数保存失败:{measureParamFileName}");
                 }
             }
+            _laserMeasuementParam.ZeroOffsetX = ReadRobotFloat("R[369]", "端面寻找值");
         }
-       
+
 
         /// <summary>
         /// 根据画线坐标得到每个零件的测量范围
+        /// 测量范围是点激光测量坐标
         /// </summary>
         /// <param name="part"></param>
         /// <returns></returns>
@@ -1418,24 +1419,34 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             {
                 return Nest.Profile.RawLength - x;
             };
+
+            List<Robim.Data.Geometry.Curve> curveList = new List<Data.Geometry.Curve>();
             if (part.BendingTableGroup != null && part.BendingTableGroup.ContourCurves.Count() > 0)
             {
-                foreach (var curve in part.BendingTableGroup.ContourCurves)
-                {
-                    if (curve.PolyLineCurve is null)
-                        continue;
+                curveList.AddRange(part.BendingTableGroup.ContourCurves);
+            }
+            if (part.GeneraMarkingDataGroup != null && part.GeneraMarkingDataGroup.ContourCurves.Count() > 0)
+            {
+                curveList.AddRange(part.GeneraMarkingDataGroup.ContourCurves);
+            }
 
-                    foreach (var point in curve.PolyLineCurve.Points)
-                    {
-                        double extAxis = techXToLaserPointExtAxis(point.X);
-                        if (extAxis < range.Min)
-                            range.Min = extAxis;
-                        if (extAxis > range.Max)
-                            range.Max = extAxis;
-                    }
+            bool gotCurveRage = false;
+            foreach (var curve in curveList)
+            {
+                if (curve.PolyLineCurve is null)
+                    continue;
+
+                foreach (var point in curve.PolyLineCurve.Points)
+                {
+                    double extAxis = techXToLaserPointExtAxis(point.X);
+                    if (extAxis < range.Min)
+                        range.Min = extAxis;
+                    if (extAxis > range.Max)
+                        range.Max = extAxis;
+                    gotCurveRage = true;
                 }
             }
-            else
+            if (!gotCurveRage)
             {
                 range.Min = part.DistanceInProfile;
                 range.Max = part.DistanceInProfile + part.Length;
@@ -1576,8 +1587,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 #else
             var measureRange = GetMeasurementRange(part);
             // 将工件坐标转换为轴坐标
-            float partMinAsixX = (float) GetPrintAxisValueFromTech(measureRange.Min, LaserParam.ZeroOffsetX);
-            float partMaxAsixX = (float) GetPrintAxisValueFromTech(measureRange.Max, LaserParam.ZeroOffsetX);
+            //float partMinAsixX = (float) GetPrintAxisValueFromTech(measureRange.Min, LaserParam.ZeroOffsetX);
+            //float partMaxAsixX = (float) GetPrintAxisValueFromTech(measureRange.Max, LaserParam.ZeroOffsetX);
+            float partMinAsixX = (float)(measureRange.Min - LaserParam.ZeroOffsetX);
+            float partMaxAsixX = (float)(measureRange.Max - LaserParam.ZeroOffsetX);
 #endif
             if (partMaxAsixX < partMinAsixX)
             {
