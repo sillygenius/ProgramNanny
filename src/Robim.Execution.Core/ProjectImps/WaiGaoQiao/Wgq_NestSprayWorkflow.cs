@@ -367,20 +367,60 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
     #region ExecuteMethod
 
-    private RDP.Pose _robotTcpWorld = RDP.Pose.CreateWithEuler(320.699, 894.160, 878.800, -90.524, 0.5, 89.852, true);
-
-    private System.Numerics.Matrix4x4 _matWorkpieceInWorld;
-    private System.Numerics.Matrix4x4 _matWorldInWorkpiece;
-    AdjustProcessParam _measurementData;
-    RDP.Pose _printPoseInWorkpiece;
-
-    RDP.Pose[] _laserPlanes;
-    RDP.Pose ToolTcp => _measurementData.RefSystem;
-
-    RDP.Pose GetRefSys(double x)
+    /// <summary>
+    /// 工艺坐标转点激光打点坐标系
+    /// </summary>
+    /// <param name="targetPoint"></param>
+    /// <returns></returns>
+    public RDP.TargetPoint TechToLaserPoint(RDP.TargetPoint targetPoint, PrintLineType lineType)
     {
-        return _measurementData.MeasurementPoints[0].Pose;
+        // y方向的补偿偏移值
+        double yCompOffset = 0;
+
+        var newTargetPoint = targetPoint.Clone();
+        //double remnentLen = Nest.Profile.RawLength - Nest.Profile.UsedLength;
+        double extAxis = Nest.Profile.RawLength - targetPoint.Pose.Position.X + LaserParam.ZeroOffsetX;// - remnentLen;
+        newTargetPoint.ExternalAxis.Add(extAxis);
+        //newTargetPoint.ExternalAxis.Add(0);
+        //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
+        // Y原点是腹板的中心点，方向朝向腹板边沿
+        double edgeY = Nest.Profile.WebProjectionWidth / 2;
+        double y = -(newTargetPoint.Pose.Position.Y + edgeY);
+
+        if (lineType == PrintLineType.装配线)
+        {
+            // 装配线安全距离为54mm, Y的0点坐标在腹板的中心
+            const double safeAssemblyLineDistance = 54;
+            double maxY = edgeY - safeAssemblyLineDistance;
+            if (y > maxY)
+            {
+                log.Warn($"装配线到腹板边沿距离为{y:F2}小于安全距离（{safeAssemblyLineDistance:F2}mm),强制使用安全距离。");
+                y = maxY;
+            }
+        }
+
+        y += yCompOffset;
+        double workpieceX = Nest.Profile.RawLength - targetPoint.Pose.Position.X;
+        double yError = ErrorCompensator.Instance.GetError(workpieceX);
+        log.Debug($"在工件X={workpieceX:F2}处：Y误差补偿值:{yError:F2}mm，RawLength={Nest.Profile.RawLength:F2}");
+        y += yError;
+
+        newTargetPoint.Pose = RDP.Pose.Create();
+        newTargetPoint.Pose.Position.Y = y;
+
+        if(lineType == PrintLineType.装配线)
+        {
+            // 装配线Z旋转-90度
+            newTargetPoint.Pose.Orientation = new Data.Math.Quaternion(0, 0, -0.7071, 0.7071);
+        }
+
+        log.Debug($"喷码工艺坐标:{targetPoint.Pose.ToStr()} ->点激光打点坐标系:{newTargetPoint.Pose.ToStr()}, 外部轴:{newTargetPoint.ExternalAxis:F2}");
+
+        return newTargetPoint;
     }
+
+    #region 旧版读取测量参数
+
 
     /// <summary>
     /// 从工件坐标到打印坐标
@@ -433,56 +473,23 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     //    return newTargetPoint;
     //}
 
-    /// <summary>
-    /// 工艺坐标转点激光打点坐标系
-    /// </summary>
-    /// <param name="targetPoint"></param>
-    /// <returns></returns>
-    public RDP.TargetPoint TechToLaserPoint(RDP.TargetPoint targetPoint, PrintLineType lineType)
+
+    RDP.Pose ToolTcp => _laserMeasuementParam.ToolTcp;
+
+#if false
+    private RDP.Pose _robotTcpWorld = RDP.Pose.CreateWithEuler(320.699, 894.160, 878.800, -90.524, 0.5, 89.852, true);
+
+    private System.Numerics.Matrix4x4 _matWorkpieceInWorld;
+    private System.Numerics.Matrix4x4 _matWorldInWorkpiece;
+    AdjustProcessParam _measurementData;
+    RDP.Pose _printPoseInWorkpiece;
+
+    RDP.Pose[] _laserPlanes;
+    RDP.Pose ToolTcp => _measurementData.RefSystem;
+
+    RDP.Pose GetRefSys(double x)
     {
-        // y方向的补偿偏移值
-        double yCompOffset = 0;
-
-        var newTargetPoint = targetPoint.Clone();
-        //double remnentLen = Nest.Profile.RawLength - Nest.Profile.UsedLength;
-        double extAxis = Nest.Profile.RawLength - targetPoint.Pose.Position.X + _measurementData.ZeroOffsetX;// - remnentLen;
-        newTargetPoint.ExternalAxis.Add(extAxis);
-        //newTargetPoint.ExternalAxis.Add(0);
-        //newTargetPoint.Pose.Position.X = _printPoseInWorkpiece.Position.X;
-        // Y原点是腹板的中心点，方向朝向腹板边沿
-        double edgeY = Nest.Profile.WebProjectionWidth / 2;
-        double y = -(newTargetPoint.Pose.Position.Y + edgeY);
-
-        if (lineType == PrintLineType.装配线)
-        {
-            // 装配线安全距离为54mm, Y的0点坐标在腹板的中心
-            const double safeAssemblyLineDistance = 54;
-            double maxY = edgeY - safeAssemblyLineDistance;
-            if (y > maxY)
-            {
-                log.Warn($"装配线到腹板边沿距离为{y:F2}小于安全距离（{safeAssemblyLineDistance:F2}mm),强制使用安全距离。");
-                y = maxY;
-            }
-        }
-
-        y += yCompOffset;
-        double workpieceX = Nest.Profile.RawLength - targetPoint.Pose.Position.X;
-        double yError = ErrorCompensator.Instance.GetError(workpieceX);
-        log.Debug($"在工件X={workpieceX:F2}处：Y误差补偿值:{yError:F2}mm，RawLength={Nest.Profile.RawLength:F2}");
-        y += yError;
-
-        newTargetPoint.Pose = RDP.Pose.Create();
-        newTargetPoint.Pose.Position.Y = y;
-
-        if(lineType == PrintLineType.装配线)
-        {
-            // 装配线Z旋转-90度
-            newTargetPoint.Pose.Orientation = new Data.Math.Quaternion(0, 0, -0.7071, 0.7071);
-        }
-
-        log.Debug($"喷码工艺坐标:{targetPoint.Pose.ToStr()} ->点激光打点坐标系:{newTargetPoint.Pose.ToStr()}, 外部轴:{newTargetPoint.ExternalAxis:F2}");
-
-        return newTargetPoint;
+        return _measurementData.MeasurementPoints[0].Pose;
     }
 
 
@@ -546,6 +553,10 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     }
 
 
+
+#endif
+    #endregion 旧版读取测量参数
+
     /// <summary>
     /// 根据点激光的测量数据分割线段
     /// </summary>
@@ -553,7 +564,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     /// <returns></returns>
     RDP.Process SplitLineByLaserData(RDP.ArmExecutionData exeData)
     {
-        var groupsDict = _measurementData.MeasurementPoints.ToDictionary(
+        var groupsDict = LaserPlanes.ToDictionary(
             p => p.ExternalAixs,
             p => new RDP.ArmExecutionData()
             {
@@ -612,8 +623,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         float safeUpZ = 100f;
         var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
 
-        var adustParam = ReadAdjustProcessParam();
-        InitParam(adustParam);
+        //var adustParam = ReadAdjustProcessParam();
+        //InitParam(adustParam);
 
         // 生成逆直线后处理的需求聊天记录
         // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ%2F42FisFgAM%3D
@@ -712,8 +723,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                     armExecutionData.TargetPoint.AddRange(t);
 
                     //armExecutionData.RefSys = _measurementData.WorkpieceOriginPose;
-                    armExecutionData.RefSys = GetRefSys(0);
-
+                    //armExecutionData.RefSys = GetRefSys(0);
                     armExecutionData.Tools = ToolTcp;
                     //armExecutionData.RefSys = RDP.Pose.Create();
                 }
@@ -927,6 +937,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
         var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
 
+        LaserPlanes.Clear();
         for (int i = 0; i < rangeList.Count; i++)
         {
             log.Info($"画线点激光测量{i + 1}/{rangeList.Count}");
@@ -953,11 +964,19 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             var laserPose = printRobot.RpRobotInterface.ReadVarPose("PR[375]");
             log.Debug($"点激光平面={laserPose.ToStr()}");
             var laeerExtAxis = ReadRobotFloat("R[375]", "当前点激光打点外部轴值");
+
+            LaserPlanes.Add(new MeasurementWayPoint
+            {
+                Pose = laserPose,
+                ExternalAixs = laeerExtAxis,
+                FaceType = FaceType.Web
+            });
+
         }
         return ActivityResult.Completed;
     }
 
 
-    #endregion ExecuteMethod
+#endregion ExecuteMethod
 
     }
