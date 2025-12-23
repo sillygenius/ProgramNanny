@@ -904,7 +904,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         for (int i = 0; i < columnRange?.Count; i++)
         {
             var r = columnRange[i];
-            log.Debug($"立柱[{i + 1}/{columnRange.Count}]: {r.Min:F2} - {r.Max:F2}, Length={r.Length:F2}");
+            //log.Debug($"立柱[{i + 1}/{columnRange.Count}]: {r.Min:F2} - {r.Max:F2}, Length={r.Length:F2}");
         }
         var groups = new List<List<Robim.Data.Common.Range>>
         {
@@ -929,11 +929,11 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             showRangeIndex: true,
             reverseAxis: true   // 👈 反向
             );
-        Console.WriteLine("");
-        Console.WriteLine(text);
+        //Console.WriteLine("");
+        //Console.WriteLine(text);
         string dumpFilePath = DumpHelper.GetDumpFilePath("LaserMeasurementRange.txt", false);
         System.IO.File.WriteAllText(dumpFilePath, text);
-
+        log.Info($"测量分布图保存到文件:{dumpFilePath}");
 
         //log.Warn("不执行，先测试计算结果 。。。。");
         //return ActivityResult.Completed;
