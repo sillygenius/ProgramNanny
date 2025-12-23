@@ -695,7 +695,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                         //point.Pose.Position.Y /= 2; // 先把尺寸减半为了测试
 
                         point.Velocity = 100;
-                        point.Cnt = -1; // FINE
+                        //point.Cnt = -1; // FINE
+                        point.Cnt = 100;
                         // 定制生成的后处理
                         //point.ArmOffset = ArmOffset.Create(ArmOffsetRefType.Tool, ArmOffsetScopeType.SinglePoint, 58);
 
@@ -764,6 +765,10 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             firstTarget = firstExeData.TargetPoint.First();
             lastTarget = lastExeData.TargetPoint.Last();
+            firstTarget.Cnt = -1; // FINE
+            lastTarget.Cnt = -1; // FINE
+
+            firstTarget.Pose.Position.Z += safeUpZ;
 
             if (null == firstTarget || null == lastTarget)
                 return null;
@@ -785,7 +790,6 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             // 抬高到安全高度
             var firstTargetRightUp = firstTargetRight100mm.Clone();
-            firstTargetRightUp.Pose.Position.Z += safeUpZ;
             var lastTargetLeftUp = lastTargetLeft100mm.Clone();
             lastTargetLeftUp.Pose.Position.Z += safeUpZ;
 
