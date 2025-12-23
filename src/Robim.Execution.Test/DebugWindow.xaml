@@ -257,6 +257,7 @@
                         <Button Content="端面测量" Background="LightPink" Click="btnInkjetPrintTest_Click"/>
                         <Button Content="零件喷码" Background="LightBlue" Click="btnInkjetPrintTest_Click"/>
                         <Button Content="点激光测量" Background="Yellow" Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="删除激光参数文件" Background="PaleVioletRed" Click="btnInkjetPrintTest_Click"/>
                         <Button Content="画逆直线" Background="LightBlue" Click="btnInkjetPrintTest_Click"/>
                         <Button Content="画装配线" Background="LightCoral" Click="btnInkjetPrintTest_Click"/>
                         <Button Content="按索引画直线" Background="SteelBlue" Click="btnInkjetPrintTest_Click"/>

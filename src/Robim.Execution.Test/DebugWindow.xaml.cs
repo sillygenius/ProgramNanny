@@ -1599,6 +1599,10 @@ namespace Robim.Execution.Test
                     //nestSprayWorkflow.ReadAdjustProcessParam();
                     await nestSprayWorkflowWGQ.LaserMeasurement();
                     break;
+                case "删除激光参数文件":
+                    if(MessageBox.Show("确定删除激光参数文件吗？", "您确定？", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+                    nestSprayWorkflow.RemoveLaserMeasurementParam();
+                    break;
                 case "板卡连续打印":
                     //printer.StopPrint();
                     printer.PrintMethodContinuous();

@@ -1,4 +1,5 @@
 ﻿using NPOI.Util;
+using Robim.Data;
 using Robim.Data.Common;
 using Robim.Data.Geometry;
 using Robim.Data.Math.Old;
@@ -474,7 +475,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     //}
 
 
-    RDP.Pose ToolTcp => _laserMeasuementParam.ToolTcp;
+    RDP.Pose ToolTcp => _laserMeasurementParam.ToolTcp;
 
 #if false
     private RDP.Pose _robotTcpWorld = RDP.Pose.CreateWithEuler(320.699, 894.160, 878.800, -90.524, 0.5, 89.852, true);
@@ -903,7 +904,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         for (int i = 0; i < columnRange?.Count; i++)
         {
             var r = columnRange[i];
-            log.Debug($"立柱[{i + 1}/{columnRange.Count}]: {r.Min:F2} - {r.Max:F2}, Length={r.Length:F2}");
+            //log.Debug($"立柱[{i + 1}/{columnRange.Count}]: {r.Min:F2} - {r.Max:F2}, Length={r.Length:F2}");
         }
         var groups = new List<List<Robim.Data.Common.Range>>
         {
@@ -928,8 +929,11 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             showRangeIndex: true,
             reverseAxis: true   // 👈 反向
             );
-        Console.WriteLine("");
-        Console.WriteLine(text);
+        //Console.WriteLine("");
+        //Console.WriteLine(text);
+        string dumpFilePath = DumpHelper.GetDumpFilePath("LaserMeasurementRange.txt", false);
+        System.IO.File.WriteAllText(dumpFilePath, text);
+        log.Info($"测量分布图保存到文件:{dumpFilePath}");
 
         //log.Warn("不执行，先测试计算结果 。。。。");
         //return ActivityResult.Completed;
