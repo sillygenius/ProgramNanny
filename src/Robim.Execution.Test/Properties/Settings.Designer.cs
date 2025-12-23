@@ -51,6 +51,9 @@ namespace Robim.Execution.Test.Properties {
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         public global::System.Windows.WindowState WindowState {
             get {
+                var v = this["WindowState"];
+                if (v == null)
+                    return global::System.Windows.WindowState.Normal;
                 return ((global::System.Windows.WindowState)(this["WindowState"]));
             }
             set {
