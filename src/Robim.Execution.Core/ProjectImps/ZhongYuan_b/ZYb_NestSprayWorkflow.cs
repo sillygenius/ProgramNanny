@@ -53,9 +53,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             LaserMeasuementParam? config = null;
             if (System.IO.File.Exists(configFilePath))
             {
-                bool bRet = RP.Common.Json.JsonExtension.FromJsonFile(this, configFilePath);
-                if (bRet)
+                //ToolTcp = Pose.Create();
+                //bool bRet = RP.Common.Json.JsonExtension.FromJsonFile(this, configFilePath);
+                config = RP.Common.Json.JsonExtension.FromJsonFile<LaserMeasuementParam>(configFilePath);
+                if (null != config)
                 {
+                    this = config.Value;
                     //log.Info($"喷码点激光读取配置:[{configFilePath}]成功。");
                     return true;
                 }
@@ -90,11 +93,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         public virtual float PartLengthThreshold => 500f;
 
         // 点激光测量参数
-        protected LaserMeasuementParam _laserMeasuementParam = new LaserMeasuementParam();
+        protected LaserMeasuementParam _laserMeasurementParam = new LaserMeasuementParam();
         /// <summary>
         /// 点激光测量参数
         /// </summary>
-        public LaserMeasuementParam LaserParam => _laserMeasuementParam;
+        public LaserMeasuementParam LaserParam => _laserMeasurementParam;
 
         public List<MeasurementWayPoint> LaserPlanes = new List<MeasurementWayPoint>();     // 测量点平面信息
 
@@ -1354,7 +1357,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
 
             string measureParamFileName = LaserMeasuementParam.GetConfigFilePath();
-            if(_laserMeasuementParam.Load(measureParamFileName))
+            if(_laserMeasurementParam.Load(measureParamFileName))
             {
                 log.Debug($"点激光测量参数读取成功:{measureParamFileName}");
             }
@@ -1362,33 +1365,33 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             {
                 log.Warn($"点激光测量参数读取失败:{measureParamFileName}，从喷码机器人重新获取！");
 
-                _laserMeasuementParam.ToolTcp = printRobot.RpRobotInterface.ReadVarPose($"PR[227]");
-                log.Debug($"读取喷码机器人PR[227]工具头TCP:{_laserMeasuementParam.ToolTcp.ToStr()}");
+                _laserMeasurementParam.ToolTcp = printRobot.RpRobotInterface.ReadVarPose($"PR[227]");
+                log.Debug($"读取喷码机器人PR[227]工具头TCP:{_laserMeasurementParam.ToolTcp.ToStr()}");
 
-                _laserMeasuementParam.PreferInterval = ReadRobotFloat("R[377]", "点激光打点推荐间隔");
-                _laserMeasuementParam.MinInterval = ReadRobotFloat("R[364]", "点激光打点最小间隔");
-                _laserMeasuementParam.MaxInterval = ReadRobotFloat("R[365]", "点激光打点最大间隔");
-                _laserMeasuementParam.ColumnRangeExpansion = ReadRobotFloat("R[366]", "立柱碰撞区间膨胀值");
-                _laserMeasuementParam.MinAxisX = ReadRobotFloat("R[367]", "左端极限外部轴");
-                _laserMeasuementParam.MaxAxisX = ReadRobotFloat("R[368]", "右端极限外部轴");
-                _laserMeasuementParam.PreferGroupInterval = ReadRobotFloat("R[376]", "测量平面推荐间距");
-                _laserMeasuementParam.MinGroupInterval = ReadRobotFloat("R[371]", "测量平面最小间距");
-                _laserMeasuementParam.MaxGroupInterval = ReadRobotFloat("R[372]", "测量平面最大间距");
+                _laserMeasurementParam.PreferInterval = ReadRobotFloat("R[377]", "点激光打点推荐间隔");
+                _laserMeasurementParam.MinInterval = ReadRobotFloat("R[364]", "点激光打点最小间隔");
+                _laserMeasurementParam.MaxInterval = ReadRobotFloat("R[365]", "点激光打点最大间隔");
+                _laserMeasurementParam.ColumnRangeExpansion = ReadRobotFloat("R[366]", "立柱碰撞区间膨胀值");
+                _laserMeasurementParam.MinAxisX = ReadRobotFloat("R[367]", "左端极限外部轴");
+                _laserMeasurementParam.MaxAxisX = ReadRobotFloat("R[368]", "右端极限外部轴");
+                _laserMeasurementParam.PreferGroupInterval = ReadRobotFloat("R[376]", "测量平面推荐间距");
+                _laserMeasurementParam.MinGroupInterval = ReadRobotFloat("R[371]", "测量平面最小间距");
+                _laserMeasurementParam.MaxGroupInterval = ReadRobotFloat("R[372]", "测量平面最大间距");
 
-                _laserMeasuementParam.SupportColumnXRange.Clear();
+                _laserMeasurementParam.SupportColumnXRange.Clear();
                 for (int i = 0; i < 26; i++)
                 {
                     float min = ReadRobotFloat($"R[{310 + i * 2}]", $"第{i + 1}段立柱左侧");
                     float max = ReadRobotFloat($"R[{310 + i * 2 + 1}]", $"第{i + 1}段立柱右侧");
                     if (max > min)
-                        _laserMeasuementParam.SupportColumnXRange.Add(new Data.Common.Range(min, max));
+                        _laserMeasurementParam.SupportColumnXRange.Add(new Data.Common.Range(min, max));
                     else
                     {
                         log.Warn($"左边值{min:F2}大于右边{max:F2}了，这条数据无效了");
                     }
                 }
 
-                if(_laserMeasuementParam.Save(measureParamFileName))
+                if(_laserMeasurementParam.Save(measureParamFileName))
                 {
                     log.Debug($"点激光测量参数保存成功:{measureParamFileName}");
                 }
@@ -1397,9 +1400,28 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     log.Error($"点激光测量参数保存失败:{measureParamFileName}");
                 }
             }
-            _laserMeasuementParam.ZeroOffsetX = ReadRobotFloat("R[369]", "端面寻找值");
+            _laserMeasurementParam.ZeroOffsetX = ReadRobotFloat("R[369]", "端面寻找值");
         }
 
+        /// <summary>
+        /// 删除喷码机器人点激光测量参数文件
+        /// </summary>
+        /// <returns></returns>
+        public bool RemoveLaserMeasurementParam()
+        {
+            string measureParamFileName = LaserMeasuementParam.GetConfigFilePath();
+            try
+            {
+                System.IO.File.Delete(measureParamFileName);
+                log.Info($"删除喷码机器人点激光测量参数文件：{measureParamFileName}成功。");
+            }
+            catch(Exception ex)
+            {
+                log.Error($"删除喷码机器人点激光测量参数文件：{measureParamFileName}失败！");
+                return false;
+            }
+            return true;
+        }
 
         /// <summary>
         /// 根据画线坐标得到每个零件的测量范围
@@ -1562,7 +1584,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         public virtual async Task<List<Robim.Data.Common.Range>> GetPartMeasurementRange(Part part)
         {
             // 端面寻找值（当前基准坐标时端面值）
-            //double zeroOffsetX = _laserMeasuementParam.ZeroOffsetX;
+            //double zeroOffsetX = _laserMeasurementParam.ZeroOffsetX;
 
             //float minInterval = 10f;        // 点激光打点最小间隔
             //float preferInterval = 100f;    // 点激光打点推荐间隔
@@ -1631,7 +1653,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             double? mStart = partMinAsixX;   // 第一测量点
             double? mEnd = null;  // 第二测量点（一共开始结束两个测量点)
-
+            Robim.Data.Common.Range? lastMeasureRange = null;
             // 在一个测量空间内生成测量组
             // 如果一个测量点都没有合适的，则返回失败
             var getMeasureGroup = (Robim.Data.Common.Range r) =>
@@ -1646,8 +1668,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         double mMinStart = mEnd.Value + LaserParam.MinGroupInterval;
                         double mMaxStart = mEnd.Value + LaserParam.MaxGroupInterval;
                         double mPreferStart = mEnd.Value + LaserParam.PreferGroupInterval;
+
+                        // 如果组范围的最远点也小于本段开始点，那么就从本段开始点测量（作为第一个测量点）
+                        if(mMaxStart < r.Min)
+                        {
+                            mStart = r.Min;
+                            mEnd = null;    // 需要查找第二个测量点
+                            bFind = true;
+                        }
                         // 如果在本区域找到可用测量点
-                        if (r.TryGetClosestInOverlap(mMinStart, mMaxStart, mPreferStart, out double mActrualStart))
+                        else if (r.TryGetClosestInOverlap(mMinStart, mMaxStart, mPreferStart, out double mActrualStart))
                         {
                             mStart = mActrualStart;
                             mEnd = null;    // 需要查找第二个测量点
@@ -1668,11 +1698,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     double mMaxEnd = mStart.Value + LaserParam.MaxInterval;
                     double mPreferEnd = mStart.Value + LaserParam.PreferInterval;
 
+                    // 第二个测量点的最大要求小于本组范围的最小值，那么就放弃本段测量点
+                    if (mMaxEnd < r.Min)
+                    {
+                        mEnd = mStart;
+                        mStart = null;
+                        bFind = true;
+                    }
                     // 如果在本区域找到可用测量点
-                    if (r.TryGetClosestInOverlap(mMinEnd, mMaxEnd, mPreferEnd, out double mActrualEnd))
+                    else if (r.TryGetClosestInOverlap(mMinEnd, mMaxEnd, mPreferEnd, out double mActrualEnd))
                     {
                         mEnd = mActrualEnd;
-                        rangeList.Add(new Data.Common.Range(mStart.Value, mEnd.Value));
+                        lastMeasureRange = new Data.Common.Range(mStart.Value, mEnd.Value);
+                        rangeList.Add(lastMeasureRange);
                         mStart = null;  // 需要查找第一个测量点
                         bFind = true;
                     }

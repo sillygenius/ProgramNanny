@@ -1,4 +1,5 @@
 ﻿using NPOI.Util;
+using Robim.Data;
 using Robim.Data.Common;
 using Robim.Data.Geometry;
 using Robim.Data.Math.Old;
@@ -474,7 +475,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     //}
 
 
-    RDP.Pose ToolTcp => _laserMeasuementParam.ToolTcp;
+    RDP.Pose ToolTcp => _laserMeasurementParam.ToolTcp;
 
 #if false
     private RDP.Pose _robotTcpWorld = RDP.Pose.CreateWithEuler(320.699, 894.160, 878.800, -90.524, 0.5, 89.852, true);
@@ -930,6 +931,9 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             );
         Console.WriteLine("");
         Console.WriteLine(text);
+        string dumpFilePath = DumpHelper.GetDumpFilePath("LaserMeasurementRange.txt", false);
+        System.IO.File.WriteAllText(dumpFilePath, text);
+
 
         //log.Warn("不执行，先测试计算结果 。。。。");
         //return ActivityResult.Completed;
