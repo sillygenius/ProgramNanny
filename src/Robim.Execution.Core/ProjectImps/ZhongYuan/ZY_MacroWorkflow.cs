@@ -467,8 +467,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             var leftFirePose = activityContext.HasParam("LeftFirePose") ? activityContext.GetParam<Pose>("LeftFirePose") : null;
             var rightFirePose = activityContext.HasParam("RightFirePose") ? activityContext.GetParam<Pose>("RightFirePose") : null;
 
-            var userFramePose = activityContext.HasParam("UserFramePose") ? activityContext.GetParam<Pose>("UserFramePose") : null;
-            var worldFramePose = activityContext.HasParam("WorldFramePose") ? activityContext.GetParam<Pose>("WorldFramePose") : null;
+            var ideaMidPoint = activityContext.HasParam("IdeaMidPoint") ? activityContext.GetParam<Pose>("IdeaMidPoint") : null;
+            var actualMidPoint = activityContext.HasParam("ActualMidPoint") ? activityContext.GetParam<Pose>("ActualMidPoint") : null;
+            var ideaBottomPoint = activityContext.HasParam("IdeaBottomPoint") ? activityContext.GetParam<Pose>("IdeaBottomPoint") : null;
+            var actualBottomPoint = activityContext.HasParam("ActualBottomPoint") ? activityContext.GetParam<Pose>("ActualBottomPoint") : null;
 
             var robot = activityContext.Executor.CutRobot;
 
@@ -485,7 +487,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
             var laserProcess = activityContext.Data.LaserMeasurementProcess.Clone();
             //对点激光补偿进行二次补偿
-            SecondaryYZCompensation(userFramePose, worldFramePose, leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
+            SecondaryYZCompensation(ideaMidPoint, actualMidPoint, ideaBottomPoint, actualBottomPoint,
+                leftFirePose, rightFirePose, ref leftPose, ref midPoseQueue, ref bottomPoseQueue, ref rightPose, workeProcess);
             switch (this.Nest?.Profile.Type)
             {
                 case Profile.Types.ShapeType.U:
@@ -627,9 +630,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 midDalue = (midFirePointCutExternalAxis[0] - midFirePointLaserExternalAxis[0]) / 100;
             if (rightFirePointCutExternalAxis?.Count > 0 && rightFirePointLaserExternalAxis?.Count > 0)
                 rightDalue = (rightFirePointCutExternalAxis[0] - rightFirePointLaserExternalAxis[0]) / 100;
-            if (bottomFirePointCutExternalAxis?.Count > 0 && midFirePointCutExternalAxis?.Count > 0)
-                bottomDalue = (bottomFirePointCutExternalAxis[0] - midFirePointCutExternalAxis[0]) / 100;
-            return (leftDalue, midDalue, rightDalue, bottomDalue + midDalue);
+            if (bottomFirePointCutExternalAxis?.Count > 0 && bottomFirePointLaserExternalAxis?.Count > 0)
+                bottomDalue = (bottomFirePointCutExternalAxis[0] - bottomFirePointLaserExternalAxis[0]) / 100;
+            return (leftDalue, midDalue, rightDalue, bottomDalue);
         }
 
         private static void GetLaserPathExternalAxis(RDP.Process laserProcess, out Google.Protobuf.Collections.RepeatedField<double>? leftFirePointLaserExternalAxis, out Google.Protobuf.Collections.RepeatedField<double>? midFirePointLaserExternalAxis, out Google.Protobuf.Collections.RepeatedField<double>? rightFirePointLaserExternalAxis, out Google.Protobuf.Collections.RepeatedField<double>? bottomFirePointLaserExternalAxis)
@@ -657,8 +660,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         /// <param name="rightPose"></param>
         /// <param name="workeProcess"></param>
         /// <exception cref="Exception"></exception>
-        private void SecondaryYZCompensation(Pose? userFramePose,
-                                                Pose? worldFramePose,
+        private void SecondaryYZCompensation(Pose? ideaMidPoint, Pose? actualMidPoint,
+                                                Pose? ideaBottomPoint, Pose? actualBottomPoint,
                                                 Pose? leftFirePose,
                                                 Pose? rightFirePose,
                                                 ref Pose? leftPose,
@@ -844,9 +847,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     {
                         if (midPose != null)
                         {
-                            var userFramePoseFromWorld = ChangeToUserFrame(worldFramePose, midPose);
-                            var deltY = userFramePoseFromWorld.Position.Y - userFramePose.Position.Y;
-                            var deltZ = userFramePoseFromWorld.Position.Z - userFramePose.Position.Z;
+                            var userFramePoseFromWorld = ChangeToUserFrame(actualMidPoint, midPose);
+                            var deltY = userFramePoseFromWorld.Position.Y - ideaMidPoint.Position.Y;
+                            var deltZ = userFramePoseFromWorld.Position.Z - ideaMidPoint.Position.Z;
                             midPose.Position.Y -= deltY;
                             midPose.Position.Z -= deltZ;
                             CheckDeltValue(deltY);
@@ -860,9 +863,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     {
                         if (bottomPose != null)
                         {
-                            var userFramePoseFromWorld = ChangeToUserFrame(worldFramePose, bottomPose);
-                            var deltY = userFramePoseFromWorld.Position.Y - userFramePose.Position.Y;
-                            var deltZ = userFramePoseFromWorld.Position.Z - userFramePose.Position.Z;
+                            var userFramePoseFromWorld = ChangeToUserFrame(actualBottomPoint, bottomPose);
+                            var deltY = userFramePoseFromWorld.Position.Y - ideaBottomPoint.Position.Y;
+                            var deltZ = userFramePoseFromWorld.Position.Z - ideaBottomPoint.Position.Z;
                             bottomPose.Position.Y -= deltY;
                             bottomPose.Position.Z -= deltZ;
                             CheckDeltValue(deltY);
