@@ -1038,29 +1038,29 @@ public class NestPlanner
             var curMacroFirstJointState = adjustedMacroProcess.GetSimulationFirstJointState();
             var curMacroLastJointState = adjustedMacroProcess.GetSimulationLastJointState();
             //起始轴值点和终点的单位转换，弧度转角度，米转毫米
-            //var convertedFirstPositions = new List<double>();
+            var convertedFirstPositions = new List<double>();
             var convertedLastPositions = new List<double>();
-            //for (int i = 0; i < curMacroFirstJointState.Position.Count; i++)
-            //{
-            //    var jointName = curMacroFirstJointState.Name[i];
-            //    var originalValue = curMacroFirstJointState.Position[i];
+            for (int i = 0; i < curMacroFirstJointState.Position.Count; i++)
+            {
+                var jointName = curMacroFirstJointState.Name[i];
+                var originalValue = curMacroFirstJointState.Position[i];
 
-            //    if (jointName.Contains("mover_joint"))
-            //    {
-            //        // 小车推料：米转毫米
-            //        convertedFirstPositions.Add(originalValue * 1000);
-            //    }
-            //    else if (jointName.Contains("slider_joint"))
-            //    {
-            //        // 外部轴：米转毫米
-            //        convertedFirstPositions.Add(originalValue * 1000);
-            //    }
-            //    else
-            //    {
-            //        // 旋转关节：弧度转角度
-            //        convertedFirstPositions.Add(originalValue * (180 / Math.PI));
-            //    }
-            //}
+                if (jointName.Contains("mover_joint"))
+                {
+                    // 小车推料：米转毫米
+                    convertedFirstPositions.Add(originalValue * 1000);
+                }
+                else if (jointName.Contains("slider_joint"))
+                {
+                    // 外部轴：米转毫米
+                    convertedFirstPositions.Add(originalValue * 1000);
+                }
+                else
+                {
+                    // 旋转关节：弧度转角度
+                    convertedFirstPositions.Add(originalValue * (180 / Math.PI));
+                }
+            }
 
 
 
@@ -1097,28 +1097,30 @@ public class NestPlanner
 
             if (previousMacroLastJointState != null)
             {
-                previousMacroLastJointState.RadiansToDegrees();
+                //previousMacroLastJointState.RadiansToDegrees();
+                //test
+                //var test = previousMacroLastJointState.RadiansToDegrees();
 
-                //// 单位转换，弧度转角度，米转毫米
-                //for (int i = 0; i < previousMacroLastJointState.Position.Count; i++)
-                //{
-                //    var jointName = previousMacroLastJointState.Name[i];
-                //    if (jointName.Contains("mover_joint"))
-                //    {
-                //        // 小车推料，米转毫米
-                //        previousMacroLastJointState.Position[i] *= 1000;
-                //    }
-                //    else if (jointName.Contains("slider_joint"))
-                //    {
-                //        // 外部轴：米转毫米
-                //        previousMacroLastJointState.Position[i] *= 1000;
-                //    }
-                //    else
-                //    {
-                //        // 弧度转角度
-                //        previousMacroLastJointState.Position[i] *= (180 / Math.PI);
-                //    }
-                //}               
+                // 单位转换，弧度转角度，米转毫米
+                for (int i = 0; i < previousMacroLastJointState.Position.Count; i++)
+                {
+                    var jointName = previousMacroLastJointState.Name[i];
+                    if (jointName.Contains("mover_joint"))
+                    {
+                        // 小车推料，米转毫米
+                        previousMacroLastJointState.Position[i] *= 1000;
+                    }
+                    else if (jointName.Contains("slider_joint"))
+                    {
+                        // 外部轴：米转毫米
+                        previousMacroLastJointState.Position[i] *= 1000;
+                    }
+                    else
+                    {
+                        // 弧度转角度
+                        previousMacroLastJointState.Position[i] *= (180 / Math.PI);
+                    }
+                }
             }
 
 
@@ -1126,12 +1128,12 @@ public class NestPlanner
 
             // 创建当前宏的上一个过渡段的ArmP2P，目标点为当前宏的起始轴值点
 
-            ProcArmP2P previousProcArmP2P = new ProcArmP2P(curMacroFirstJointState, true);
+            //ProcArmP2P previousProcArmP2P = new ProcArmP2P(curMacroFirstJointState, true);
 
-            //var previousProcArmP2P = new ProcArmP2P
-            //{
-            //    Positions = { convertedFirstPositions },
-            //};
+            var previousProcArmP2P = new ProcArmP2P
+            {
+                Positions = { convertedFirstPositions },
+            };
 
             previousMacroLastWaypointProcess = new RDP.Process
             {
@@ -1155,7 +1157,7 @@ public class NestPlanner
                 Process = previousMacroLastWaypointProcess
             };
             log.Info($"开始规划过渡段：{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}");
-            //DumpHelper.DumpMsg(previousMacroLastWaypointProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn.json", true);
+            DumpHelper.DumpMsg(previousMacroLastWaypointProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn.json", true);
 
             #endregion
 
@@ -1167,6 +1169,10 @@ public class NestPlanner
                 Project = continuousProjectIn,
                 StartJointState = previousMacroLastJointState ?? Robim.Device.Robot.RobotPlannerCfg.StartJointState
             };
+
+            DumpHelper.DumpMsg(convertedFirstPositions, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_TargetJoint.json", true);
+            DumpHelper.DumpMsg(continuousPlanRequest.StartJointState, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_startJoint.json", true);
+
             // 调用委托执行规划
             var continuousStartProjectResult = await planLogic(continuousPlanRequest);
 
@@ -1178,7 +1184,7 @@ public class NestPlanner
             }
 
             var continuousStartProcessResult = continuousStartProjectResult.Process;
-            //DumpHelper.DumpMsg(continuousStartProcessResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continiousPOut.json", true);
+            DumpHelper.DumpMsg(continuousStartProcessResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continiousPOut.json", true);
             if (continuousStartProcessResult != null)
             {
                 log.Info($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}的过渡段已规划完成");
@@ -1282,27 +1288,27 @@ public class NestPlanner
 
                     if (curMacroLastJointState != null)
                     {
-                        curMacroLastJointState.RadiansToDegrees();
-                        //// 单位转换，弧度转角度，米转毫米
-                        //for (int i = 0; i < curMacroLastJointState.Position.Count; i++)
-                        //{
-                        //    var jointName = curMacroLastJointState.Name[i];
-                        //    if (jointName.Contains("mover_joint"))
-                        //    {
-                        //        // 小车推料，米转毫米
-                        //        curMacroLastJointState.Position[i] *= 1000;
-                        //    }
-                        //    else if (jointName.Contains("slider_joint"))
-                        //    {
-                        //        // 外部周，米转毫米
-                        //        curMacroLastJointState.Position[i] *= 1000;
-                        //    }
-                        //    else
-                        //    {
-                        //        // 弧度转角度
-                        //        curMacroLastJointState.Position[i] *= (180 / Math.PI);
-                        //    }
-                        //}
+                        //curMacroLastJointState.RadiansToDegrees();
+                        // 单位转换，弧度转角度，米转毫米
+                        for (int i = 0; i < curMacroLastJointState.Position.Count; i++)
+                        {
+                            var jointName = curMacroLastJointState.Name[i];
+                            if (jointName.Contains("mover_joint"))
+                            {
+                                // 小车推料，米转毫米
+                                curMacroLastJointState.Position[i] *= 1000;
+                            }
+                            else if (jointName.Contains("slider_joint"))
+                            {
+                                // 外部周，米转毫米
+                                curMacroLastJointState.Position[i] *= 1000;
+                            }
+                            else
+                            {
+                                // 弧度转角度
+                                curMacroLastJointState.Position[i] *= (180 / Math.PI);
+                            }
+                        }
                     }
 
                     //目标点的小车推料值是当前宏的最后一刀的小车推料值，不需要单位转换了
@@ -1378,27 +1384,27 @@ public class NestPlanner
                     curMacroLastJointState = adjustedMacroProcess.GetSimulationLastJointState();
                     if (curMacroLastJointState != null)
                     {
-                        curMacroLastJointState.RadiansToDegrees();
-                        //// 单位转换，弧度转角度，米转毫米
-                        //for (int i = 0; i < curMacroLastJointState.Position.Count; i++)
-                        //{
-                        //    var jointName = curMacroLastJointState.Name[i];
-                        //    if (jointName.Contains("mover_joint"))
-                        //    {
-                        //        // 小车推料，米转毫米
-                        //        curMacroLastJointState.Position[i] *= 1000;
-                        //    }
-                        //    else if (jointName.Contains("slider_joint"))
-                        //    {
-                        //        // 外部周，米转毫米
-                        //        curMacroLastJointState.Position[i] *= 1000;
-                        //    }
-                        //    else
-                        //    {
-                        //        // 弧度转角度
-                        //        curMacroLastJointState.Position[i] *= (180 / Math.PI);
-                        //    }
-                        //}
+                        //curMacroLastJointState.RadiansToDegrees();
+                        // 单位转换，弧度转角度，米转毫米
+                        for (int i = 0; i < curMacroLastJointState.Position.Count; i++)
+                        {
+                            var jointName = curMacroLastJointState.Name[i];
+                            if (jointName.Contains("mover_joint"))
+                            {
+                                // 小车推料，米转毫米
+                                curMacroLastJointState.Position[i] *= 1000;
+                            }
+                            else if (jointName.Contains("slider_joint"))
+                            {
+                                // 外部周，米转毫米
+                                curMacroLastJointState.Position[i] *= 1000;
+                            }
+                            else
+                            {
+                                // 弧度转角度
+                                curMacroLastJointState.Position[i] *= (180 / Math.PI);
+                            }
+                        }
                     }
 
                     //目标点应该是默认的起始点，不需要单位转换了
