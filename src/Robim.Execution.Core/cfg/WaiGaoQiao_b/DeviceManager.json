@@ -12,7 +12,7 @@
 			"name": "robot",
 			"connection_info": {
 				"type": "IPV4",
-				"address": "192.168.100.16",
+				"address": "192.168.111.50",
 				"port": 11002,
 				"account": "anonymous",
 				"password": ""
@@ -167,7 +167,7 @@
 			"name": "plc",
 			"connection_info": {
 				"type": "IPV4",
-				"address": "opc.tcp://192.168.100.10:4840",
+				"address": "opc.tcp://192.168.111.10:4840",
 				"port": 0,
 				"account": "",
 				"password": ""
@@ -312,7 +312,7 @@
 				"password": ""
 			},
 			"description": "",
-			"sub_type": "ProfileCuttingRobot",
+			"sub_type": "SimRobot",
 			"robot": {
 				"brand": "fanuc",
 				"model": "kr210",
