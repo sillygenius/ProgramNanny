@@ -1733,6 +1733,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                             continue;
                         }
                         Pose pose = targetPoint.Pose;
+                        targetPoint.Velocity = 200;
                         string[] distanceRNumber = targetPoint.Paramters.First(x => x.Name == "DistanceRNumber").Value.Split(",");
                         string[] positionPRNumber = targetPoint.Paramters.First(x => x.Name == "PositionPRNumber").Value.Split(",");
                         foreach (var addr in distanceRNumber)
