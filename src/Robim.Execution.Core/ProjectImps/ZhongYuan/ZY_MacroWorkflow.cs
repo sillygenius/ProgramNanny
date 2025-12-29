@@ -1727,13 +1727,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     //清除之前的数据
                     foreach (var targetPoint in collectExecutionData.TargetPoint)
                     {
+                        targetPoint.Velocity = 200;
                         string isMeasurementPoint = targetPoint.Paramters.First(x => x.Name == "IsMeasurementPoint").Value;
                         if (isMeasurementPoint == "False")
                         {
                             continue;
                         }
                         Pose pose = targetPoint.Pose;
-                        targetPoint.Velocity = 200;
                         string[] distanceRNumber = targetPoint.Paramters.First(x => x.Name == "DistanceRNumber").Value.Split(",");
                         string[] positionPRNumber = targetPoint.Paramters.First(x => x.Name == "PositionPRNumber").Value.Split(",");
                         foreach (var addr in distanceRNumber)
