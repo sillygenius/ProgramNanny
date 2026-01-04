@@ -384,8 +384,8 @@
 				],
 				"UToolNum": "1",
 				"UFrameNum": "3",
-				"ToolPRAddr": 52,
-				"FramePRAddr": 51,
+				"ToolPRAddr": 59,
+				"FramePRAddr": 58,
 				"joint_groups": [
 					{
 						"group_id": 1,
