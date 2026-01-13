@@ -1,4 +1,4 @@
-﻿using NPOI.HPSF;
+using NPOI.HPSF;
 using NPOI.HSSF.Record;
 using NPOI.SS.Formula.Functions;
 using Org.BouncyCastle.Asn1.Mozilla;
@@ -1029,6 +1029,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 var scriptProcess = procList[i];
                 var src = printRobot.GenerateRobotProgram(scriptProcess);
                 this.LogInfo($"生成{lineType}后处理{src.Name},开始上传...");
+                DumpHelper.DumpMsg(src.Content, $"{src.Name}.LS", true);
                 var bret = printRobot.UploadScript(src);
                 if (!bret)
                 {
