@@ -1752,19 +1752,25 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             };
 
 
+            Robim.Data.Common.Range maxRange = mRange.Clone();
+            maxRange.Min -= LaserParam.MaxInterval;
+            maxRange.Max += LaserParam.MaxInterval;
+
             foreach (var spaceRange in totalSpaceRangeList)
             {
                 Robim.Data.Common.Range r = spaceRange.Clone();
 
-                if (r.Max < mRange.Min) // 不在零件范围内
+
+
+                if (r.Max < maxRange.Min) // 不在零件范围内
                     continue;
-                if (r.Min > mRange.Max)
+                if (r.Min > maxRange.Max)
                     continue;
 
-                if (r.Min < mRange.Min)
-                    r.Min = mRange.Min;
-                if (r.Max > mRange.Max)
-                    r.Max = mRange.Max;
+                if (r.Min < maxRange.Min)
+                    r.Min = maxRange.Min;
+                if (r.Max > maxRange.Max)
+                    r.Max = maxRange.Max;
 
                 while (GetMeasureGroup(r))
                 {
