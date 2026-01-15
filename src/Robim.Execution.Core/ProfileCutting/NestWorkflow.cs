@@ -1,4 +1,4 @@
-﻿using Google.Protobuf;
+using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
@@ -2984,7 +2984,7 @@ namespace Robim.Execution.ProfileCutting
             bool isPartProcessed = false;
             if (part.HasParam("IsPartProcessed"))
             {
-                isPartProcessed = part.GetParam<bool>("IsPartProcessed");
+                isPartProcessed = (part.GetParam<bool>("IsPartProcessed") == true);
                 log.Debug($"从参数标签获取GetIsPartProcessed({partIndex})={isPartProcessed}");
             }
             else

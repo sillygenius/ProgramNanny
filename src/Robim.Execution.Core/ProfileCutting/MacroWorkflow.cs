@@ -1,4 +1,4 @@
-﻿using Robim.Data;
+using Robim.Data;
 using Robim.Data.Math;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
@@ -11,6 +11,7 @@ using static Robim.Device.Robot.Robot;
 using RDP = Robim.Data.Process;
 using RDC = Robim.Data.Common;
 using System.Text.Json;
+using Robim.Device.Robot;
 
 
 
@@ -4088,6 +4089,8 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             };
+
+            RobotPlanner.SetPlanParamExtraBoxEnable(proc, false);
 
             RDP.Workpiece workpiece = null;
             if (NestWorkflow.Nest != null)
