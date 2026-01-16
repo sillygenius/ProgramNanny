@@ -193,7 +193,7 @@
 				},
 				{
 					"name": "NodeID_ROOT",
-					"value": "ns=3;s=\"DB720_OPC_UA_IF\""
+					"value": "ns=3;s=\"DB721_OPC_UA_IF\""
 				},
 				{
 					"name": "NodeID_型材信息",
@@ -455,7 +455,7 @@
 			},
 			"description": "",
 			"sub_type": "XinShanLianPUV",
-			"is_simulation_mode": false
+			"is_simulation_mode": true
 		}
 	]
 }
