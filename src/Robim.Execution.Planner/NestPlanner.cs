@@ -923,6 +923,8 @@ public class NestPlanner
             Process = markedProcess
         };
 
+        //DumpHelper.DumpMsg(nest.Workpiece, $"nest{nest.No}_{nest.Id}_workpiece.json", true);
+
 
         if (_computationCache != null)
         {
