@@ -1,4 +1,4 @@
-﻿using Assimp;
+using Assimp;
 using Opc.Ua;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
@@ -398,11 +398,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             Part part = NestWorkflow.CurPart;
             part.UnloadPartManualConfirm = manualConfirm;
             this.LogInfo($"零件下料人工确认标志：{manualConfirm}，超出料垂直压辊:{overVerticalRollerVal:F3},零件左端最近点X(相对小车零点):{partLeftCarDis:F3},垂直压辊阈值：{NestWorkflow.LocalConfig.OutVerticalRollerPosLower},{NestWorkflow.LocalConfig.OutVerticalRollerPosUpper}");
+
             //写到PLC
             var plc = NestWorkflow.Executor.PLC;
-            string nodeId = Robim.Device.PLC.PLC.ArrayChildNodeId(NodeID_零件信息, NestWorkflow.CurPartIndex + 1);
-            string subNodeId = plc.FullNodeId(nodeId, $"\"超短零件人工确认标志\"", false);
-            var ret = plc.WriteValue(subNodeId, (Int16)(manualConfirm ? 1 : 0), true);
+            Robim.Device.PLC.ProfilePLC? profilePLC = plc as Robim.Device.PLC.ProfilePLC;
+
+            bool WriteUnloadPartManualConfirmToPlc(string nodeName)
+            {
+                string nodeId = profilePLC!.GetNodeId(nodeName);
+                nodeId = Robim.Device.PLC.PLC.ArrayChildNodeId(nodeId, NestWorkflow.CurPartIndex + 1);
+                string subNodeId = plc.FullNodeId(nodeId, $"\"超短零件人工确认标志\"", false);
+                bool ret = plc.WriteValue(subNodeId, (Int16)(manualConfirm ? 1 : 0), true);
+                return ret;
+            }
+
+            bool ret = WriteUnloadPartManualConfirmToPlc(NodeID_切割零件信息);
+            ////(Int16)(part.LengthType),   // 1:长料 2:短料, 0:废料
+            //if (part.LengthType == WorkpieceLengthType.WorkpieceLengthStandard)
+            //    ret = WriteUnloadPartManualConfirmToPlc(NodeID_长零件下料);
+            //else
+            //    ret = WriteUnloadPartManualConfirmToPlc(NodeID_短零件下料);
+
             //var ret = await WriteUnloadPartToPlc(activityContext);
             this.LogInfo($"写零件下料人工确认标志返回：{ret}, 人工确认标志:{manualConfirm}，PartId:{part.Id}");
         }

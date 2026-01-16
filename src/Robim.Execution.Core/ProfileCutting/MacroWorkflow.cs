@@ -1,4 +1,4 @@
-﻿using Robim.Data;
+using Robim.Data;
 using Robim.Data.Math;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
@@ -11,6 +11,7 @@ using static Robim.Device.Robot.Robot;
 using RDP = Robim.Data.Process;
 using RDC = Robim.Data.Common;
 using System.Text.Json;
+using Robim.Device.Robot;
 
 
 
@@ -2538,8 +2539,6 @@ namespace Robim.Execution.ProfileCutting
             {
                 scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " R[109]=1" } });
             }
-            //开弧检测
-            OpenCutMonitor(scriptProcess);
 
             // 加一个判断下一个是脱手宏的时候，前一个宏切割完得让机器人回home，不加这里会触发的聂那边的保护卡在那
             var nextMacro = NextMacro;
@@ -2567,6 +2566,9 @@ namespace Robim.Execution.ProfileCutting
                     log.Error($"零件[{PartIndex+1}]宏[{MacroIndex+1}]下一个宏是脱手宏，但无法获取其开始关节状态，无法插入回HOME点指令");
                 }
             }
+
+            //开弧检测
+            OpenCutMonitor(scriptProcess);
 
             //组掩码
             string groupMask = "1,*,*,*,*";
@@ -4088,6 +4090,8 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             };
+
+            RobotPlanner.SetPlanParamExtraBoxEnable(proc, false);
 
             RDP.Workpiece workpiece = null;
             if (NestWorkflow.Nest != null)
