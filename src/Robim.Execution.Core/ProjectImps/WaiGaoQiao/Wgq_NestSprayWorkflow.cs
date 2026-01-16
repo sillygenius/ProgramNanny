@@ -1,4 +1,4 @@
-﻿using NPOI.Util;
+using NPOI.Util;
 using Robim.Data;
 using Robim.Data.Common;
 using Robim.Data.Geometry;
@@ -768,7 +768,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             firstTarget.Cnt = -1; // FINE
             lastTarget.Cnt = -1; // FINE
 
-            firstTarget.Pose.Position.Z += safeUpZ;
+            //firstTarget.Pose.Position.Z += safeUpZ;
 
             if (null == firstTarget || null == lastTarget)
                 return null;
@@ -790,6 +790,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             // 抬高到安全高度
             var firstTargetRightUp = firstTargetRight100mm.Clone();
+            firstTargetRightUp.Pose.Position.Z += safeUpZ;
             var lastTargetLeftUp = lastTargetLeft100mm.Clone();
             lastTargetLeftUp.Pose.Position.Z += safeUpZ;
 
