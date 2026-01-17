@@ -1,0 +1,35 @@
+{
+  "project_namespace": "WaiGaoQiao",
+  "inkjet_printer_ext_axis_origin": 660,
+  "arc_fail_skip_point_retry_count": 3,
+  "inkjet_printer_safety_margin": 78.5,
+  "profile_length_tolerance": {
+    "min": -10,
+    "max": 10
+  },
+  "workpiece_length_config": {
+    "scrap_threshold": 500,
+    "ultra_short_threshold": 1000,
+    "short_threshold": 3000
+  },
+  "local_config": {
+    //小车超过进料压辊阈值
+    "car_over_in_roller_threshod": 300,
+    //小车和宏的安全距离阈值
+    "car_macro_safe_distance_threshod": 500,
+    //出料水平压辊位置
+    "out_horizontal_roller_pos_lower": 1201,
+    "out_horizontal_roller_pos_uppper": 1281,
+    //出料垂直压辊位置
+    "out_vertical_roller_pos_lower": 1277.345,
+    "out_vertical_roller_pos_upper": 1357.345,
+    //关出料垂直压辊阈值，零件出出料垂直压辊（超出压辊阈值才允许压紧）
+    "close_out_vertical_roller_threshod": 50,
+    //零件自动下料阈值，零件左端宏超出垂直压辊（未超出给出标志，plc确认后下料）
+    "unload_part_over_roller_threshod": 400,
+    //脱手宏推料阈值
+    "release_hand_push_val": 300,
+    //板链同步阈值
+    "plant_chain_horizontal_dis": 1150.311
+  }
+}

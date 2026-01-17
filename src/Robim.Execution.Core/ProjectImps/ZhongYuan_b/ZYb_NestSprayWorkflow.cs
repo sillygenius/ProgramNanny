@@ -1,4 +1,4 @@
-﻿using NPOI.HPSF;
+using NPOI.HPSF;
 using NPOI.HSSF.Record;
 using NPOI.SS.Formula.Functions;
 using Org.BouncyCastle.Asn1.Mozilla;
@@ -1029,6 +1029,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 var scriptProcess = procList[i];
                 var src = printRobot.GenerateRobotProgram(scriptProcess);
                 this.LogInfo($"生成{lineType}后处理{src.Name},开始上传...");
+                DumpHelper.DumpMsg(src.Content, $"{src.Name}.LS", true);
                 var bret = printRobot.UploadScript(src);
                 if (!bret)
                 {
@@ -1424,12 +1425,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
         /// <summary>
-        /// 根据画线坐标得到每个零件的测量范围
-        /// 测量范围是点激光测量坐标
+        /// 得到曲线列表的测量范围
         /// </summary>
-        /// <param name="part"></param>
+        /// <param name="curveList"></param>
         /// <returns></returns>
-        public virtual Robim.Data.Common.Range GetMeasurementRange(Part part)
+        protected virtual Robim.Data.Common.Range GetRange(IList<Robim.Data.Geometry.Curve> curveList)
         {
             Robim.Data.Common.Range range = new Robim.Data.Common.Range()
             {
@@ -1442,17 +1442,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return Nest.Profile.RawLength - x;
             };
 
-            List<Robim.Data.Geometry.Curve> curveList = new List<Data.Geometry.Curve>();
-            if (part.BendingTableGroup != null && part.BendingTableGroup.ContourCurves.Count() > 0)
-            {
-                curveList.AddRange(part.BendingTableGroup.ContourCurves);
-            }
-            if (part.GeneraMarkingDataGroup != null && part.GeneraMarkingDataGroup.ContourCurves.Count() > 0)
-            {
-                curveList.AddRange(part.GeneraMarkingDataGroup.ContourCurves);
-            }
-
-            bool gotCurveRage = false;
             foreach (var curve in curveList)
             {
                 if (curve.PolyLineCurve is null)
@@ -1465,16 +1454,78 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         range.Min = extAxis;
                     if (extAxis > range.Max)
                         range.Max = extAxis;
-                    gotCurveRage = true;
                 }
             }
-            if (!gotCurveRage)
-            {
-                range.Min = part.DistanceInProfile;
-                range.Max = part.DistanceInProfile + part.Length;
-                log.Warn($"没有逆直线，测量距离按零件范围[{range.Min:F2},{range.Max:F2}]");
-            }
             return range;
+        }
+
+        protected virtual Robim.Data.Common.Range GetRange(Robim.Data.Geometry.Curve curve)
+        {
+            return GetRange(new[] { curve });
+        }
+
+
+        public virtual Robim.Data.Common.Range GetTotalRange(Part part)
+        {
+            var range = new Robim.Data.Common.Range(
+                part.DistanceInProfile,
+                part.DistanceInProfile + part.Length);
+            return range;
+        }
+
+        /// <summary>
+        /// 根据画线坐标得到每个零件的测量范围
+        /// 测量范围是点激光测量坐标
+        /// </summary>
+        /// <param name="part"></param>
+        /// <returns></returns>
+        public virtual Robim.Data.Common.Range GetTotalPrintRange(Part part)
+        {
+            List<Robim.Data.Geometry.Curve> curveList = new List<Data.Geometry.Curve>();
+            if (part.BendingTableGroup != null && part.BendingTableGroup.ContourCurves.Count() > 0)
+            {
+                curveList.AddRange(part.BendingTableGroup.ContourCurves);
+            }
+            if (part.GeneraMarkingDataGroup != null && part.GeneraMarkingDataGroup.ContourCurves.Count() > 0)
+            {
+                curveList.AddRange(part.GeneraMarkingDataGroup.ContourCurves);
+            }
+
+            if(curveList.Count > 0 )
+            {
+                return GetRange(curveList);
+            }
+
+            // 如果没有绘制线，按零件范围测量
+            var range = GetTotalRange(part);
+            log.Warn($"没有逆直线，测量距离按零件范围[{range.Min:F2},{range.Max:F2}]");
+            return range;
+        }
+
+        /// <summary>
+        /// 根据逆直线，装配线返回多段范围
+        /// 每段范围用于点激光测量，减少整体测量范围，用于优化测量速度
+        /// </summary>
+        /// <param name="part"></param>
+        /// <returns></returns>
+        public virtual List<Robim.Data.Common.Range> GetRanges(Part part)
+        {
+            List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
+
+            // 如果存在装配线，分别生成每段范围
+            if (part.GeneraMarkingDataGroup?.ContourCurves?.Any() == true)
+            {
+                var ranges = part.GeneraMarkingDataGroup.ContourCurves.Select(GetRange);
+                rangeList.AddRange(ranges);
+            }
+            // 如果存在逆直线，分别生成每段范围
+            if (part.BendingTableGroup?.ContourCurves?.Any() == true)
+            {
+                var ranges = part.BendingTableGroup.ContourCurves.Select(GetRange);
+                rangeList.AddRange(ranges);
+            }
+
+            return Robim.Data.Common.CommonExtension.MergeOverlapping(rangeList);
         }
 
         /// <summary>
@@ -1484,7 +1535,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         public virtual async Task<ActivityResult> LaserMeasurement()
         {
 
-            return ActivityResult.Failed;
+            return await Task.FromResult(ActivityResult.Failed);
         }
 
 
@@ -1538,8 +1589,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             for (int i = 0; i < columnRangeList.Count; i++)
             {
                 var r = columnRangeList[i];
-                // // 计算膨胀量：(宽 * 系数 - 原宽) / 2
-                //double offset = Math.Abs(r.Max - r.Min) * (columnRangeExpansionFactor - 1) / 2;
+                // 计算膨胀量
                 double offset = Math.Abs(LaserParam.ColumnRangeExpansion);
                 double x1 = r.Min - offset;
                 double x2 = r.Max + offset;
@@ -1562,64 +1612,61 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return extAxis;
         }
 
-#if false
-        // 端面寻找值（当前基准坐标时端面值）
-        double zeroOffsetX = 0;
-        float minInterval = 10f;        // 点激光打点最小间隔
-        float preferInterval = 100f;    // 点激光打点推荐间隔
-        float maxInterval = 300f;       // 点激光打点最大间隔
-                                        // 
-        float minGroupInterval = 100f;       // 每组点激光的最小间隔
-        float preferGroupInterval = 300f;   // 每组点激光的推荐间隔
-        float maxGroupInterval = 500f;      // 每组点激光的最大间隔
-        float minAxisX = -1000.0f;      // 左右端极限外部轴
-        float maxAxisX = 20000;
-        float columnRangeExpansionFactor = 1.0f;    // 立柱碰撞区间膨胀系数
-        List<Data.Common.Range> _supportColumnXRange = new List<Data.Common.Range>();    // 每个立柱的区间
-#endif
         /// <summary>
         /// 获取零件点激光测量范围
         /// </summary>
         /// <returns></returns>
         public virtual async Task<List<Robim.Data.Common.Range>> GetPartMeasurementRange(Part part)
         {
-            // 端面寻找值（当前基准坐标时端面值）
-            //double zeroOffsetX = _laserMeasurementParam.ZeroOffsetX;
+            List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
+#if false
+            var measureRange = GetTotalPrintRange(part);
+            var ranges = await GetPartMeasurementRange(measureRange);
+            rangeList.AddRange(ranges);
 
-            //float minInterval = 10f;        // 点激光打点最小间隔
-            //float preferInterval = 100f;    // 点激光打点推荐间隔
-            //float maxInterval = 300f;       // 点激光打点最大间隔
-            //// 
-            //float minGroupInterval = 10f;       // 每组点激光的最小间隔
-            //float preferGroupInterval = 100f;   // 每组点激光的推荐间隔
-            //float maxGroupInterval = 300f;      // 每组点激光的最大间隔
+#else
+            var curveRanges = GetRanges(part);
+            // 合并PreferGroupInterval重叠范围后，再根据推荐间距进行分组
+            curveRanges = Robim.Data.Common.CommonExtension.MergeOverlapping(curveRanges, LaserParam.PreferGroupInterval);
+            foreach (var curveRange in curveRanges)
+            {
+                var ranges = await GetPartMeasurementRange(curveRange);
+                rangeList.AddRange(ranges);
+            }
+#endif
+            return rangeList;
+        }
 
-            //float columnRangeExpansionFactor = 1.0f;    // 立柱碰撞区间膨胀系数
-            //float minAxisX = -1000.0f;      // 左右端极限外部轴
-            //float maxAxisX = 20000;
-
+        /// <summary>
+        /// 获取特点区间的点激光测量范围
+        /// </summary>
+        /// <returns></returns>
+        public virtual async Task<List<Robim.Data.Common.Range>> GetPartMeasurementRange(Robim.Data.Common.Range range)
+        {
             List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
 
-#if false
-            float partMinX =  part.DistanceInProfile;
-            float partMaxX = partMinX + part.Length;
-
-            float partMinAsixX = (float)(partMinX + LaserParam.ZeroOffsetX);
-            float partMaxAsixX = (float)(partMaxX + LaserParam.ZeroOffsetX);
-#else
-            var measureRange = GetMeasurementRange(part);
             // 将工件坐标转换为轴坐标
             //float partMinAsixX = (float) GetPrintAxisValueFromTech(measureRange.Min, LaserParam.ZeroOffsetX);
             //float partMaxAsixX = (float) GetPrintAxisValueFromTech(measureRange.Max, LaserParam.ZeroOffsetX);
-            float partMinAsixX = (float)(measureRange.Min - LaserParam.ZeroOffsetX);
-            float partMaxAsixX = (float)(measureRange.Max - LaserParam.ZeroOffsetX);
-#endif
-            if (partMaxAsixX < partMinAsixX)
+            //float partMinAsixX = (float)(measureRange.Min - LaserParam.ZeroOffsetX);
+            //float partMaxAsixX = (float)(measureRange.Max - LaserParam.ZeroOffsetX);
+            //if (partMaxAsixX < partMinAsixX)
+            //{
+            //    float t = partMinAsixX;
+            //    partMinAsixX = partMaxAsixX;
+            //    partMaxAsixX = t;
+            //}
+            // 减去测量偏差
+            Robim.Data.Common.Range? mRange = range - LaserParam.ZeroOffsetX;
+            mRange = mRange.Intersection(LaserParam.MinAxisX, LaserParam.MaxAxisX);
+            if( mRange == null)
             {
-                float t = partMinAsixX;
-                partMinAsixX = partMaxAsixX;
-                partMaxAsixX = t;
+                log.Warn($"零件测量范围[{range.Min:F2},{range.Max:F2}]减去偏差X={LaserParam.ZeroOffsetX:F2}后，超出机器人测量范围[{LaserParam.MinAxisX:F2},{LaserParam.MaxAxisX:F2}]，无法测量！");
+                return rangeList;
             }
+            // 确保测量范围至少可以放下一个推荐间距
+            mRange = mRange.EnsureMinLength(LaserParam.PreferInterval, new Data.Common.Range(LaserParam.MinAxisX, LaserParam.MaxAxisX));
+
 
             // 每个立柱膨胀之后的之间才是可以测量的区域
             List<Robim.Data.Common.Range> totalSpaceRangeList = GetTotalMeasueSpaceRange();
@@ -1630,33 +1677,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             // 每个Range的Min和Max的值都在spaceRangeList里的范围之内
             // 最终生成的Range组放在rangeList
 
-            // TODO: 在每个有效工作区内生成测量组 (Measurement Ranges)
-            // 生成零件坐标范围内的测量空间
-            List<Robim.Data.Common.Range> partSpaceRangeList = new List<Data.Common.Range>();
-            foreach (var r in totalSpaceRangeList)
-            {
-                double min = r.Min;
-                double max = r.Max;
-                if (r.Max < partMinAsixX)
-                    continue;
-                if (r.Min > partMaxAsixX)
-                    continue;
-                if (min < partMinAsixX)
-                    min = partMinAsixX;
-                if (max > partMaxAsixX)
-                    max = partMaxAsixX;
-
-                partSpaceRangeList.Add(new Data.Common.Range { Min = min, Max = max });
-            }
-            // 从测量空间里生成测量组
-            // TODO: 在每个有效工作区内生成测量组 (Measurement Ranges)
-
-            double? mStart = partMinAsixX;   // 第一测量点
+            // 在每个有效工作区内生成测量组 (Measurement Ranges)
+            double? mStart = null;   // 第一测量点
             double? mEnd = null;  // 第二测量点（一共开始结束两个测量点)
             Robim.Data.Common.Range? lastMeasureRange = null;
             // 在一个测量空间内生成测量组
             // 如果一个测量点都没有合适的，则返回失败
-            var getMeasureGroup = (Robim.Data.Common.Range r) =>
+            bool GetMeasureGroup(Robim.Data.Common.Range r)
             {
                 bool bFind = false;
                 // 需要先查找第一个测量点
@@ -1677,7 +1704,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                             bFind = true;
                         }
                         // 如果在本区域找到可用测量点
-                        else if (r.TryGetClosestInOverlap(mMinStart, mMaxStart, mPreferStart, out double mActrualStart))
+                        else if (r.TryGetClosestInIntersection(mMinStart, mMaxStart, mPreferStart, out double mActrualStart))
                         {
                             mStart = mActrualStart;
                             mEnd = null;    // 需要查找第二个测量点
@@ -1687,7 +1714,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     // 如果是从头开始
                     else
                     {
-                        mStart = partMinAsixX;
+                        // 查找在当前可用区间中距离测量开头（mRange.Min）最近的点
+                        if (r.TryGetClosestInIntersection(mRange, mRange.Min, out var startResult))
+                        {
+                            mStart = startResult;
+                            bFind = true;
+                        }
                     }
                 }
 
@@ -1706,7 +1738,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         bFind = true;
                     }
                     // 如果在本区域找到可用测量点
-                    else if (r.TryGetClosestInOverlap(mMinEnd, mMaxEnd, mPreferEnd, out double mActrualEnd))
+                    else if (r.TryGetClosestInIntersection(mMinEnd, mMaxEnd, mPreferEnd, out double mActrualEnd))
                     {
                         mEnd = mActrualEnd;
                         lastMeasureRange = new Data.Common.Range(mStart.Value, mEnd.Value);
@@ -1720,21 +1752,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             };
 
 
+            Robim.Data.Common.Range maxRange = mRange.Clone();
+            maxRange.Min -= LaserParam.MaxInterval;
+            maxRange.Max += LaserParam.MaxInterval;
+
             foreach (var spaceRange in totalSpaceRangeList)
             {
                 Robim.Data.Common.Range r = spaceRange.Clone();
 
-                if (r.Max < partMinAsixX) // 不在零件范围内
+
+
+                if (r.Max < maxRange.Min) // 不在零件范围内
                     continue;
-                if (r.Min > partMaxAsixX)
+                if (r.Min > maxRange.Max)
                     continue;
 
-                if (r.Min < partMinAsixX)
-                    r.Min = partMinAsixX;
-                if (r.Max > partMaxAsixX)
-                    r.Max = partMaxAsixX;
+                if (r.Min < maxRange.Min)
+                    r.Min = maxRange.Min;
+                if (r.Max > maxRange.Max)
+                    r.Max = maxRange.Max;
 
-                while (getMeasureGroup(r))
+                while (GetMeasureGroup(r))
                 {
 
                 }
@@ -1743,7 +1781,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             // 最终排序，保证输出的测量路径是单向的
             rangeList = rangeList.OrderBy(r => r.Min).ToList();
 
-            return rangeList;
+            return await Task.FromResult(rangeList);
         }
 
 

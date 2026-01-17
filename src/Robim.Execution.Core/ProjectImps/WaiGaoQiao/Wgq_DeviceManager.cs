@@ -25,14 +25,14 @@ public class DeviceManager : Robim.Device.ZhongYuan_b.DeviceManager
     {
         StartBackgroundWorker();
         // 加载规划场景
-        log.Info($"加载切割机器人规划场景...");
-        var cutRobot = GetDevice<Robim.Device.Robot.Robot>(DefaultRobotName);
-        if(cutRobot?.LoadPlanner() != true)
-        {
-            log.Error($"加载切割机器人规划场景失败！");
-            return false;
-        }
-        log.Info($"加载切割机器人规划场景成功。");
+        //log.Info($"加载切割机器人规划场景...");
+        //var cutRobot = GetDevice<Robim.Device.Robot.Robot>(DefaultRobotName);
+        //if(cutRobot?.LoadPlanner() != true)
+        //{
+        //    log.Error($"加载切割机器人规划场景失败！");
+        //    return false;
+        //}
+        //log.Info($"加载切割机器人规划场景成功。");
         return true;
     }
 }

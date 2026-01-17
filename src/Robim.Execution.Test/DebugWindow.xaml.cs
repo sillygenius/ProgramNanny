@@ -1844,32 +1844,44 @@ namespace Robim.Execution.Test
             this.LogDebug($"生成{srcFileName}");
         }
 
-        private async void OnButtonPlanAcc(object sender, RoutedEventArgs e)
-        {
-            // 读取当前状态 → 取反 → 写入文件
-            var currentState = Robim.Execution.Planner.PlanConfigFileHelper.ReadUseNestPlan();
-            var newState = !currentState;
-            Robim.Execution.Planner.PlanConfigFileHelper.WriteUseNestPlan(newState);
+        //private async void OnButtonPlanAcc(object sender, RoutedEventArgs e)
+        //{
+        //    // 读取当前状态 → 取反 → 写入文件
+        //    var currentState = Robim.Execution.Planner.PlanConfigFileHelper.ReadUseNestPlan();
+        //    var newState = !currentState;
+        //    Robim.Execution.Planner.PlanConfigFileHelper.WriteUseNestPlan(newState);
 
-            // 更新按钮UI
-            var button = sender as Button;
-            button.Content = newState ? "规划加速：开启" : "规划加速：关闭";
-            button.Background = newState ? System.Windows.Media.Brushes.Green : System.Windows.Media.Brushes.Gray;
-            Console.WriteLine($"规划加速状态已切换：{newState}");
+        //    // 更新按钮UI
+        //    var button = sender as Button;
+        //    button.Content = newState ? "规划加速：开启" : "规划加速：关闭";
+        //    button.Background = newState ? System.Windows.Media.Brushes.Green : System.Windows.Media.Brushes.Gray;
+        //    Console.WriteLine($"规划加速状态已切换：{newState}");
+        //}
+
+        //private async void OnButtonForceCompute(object sender, RoutedEventArgs e)
+        //{
+        //    // 读取当前强制重算状态 → 取反 → 写入文件
+        //    var currentState = Robim.Execution.Planner.PlanConfigFileHelper.ReadForceRecalc();
+        //    var newState = !currentState;
+        //    Robim.Execution.Planner.PlanConfigFileHelper.WriteForceRecalc(newState);
+
+        //    // 更新按钮UI（和规划加速按钮风格一致）
+        //    var button = sender as Button;
+        //    button.Content = newState ? "强制重算：开启" : "强制重算：关闭";
+        //    button.Background = newState ? System.Windows.Media.Brushes.OrangeRed : System.Windows.Media.Brushes.Gray; // 用不同颜色区分功能
+        //    Console.WriteLine($"强制重算状态已切换：{newState}");
+        //}
+
+        private void cbPlanAccChanged(object sender, RoutedEventArgs e)
+        {
+            var currentState = cbPlanAcc.IsChecked.Value;
+            Robim.Execution.Planner.PlanConfigFileHelper.WriteUseNestPlan(currentState);
         }
 
-        private async void OnButtonForceCompute(object sender, RoutedEventArgs e)
+        private void cbForceComputeChanged(object sender, RoutedEventArgs e)
         {
-            // 读取当前强制重算状态 → 取反 → 写入文件
-            var currentState = Robim.Execution.Planner.PlanConfigFileHelper.ReadForceRecalc();
-            var newState = !currentState;
-            Robim.Execution.Planner.PlanConfigFileHelper.WriteForceRecalc(newState);
-
-            // 更新按钮UI（和规划加速按钮风格一致）
-            var button = sender as Button;
-            button.Content = newState ? "强制重算：开启" : "强制重算：关闭";
-            button.Background = newState ? System.Windows.Media.Brushes.OrangeRed : System.Windows.Media.Brushes.Gray; // 用不同颜色区分功能
-            Console.WriteLine($"强制重算状态已切换：{newState}");
+            var currentState = cbForceCompute.IsChecked.Value;
+            Robim.Execution.Planner.PlanConfigFileHelper.WriteForceRecalc(currentState);
         }
     }
 }

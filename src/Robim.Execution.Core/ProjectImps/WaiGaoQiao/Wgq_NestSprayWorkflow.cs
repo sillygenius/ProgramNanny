@@ -1,4 +1,4 @@
-﻿using NPOI.Util;
+using NPOI.Util;
 using Robim.Data;
 using Robim.Data.Common;
 using Robim.Data.Geometry;
@@ -768,7 +768,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             firstTarget.Cnt = -1; // FINE
             lastTarget.Cnt = -1; // FINE
 
-            firstTarget.Pose.Position.Z += safeUpZ;
+            //firstTarget.Pose.Position.Z += safeUpZ;
 
             if (null == firstTarget || null == lastTarget)
                 return null;
@@ -790,6 +790,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             // 抬高到安全高度
             var firstTargetRightUp = firstTargetRight100mm.Clone();
+            firstTargetRightUp.Pose.Position.Z += safeUpZ;
             var lastTargetLeftUp = lastTargetLeft100mm.Clone();
             lastTargetLeftUp.Pose.Position.Z += safeUpZ;
 
@@ -895,7 +896,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         ReadMeasuementParam();
 
-        var range = GetMeasurementRange(part);
+        //var range = GetRange(part);
 
         var rangeList = await GetPartMeasurementRange(part);
         for(int i = 0; i < rangeList?.Count; i++)
@@ -910,14 +911,21 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             var r = columnRange[i];
             //log.Debug($"立柱[{i + 1}/{columnRange.Count}]: {r.Min:F2} - {r.Max:F2}, Length={r.Length:F2}");
         }
+
+        var curveRanges = GetRanges(part);
+        var partRange = GetTotalRange(part);
+        var partRealRange = partRange - LaserParam.ZeroOffsetX;
+
         var groups = new List<List<Robim.Data.Common.Range>>
         {
             columnRange,
             totalSpaceRange,
-            rangeList
+            rangeList,
+            curveRanges,
+            new List<Robim.Data.Common.Range>{partRealRange}
         };
         var names = new List<string>
-        { "Column","Space",$"Part{CurPartIndex+1}" };
+        { "Column", "Space", $"Laser", $"Curve", $"Part[{CurPartIndex+1}]" };
 
         //for(int i = 0; i < Nest.Parts.Count; i ++)
         //{
@@ -936,7 +944,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         //Console.WriteLine("");
         //Console.WriteLine(text);
         string dumpFilePath = DumpHelper.GetDumpFilePath("LaserMeasurementRange.txt", false);
-        System.IO.File.WriteAllText(dumpFilePath, text);
+        System.IO.File.WriteAllText(dumpFilePath,
+            $"Part[{partRange.Min:F2}, {partRange.Max:F2}], [{partRealRange.Min:F2}, {partRealRange.Max:F2}]\r\n" + text);
         log.Info($"测量分布图保存到文件:{dumpFilePath}");
 
         //log.Warn("不执行，先测试计算结果 。。。。");
@@ -949,7 +958,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         for (int i = 0; i < rangeList.Count; i++)
         {
             log.Info($"画线点激光测量{i + 1}/{rangeList.Count}");
-            range = rangeList[i];
+            var range = rangeList[i];
 
             //var aRet = await CallPostScript($"画线点激光测量", "RP_LASER_MEASUREMENT", "A_LINKING_COLLECT_MAIN",
             var aRet = await CallPostScript($"画线点激光测量", "RP_LASER_MEASUREMENT", "A_LINKING_COLLECT_NEW",

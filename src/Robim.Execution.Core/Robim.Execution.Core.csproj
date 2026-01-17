@@ -55,13 +55,37 @@
 	  <None Update="cfg\jd_test_station_sim\Planner.cfg">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
-	  <None Update="cfg\WaiGaoQiao\toolTcp.json">
+	  <None Update="cfg\WaiGaoQiao_a\DeviceManager.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
-	  <None Update="cfg\WaiGaoQiao\waigaoqiao251020.pes">
+	  <None Update="cfg\WaiGaoQiao_a\NestWorkflow - 复制.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
-	  <None Update="cfg\WaiGaoQiao\waigaoqiao_250829.pes">
+	  <None Update="cfg\WaiGaoQiao_a\NestWorkflow.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_a\Planner.cfg">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_a\toolTcp.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_a\waigaoqiao251020.pes">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_b\DeviceManager.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_b\NestWorkflow.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_b\Planner.cfg">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_b\toolTcp.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_b\waigaoqiao251020.pes">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
 	  <None Update="cfg\xn_a\DeviceManager.json">
@@ -101,15 +125,6 @@
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
 	  <None Update="cfg\xn_b\NestWorkflow.json">
-	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-	  </None>
-	  <None Update="cfg\WaiGaoQiao\DeviceManager.json">
-	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-	  </None>
-	  <None Update="cfg\WaiGaoQiao\NestWorkflow.json">
-	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-	  </None>
-	  <None Update="cfg\WaiGaoQiao\Planner.cfg">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
 	  <None Update="cfg\WaiGaoQiao_sim\DeviceManager.json">
