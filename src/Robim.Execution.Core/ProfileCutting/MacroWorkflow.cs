@@ -2407,7 +2407,38 @@ namespace Robim.Execution.ProfileCutting
                                             }
                                             scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(157, (int)preCutType));
                                         }
-                                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
+
+                                        // 如果是脱手宏，在推料之前先回home，推完再从home回来
+                                        if (rightUnclamped)
+                                        {
+                                            TargetPoint firstTargetPoint = fabProcess.GetFirstTargetPoint();
+                                            DumpMsg(fabProcess, "fabProcess.json");
+                                            if (firstTargetPoint == null)
+                                            {
+                                                log.Error($"多刀间推料，无法获取第一个目标点，宏编号：{macro.SerialNumber},宏Id:{macro.Id}");
+                                                continue;
+                                            }
+                                            var fromHomeProc = GetPlannedPtpProcess(firstTargetPoint, Robim.Device.Robot.RobotPlannerCfg.StartJointState, "RP_HOME_TO_TARG").Result;
+                                            DumpMsg(fromHomeProc, "fromHomeProc.json");
+
+                                            if (fromHomeProc == null)
+                                            {
+                                                log.Error($"多刀间推料，计算HOME点到目标点失败，宏编号：{macro.SerialNumber},宏Id:{macro.Id}");
+                                                continue;
+                                            }
+                                            var toHomeProc = fromHomeProc.Clone();
+                                            toHomeProc.ProcessSequence.Name = "RP_TARG_TO_HOME";
+                                            toHomeProc.InplaceReverse(true);
+                                            DumpMsg(toHomeProc, "toHomeProc.json");
+                                            scriptProcess.ProcessSequence.ProcessList.Add(toHomeProc);
+                                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
+                                            scriptProcess.ProcessSequence.ProcessList.Add(fromHomeProc);
+                                        }
+                                        else
+                                        {
+                                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
+                                        }
+
                                         ////推料到开弧点的外部轴位置
                                         //TargetPoint firstPtpPoint = armExecutionData.TargetPoint[0];
                                         //TargetPoint pushPtpPoint = firstPtpPoint.Clone();
@@ -4061,6 +4092,41 @@ namespace Robim.Execution.ProfileCutting
             return plannedProcess;
         }
 
+        protected async Task<RDP.Process?> GetPlannedPtpProcess(TargetPoint targetPoint, RDP.JointState? startJoints = null, string procName = "", bool fixExtAxis = true)
+        {
+            startJoints ??= Robim.Device.Robot.RobotPlannerCfg.StartJointState.Clone();
+            var targetP2p = new RDP.ProcArmP2P(targetPoint);
+            int extPos = startJoints.Position.Count - 1;
+            var targetExtAxis = targetP2p.Positions[extPos];
+            var startExtAxis = startJoints.Position[extPos];
+            if (targetP2p.Positions.Count == startJoints.Position.Count)
+            {
+                //startJointState.Position[extPos] = targetP2p.Positions[extPos];// = -2000;
+                targetP2p.Positions[extPos] = startExtAxis;
+            }
+            else
+            {
+                targetP2p.Target.ExternalAxis.Clear();
+                targetP2p.Target.ExternalAxis.Add(startExtAxis);
+            }
+            var proc = GetPlannedPtpProcess(targetP2p, startJoints, procName).Result;
+            foreach (var armExeData in proc?.ProcessSequence?.ProcessList[0].ArmExecutePlan?.ArmExecutionData)
+            {
+                foreach (var tp in armExeData.TargetPoint)
+                {
+                    if (tp.Positions.Count > extPos)
+                    {
+                        tp.Positions[extPos] = targetExtAxis;
+                    }
+                    else
+                    {
+                        tp.ExternalAxis.Clear();
+                        tp.ExternalAxis.Add(targetExtAxis);
+                    }
+                }
+            }
+            return proc;
+        }
 
         protected async Task<RDP.Process?> GetPlannedPtpProcess(RDP.ProcArmP2P targetP2p, RDP.JointState? startJoints = null, string procName = "")
         {
