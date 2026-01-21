@@ -1728,7 +1728,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                     //清除之前的数据
                     foreach (var targetPoint in collectExecutionData.TargetPoint)
                     {
-                        targetPoint.Velocity = 200;
+                        targetPoint.Velocity = 100;
                         string isMeasurementPoint = targetPoint.Paramters.First(x => x.Name == "IsMeasurementPoint").Value;
                         if (isMeasurementPoint == "False")
                         {
