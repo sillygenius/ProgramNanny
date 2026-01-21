@@ -88,6 +88,30 @@
 	  <None Update="cfg\WaiGaoQiao_b\waigaoqiao251020.pes">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
+	  <None Update="cfg\WaiGaoQiao_markingSim\DeviceManager.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_markingSim\NestWorkflow.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_markingSim\Planner.cfg">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_markingSim\toolTcp.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_marking\DeviceManager.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_marking\NestWorkflow.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_marking\Planner.cfg">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_marking\toolTcp.json">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
 	  <None Update="cfg\xn_a\DeviceManager.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>

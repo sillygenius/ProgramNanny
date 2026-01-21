@@ -123,6 +123,9 @@ public class NestPlanner
         private const double PositionTolerance = 1e-5;
         private const double RotationTolerance = 0.001;
 
+        //考虑工件影响
+        public Robim.Data.Process.Workpiece? Workpiece { get; set; }
+
         public virtual bool Equals(MacroPlanFactors other)
         {
             if (other == null) return false;
@@ -368,7 +371,10 @@ public class NestPlanner
                 MacroAlpha = factors.MacroAlpha,
 
                 // 对坐标进行截取处理
-                WaypointPoses = SimplifyPoses(factors.WaypointPoses)
+                WaypointPoses = SimplifyPoses(factors.WaypointPoses),
+
+                //工件
+                Workpiece = factors.Workpiece,
             };
 
             var json = System.Text.Json.JsonSerializer.Serialize(tagFactors);
@@ -884,7 +890,11 @@ public class NestPlanner
             MacroAlpha = macro.Alpha,
 
             //WaypointPoses = simplifiedPoses
-            WaypointPoses = macroWaypoints
+            WaypointPoses = macroWaypoints,
+
+            //工件影响
+            Workpiece = nest.Workpiece
+
         };
 
         //DumpHelper.DumpMsg(factors, $"part{partIndex}_{macro.Position}_macro{macroIndex}_factors.json", true);

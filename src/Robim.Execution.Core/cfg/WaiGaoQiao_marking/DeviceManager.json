@@ -1,6 +1,6 @@
 {
 	"production_line_info": {
-		"name": "智能型材切割A线",
+		"name": "智能型材切割喷码线",
 		"line_id": "ZNXCQGBX",
 		"feeding_station_id": "XCCK02",
 		"vision_sorting_url": "http://10.0.10.28:9201",
@@ -18,7 +18,7 @@
 				"password": ""
 			},
 			"description": "",
-			"sub_type": "ProfileCuttingRobot",
+			"sub_type": "SimRobot",
 			"robot": {
 				"dirver_type": "RD",
 				"brand": "fanuc",

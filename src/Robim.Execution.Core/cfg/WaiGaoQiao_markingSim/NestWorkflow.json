@@ -1,5 +1,5 @@
 {
-  "project_name": "SWS",
+  "project_name": "SWS喷码仿真",
   "project_namespace": "WaiGaoQiao",
   "inkjet_printer_ext_axis_origin": 0,
   "arc_fail_skip_point_retry_count": 3,
