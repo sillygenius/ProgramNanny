@@ -226,7 +226,7 @@
                             <CheckBox x:Name="cbForceCompute" 
                                         IsChecked="False" 
                                         Margin="5" 
-                                        ToolTip="选中后，会开启规划加速功能" 
+                                        ToolTip="选中后，在启用规划加速功能时，不会从缓存中查询是否有重复的规划数据，而是会重新规划" 
                                         Checked="cbForceComputeChanged" 
                                         Unchecked="cbForceComputeChanged">
                                         强制重算
