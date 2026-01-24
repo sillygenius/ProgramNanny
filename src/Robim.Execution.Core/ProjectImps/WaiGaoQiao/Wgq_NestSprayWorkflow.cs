@@ -630,8 +630,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         // 生成逆直线后处理的需求聊天记录
         // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ%2F42FisFgAM%3D
 
-        float nozzleHeight = printRobot.RpRobotInterface.ReadVarFloat($"R[197]");
-        log.Debug($"读取喷码机器人R[197]画线高度补偿:{nozzleHeight:F2}");
+        float nozzleHeight = printRobot.RpRobotInterface.ReadVarFloat($"R[370]");
+        log.Debug($"读取喷码机器人R[370]画线高度补偿:{nozzleHeight:F2}");
 
         //part.BendingTableGroup.BendingTable
 
