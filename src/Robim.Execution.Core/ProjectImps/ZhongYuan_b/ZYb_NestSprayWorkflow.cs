@@ -964,9 +964,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
 
             var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
-            this.LogDebug($"开始读取R[220]");
-            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[220]");
-            this.LogDebug($"读取R[220]型材端面测量差={measureResult:F2}");
+            this.LogDebug($"开始读取R[369]");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[369]");
+            this.LogDebug($"读取R[369]型材端面测量差={measureResult:F2}");
 
 
             var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
@@ -1285,7 +1285,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
 
         }
-#endif
+
         public AdjustProcessParam ReadAdjustProcessParam()
         {
             string testFileName = @"D:/喷码机器人测量参数_TEST.json";
@@ -1346,7 +1346,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             return param;
         }
-#endregion 旧版读取测量参数
+#endif
+        #endregion 旧版读取测量参数
 
         public virtual void ReadMeasuementParam()
         {
