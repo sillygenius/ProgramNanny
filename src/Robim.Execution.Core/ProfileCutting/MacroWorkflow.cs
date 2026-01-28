@@ -5201,9 +5201,7 @@ namespace Robim.Execution.ProfileCutting
                 return ActivityResult.Failed;
             }
 
-            await GoCustomPose(activityContext, firstJoints, "RP_GO_START_POINT");
-
-            return ActivityResult.Completed;
+            return await GoCustomPose(activityContext, firstJoints, "RP_GO_START_POINT");
         }
 
         /// <summary>
