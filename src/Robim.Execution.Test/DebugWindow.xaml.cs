@@ -1,4 +1,4 @@
-﻿using HelixToolkit.Wpf.SharpDX;
+using HelixToolkit.Wpf.SharpDX;
 using Microsoft.Extensions.Logging;
 using Robim.Data;
 using Robim.Data.Process;
@@ -864,6 +864,7 @@ namespace Robim.Execution.Test
             //await NestWorkflow.MacroWorkflow.GoArmHome(null);
             // 此处不等待，不然停止按钮按不了了
             await NestWorkflow.MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
+            //await NestWorkflow.MacroWorkflow.RunAsync(Actions.MoveToStartPoint);
 
             return;
 
