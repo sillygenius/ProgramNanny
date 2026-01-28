@@ -4186,6 +4186,11 @@ namespace Robim.Execution.ProfileCutting
             };
 
             startJoints ??= Robim.Device.Robot.RobotPlannerCfg.StartJointState;
+
+            //project = Robim.Data.Utility.FromJsonFile<RDP.Project>(@"H:\Downloads\RobotPlanner\project_in_260128_164923.json");
+            //startJoints = Robim.Data.Utility.FromJsonFile<RDP.JointState>(@"H:\Downloads\RobotPlanner\jointState_260128_164923.json");
+            //project.Process.ToJsonFile(@"H:\Downloads\RobotPlanner\process_in.json", true);
+
             var proc_planned = await cut_robot.Planner.PlanAndGetResultAsync(project, startJoints);
 
             if (null == proc_planned)
@@ -5189,7 +5194,9 @@ namespace Robim.Execution.ProfileCutting
                         //refSysPose = exeData.RefSys;
                         //firstPose = exeData.TargetPoint.First().Pose;
                         firstJoints = new JointState();
-                        firstJoints.Position.AddRange(exeData.TargetPoint.First().Positions);
+                        var targetPoint = exeData.TargetPoint.First();
+                        firstJoints.Position.AddRange(targetPoint.Positions);
+                        firstJoints.Position.AddRange(targetPoint.ExternalAxis);
                         return false;
                     }
                 }
@@ -5242,9 +5249,7 @@ namespace Robim.Execution.ProfileCutting
             //lastPose = lastPose.Multiply(refSys);   // 变成世界坐标系
             //log.Info($"最后一个点世界坐标为:{lastPose.ToStr()}");
 
-            await GoCustomPose(activityContext, lastPose, "RP_GO_END_POINT");
-
-            return ActivityResult.Completed;
+            return await GoCustomPose(activityContext, lastPose, "RP_GO_END_POINT");
         }
         #region Compensation
         /// <summary>
