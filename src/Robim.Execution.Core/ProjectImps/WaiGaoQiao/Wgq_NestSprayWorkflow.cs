@@ -944,8 +944,19 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         //Console.WriteLine("");
         //Console.WriteLine(text);
         string dumpFilePath = DumpHelper.GetDumpFilePath("LaserMeasurementRange.txt", false);
-        System.IO.File.WriteAllText(dumpFilePath,
-            $"Part[{partRange.Min:F2}, {partRange.Max:F2}], [{partRealRange.Min:F2}, {partRealRange.Max:F2}]\r\n" + text);
+        string dumpInfo = "";
+        dumpInfo += $"R[369]型材端面测量差={LaserParam.ZeroOffsetX:F2}\r\n";
+        dumpInfo += $"测量间隔[最小{LaserParam.MinInterval:F2}, 最佳{LaserParam.PreferInterval:F2}, 最大{LaserParam.MaxInterval:F2}]\r\n";
+        dumpInfo += $"测量组间隔[最小{LaserParam.MinGroupInterval:F2}, 最佳{LaserParam.PreferGroupInterval:F2}, 最大{LaserParam.MaxGroupInterval:F2}]\r\n";
+        dumpInfo += $"Part理论[{partRange.Min:F2}, {partRange.Max:F2}], 实际[{partRealRange.Min:F2}, {partRealRange.Max:F2}]\r\n";
+        dumpInfo += "实际测量范围: ";
+        for (int i = 0; i < curveRanges.Count; i ++)
+        {
+            var r = curveRanges[i] - LaserParam.ZeroOffsetX;
+            dumpInfo += $"R{i+1}[{r.Min:F2}-{r.Max:F2}], ";
+        }
+        dumpInfo += "\r\n";
+        System.IO.File.WriteAllText(dumpFilePath, dumpInfo + text);
         log.Info($"测量分布图保存到文件:{dumpFilePath}");
 
         //log.Warn("不执行，先测试计算结果 。。。。");

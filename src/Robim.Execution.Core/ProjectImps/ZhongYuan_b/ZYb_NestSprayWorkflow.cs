@@ -1644,6 +1644,36 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// <returns></returns>
         public virtual async Task<List<Robim.Data.Common.Range>> GetPartMeasurementRange(Robim.Data.Common.Range range)
         {
+            var rangeList = await GetPartMeasurementRange0(range);
+            if(rangeList.Count < 1)
+            {
+                rangeList = await GetPartMeasurementRange0(range, true);
+                string result = rangeList.Count > 0 ? "成功" : "失败";
+                log.Warn($"零件测量范围[{range.Min:F2},{range.Max:F2}]，无法生成有效的点激光测量范围！尝试反向查找{result}。");
+            }
+            if (rangeList.Count < 1)
+            {
+                var rangeEx = range.EnsureMinLength(LaserParam.MaxGroupInterval);
+                log.Warn($"零件测量范围[{range.Min:F2},{range.Max:F2}]，正反向查找都无法生成有效的点激光测量范围！扩大范围到[{rangeEx.Min:F2},{rangeEx.Max:F2}]");
+                rangeList = await GetPartMeasurementRange0(rangeEx);
+                if (rangeList.Count < 1)
+                    rangeList = await GetPartMeasurementRange0(rangeEx, true);
+                string result = rangeList.Count > 0 ? "成功" : "失败";
+                log.Warn($"零件测量范围[{range.Min:F2},{range.Max:F2}]，正反向查找都无法生成有效的点激光测量范围！扩大范围到[{rangeEx.Min:F2},{rangeEx.Max:F2}]查找{result}");
+            }
+            if (rangeList.Count < 1)
+            {
+                log.Error($"零件测量范围[{range.Min:F2},{range.Max:F2}]，正反向查找,扩大范围查找，都无法生成有效的点激光测量范围！");
+            }
+            return rangeList;
+        }
+
+        /// <summary>
+        /// 获取特点区间的点激光测量范围
+        /// </summary>
+        /// <returns></returns>
+        public virtual async Task<List<Robim.Data.Common.Range>> GetPartMeasurementRange0(Robim.Data.Common.Range range, bool reverse = false)
+        {
             List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
 
             // 将工件坐标转换为轴坐标
@@ -1682,6 +1712,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             double? mStart = null;   // 第一测量点
             double? mEnd = null;  // 第二测量点（一共开始结束两个测量点)
             Robim.Data.Common.Range? lastMeasureRange = null;
+
             // 在一个测量空间内生成测量组
             // 如果一个测量点都没有合适的，则返回失败
             bool GetMeasureGroup(Robim.Data.Common.Range r)
@@ -1693,14 +1724,20 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     // 如果之前有结束的测量组，那么根据结束点计算
                     if (null != mEnd)
                     {
-                        double mMinStart = mEnd.Value + LaserParam.MinGroupInterval;
-                        double mMaxStart = mEnd.Value + LaserParam.MaxGroupInterval;
-                        double mPreferStart = mEnd.Value + LaserParam.PreferGroupInterval;
+                        double mMinStart = reverse? mEnd.Value - LaserParam.MaxGroupInterval: mEnd.Value + LaserParam.MinGroupInterval;
+                        double mMaxStart = reverse? mEnd.Value - LaserParam.MinGroupInterval : mEnd.Value + LaserParam.MaxGroupInterval;
+                        double mPreferStart = reverse ? mEnd.Value - LaserParam.PreferGroupInterval : mEnd.Value + LaserParam.PreferGroupInterval;
 
                         // 如果组范围的最远点也小于本段开始点，那么就从本段开始点测量（作为第一个测量点）
-                        if(mMaxStart < r.Min)
+                        if((!reverse) && mMaxStart < r.Min)
                         {
                             mStart = r.Min;
+                            mEnd = null;    // 需要查找第二个测量点
+                            bFind = true;
+                        }
+                        else if( reverse && mMinStart > r.Max)
+                        {
+                            mStart = r.Max;
                             mEnd = null;    // 需要查找第二个测量点
                             bFind = true;
                         }
@@ -1727,12 +1764,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 // 需要查找第二个测量点
                 if (null != mStart && null == mEnd)
                 {
-                    double mMinEnd = mStart.Value + LaserParam.MinInterval;
-                    double mMaxEnd = mStart.Value + LaserParam.MaxInterval;
-                    double mPreferEnd = mStart.Value + LaserParam.PreferInterval;
+                    double mMinEnd = reverse ? mStart.Value - LaserParam.MaxInterval : mStart.Value + LaserParam.MinInterval;
+                    double mMaxEnd = reverse ? mStart.Value - LaserParam.MinInterval : mStart.Value + LaserParam.MaxInterval;
+                    double mPreferEnd = reverse ? mStart.Value - LaserParam.PreferInterval : mStart.Value + LaserParam.PreferInterval;
 
                     // 第二个测量点的最大要求小于本组范围的最小值，那么就放弃本段测量点
-                    if (mMaxEnd < r.Min)
+                    if (!reverse && mMaxEnd < r.Min)
+                    {
+                        mEnd = mStart;
+                        mStart = null;
+                        bFind = true;
+                    }
+                    else if( reverse && mMinEnd > r.Max)
                     {
                         mEnd = mStart;
                         mStart = null;
@@ -1742,7 +1785,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     else if (r.TryGetClosestInIntersection(mMinEnd, mMaxEnd, mPreferEnd, out double mActrualEnd))
                     {
                         mEnd = mActrualEnd;
-                        lastMeasureRange = new Data.Common.Range(mStart.Value, mEnd.Value);
+                        lastMeasureRange = reverse ? new Data.Common.Range(mEnd.Value, mStart.Value) : new Data.Common.Range(mStart.Value, mEnd.Value);
                         rangeList.Add(lastMeasureRange);
                         mStart = null;  // 需要查找第一个测量点
                         bFind = true;
@@ -1757,16 +1800,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             maxRange.Min -= LaserParam.MaxInterval;
             maxRange.Max += LaserParam.MaxInterval;
 
-            foreach (var spaceRange in totalSpaceRangeList)
+
+            void CalculateRange(int spaceRnageIndex)
             {
+                var spaceRange = totalSpaceRangeList[spaceRnageIndex];
                 Robim.Data.Common.Range r = spaceRange.Clone();
 
-
-
-                if (r.Max < maxRange.Min) // 不在零件范围内
-                    continue;
+                if (r.Max < maxRange.Min) // 不在测量范围内
+                    return;
                 if (r.Min > maxRange.Max)
-                    continue;
+                    return;
 
                 if (r.Min < maxRange.Min)
                     r.Min = maxRange.Min;
@@ -1776,6 +1819,21 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 while (GetMeasureGroup(r))
                 {
 
+                }
+            }
+
+            if (!reverse)
+            {
+                for (int i = 0; i < totalSpaceRangeList.Count; i++)
+                {
+                    CalculateRange(i);
+                }
+            }
+            else
+            {
+                for (int i = totalSpaceRangeList.Count - 1; i >= 0; i--)
+                {
+                    CalculateRange(i);
                 }
             }
 
