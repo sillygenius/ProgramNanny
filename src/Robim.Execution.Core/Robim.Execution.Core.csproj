@@ -58,6 +58,9 @@
 	  <None Update="cfg\WaiGaoQiao_a\DeviceManager.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
+	  <None Update="cfg\WaiGaoQiao_a\jiaozhijiDatas.json">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </None>
 	  <None Update="cfg\WaiGaoQiao_a\NestWorkflow - 复制.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
@@ -111,6 +114,9 @@
 	  </None>
 	  <None Update="cfg\WaiGaoQiao_marking\toolTcp.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	  <None Update="cfg\WaiGaoQiao_sim\jiaozhijiDatas.json">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	  </None>
 	  <None Update="cfg\xn_a\DeviceManager.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
