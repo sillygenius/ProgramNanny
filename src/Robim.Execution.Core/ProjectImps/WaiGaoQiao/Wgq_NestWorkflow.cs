@@ -20,7 +20,7 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
 {
     #region Properties
     readonly string NodeID_ROOT = "ns=3;s=\"DB720_OPC_UA_IF\"";
-    readonly string NodeID_除底漆上位机状态字 = "\"PLC-PC\".\"除底漆上位机状态字\"";
+    readonly string NodeID_除底漆上位机状态字节 = "\"PLC-PC\".\"除底漆上位机状态字节\"";
     readonly string NodeID_除底漆参数字节 = "\"PLC-PC\".\"除底漆参数字节\"";
     readonly string NodeID_除底漆控制字节 = "\"PLC-PC\".\"除底漆控制字节\"";
     readonly string NodeID_型材规格字符串 = "\"PLC-PC\".\"型材规格字符串\"";
@@ -84,7 +84,7 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
         LoadPrimerRemovalTable();
         // 初始化plc服务
         var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>("PrimerRemovalPLC");
-        PrimerRemovalService.Init(NodeID_除底漆控制字节, NodeID_除底漆上位机状态字, plc, OnPrimerRemovalCmd, OnBeforePrimerRemovalAck);
+        PrimerRemovalService.Init(NodeID_除底漆控制字节, NodeID_除底漆上位机状态字节, plc, OnPrimerRemovalCmd, OnBeforePrimerRemovalAck);
 
         return base.Init(productionLineInfo);
     }
