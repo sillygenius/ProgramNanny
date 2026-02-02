@@ -1,4 +1,5 @@
-﻿using Org.BouncyCastle.Ocsp;
+﻿using NPOI.SS.Formula.Functions;
+using Org.BouncyCastle.Ocsp;
 using Robim.Data.Device;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
@@ -58,6 +59,7 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
     struct PrimerRemovalOffset
     {
         public string Name;
+        public string FullName;
         public float Angle;
         public float X;
         public float Z;
@@ -92,7 +94,7 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
     public bool LoadPrimerRemovalTable()
     {
         //string fileName = "PrimerRemovalTable.json";
-        string fileName = "jiaozhijiDatas.json";
+        string fileName = "qudiqi_Datas.json";
         var cfg = RP.Common.Config.CfgRoot.GetInstance("xn_b_sim");
         string configFilePath = Path.Combine(cfg.ConfigDir, fileName);
         if (System.IO.File.Exists(configFilePath))
@@ -164,7 +166,25 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
                 return (int)status;
             }
 
-            if(PrimerRemovalDict.TryGetValue(profileSpec, out var offset))
+            //if(PrimerRemovalDict.TryGetValue(profileSpec, out var offset))
+            PrimerRemovalOffset offset = new PrimerRemovalOffset();
+            bool bFindSpec = false;
+            foreach (var item in PrimerRemovalDict)
+            {
+                if (profileSpec.StartsWith(item.Value.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    offset = item.Value;
+                    bFindSpec = true;
+                    break;
+                }
+                if (profileSpec.StartsWith(item.Value.FullName, StringComparison.OrdinalIgnoreCase))
+                {
+                    offset = item.Value;
+                    bFindSpec = true;
+                    break;
+                }
+            }
+            if (bFindSpec)
             {
                 this.LogInfo($"找到型材[{profileSpec}]的除底漆偏移：X={offset.X:F2}, Y=0.00, Z={offset.Z:F2}, Angle={offset.Angle:F2}。");
                 // 写入偏移量
