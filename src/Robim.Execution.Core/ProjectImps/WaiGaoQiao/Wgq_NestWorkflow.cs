@@ -7,6 +7,7 @@ using Robim.Device;
 using Robim.Execution.ProfileCutting.ZhongYuan_b;
 using Robim.Execution.Workflow;
 using RP.Log;
+using Serilog;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using static Robim.Device.PLC.ProfilePLC;
@@ -56,7 +57,10 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
     protected Robim.Device.PLC.PlcHostService PrimerRemovalService = new Robim.Device.PLC.PlcHostService();
 
 
-    struct PrimerRemovalOffset
+    /// <summary>
+    /// 去底漆偏移数据，来自工艺计算
+    /// </summary>
+    public struct PrimerRemovalOffset
     {
         public string Name;
         public string FullName;
@@ -65,8 +69,24 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
         public float Z;
     }
 
+    public class PrimerRemovalCompensation
+    {
+        public string Pattern { get; set; }
+        public float Angle { get; set; }
+        public float X { get; set; }
+        public float Z { get; set; }
+        public string Comment { get; set; }
+    }
 
+    /// <summary>
+    /// 去底漆偏移数据
+    /// </summary>
     Dictionary<string, PrimerRemovalOffset> PrimerRemovalDict = new Dictionary<string, PrimerRemovalOffset>();
+
+    /// <summary>
+    /// 去底漆补偿表
+    /// </summary>
+    public List<PrimerRemovalCompensation> PrimerRemovalCompensationTable = new List<PrimerRemovalCompensation>();
 
     #endregion  Properties
 
@@ -125,6 +145,74 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
         }
         return false;
     }
+
+    string PrimerRemovalCompensationTableFile
+    {
+        get
+        {
+            string fileName = "PrimerRemovalCompensationTable.json";
+            var cfg = RP.Common.Config.CfgRoot.GetInstance("xn_b_sim");
+            string configFilePath = Path.Combine(cfg.ConfigDir, fileName);
+            return configFilePath;
+        }
+    }
+
+    public bool LoadPrimerRemovalCompensationTable()
+    {
+        string configFilePath = PrimerRemovalCompensationTableFile;
+        if (System.IO.File.Exists(configFilePath))
+        {
+            List<PrimerRemovalCompensation>? list = RP.Common.Json.JsonExtension.FromJsonFile<List<PrimerRemovalCompensation>>(configFilePath);
+            if (null != list)
+            {
+                PrimerRemovalCompensationTable.Clear();
+                PrimerRemovalCompensationTable.AddRange(list);
+                log.Info($"去底漆补偿数据读取配置:[{configFilePath}]成功。");
+                return true;
+            }
+            else
+            {
+                log.Error($"去底漆补偿数据读取配置:[{configFilePath}]失败！请检查是否格式不对？");
+            }
+        }
+        else
+        {
+            log.Warn($"去底漆补偿数据配置:[{configFilePath}]不存在！生成默认数据,并保存");
+            PrimerRemovalCompensationTable.Clear();
+            PrimerRemovalCompensationTable.Add(new PrimerRemovalCompensation() { Pattern = "", Angle = 0.0f, X = 0.0f, Z = 0.0f, Comment = "全局补偿" });
+            PrimerRemovalCompensationTable.Add(new PrimerRemovalCompensation() { Pattern = "HP*", Angle = 0.0f, X = 0.0f, Z = 0.0f, Comment = "球扁钢" });
+            PrimerRemovalCompensationTable.Add(new PrimerRemovalCompensation() { Pattern = "L*", Angle = 0.0f, X = 0.0f, Z = 0.0f, Comment = "角钢" });
+            PrimerRemovalCompensationTable.Add(new PrimerRemovalCompensation() { Pattern = "FB*", Angle = 0.0f, X = 0.0f, Z = 0.0f, Comment = "扁钢" });
+            SavePrimerRemovalCompensationTable();
+            return true;
+        }
+        return false;
+    }
+
+    public bool SavePrimerRemovalCompensationTable()
+    {
+        try
+        {
+            string configFilePath = PrimerRemovalCompensationTableFile;
+            bool bRet = RP.Common.Json.JsonExtension.ToJsonFile(PrimerRemovalCompensationTable, configFilePath);
+            if (bRet)
+            {
+                log.Info($"去底漆补偿数据保存配置:[{configFilePath}]成功，共 {PrimerRemovalCompensationTable.Count} 条记录。");
+                return true;
+            }
+            else
+            {
+                log.Error($"去底漆补偿数据保存配置:[{configFilePath}]失败！");
+                return false;
+            }
+        }
+        catch (Exception ex)
+        {
+            log.Error($"保存去底漆补偿数据时出错: {ex.Message}");
+            return false;
+        }
+    }
+
 
     #endregion  Constructor
 
@@ -187,6 +275,26 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
             if (bFindSpec)
             {
                 this.LogInfo($"找到型材[{profileSpec}]的除底漆偏移：X={offset.X:F2}, Y=0.00, Z={offset.Z:F2}, Angle={offset.Angle:F2}。");
+
+                // 匹配补偿
+                foreach(var item in PrimerRemovalCompensationTable)
+                {
+                    if(string.IsNullOrEmpty(item.Pattern) && ( item.X != 0 || item.Z != 0 || item.Angle != 0 ))
+                    {
+                        log.Info($"应用全局补偿: X={item.X:F2}, Z={item.Z:F2}, R={item.Angle:F2}");
+                        offset.X += item.X;
+                        offset.Z += item.Z;
+                        offset.Angle += item.Angle;
+                    }
+                    else if(profileSpec.StartsWith(item.Pattern, StringComparison.OrdinalIgnoreCase))
+                    {
+                        log.Info($"应用补偿[{item.Pattern}]{item.Comment}: X={item.X:F2}, Z={item.Z:F2}, R={item.Angle:F2}");
+                        offset.X += item.X;
+                        offset.Z += item.Z;
+                        offset.Angle += item.Angle;
+                    }
+                }
+
                 // 写入偏移量
                 bool writeXRet = await PrimerRemovalService.WriteValueAsync<float>(NodeID_偏移量X, offset.X);
                 bool writeZRet = await PrimerRemovalService.WriteValueAsync<float>(NodeID_偏移量Z, offset.Z);

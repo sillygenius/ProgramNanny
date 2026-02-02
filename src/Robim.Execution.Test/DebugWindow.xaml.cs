@@ -1244,7 +1244,9 @@ namespace Robim.Execution.Test
             {
                 string currentPath = AppDomain.CurrentDomain.BaseDirectory;
                 var DumpDir = Path.Combine(currentPath, "Dump");
-                var cfgDir = Path.Combine(currentPath, "cfg");
+                //var cfgDir = Path.Combine(currentPath, "cfg");
+                var cfgDir = RP.Common.Config.CfgRoot.GetInstance("xn_b_sim").ConfigDir;
+
                 var ResourceDir = Path.Combine(currentPath, "Resources");
                 var logsDir = Path.Combine(currentPath, "Logs");
                 string techDumpDir = "";
@@ -1883,6 +1885,12 @@ namespace Robim.Execution.Test
         {
             var currentState = cbForceCompute.IsChecked.Value;
             Robim.Execution.Planner.PlanConfigFileHelper.WriteForceRecalc(currentState);
+        }
+
+        private void OnButtonEditPrimerRemovalCompensition(object sender, RoutedEventArgs e)
+        {
+            var editWindow = new PrimerRemovalCompensationEditWindow();
+            editWindow.ShowDialog();
         }
     }
 }

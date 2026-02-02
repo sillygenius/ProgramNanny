@@ -377,6 +377,14 @@
                         </ComboBox>
                     </StackPanel>
                 </Expander>
+                <Expander Header="外高桥" Margin="0,5" 
+                          Background="BlueViolet" BorderThickness="2" 
+                          BorderBrush="AliceBlue" FontWeight="Bold"
+                          FontSize="11">
+                    <StackPanel Orientation="Vertical">
+                        <Button Content="去底漆补偿编辑" Click="OnButtonEditPrimerRemovalCompensition" Margin="5"/>
+                    </StackPanel>
+                </Expander>                
             </StackPanel>
         </ScrollViewer>
         <!--<TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>-->
