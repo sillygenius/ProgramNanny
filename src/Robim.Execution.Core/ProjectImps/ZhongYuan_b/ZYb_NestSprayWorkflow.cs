@@ -1645,7 +1645,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         public virtual async Task<List<Robim.Data.Common.Range>> GetPartMeasurementRange(Robim.Data.Common.Range range)
         {
             var rangeList = await GetPartMeasurementRange0(range);
-            if(rangeList.Count < 1)
+            var rangeEx = range.Clone();
+            if (rangeList.Count < 1)
             {
                 rangeList = await GetPartMeasurementRange0(range, true);
                 string result = rangeList.Count > 0 ? "成功" : "失败";
@@ -1653,7 +1654,22 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             if (rangeList.Count < 1)
             {
-                var rangeEx = range.EnsureMinLength(LaserParam.MaxGroupInterval);
+                rangeEx.Min -= LaserParam.PreferInterval;
+                rangeList = await GetPartMeasurementRange0(rangeEx, false);
+                string result = rangeList.Count > 0 ? "成功" : "失败";
+                log.Warn($"零件测量范围[{range.Min:F2},{range.Max:F2}]，无法生成有效的点激光测量范围！尝试向前扩展PreferInterval={LaserParam.PreferInterval:F2}正向查找{result}。");
+            }
+            if (rangeList.Count < 1)
+            {
+                rangeEx.Max += LaserParam.PreferInterval;
+                rangeList = await GetPartMeasurementRange0(rangeEx, true);
+                string result = rangeList.Count > 0 ? "成功" : "失败";
+                log.Warn($"零件测量范围[{range.Min:F2},{range.Max:F2}]，无法生成有效的点激光测量范围！尝试向后扩展PreferInterval={LaserParam.PreferInterval:F2}反向查找{result}。");
+            }
+
+            if (rangeList.Count < 1)
+            {
+                rangeEx = range.EnsureMinLength(LaserParam.MaxGroupInterval);
                 log.Warn($"零件测量范围[{range.Min:F2},{range.Max:F2}]，正反向查找都无法生成有效的点激光测量范围！扩大范围到[{rangeEx.Min:F2},{rangeEx.Max:F2}]");
                 rangeList = await GetPartMeasurementRange0(rangeEx);
                 if (rangeList.Count < 1)
@@ -1687,9 +1703,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //    partMinAsixX = partMaxAsixX;
             //    partMaxAsixX = t;
             //}
+
+            // 测量范围不能超过型材
+            double profileStart = -LaserParam.ZeroOffsetX + LaserParam.ColumnRangeExpansion;
+
             // 减去测量偏差
             Robim.Data.Common.Range? mRange = range - LaserParam.ZeroOffsetX;
-            mRange = mRange.Intersection(LaserParam.MinAxisX, LaserParam.MaxAxisX);
+            mRange = mRange.Intersection(Math.Max(profileStart, LaserParam.MinAxisX), LaserParam.MaxAxisX);
             if( mRange == null)
             {
                 log.Warn($"零件测量范围[{range.Min:F2},{range.Max:F2}]减去偏差X={LaserParam.ZeroOffsetX:F2}后，超出机器人测量范围[{LaserParam.MinAxisX:F2},{LaserParam.MaxAxisX:F2}]，无法测量！");
