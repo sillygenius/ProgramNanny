@@ -388,6 +388,8 @@ namespace Robim.Execution.ProfileCutting
                 // 在型材长度测量完，统一把所有宏执行偏移的动作
                 if (Actions.ProfileLenMeasure == CurrentActivity.ActionType)
                 {
+                    log.Info($"型材[{Nest?.SerialNumber}]长度测量完。先把补偿数据全部复位。");
+                    NestWorkflow.Reset(Nest);
                     ProfileLenOffset(Nest);
                     //标记自动跳过的宏
                     MarkUnclampedCoordMacro(Nest);
@@ -4539,6 +4541,24 @@ namespace Robim.Execution.ProfileCutting
             return Macro.Tags.HasTag(runTag);
         }
 
+        /// <summary>
+        /// 清除Macro补偿和加工标记等数据
+        /// 恢复到初始状态
+        /// </summary>
+        /// <param name="macro"></param>
+        public void Reset(Macro macro)
+        {
+            macro.AdjustedProcess = null;
+            foreach (var childActivity in activities_)
+            {
+                // 不能重复执行的不清除
+                //if(childActivity.IsRepeatable)
+                {
+                    Macro.Tags.RemoveTag(childActivity.ActionType.ToString());
+                }
+            }
+        }
+
         public override void Reset()
         {
             this.LogInfo("MacroWorkflow.Reset()");
@@ -4551,19 +4571,7 @@ namespace Robim.Execution.ProfileCutting
             // 把所有action相关的tag清除
             if (null != Macro)
             {
-                //foreach (var action in System.Enum.GetValues(typeof(Action)))
-                //{
-                //    Macro.Tags.RemoveTag(action.ToString());
-                //}
-
-                foreach (var childActivity in activities_)
-                {
-                    // 不能重复执行的不清除
-                    //if(childActivity.IsRepeatable)
-                    {
-                        Macro.Tags.RemoveTag(childActivity.ActionType.ToString());
-                    }
-                }
+                Reset(Macro);
             }
         }
         #endregion  // Actions

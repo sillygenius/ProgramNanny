@@ -1077,6 +1077,24 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
+        /// 清除Nest补偿和加工标记等数据
+        /// 恢复到初始状态
+        /// </summary>
+        /// <param name="macro"></param>
+        public void Reset(Nest? nest)
+        {
+            if (nest is null)
+                return;
+            nest.ForEachPart((part, i) =>
+            {
+                part.ForEachMacro((macro, j) =>
+                {
+                    MacroWorkflow.Reset(macro);
+                });
+            });
+        }
+
+        /// <summary>
         /// 停止执行
         /// </summary>
         /// <returns></returns>
