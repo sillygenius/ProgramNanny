@@ -1,4 +1,4 @@
-﻿using NPOI.SS.Formula.Functions;
+using NPOI.SS.Formula.Functions;
 using Org.BouncyCastle.Ocsp;
 using Robim.Data.Device;
 using Robim.Data.Process;
@@ -103,11 +103,14 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
 
     public override bool Init(ProductionLineInfo productionLineInfo = null)
     {
-        LoadPrimerRemovalTable();
-        // 初始化plc服务
-        var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>("PrimerRemovalPLC");
-        PrimerRemovalService.Init(NodeID_除底漆控制字节, NodeID_除底漆上位机状态字节, plc, OnPrimerRemovalCmd, OnBeforePrimerRemovalAck);
-
+        // 去底漆支持
+        if (Config?.LineCapability?.PrimerRemoval == true)
+        {
+            LoadPrimerRemovalTable();
+            // 初始化plc服务
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>("PrimerRemovalPLC");
+            PrimerRemovalService.Init(NodeID_除底漆控制字节, NodeID_除底漆上位机状态字节, plc, OnPrimerRemovalCmd, OnBeforePrimerRemovalAck);
+        }
         return base.Init(productionLineInfo);
     }
 

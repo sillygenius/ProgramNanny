@@ -1,6 +1,11 @@
 {
   "project_name": "SWS_B",
   "project_namespace": "WaiGaoQiao",
+  "line_capability": {
+    "cutting": true,
+    "marking": false,
+    "primer_removal": false
+  },
   "inkjet_printer_ext_axis_origin": 0,
   "arc_fail_skip_point_retry_count": 3,
   "inkjet_printer_safety_margin": 78.5,
