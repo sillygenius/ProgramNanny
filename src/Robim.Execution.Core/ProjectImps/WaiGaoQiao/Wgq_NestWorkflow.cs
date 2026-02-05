@@ -277,7 +277,7 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
             }
             if (bFindSpec)
             {
-                this.LogInfo($"找到型材[{profileSpec}]的除底漆偏移：X={offset.X:F2}, Y=0.00, Z={offset.Z:F2}, Angle={offset.Angle:F2}。");
+                this.LogInfo($"找到型材[{profileSpec}]的除底漆偏移：X={offset.X:F2}, Z={offset.Z:F2}, Angle={offset.Angle:F2}。");
 
                 // 匹配补偿
                 foreach(var item in PrimerRemovalCompensationTable)
@@ -304,11 +304,11 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
                 bool writeRRet = await PrimerRemovalService.WriteValueAsync<float>(NodeID_偏移量R, offset.Angle);
                 if (!writeXRet || !writeRRet || !writeZRet)
                 {
-                    this.LogWarn($"写入除底漆偏移量失败，X写入结果={writeXRet}，R写入结果={writeRRet}，Z写入结果={writeZRet}。");
+                    this.LogWarn($"写入除底漆偏移量失败，X写入结果={writeXRet}，Z写入结果={writeZRet}，R写入结果={writeRRet}。");
                     status = 除底漆上位机状态字_Value.执行错误;
                     return (int)status;
                 }
-                this.LogInfo($"写入除底漆偏移量成功。");
+                this.LogInfo($"写入除底漆偏移量成功，X={offset.X:F2},Z={offset.Z:F2}，R={offset.Angle:F2}。");
                 status = 除底漆上位机状态字_Value.执行完成;
             }
             else
