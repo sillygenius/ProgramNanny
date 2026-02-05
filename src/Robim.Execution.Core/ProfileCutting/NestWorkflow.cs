@@ -797,29 +797,37 @@ namespace Robim.Execution.ProfileCutting
                 DeviceManager.Configuration.ProductionLineInfo.MergeFrom(productionLineInfo);
             }
 
-            var plc0 = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
-            Robim.Device.PLC.ProfilePLC plc = plc0 as Robim.Device.PLC.ProfilePLC;
-            if (null != plc)
+            if (Config?.LineCapability?.Cutting == true)
             {
-                plc.OnSubscription += Plc_OnSubscription;
-                //plc.SprayStatusChanged += Plc_SprayStatusChanged;
-                plc.CutStatusChanged += Plc_CutStatusChanged;
-                plc.CutControlByteChanged += Plc_CutControlByteChanged;
-                plc.BlankingStatusChanged += Blanking_StatusChanged;
-                //plc.UnloadPartControlByteChanged += Plc_UnloadPartControlByteChanged;
-                //plc.UnloadProfileControlByteChanged += Plc_UnloadProfileControlByteChanged;
+                log.Info($"初始化切割线功能");
+                var plc0 = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
+                Robim.Device.PLC.ProfilePLC plc = plc0 as Robim.Device.PLC.ProfilePLC;
+                if (null != plc)
+                {
+                    plc.OnSubscription += Plc_OnSubscription;
+                    //plc.SprayStatusChanged += Plc_SprayStatusChanged;
+                    plc.CutStatusChanged += Plc_CutStatusChanged;
+                    plc.CutControlByteChanged += Plc_CutControlByteChanged;
+                    plc.BlankingStatusChanged += Blanking_StatusChanged;
+                    //plc.UnloadPartControlByteChanged += Plc_UnloadPartControlByteChanged;
+                    //plc.UnloadProfileControlByteChanged += Plc_UnloadProfileControlByteChanged;
+                }
+                else
+                {
+                    this.LogError("未正确配置PLC设备");
+                }
+
+                // 复位机械臂
+                var robot = Executor.CutRobot;
+                //var bret = robot.ResetScriptFlag(CancellationToken);
+                const string RunFlagReg2 = "R[159]";
+                var ret2 = robot.RpRobotInterface.WriteVar($"{RunFlagReg2}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                NestLoadFileWorkflow.Init();
             }
             else
             {
-                this.LogError("未正确配置PLC设备");
+                log.Warn($"切割线功能配置为[关闭]。");
             }
-
-            // 复位机械臂
-            var robot = Executor.CutRobot;
-            //var bret = robot.ResetScriptFlag(CancellationToken);
-            const string RunFlagReg2 = "R[159]";
-            var ret2 = robot.RpRobotInterface.WriteVar($"{RunFlagReg2}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
-            NestLoadFileWorkflow.Init();
 
             return NestSprayWorkflow.Init();
             //return true;

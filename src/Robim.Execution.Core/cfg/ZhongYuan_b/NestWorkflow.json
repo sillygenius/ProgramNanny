@@ -1,5 +1,10 @@
 {
   "project_namespace": "ZhongYuan_b",
+  "line_capability": {
+    "cutting": true,
+    "marking": true,
+    "primer_removal": false
+  },
   "inkjet_printer_ext_axis_origin": 660,
   "arc_fail_skip_point_retry_count": 3,
   "inkjet_printer_safety_margin": 78.5,
