@@ -1,384 +1,448 @@
-﻿using Robim.Data.Process.Cutting;
+using Newtonsoft.Json;
+using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
 using RP.Log;
+using System.Text;
 
 
-namespace Robim.Execution.ProfileCutting
+namespace Robim.Execution.ProfileCutting;
+
+/// <summary>
+/// NestNestWorkflow 上下文
+/// </summary>
+public class NestContext : ActivityContext<Robim.Data.Process.Cutting.Nest>
 {
-    /// <summary>
-    /// NestNestWorkflow 上下文
-    /// </summary>
-    public class NestContext : ActivityContext<Robim.Data.Process.Cutting.Nest>
+    //Robim.Data.Process 
+    public NestContext(Nest data) : base(data)
     {
-        //Robim.Data.Process 
-        public NestContext(Nest data) : base(data)
+    }
+}
+public abstract class NestWorklowBase : ProfileCuttingWorkflowBase<NestContext, Actions, PartContext>
+{
+    #region Properties
+    
+    Robim.Data.DumpHelper _dumpHelper = new Data.DumpHelper(@"Dump/NestWorklowBase");
+    protected new Robim.Data.DumpHelper DumpHelper => _dumpHelper;
+
+    /// <summary>
+    /// 是否为模拟模式
+    /// </summary>
+    public bool IsSimulationMode { get; set; } = false;
+
+    /// <summary>
+    /// 设备管理器
+    /// </summary>
+    public virtual DeviceManager DeviceManager { get; protected set; }
+    /// <summary>
+    /// 执行器
+    /// </summary>
+    public virtual ProfileCuttingExecutor Executor { get; protected set; }
+
+    /// <summary>
+    /// 工艺客户端
+    /// </summary>
+    public virtual CuttingProcessClient CuttingProcessClient { get; protected set; }
+
+    /// <summary>
+    /// Nest改变事件
+    /// </summary>
+    public virtual event EventHandler NestChanged;
+
+    /// <summary>
+    /// 零件改变事件
+    /// </summary>
+    public virtual event EventHandler CurPartChanged;
+
+    /// <summary>
+    /// 宏改变事件
+    /// </summary>
+    public virtual event EventHandler CurMacroChanged;
+
+
+    /// <summary>
+    /// 请求Nest数据
+    /// </summary>
+    public virtual Func<string, bool, Task<Nest>> FeedNestRequest { get; set; }
+
+    /// <summary>
+    /// 当前加工的Nest
+    /// </summary>
+    public virtual Nest Nest { get; set; }
+
+    /// <summary>
+    /// 零件数量
+    /// </summary>
+    public virtual int PartCount
+    {
+        get
         {
+            if (Nest == null)
+                return 0;
+            return Nest.Parts.Count;
         }
     }
-    public abstract class NestWorklowBase : ProfileCuttingWorkflowBase<NestContext, Actions, PartContext>
+
+
+    protected int _curPartIndex = 0;
+    /// <summary>
+    /// 当前加工零件索引
+    /// </summary>
+    public virtual int CurPartIndex
     {
-        #region Properties
-        
-        Robim.Data.DumpHelper _dumpHelper = new Data.DumpHelper(@"Dump/NestWorklowBase");
-        protected new Robim.Data.DumpHelper DumpHelper => _dumpHelper;
-
-        /// <summary>
-        /// 是否为模拟模式
-        /// </summary>
-        public bool IsSimulationMode { get; set; } = false;
-
-        /// <summary>
-        /// 设备管理器
-        /// </summary>
-        public virtual DeviceManager DeviceManager { get; protected set; }
-        /// <summary>
-        /// 执行器
-        /// </summary>
-        public virtual ProfileCuttingExecutor Executor { get; protected set; }
-
-        /// <summary>
-        /// 工艺客户端
-        /// </summary>
-        public virtual CuttingProcessClient CuttingProcessClient { get; protected set; }
-
-        /// <summary>
-        /// Nest改变事件
-        /// </summary>
-        public virtual event EventHandler NestChanged;
-
-        /// <summary>
-        /// 零件改变事件
-        /// </summary>
-        public virtual event EventHandler CurPartChanged;
-
-        /// <summary>
-        /// 宏改变事件
-        /// </summary>
-        public virtual event EventHandler CurMacroChanged;
-
-
-        /// <summary>
-        /// 请求Nest数据
-        /// </summary>
-        public virtual Func<string, bool, Task<Nest>> FeedNestRequest { get; set; }
-
-        /// <summary>
-        /// 当前加工的Nest
-        /// </summary>
-        public virtual Nest Nest { get; set; }
-
-        /// <summary>
-        /// 零件数量
-        /// </summary>
-        public virtual int PartCount
+        get
         {
-            get
-            {
-                if (Nest == null)
-                    return 0;
-                return Nest.Parts.Count;
-            }
+            return _curPartIndex;
         }
-
-
-        protected int _curPartIndex = 0;
-        /// <summary>
-        /// 当前加工零件索引
-        /// </summary>
-        public virtual int CurPartIndex
+        set
         {
-            get
+            if (value >= 0 && value < PartCount)
             {
-                return _curPartIndex;
-            }
-            set
-            {
-                if (value >= 0 && value < PartCount)
+                //if (_curPartIndex != value)
                 {
-                    //if (_curPartIndex != value)
-                    {
-                        _curPartIndex = value;
-                        CurPartChanged?.Invoke(this, EventArgs.Empty);
-                    }
+                    _curPartIndex = value;
+                    CurPartChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
         }
+    }
 
-        /// <summary>
-        /// 当前切割零件
-        /// </summary>
-        public virtual Part CurPart
+    /// <summary>
+    /// 当前切割零件
+    /// </summary>
+    public virtual Part CurPart
+    {
+        get
         {
-            get
-            {
-                if (Nest == null)
-                    return null;
-                if (PartCount <= CurPartIndex)
-                    return null;
-                // 加工顺序按零件顺序！ 不用倒序
-                return Nest.Parts[CurPartIndex];
-            }
+            if (Nest == null)
+                return null;
+            if (PartCount <= CurPartIndex)
+                return null;
+            // 加工顺序按零件顺序！ 不用倒序
+            return Nest.Parts[CurPartIndex];
         }
+    }
 
-        /// <summary>
-        /// 当前是否为最后一个零件
-        /// </summary>
-        public virtual bool IsLastPart
+    /// <summary>
+    /// 当前是否为最后一个零件
+    /// </summary>
+    public virtual bool IsLastPart
+    {
+        get
         {
-            get
-            {
-                return CurPartIndex + 1 >= PartCount;
-            }
+            return CurPartIndex + 1 >= PartCount;
         }
+    }
 
-        /// <summary>
-        /// 当前是否为第一个零件
-        /// </summary>
-        public virtual bool IsFirstPart
+    /// <summary>
+    /// 当前是否为第一个零件
+    /// </summary>
+    public virtual bool IsFirstPart
+    {
+        get
         {
-            get
-            {
-                return CurPartIndex == 0;
-            }
+            return CurPartIndex == 0;
         }
+    }
 
-        /// <summary>
-        /// 返回需要加工的第一个零件
-        /// </summary>
-        public Part? FirstPart => GetFirstPart(Nest);
+    /// <summary>
+    /// 返回需要加工的第一个零件
+    /// </summary>
+    public Part? FirstPart => GetFirstPart(Nest);
 
-        /// <summary>
-        /// 返回需要加工的最后一个零件
-        /// </summary>
-        public Part? LastPart => GetLastPart(Nest);
+    /// <summary>
+    /// 返回需要加工的最后一个零件
+    /// </summary>
+    public Part? LastPart => GetLastPart(Nest);
 
 
-        /// <summary>
-        /// 上一个零件
-        /// </summary>
-        public Part PrePart
+    /// <summary>
+    /// 上一个零件
+    /// </summary>
+    public Part PrePart
+    {
+        get
         {
-            get
-            {
-                if (Nest == null)
-                    return null;
-                if (IsFirstPart)
-                    return null;
-                return Nest.Parts[CurPartIndex - 1];
-            }
+            if (Nest == null)
+                return null;
+            if (IsFirstPart)
+                return null;
+            return Nest.Parts[CurPartIndex - 1];
         }
+    }
 
-        /// <summary>
-        /// 下一个零件
-        /// </summary>
-        public Part NextPart
+    /// <summary>
+    /// 下一个零件
+    /// </summary>
+    public Part NextPart
+    {
+        get
         {
-            get
-            {
-                if (Nest == null)
-                    return null;
-                if (IsLastPart)
-                    return null;
-                return Nest.Parts[CurPartIndex + 1];
-            }
+            if (Nest == null)
+                return null;
+            if (IsLastPart)
+                return null;
+            return Nest.Parts[CurPartIndex + 1];
         }
+    }
 
-        /// <summary>
-        /// 返回需要加工的第一个宏
-        /// </summary>
-        public virtual Macro? FirstMacro => GetFirstMacro(Nest);
+    /// <summary>
+    /// 返回需要加工的第一个宏
+    /// </summary>
+    public virtual Macro? FirstMacro => GetFirstMacro(Nest);
 
-        /// <summary>
-        /// 返回需要加工的最后一个宏
-        /// </summary>
-        public virtual Macro? LastMacro => GetLastMacro(Nest);
+    /// <summary>
+    /// 返回需要加工的最后一个宏
+    /// </summary>
+    public virtual Macro? LastMacro => GetLastMacro(Nest);
 
 
-        protected int _curMacroIndex = 0;
-        /// <summary>
-        /// 当前加工零件索引
-        /// </summary>
-        public virtual int CurMacroIndex
+    protected int _curMacroIndex = 0;
+    /// <summary>
+    /// 当前加工零件索引
+    /// </summary>
+    public virtual int CurMacroIndex
+    {
+        get
         {
-            get
+            return _curMacroIndex;
+        }
+        set
+        {
+            if (value >= 0 && value < CurPartMacroCount)
             {
-                return _curMacroIndex;
-            }
-            set
-            {
-                if (value >= 0 && value < CurPartMacroCount)
+                //return;
+                if (_curMacroIndex != value)
                 {
-                    //return;
-                    if (_curMacroIndex != value)
-                    {
-                        _curMacroIndex = value;
-                        CurMacroChanged?.Invoke(this, EventArgs.Empty);
-                    }
+                    _curMacroIndex = value;
+                    CurMacroChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
         }
+    }
 
-        /// <summary>
-        /// 当前零件的宏数量
-        /// </summary>
-        public virtual int CurPartMacroCount
+    /// <summary>
+    /// 当前零件的宏数量
+    /// </summary>
+    public virtual int CurPartMacroCount
+    {
+        get
         {
-            get
-            {
-                if (Nest == null)
-                    return 0;
-
+            if (Nest == null)
                 return 0;
-            }
-        }
 
-        /// <summary>
-        /// 当前宏
-        /// </summary>
-        public virtual Macro? CurMacro
+            return 0;
+        }
+    }
+
+    /// <summary>
+    /// 当前宏
+    /// </summary>
+    public virtual Macro? CurMacro
+    {
+        get
         {
-            get
-            {
-                if (null == CurPart)
-                    return null;
+            if (null == CurPart)
                 return null;
-            }
-        }
-
-        #endregion  Properties
-
-        #region Constructor
-        /// <summary>
-        /// NestWorklowBase 构造函数
-        /// </summary>
-        public NestWorklowBase()
-            : base()
-        {
-        }
-
-        public virtual bool Init()
-        {
-            return true;
-        }
-
-        #endregion  Constructor
-
-        public virtual void RaiseNestChanged()
-        {
-            if (NestChanged != null)
-            {
-                NestChanged(this, EventArgs.Empty);
-            }
-            RaiseCurPartChanged();
-        }
-
-        public virtual void RaiseCurPartChanged()
-        {
-            if (CurPartChanged != null)
-            {
-                CurPartChanged(this, EventArgs.Empty);
-            }
-            if(CurMacroChanged != null)
-            {
-                CurMacroChanged(this, EventArgs.Empty);
-            }
-        }
-
-
-        /// <summary>
-        /// 获取第一个零件
-        /// </summary>
-        /// <param name="nest"></param>
-        /// <returns></returns>
-        public virtual Part? GetFirstPart(Nest? nest)
-        {
-            if (nest == null || nest.Parts == null || nest.Parts.Count < 1)
-            {
-                return null;
-            }
-
-            // 返回第一个零件
-            return nest.Parts[0];
-        }
-
-
-        /// <summary>
-        /// 获取最后一个零件
-        /// </summary>
-        /// <param name="nest"></param>
-        /// <returns></returns>
-        public virtual Part? GetLastPart(Nest? nest)
-        {
-            if (nest == null || nest.Parts == null || nest.Parts.Count < 1)
-            {
-                return null;
-            }
-
-            // 返回最后一个零件
-            return nest.Parts[nest.Parts.Count - 1];
-        }
-
-        /// <summary>
-        /// 获取第一个宏
-        /// </summary>
-        /// <param name="nest"></param>
-        /// <returns></returns>
-        public virtual Macro? GetFirstMacro(Nest? nest)
-        {
-            // 返回第一个宏
-            return GetFirstPart(nest)?.RightMacro;
-        }
-
-        /// <summary>
-        /// 获取最后一个宏
-        /// </summary>
-        /// <param name="nest"></param>
-        /// <returns></returns>
-        public virtual Macro? GetLastMacro(Nest? nest)
-        {
-            // 返回最后一个宏
-            return GetLastPart(nest)?.LeftMacro;
-        }
-
-
-        /// <summary>
-        /// 根据型材ID获取型材信息
-        /// </summary>
-        /// <param name="nestId">如果id为空，则获取一个新的nest</param>
-        /// <returns></returns>
-        public virtual async Task<Nest?> GetNestAsync(string? nestId = null)
-        {
-            log.Info("喷码型材到位ProfileFeed 信号触发.");
-
-            // 获取当前调用堆栈信息
-            //var stackTrace = new System.Diagnostics.StackTrace(true);
-            //this.LogDebug($"{stackTrace.ToString()}");
-
-            if (FeedNestRequest == null)
-            {
-                log.Error("未设置FeedNestRequest！");
-                return null;
-            }
-            try
-            {
-                var newNest = await FeedNestRequest.Invoke(nestId, true);
-                if (null == newNest)
-                {
-                    log.Warn($"FeedNestRequest得到Nest为null！");
-                }
-                else
-                {
-                    log.Info($"FeedNestRequest得到newNest.ID={newNest.Id}");
-                }
-                return newNest;
-            }
-            catch (Exception ex)
-            {
-                log.Error($"获取型材信息异常:{ex.Message}，{ex.StackTrace},InnerException={ex.InnerException}");
-            }
-
             return null;
         }
     }
+
+    #endregion  Properties
+
+    #region Constructor
+    /// <summary>
+    /// NestWorklowBase 构造函数
+    /// </summary>
+    public NestWorklowBase()
+        : base()
+    {
+    }
+
+    public virtual bool Init()
+    {
+        return true;
+    }
+
+    #endregion  Constructor
+
+    public virtual void RaiseNestChanged()
+    {
+        if (NestChanged != null)
+        {
+            NestChanged(this, EventArgs.Empty);
+        }
+        RaiseCurPartChanged();
+    }
+
+    public virtual void RaiseCurPartChanged()
+    {
+        if (CurPartChanged != null)
+        {
+            CurPartChanged(this, EventArgs.Empty);
+        }
+        if(CurMacroChanged != null)
+        {
+            CurMacroChanged(this, EventArgs.Empty);
+        }
+    }
+
+
+    /// <summary>
+    /// 获取第一个零件
+    /// </summary>
+    /// <param name="nest"></param>
+    /// <returns></returns>
+    public virtual Part? GetFirstPart(Nest? nest)
+    {
+        if (nest == null || nest.Parts == null || nest.Parts.Count < 1)
+        {
+            return null;
+        }
+
+        // 返回第一个零件
+        return nest.Parts[0];
+    }
+
+
+    /// <summary>
+    /// 获取最后一个零件
+    /// </summary>
+    /// <param name="nest"></param>
+    /// <returns></returns>
+    public virtual Part? GetLastPart(Nest? nest)
+    {
+        if (nest == null || nest.Parts == null || nest.Parts.Count < 1)
+        {
+            return null;
+        }
+
+        // 返回最后一个零件
+        return nest.Parts[nest.Parts.Count - 1];
+    }
+
+    /// <summary>
+    /// 获取第一个宏
+    /// </summary>
+    /// <param name="nest"></param>
+    /// <returns></returns>
+    public virtual Macro? GetFirstMacro(Nest? nest)
+    {
+        // 返回第一个宏
+        return GetFirstPart(nest)?.RightMacro;
+    }
+
+    /// <summary>
+    /// 获取最后一个宏
+    /// </summary>
+    /// <param name="nest"></param>
+    /// <returns></returns>
+    public virtual Macro? GetLastMacro(Nest? nest)
+    {
+        // 返回最后一个宏
+        return GetLastPart(nest)?.LeftMacro;
+    }
+
+
+    /// <summary>
+    /// 根据型材ID获取型材信息
+    /// </summary>
+    /// <param name="nestId">如果id为空，则获取一个新的nest</param>
+    /// <returns></returns>
+    public virtual async Task<Nest?> GetNestAsync(string? nestId = null)
+    {
+        log.Info("喷码型材到位ProfileFeed 信号触发.");
+
+        // 获取当前调用堆栈信息
+        //var stackTrace = new System.Diagnostics.StackTrace(true);
+        //this.LogDebug($"{stackTrace.ToString()}");
+
+        if (FeedNestRequest == null)
+        {
+            log.Error("未设置FeedNestRequest！");
+            return null;
+        }
+        try
+        {
+            var newNest = await FeedNestRequest.Invoke(nestId, true);
+            if (null == newNest)
+            {
+                log.Warn($"FeedNestRequest得到Nest为null！");
+            }
+            else
+            {
+                log.Info($"FeedNestRequest得到newNest.ID={newNest.Id}");
+            }
+            return newNest;
+        }
+        catch (Exception ex)
+        {
+            log.Error($"获取型材信息异常:{ex.Message}，{ex.StackTrace},InnerException={ex.InnerException}");
+        }
+
+        return null;
+    }
+
+
+    #region HTTP请求
+
+    /// <summary>
+    /// 执行http请求
+    /// </summary>
+    /// <param name="url"></param>
+    /// <param name="requestBody"></param>
+    /// <returns></returns>
+    public static async Task<T> HttpPostRequest<T>(string url, object requestBody)
+    {
+        using (var client = new HttpClient())
+        {
+            StringContent content = null;
+            if (null != requestBody)
+            {
+                string jsonContent = JsonConvert.SerializeObject(requestBody);
+                content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+                //ar content = new StringContent((string)requestBody, Encoding.UTF8, "application/json");
+            }
+            try
+            {
+                // 发送 POST 请求
+                HttpResponseMessage response = await client.PostAsync(url, content);
+                // 确保响应状态码是成功的
+                if (response.IsSuccessStatusCode)
+                {
+                    // 读取响应内容
+                    string responseContent = await response.Content.ReadAsStringAsync();
+
+                    if (typeof(T) == typeof(string))
+                    {
+                        return (T)(object)responseContent;
+                    }
+                    else if (typeof(T) == typeof(bool))
+                    {
+                        try
+                        {
+                            // 处理响应内容
+                            bool result = bool.Parse(responseContent);
+                            return (T)(object)result;
+                        }
+                        catch (Exception ex)
+                        {
+                            return (T)(object)false;
+                        }
+                    }
+                    return (T)(object)responseContent;
+                }
+                else
+                {
+                    log.Error($"{url}请求失败，状态码：" + response.StatusCode);
+                }
+            }
+            catch (Exception e)
+            {
+                log.Error($"{url}请求异常：" + e.Message);
+            }
+        }
+        return default;
+    }
+    #endregion HTTP请求
 }

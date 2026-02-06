@@ -439,7 +439,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
         public static async Task<int> GetShortPartBinNumAsync(Part? part)
         {
-            string frameNumStr = await Robim.Execution.ProfileCutting.NestWorkflow.HttpRequest<string>("http://localhost:8081/web-cam/api/materialFrame/matchFrame", new { WorkingLocation = part?.WorkingLacation });
+            string frameNumStr = await Robim.Execution.ProfileCutting.NestWorkflow.HttpPostRequest<string>("http://localhost:8081/web-cam/api/materialFrame/matchFrame", new { WorkingLocation = part?.WorkingLacation });
             log.Info($"web_cam匹配料框返回值：{frameNumStr}");
             int frameNum = int.Parse(frameNumStr);
             if (frameNum > 0)

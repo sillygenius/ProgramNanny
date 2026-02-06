@@ -2893,66 +2893,6 @@ namespace Robim.Execution.ProfileCutting
 
 
         #region HTTP请求
-
-        /// <summary>
-        /// 执行http请求
-        /// </summary>
-        /// <param name="url"></param>
-        /// <param name="requestBody"></param>
-        /// <returns></returns>
-        public static async Task<T> HttpRequest<T>(string url, object requestBody)
-        {
-            using (var client = new HttpClient())
-            {
-                StringContent content = null;
-                if (null != requestBody)
-                {
-                    string jsonContent = JsonConvert.SerializeObject(requestBody);
-                    content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-                    //ar content = new StringContent((string)requestBody, Encoding.UTF8, "application/json");
-                }
-                try
-                {
-                    // 发送 POST 请求
-                    HttpResponseMessage response = await client.PostAsync(url, content);
-                    // 确保响应状态码是成功的
-                    if (response.IsSuccessStatusCode)
-                    {
-                        // 读取响应内容
-                        string responseContent = await response.Content.ReadAsStringAsync();
-
-                        if(typeof(T)  == typeof(string))
-                        {
-                            return (T)(object)responseContent;
-                        }
-                        else if(typeof(T) == typeof(bool))
-                        {
-                            try
-                            {
-                                // 处理响应内容
-                                bool result = bool.Parse(responseContent);
-                                return (T)(object)result;
-                            }
-                            catch (Exception ex)
-                            {
-                                return (T)(object)false;
-                            }
-                        }
-                        return (T)(object)responseContent;
-                    }
-                    else
-                    {
-                        log.Error($"{url}请求失败，状态码：" + response.StatusCode);
-                    }
-                }
-                catch (Exception e)
-                {
-                    log.Error($"{url}请求异常：" + e.Message);
-                }
-            }
-            return default;
-        }
-
         /// <summary>
         /// 设置零件是否已经上报下料
         /// </summary>
@@ -2964,7 +2904,7 @@ namespace Robim.Execution.ProfileCutting
         {
             // 构建请求 URL
             string url = $"http://localhost:8081/web-cam/api/xn/notice/setPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}&hasUnloadingReported={hasUnloadingReported}&addIfNotExit={addIfNotExit}";
-            bool result = await HttpRequest<bool>(url, null);
+            bool result = await HttpPostRequest<bool>(url, null);
             return result;
         }
 
@@ -2977,7 +2917,7 @@ namespace Robim.Execution.ProfileCutting
         {
             // 构建请求 URL
             string url = $"http://localhost:8081/web-cam/api/xn/notice/getPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}";
-            bool result = await HttpRequest<bool>(url, null);
+            bool result = await HttpPostRequest<bool>(url, null);
             return result;
 
         }

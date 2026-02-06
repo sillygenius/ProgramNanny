@@ -23,6 +23,43 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     #region Properties
     protected Robim.Device.PLC.PlcHostService InkjetControlService = new Robim.Device.PLC.PlcHostService();
 
+    readonly string NodeID_分料上位机状态字 = "\"PLC-PC\".\"分料上位机状态字\"";
+    readonly string NodeID_分料参数字节 = "\"PLC-PC\".\"分料参数字节\"";
+    readonly string NodeID_分料控制字节 = "\"PLC-PC\".\"分料控制字节\"";
+    readonly string NodeID_分料位置 = "\"PLC-PC\".\"分料位置\"";     // INT (整型)0:未设置,1:A线,2:B线
+    readonly string NodeID_分料型材ID = "\"PLC-PC\".\"分料型材ID\"";
+
+    public enum 分料控制字节_Value
+    {
+        无请求 = 0,
+        请求执行 = 1,
+    };
+    public enum 分料参数字节_Value
+    {
+        设置分料 = 1,
+    };
+    public enum 分料位置_Value
+    {
+        未设置 = 0,
+        A线 = 1,
+        B线 = 2,
+    };
+    public enum 分料上位机状态字_Value
+    {
+        // 复用通用状态
+        状态正常 = 通用状态字节_Value.状态正常,
+        执行完成 = 通用状态字节_Value.执行完成,
+        正在执行后处理 = 通用状态字节_Value.正在执行后处理,
+        正在执行服务 = 通用状态字节_Value.正在执行服务,
+        收到控制字节 = 通用状态字节_Value.收到控制字节,
+        执行错误 = 通用状态字节_Value.执行错误,
+        参数不支持 = 通用状态字节_Value.参数不支持,
+        // 专用状态
+        设置分料失败 = 200 + 分料参数字节_Value.设置分料,
+    };
+
+    protected Robim.Device.PLC.PlcHostService DeliverCuttingLineService = new Robim.Device.PLC.PlcHostService();
+
     #endregion  Properties
 
 
@@ -55,6 +92,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         // 初始化plc服务
         var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
         InkjetControlService.Init(NodeID_喷墨控制字节, NodeID_上位机喷墨状态字节, plc, OnInkjetControlCmd, OnBeforeInkjetControlAck);
+
+        DeliverCuttingLineService.Init(NodeID_分料控制字节, NodeID_分料上位机状态字, plc, OnDeliverCuttingLineCmd);
     }
     #endregion  Constructor
 
@@ -1004,7 +1043,68 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         return ActivityResult.Completed;
     }
 
+    #endregion ExecuteMethod
 
-#endregion ExecuteMethod
 
+
+    #region 分料
+    public enum CuttingLine
+    {
+        LINE_A,
+        LINE_B
+    };
+    protected async Task<ActivityResult> SetCuttingOrder(分料位置_Value cuttingLine)
+    {
+        string? url = "";
+        string urlParamName = "";
+        if (分料位置_Value.A线 == cuttingLine)
+        {
+            urlParamName = "url_cutting_a";
+        }
+        else if (分料位置_Value.B线 == cuttingLine)
+        {
+            urlParamName = "url_cutting_b";
+        }
+        url = NestWorkflow.Config.Parameters.GetParam<string>(urlParamName);
+        if (url == null)
+        {
+            log.Error($"参数[{urlParamName}]未设置！");
+            return ActivityResult.Failed;
+        }
+
+        var r = await HttpPostRequest<string>(url, new { ip = "", orderId = Nest.Id });
+
+        return ActivityResult.Completed;
     }
+
+    /// <summary>
+    /// 分料命令处理
+    /// </summary>
+    /// <param name="cmd"></param>
+    /// <returns></returns>
+    protected async Task<int> OnDeliverCuttingLineCmd(int cmd)
+    {
+        this.LogInfo($"OnDeliverCuttingLineCmd分料控制服务:开始");
+
+        分料参数字节_Value param = (分料参数字节_Value)await DeliverCuttingLineService.ReadValueAsync<byte>(NodeID_分料参数字节); ;
+        分料位置_Value deliverPos = (分料位置_Value)await DeliverCuttingLineService.ReadValueAsync<int>(NodeID_分料位置);
+        string orderId = await DeliverCuttingLineService.ReadValueAsync<string>(NodeID_分料型材ID);
+        分料上位机状态字_Value status = 分料上位机状态字_Value.状态正常;
+        ActivityResult ret = ActivityResult.Completed;
+
+        if (分料参数字节_Value.设置分料 == param)
+        {
+            log.Info($"执行设置分料:{deliverPos}, orderId={orderId}");
+            //log.Info($"开始设置分料。");
+            status = 分料上位机状态字_Value.执行完成;
+        }
+        else
+        {
+            log.Warn($"不支持的分料参数={param}, 无法执行。");
+            status = 分料上位机状态字_Value.参数不支持;
+            return (int)status;
+        }
+        return (int)status;
+    }
+    #endregion 分料
+}
