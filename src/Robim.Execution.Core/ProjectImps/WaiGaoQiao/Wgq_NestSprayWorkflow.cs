@@ -75,9 +75,12 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
     public override bool Init()
     {
-        base.Init();
-
-        Initialize();
+        // 喷码支持
+        if (NestWorkflow.Config?.LineCapability?.Marking == true)
+        {
+            base.Init();
+            Initialize();
+        }
         return true;
     }
 
