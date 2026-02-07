@@ -904,6 +904,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return ActivityResult.Failed;
             }
 
+            log.Info($"测量零件[{partIndex + 1}/{PartCount}]画线宏[{macroIndex + 1}/{CurPartMacroCount}]， 类型为{lineType}");
+            aret = await LaserMeasurement(macroIndex);
+
             log.Info($"绘制零件[{partIndex + 1}/{PartCount}]画线宏[{macroIndex + 1}/{CurPartMacroCount}]， 类型为{lineType}");
             if (lineType == PrintLineType.逆直线)
             {
@@ -1508,9 +1511,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// 每段范围用于点激光测量，减少整体测量范围，用于优化测量速度
         /// </summary>
         /// <param name="part"></param>
+        /// <param name="macroIndex">如果指定宏索引，则只返回对应宏的范围</param>
         /// <returns></returns>
-        public virtual List<Robim.Data.Common.Range> GetRanges(Part part)
+        public virtual List<Robim.Data.Common.Range> GetRanges(Part part, int macroIndex = -1)
         {
+            if (-1 != macroIndex)
+            {
+                return GetRange(part, macroIndex);
+            }
+
             List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
 
             // 如果存在装配线，分别生成每段范围
@@ -1530,10 +1539,40 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
         /// <summary>
+        /// 根据宏索引获取测量范围
+        /// </summary>
+        /// <param name="part"></param>
+        /// <param name="macroIndex"></param>
+        /// <returns></returns>
+        public virtual List<Robim.Data.Common.Range> GetRange(Part part, int macroIndex)
+        {
+            (PrintLineType lineType, int subIndex) = GetPrintLine(part, macroIndex);
+
+            List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
+            if(lineType == PrintLineType.装配线)
+            {
+                var curve = part.GeneraMarkingDataGroup?.ContourCurves?.ElementAtOrDefault(macroIndex);
+                if(curve != null)
+                {
+                    rangeList.Add(GetRange(curve));
+                }
+            }
+            else if (lineType == PrintLineType.逆直线)
+            {
+                var curve = part.BendingTableGroup?.ContourCurves?.ElementAtOrDefault(macroIndex);
+                if (curve != null)
+                {
+                    rangeList.Add(GetRange(curve));
+                }
+            }
+            return rangeList;
+        }
+
+        /// <summary>
         /// 点激光测量
         /// </summary>
         /// <returns></returns>
-        public virtual async Task<ActivityResult> LaserMeasurement()
+        public virtual async Task<ActivityResult> LaserMeasurement(int macroIdx = -1)
         {
 
             return await Task.FromResult(ActivityResult.Failed);

@@ -920,7 +920,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     /// 点激光测量
     /// </summary>
     /// <returns></returns>
-    public override async Task<ActivityResult> LaserMeasurement()
+    public override async Task<ActivityResult> LaserMeasurement(int macroIdx = -1)
     {
         if (null == Nest)
         {
@@ -954,7 +954,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             //log.Debug($"立柱[{i + 1}/{columnRange.Count}]: {r.Min:F2} - {r.Max:F2}, Length={r.Length:F2}");
         }
 
-        var curveRanges = GetRanges(part);
+        var curveRanges = GetRanges(part, macroIdx);
+
         var partRange = GetTotalRange(part);
         var partRealRange = partRange - LaserParam.ZeroOffsetX;
 
