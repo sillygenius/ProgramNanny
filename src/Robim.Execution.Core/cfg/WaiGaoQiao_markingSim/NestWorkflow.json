@@ -32,12 +32,12 @@
   },
   "parameters": [
     {
-      "name": "url_cutting_a",
-      "value": ""
+      "name": "ip_cutting_a",
+      "value": "localhost"
     },
     {
-      "name": "url_cutting_b",
-      "value": ""
+      "name": "ip_cutting_b",
+      "value": "192.168.80.60"
     }
   ]
 }

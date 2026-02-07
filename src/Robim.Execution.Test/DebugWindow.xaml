@@ -382,7 +382,11 @@
                           BorderBrush="AliceBlue" FontWeight="Bold"
                           FontSize="11">
                     <StackPanel Orientation="Vertical">
-                        <Button Content="去底漆补偿编辑" Click="OnButtonEditPrimerRemovalCompensition" Margin="5"/>
+                        <Button Content="去底漆补偿编辑" Click="OnWgqDebugFunction" Margin="5"/>
+                        <StackPanel Orientation="Vertical" Background="BurlyWood">
+                            <Button Content="分料到A线" Click="OnWgqDebugFunction" Margin="5"/>
+                            <Button Content="分料到B线" Click="OnWgqDebugFunction" Margin="5"/>
+                        </StackPanel>
                     </StackPanel>
                 </Expander>                
             </StackPanel>

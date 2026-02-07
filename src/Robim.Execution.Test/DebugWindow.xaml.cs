@@ -14,6 +14,7 @@ using RP.Log;
 using System.IO;
 using System.Net.Sockets;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media; 
@@ -1887,10 +1888,52 @@ namespace Robim.Execution.Test
             Robim.Execution.Planner.PlanConfigFileHelper.WriteForceRecalc(currentState);
         }
 
-        private void OnButtonEditPrimerRemovalCompensition(object sender, RoutedEventArgs e)
+        private async void OnWgqDebugFunction(object sender, RoutedEventArgs e)
         {
-            var editWindow = new PrimerRemovalCompensationEditWindow();
-            editWindow.ShowDialog();
+            Button btn = (Button)sender;
+            string caption = btn.Content as string;
+
+            this.LogInfo($"点击了外高桥调试按钮[{caption}]");
+
+            //if (NestWorkflow == null)
+            //{
+            //    this.LogError("NestWorkflow == null");
+            //    return;
+            //}
+
+            ActivityResult activityResult = null;
+            ProfileCutting.Actions action = Actions.Unknown;
+            ActivityContext context = (ActivityContext)MacroWorkflow.Context.Clone();
+
+            Robim.Execution.ProfileCutting.WaiGaoQiao.NestWorkflow? WgqNestWorkflow = NestWorkflow.Instance as Robim.Execution.ProfileCutting.WaiGaoQiao.NestWorkflow;
+            Robim.Execution.ProfileCutting.WaiGaoQiao.NestSprayWorkflow? sparyNestWorkflow = WgqNestWorkflow?.NestSprayWorkflow as Robim.Execution.ProfileCutting.WaiGaoQiao.NestSprayWorkflow;
+            if ( null == WgqNestWorkflow)
+            {
+                this.LogError("这不是外高桥的项目！");
+                return;
+            }
+            switch (caption)
+            {
+                case "去底漆补偿编辑":
+                    var editWindow = new PrimerRemovalCompensationEditWindow();
+                    editWindow.ShowDialog();
+                    break;
+                case "分料到A线":
+                case "分料到B线":
+                    if (WgqNestWorkflow.NestSprayWorkflow?.Nest?.Id == null)
+                    {
+                        this.LogError("无当前喷码型材信息，无法进行分料操作。");
+                        MessageBox.Show("无当前喷码型材信息，无法进行分料操作。");
+                        return;
+                    }
+                    activityResult = await sparyNestWorkflow?.SetCuttingOrder("分料到A线" == caption ?
+                        ProfileCutting.WaiGaoQiao.NestSprayWorkflow.分料位置_Value.A线 :
+                        ProfileCutting.WaiGaoQiao.NestSprayWorkflow.分料位置_Value.B线);
+                    break;
+
+                default:
+                    break;
+            }
         }
     }
 }
