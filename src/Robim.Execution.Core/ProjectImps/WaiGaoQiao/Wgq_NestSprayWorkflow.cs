@@ -23,7 +23,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     #region Properties
     protected Robim.Device.PLC.PlcHostService InkjetControlService = new Robim.Device.PLC.PlcHostService();
 
-    readonly string NodeID_分料上位机状态字 = "\"PLC-PC\".\"分料上位机状态字\"";
+    readonly string NodeID_分料上位机状态字节 = "\"PLC-PC\".\"分料上位机状态字节\"";
     readonly string NodeID_分料参数字节 = "\"PLC-PC\".\"分料参数字节\"";
     readonly string NodeID_分料控制字节 = "\"PLC-PC\".\"分料控制字节\"";
     readonly string NodeID_分料位置 = "\"PLC-PC\".\"分料位置\"";     // INT (整型)0:未设置,1:A线,2:B线
@@ -96,7 +96,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
         InkjetControlService.Init(NodeID_喷墨控制字节, NodeID_上位机喷墨状态字节, plc, OnInkjetControlCmd, OnBeforeInkjetControlAck);
 
-        DeliverCuttingLineService.Init(NodeID_分料控制字节, NodeID_分料上位机状态字, plc, OnDeliverCuttingLineCmd);
+        DeliverCuttingLineService.Init(NodeID_分料控制字节, NodeID_分料上位机状态字节, plc, OnDeliverCuttingLineCmd);
     }
     #endregion  Constructor
 
@@ -1090,7 +1090,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         this.LogInfo($"OnDeliverCuttingLineCmd分料控制服务:开始");
 
         分料参数字节_Value param = (分料参数字节_Value)await DeliverCuttingLineService.ReadValueAsync<byte>(NodeID_分料参数字节); ;
-        分料位置_Value deliverPos = (分料位置_Value)await DeliverCuttingLineService.ReadValueAsync<int>(NodeID_分料位置);
+        分料位置_Value deliverPos = (分料位置_Value)await DeliverCuttingLineService.ReadValueAsync<Int16>(NodeID_分料位置);
         string orderId = await DeliverCuttingLineService.ReadValueAsync<string>(NodeID_分料型材ID);
         分料上位机状态字_Value status = 分料上位机状态字_Value.状态正常;
         ActivityResult ret = ActivityResult.Completed;
