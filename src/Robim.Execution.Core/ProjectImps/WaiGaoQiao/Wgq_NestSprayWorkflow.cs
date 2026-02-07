@@ -946,7 +946,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         //var range = GetRange(part);
 
-        var rangeList = await GetPartMeasurementRange(part);
+        var rangeList = await GetPartMeasurementRange(part, macroIdx);
         for(int i = 0; i < rangeList?.Count; i++)
         {
             var r = rangeList[i];

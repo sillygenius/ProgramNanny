@@ -1656,7 +1656,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// 获取零件点激光测量范围
         /// </summary>
         /// <returns></returns>
-        public virtual async Task<List<Robim.Data.Common.Range>> GetPartMeasurementRange(Part part)
+        public virtual async Task<List<Robim.Data.Common.Range>> GetPartMeasurementRange(Part part, int macroIndex = -1)
         {
             List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
 #if false
@@ -1665,7 +1665,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             rangeList.AddRange(ranges);
 
 #else
-            var curveRanges = GetRanges(part);
+            var curveRanges = GetRanges(part, macroIndex);
             // 合并PreferGroupInterval重叠范围后，再根据推荐间距进行分组
             curveRanges = Robim.Data.Common.CommonExtension.MergeOverlapping(curveRanges, LaserParam.PreferGroupInterval);
             foreach (var curveRange in curveRanges)
