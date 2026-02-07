@@ -922,6 +922,12 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     /// <returns></returns>
     public override async Task<ActivityResult> LaserMeasurement(int macroIdx = -1)
     {
+        if(-1 == macroIdx)
+        {
+            log.Warn("忽略掉全部统一测量。");
+            return ActivityResult.Completed;
+        }
+
         if (null == Nest)
         {
             this.LogError("没加载喷码Nest");
