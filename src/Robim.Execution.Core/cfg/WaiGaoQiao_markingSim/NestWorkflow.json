@@ -32,6 +32,10 @@
   },
   "parameters": [
     {
+      "name": "web_cam_port",
+      "value": "8091"
+    },
+    {
       "name": "ip_cutting_a",
       "value": "localhost"
     },

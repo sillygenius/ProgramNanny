@@ -4,5 +4,11 @@
     "cutting": true,
     "marking": false,
     "primer_removal": false
-  }
+  },
+  "parameters": [
+    {
+      "name": "web_cam_port",
+      "value": "8081"
+    }
+  ]
 }

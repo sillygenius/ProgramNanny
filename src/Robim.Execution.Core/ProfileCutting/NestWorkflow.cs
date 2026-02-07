@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Org.BouncyCastle.Ocsp;
 using Robim.Data;
+using Robim.Data.Common;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
@@ -2801,7 +2802,7 @@ namespace Robim.Execution.ProfileCutting
                     frameCode = (Nest.IsLastNest && partIndex + 1 >= Nest.Parts.Count) ? "1" : "0"
                 };
                 Thread.Sleep(1000*2);
-                var uri = "http://localhost:8081/web-cam/api/xn/notice/camBlankingTime";
+                var uri = $"http://localhost:{GetWebCamPort()}/web-cam/api/xn/notice/camBlankingTime";
                 using (var client = new HttpClient())
                 {
                     client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here");
@@ -2903,7 +2904,7 @@ namespace Robim.Execution.ProfileCutting
         public async Task<bool> SetPartHasUnloadingReported(string orderPartIdStr, bool hasUnloadingReported, bool addIfNotExit = false)
         {
             // 构建请求 URL
-            string url = $"http://localhost:8081/web-cam/api/xn/notice/setPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}&hasUnloadingReported={hasUnloadingReported}&addIfNotExit={addIfNotExit}";
+            string url = $"http://localhost:{GetWebCamPort()}/web-cam/api/xn/notice/setPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}&hasUnloadingReported={hasUnloadingReported}&addIfNotExit={addIfNotExit}";
             bool result = await HttpPostRequest<bool>(url, null);
             return result;
         }
@@ -2916,7 +2917,7 @@ namespace Robim.Execution.ProfileCutting
         public async Task<bool> GetPartHasUnloadingReported(string orderPartIdStr)
         {
             // 构建请求 URL
-            string url = $"http://localhost:8081/web-cam/api/xn/notice/getPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}";
+            string url = $"http://localhost:{GetWebCamPort()}/web-cam/api/xn/notice/getPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}";
             bool result = await HttpPostRequest<bool>(url, null);
             return result;
 
@@ -3199,8 +3200,20 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
-
-        
+        /// <summary>
+        /// 获取WebCam服务端口
+        /// </summary>
+        /// <returns></returns>
+        public override int GetWebCamPort()
+        {
+            if(Config.Parameters.HasParam("web_cam_port"))
+            {
+                var port =  Config.Parameters.GetParam<int>("web_cam_port", 8081);
+                if (null != port)
+                    return port.Value;
+            }
+            return base.GetWebCamPort();
+        }
 
         record struct NestWorkflowCheckpoint
         {

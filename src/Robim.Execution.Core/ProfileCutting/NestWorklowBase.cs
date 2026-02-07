@@ -444,5 +444,14 @@ public abstract class NestWorklowBase : ProfileCuttingWorkflowBase<NestContext, 
         }
         return default;
     }
+
+    /// <summary>
+    /// 获取WebCam服务端口
+    /// </summary>
+    /// <returns></returns>
+    public virtual int GetWebCamPort()
+    {
+        return 8081;
+    }
     #endregion HTTP请求
 }

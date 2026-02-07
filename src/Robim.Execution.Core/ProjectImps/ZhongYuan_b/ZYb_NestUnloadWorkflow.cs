@@ -206,7 +206,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         AddSetVar(scriptProcess, 109, NestWorkflow.IsLastMacro ? 1 : 0, "是否是最后一个宏");
                         AddCustomCommand(scriptProcess, "  WAIT((R[164]=0) AND (R[167]=0))");
                         AddSetVar(scriptProcess, 167, 1, "");
-                        AddSetVar(scriptProcess, 147, MacroWorkflow.GetShortPartBinNumAsync(part).Result, $"流向[{part.BlockCode}]短料框编号");
+                        AddSetVar(scriptProcess, 147, this.NestWorkflow.MacroWorkflow.GetShortPartBinNumAsync(part).Result, $"流向[{part.BlockCode}]短料框编号");
                         AddCustomCommand(scriptProcess, "  RUN A_Job_Transfer");
                     }, "robot");
 

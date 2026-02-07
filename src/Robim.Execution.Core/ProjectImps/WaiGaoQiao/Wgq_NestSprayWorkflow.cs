@@ -1082,9 +1082,9 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             return ActivityResult.Failed;
         }
 
-        string wepApiUrl = "http://localhost:8081/web-cam/api/order/deliverOrderFromTargetServer";
+        string wepApiUrl = $"http://localhost:{GetWebCamPort()}/web-cam/api/order/deliverOrderFromTargetServer";
         //var param = new { orderNestId = Nest.Id, ip = $"{targetIp}", port = 8091 };
-        wepApiUrl = $"http://localhost:8081/web-cam/api/order/deliverOrderFromTargetServer?orderNestId={Nest.Id}&ip={targetIp}&port=8091";
+        wepApiUrl = $"http://localhost:{GetWebCamPort()}/web-cam/api/order/deliverOrderFromTargetServer?orderNestId={Nest.Id}&ip={targetIp}&port=8091";
         log.Info($"执行分料{wepApiUrl}"); 
         var r = await HttpPostRequest<string>(wepApiUrl);
 

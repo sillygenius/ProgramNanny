@@ -49,7 +49,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
         public async Task<ActivityResult> SetCuttingTorchParam(MacroContext activityContext)
         {
             this.LogInfo("设置切割电源参数-开始");
-            string responseBody = await Robim.Execution.ProfileCutting.NestWorkflow.HttpPostRequest<string>("http://localhost:8081/web-cam/api/zy/craftParameter/matchCuttingTorchParam", new { ProfileShape = NestWorkflow.Nest.Profile.Type });
+            string responseBody = await Robim.Execution.ProfileCutting.NestWorkflow.HttpPostRequest<string>($"http://localhost:{GetWebCamPort()}/web-cam/api/zy/craftParameter/matchCuttingTorchParam", new { ProfileShape = NestWorkflow.Nest.Profile.Type });
             this.LogInfo($"设置切割电源参数，查询工艺参数，参数值：{responseBody}");
             using JsonDocument jsonDoc = JsonDocument.Parse(responseBody);
             int electricity = 0;

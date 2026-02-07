@@ -1236,13 +1236,22 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
+        /// <summary>
+        /// 获取WebCam服务端口
+        /// </summary>
+        /// <returns></returns>
+        public virtual int GetWebCamPort()
+        {
+            return NestWorkflow.GetWebCamPort();
+        }
+
         public async Task<CompensationPartLength> GetPartLengthCompensationAsync()
         {
             CompensationPartLength compensation = new CompensationPartLength();
             using var httpClient = new HttpClient();
             try
             {
-                string url = "http://localhost:8081/web-cam/api/compensation/getCompensation";
+                string url = $"http://localhost:{GetWebCamPort()}/web-cam/api/compensation/getCompensation";
                 HttpResponseMessage response = await httpClient.GetAsync(url);
                 response.EnsureSuccessStatusCode();
                 string responseBody = await response.Content.ReadAsStringAsync();
@@ -5469,6 +5478,11 @@ namespace Robim.Execution.ProfileCutting
             return ApplyPositionCompensation(process, adjustPose, selfModify);
         }
 
+
+        public virtual async Task<int> GetShortPartBinNumAsync(Part? part)
+        {
+            return 0;
+        }
         #endregion Compensation
     }
 }
