@@ -3,7 +3,7 @@
   "project_namespace": "WaiGaoQiao",
   "line_capability": {
     "cutting": true,
-    "marking": false,
+    "marking": true,
     "primer_removal": false
   },
   "inkjet_printer_ext_axis_origin": 0,
@@ -34,6 +34,10 @@
     {
       "name": "web_cam_port",
       "value": "8091"
+    },
+    {
+      "name": "get_marking_nest_with_id",
+      "value": "True"
     }
   ]
 }

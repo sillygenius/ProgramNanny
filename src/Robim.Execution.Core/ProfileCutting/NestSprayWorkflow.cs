@@ -1,4 +1,5 @@
-﻿using Robim.Data.Process.Cutting;
+﻿using Robim.Data.Common;
+using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
 using RP.Log;
@@ -250,7 +251,21 @@ namespace Robim.Execution.ProfileCutting
             }
             try
             {
-                var newNest = await FeedNestRequest.Invoke(null, true);
+                Nest? newNest = null;
+                if (NestWorkflow.Config.Parameters.GetParam<bool>("get_marking_nest_with_id") == true)
+                {
+                    var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                    // "DB721_OPC_UA_IF"."PLC-PC"."喷码型材信息"."型材ID"
+                    const string nestId_NodeID = "\"PLC-PC\".\"喷码型材信息\".\"型材ID\"";
+                    string nestID = plc.ReadValue<string>(nestId_NodeID, true);
+                    log.Info($"B线PLC请求nestOrderId为: {nestID}");
+                    newNest = await FeedNestRequest.Invoke(nestID, true);
+                }
+                else
+                {
+                    newNest = await FeedNestRequest.Invoke(null, true);
+                }
+
                 if (null == newNest)
                 {
                     this.LogWarn($"FeedNestRequest得到Nest为null！");
