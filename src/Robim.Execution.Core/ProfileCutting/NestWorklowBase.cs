@@ -392,7 +392,7 @@ public abstract class NestWorklowBase : ProfileCuttingWorkflowBase<NestContext, 
     /// <param name="url"></param>
     /// <param name="requestBody"></param>
     /// <returns></returns>
-    public static async Task<T> HttpPostRequest<T>(string url, object requestBody)
+    public static async Task<T> HttpPostRequest<T>(string url, object? requestBody = null)
     {
         using (var client = new HttpClient())
         {

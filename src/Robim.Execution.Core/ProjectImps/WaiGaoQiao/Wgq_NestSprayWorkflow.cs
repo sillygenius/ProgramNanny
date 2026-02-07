@@ -1056,26 +1056,30 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         LINE_A,
         LINE_B
     };
-    protected async Task<ActivityResult> SetCuttingOrder(分料位置_Value cuttingLine)
+    public async Task<ActivityResult> SetCuttingOrder(分料位置_Value cuttingLine)
     {
-        string? url = "";
+        string? targetIp = "";
         string urlParamName = "";
         if (分料位置_Value.A线 == cuttingLine)
         {
-            urlParamName = "url_cutting_a";
+            urlParamName = "ip_cutting_a";
         }
         else if (分料位置_Value.B线 == cuttingLine)
         {
-            urlParamName = "url_cutting_b";
+            urlParamName = "ip_cutting_b";
         }
-        url = NestWorkflow.Config.Parameters.GetParam<string>(urlParamName);
-        if (url == null)
+        targetIp = NestWorkflow.Config.Parameters.GetParam<string>(urlParamName);
+        if (targetIp == null)
         {
             log.Error($"参数[{urlParamName}]未设置！");
             return ActivityResult.Failed;
         }
 
-        var r = await HttpPostRequest<string>(url, new { ip = "", orderId = Nest.Id });
+        string wepApiUrl = "http://localhost:8081/web-cam/api/order/deliverOrderFromTargetServer";
+        //var param = new { orderNestId = Nest.Id, ip = $"{targetIp}", port = 8091 };
+        wepApiUrl = $"http://localhost:8081/web-cam/api/order/deliverOrderFromTargetServer?orderNestId={Nest.Id}&ip={targetIp}&port=8091";
+        log.Info($"执行分料{wepApiUrl}"); 
+        var r = await HttpPostRequest<string>(wepApiUrl);
 
         return ActivityResult.Completed;
     }
