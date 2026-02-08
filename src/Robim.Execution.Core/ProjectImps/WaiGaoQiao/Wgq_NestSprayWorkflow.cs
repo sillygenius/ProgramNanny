@@ -80,6 +80,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         {
             base.Init();
             Initialize();
+
+            NestChanged += NestSprayWorkflow_NestChanged;
         }
         return true;
     }
@@ -101,6 +103,29 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     #endregion  Constructor
 
     #region EventHandler
+    private void NestSprayWorkflow_NestChanged(object? sender, EventArgs e)
+    {
+        log.Info($"按每条曲线的最大 X 值对装配线从大到小排序");
+        Nest?.ForEachPart((part, index) =>
+        {
+            var curves = part?.GeneraMarkingDataGroup?.ContourCurves;
+            if (curves == null || curves.Count == 0)
+            {
+                return;
+            }
+
+            var ordered = curves
+                .Where(c => c != null && c.PolyLineCurve != null && c.PolyLineCurve.Points != null && c.PolyLineCurve.Points.Count > 0)
+                .OrderByDescending(c => c.PolyLineCurve.Points.Max(p => p.X))
+                .ToList();
+
+            if (ordered.Count > 0)
+            {
+                curves.Clear();
+                curves.AddRange(ordered);
+            }
+        });
+    }
 
     //int unloadPartIdx = -1;
     byte _inkjetControlParam = 0;
