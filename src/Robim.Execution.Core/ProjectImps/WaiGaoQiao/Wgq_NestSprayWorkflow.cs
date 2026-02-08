@@ -1110,7 +1110,17 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         {
             log.Info($"执行设置分料:{deliverPos}, orderId={orderId}");
             //log.Info($"开始设置分料。");
-            status = 分料上位机状态字_Value.执行完成;
+
+            ret = await SetCuttingOrder(deliverPos);
+            if (!ret.IsCompleted)
+            {
+                status = 分料上位机状态字_Value.设置分料失败;
+                log.Error($"执行设置分料:{deliverPos}, orderId={orderId}, 失败！");
+            }
+            else
+            {
+                status = 分料上位机状态字_Value.执行完成;
+            }
         }
         else
         {
