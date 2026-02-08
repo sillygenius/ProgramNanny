@@ -906,6 +906,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             log.Info($"测量零件[{partIndex + 1}/{PartCount}]画线宏[{macroIndex + 1}/{CurPartMacroCount}]， 类型为{lineType}");
             aret = await LaserMeasurement(macroIndex);
+            if(!aret.IsCompleted)
+            {
+                log.Error($"测量零件[{partIndex + 1}/{PartCount}]画线宏[{macroIndex + 1}/{CurPartMacroCount}]， 类型为{lineType}, 失败！");
+                return aret;
+            }
 
             log.Info($"绘制零件[{partIndex + 1}/{PartCount}]画线宏[{macroIndex + 1}/{CurPartMacroCount}]， 类型为{lineType}");
             if (lineType == PrintLineType.逆直线)
