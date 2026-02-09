@@ -633,6 +633,10 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     /// <returns></returns>
     RDP.Process SplitLineByLaserData(RDP.ArmExecutionData exeData)
     {
+        RDP.Process proc = new RDP.Process
+        {
+            ArmExecutePlan = new Robim.Data.Process.ProcArmExecutePlan()
+        };
         var groupsDict = LaserPlanes.ToDictionary(
             p => p.ExternalAixs,
             p => new RDP.ArmExecutionData()
@@ -643,6 +647,12 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             }
             );
 
+        if (groupsDict.Count < 1)
+        {
+            proc.ArmExecutePlan.ArmExecutionData.Add(exeData);
+            return proc;
+        }
+
         foreach (var target in exeData.TargetPoint)
         {
             var ext = target.ExternalAxis[0];
@@ -650,23 +660,17 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             // 找到和 b 最近的轴值
             var closest = groupsDict
                 .OrderBy(a => Math.Abs(a.Key - ext))
-                .First();
+                .FirstOrDefault();
 
             closest.Value.TargetPoint.Add(target);
         }
-
-        RDP.Process proc = new RDP.Process
-        {
-            ArmExecutePlan = new Robim.Data.Process.ProcArmExecutePlan()
-        };
-
-        foreach (var item in groupsDict.OrderBy(x=>x.Key))
+        foreach (var item in groupsDict.OrderBy(x => x.Key))
         {
             if (item.Value.TargetPoint.Count < 1)
                 continue;
             proc.ArmExecutePlan.ArmExecutionData.Add(item.Value);
         }
-        
+
         return proc;
     }
 
@@ -716,7 +720,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         }
         if (curves.Count() > 0)
         {
-            sortedCurves = curves.OrderByDescending(curve => curve.PolyLineCurve.Points.First().X).ToList();
+            //sortedCurves = curves.OrderByDescending(curve => curve.PolyLineCurve.Points.First().X).ToList();
+            sortedCurves.AddRange(curves);
         }
 
         foreach (var curve in sortedCurves)
@@ -819,7 +824,6 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             //        armExecutionData.TargetPoint.Add(targPoint);
             //    }
             //}
-
 
             // 生成靠近的移动指令（第一个点靠近)
             //var procApproach = process.Clone();
