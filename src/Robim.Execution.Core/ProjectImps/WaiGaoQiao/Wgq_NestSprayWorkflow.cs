@@ -81,7 +81,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             base.Init();
             Initialize();
 
-            NestChanged += NestSprayWorkflow_NestChanged;
+            NestChanged += OnNestChanged;
         }
         return true;
     }
@@ -103,7 +103,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     #endregion  Constructor
 
     #region EventHandler
-    private void NestSprayWorkflow_NestChanged(object? sender, EventArgs e)
+    private void OnNestChanged(object? sender, EventArgs e)
     {
         log.Info($"按每条曲线的最大 X 值对装配线从小到大排序");
         Nest?.ForEachPart((part, index) =>
@@ -116,8 +116,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             var ordered = curves
                 .Where(c => c != null && c.PolyLineCurve != null && c.PolyLineCurve.Points != null && c.PolyLineCurve.Points.Count > 0)
-                //.OrderByDescending(c => c.PolyLineCurve.Points.Max(p => p.X))
-                .OrderBy(c => c.PolyLineCurve.Points.Max(p => p.X))
+                .OrderByDescending(c => c.PolyLineCurve.Points.Max(p => p.X))
+                //.OrderBy(c => c.PolyLineCurve.Points.Max(p => p.X))
                 .ToList();
 
             if (ordered.Count > 0)
