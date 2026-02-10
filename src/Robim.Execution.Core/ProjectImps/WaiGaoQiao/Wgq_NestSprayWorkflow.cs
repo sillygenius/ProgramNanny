@@ -944,8 +944,6 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             {
                 scriptProcess.AddProc(procApproach2);               // 加速段
             }
-            AddSetVar(scriptProcess, 70, GetLineOrder(), "画线总数");
-            AddSetVar(scriptProcess, 71, GetLineOrder(CurPartIndex, CurMacroIndex), "画线当前数");
             scriptProcess.AddCustomCommand("CALL A_LINKING_START");
             scriptProcess.AddProc(process);
             scriptProcess.AddCustomCommand("CALL A_LINKING_STOP");
