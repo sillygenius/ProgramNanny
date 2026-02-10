@@ -164,6 +164,18 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         return tagPoint;
     }
 
+    /// <summary>
+    /// 寻找端面
+    /// </summary>
+    /// <returns></returns>
+    public override async Task<ActivityResult> FindProfilePosition()
+    {
+        log.Info($"[节拍优化] 寻找端面前先并行在后台把喷码模式切换到分页，为后续二维码提前准备。");
+        var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+        _= printer.PrintMethodPagingAsync();
+
+        return await base.FindProfilePosition();
+    }
 
     /// <summary>
     /// 进行二维码喷码
@@ -274,13 +286,13 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
 
         // ------------- 临时延时 -------------
-        int delaySeconds = 10;
-        if (delaySeconds > 0)
-        {
-            log.Warn($"临时延时{delaySeconds}秒，用于喷码时序问题测试！");
-            Task.Delay(1000 * delaySeconds).Wait();
-            log.Info($"临时延时{delaySeconds}秒，完成。");
-        }
+        //int delaySeconds = 10;
+        //if (delaySeconds > 0)
+        //{
+        //    log.Warn($"临时延时{delaySeconds}秒，用于喷码时序问题测试！");
+        //    Task.Delay(1000 * delaySeconds).Wait();
+        //    log.Info($"临时延时{delaySeconds}秒，完成。");
+        //}
         // ------------- 临时延时 -------------
 
         var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
@@ -952,7 +964,11 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     /// <returns></returns>
     public override async Task<ActivityResult> LaserMeasurement(int macroIdx = -1)
     {
-        if(-1 == macroIdx)
+        log.Info($"[节拍优化] 激光测量前先并行在后台把喷码模式切换到连续模式，为后续画线提前准备。");
+        var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+        _ = printer.PrintMethodContinuousAsync();
+
+        if (-1 == macroIdx)
         {
             log.Warn("忽略掉全部统一测量。");
             return ActivityResult.Completed;
@@ -1041,7 +1057,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         //log.Warn("不执行，先测试计算结果 。。。。");
         //return ActivityResult.Completed;
 
-        var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
+        //var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
         var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
 
         LaserPlanes.Clear();

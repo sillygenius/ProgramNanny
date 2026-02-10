@@ -458,7 +458,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ar;
         }
 
-        public async Task<ActivityResult> FindProfilePosition()
+        /// <summary>
+        /// 寻找端面
+        /// </summary>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> FindProfilePosition()
         {
             var aRet = await CallPostScript("寻找端面", "RP_FIND_PROFILE_POS", "A_END_FACE_CALCULATION_AUTO",
                 (Robim.Data.Process.Process scriptProcess) =>
