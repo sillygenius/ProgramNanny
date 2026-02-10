@@ -2083,6 +2083,10 @@ namespace Robim.Execution.ProfileCutting
             // 执行切割前的其它逻辑
             await BeforeDoCutAsync(activityContext);
 
+            DumpMsg(Macro.Process, $"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]_Process.json");
+            DumpMsg(Macro.PlannedProcess, $"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]_PlannedProcess.json");
+            DumpMsg(Macro.AdjustedProcess, $"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]_AdjustedProcess.json");
+
             ActivityResult aRet = ActivityResult.Completed;
             var macro = activityContext.Data;
             if (macro.Tags.Contains(TAG_SKIP_MACRO))
