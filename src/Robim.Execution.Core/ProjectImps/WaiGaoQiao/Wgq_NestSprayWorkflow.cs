@@ -343,6 +343,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             AddSetVar(scriptProcess, 65, (float)part.Length, "零件长度");
             AddSetVar(scriptProcess, 66, (float)(IsShortPart(part) ? 1 : 2), "喷码模板");
 
+            AddSetVar(scriptProcess, 68, Nest.Parts.Count(), "喷码总数");
+            AddSetVar(scriptProcess, 69, CurPartIndex + 1, "喷码当前数");
         });
 
         if (!aRet.IsCompleted)
@@ -698,7 +700,6 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         return GenLineScript(PrintLineType.逆直线, part, measureResult);
     }
 
-
     /// <summary>
     /// 生成逆直线后处理
     /// </summary>
@@ -943,6 +944,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             {
                 scriptProcess.AddProc(procApproach2);               // 加速段
             }
+            AddSetVar(scriptProcess, 70, GetLineOrder(), "画线总数");
+            AddSetVar(scriptProcess, 71, GetLineOrder(CurPartIndex, CurMacroIndex), "画线当前数");
             scriptProcess.AddCustomCommand("CALL A_LINKING_START");
             scriptProcess.AddProc(process);
             scriptProcess.AddCustomCommand("CALL A_LINKING_STOP");

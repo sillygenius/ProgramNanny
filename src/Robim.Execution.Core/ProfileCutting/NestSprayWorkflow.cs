@@ -1,4 +1,4 @@
-﻿using Robim.Data.Common;
+using Robim.Data.Common;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
@@ -409,6 +409,38 @@ namespace Robim.Execution.ProfileCutting
         public (PrintLineType lineType, int subIndex) GetPrintLine()
         {
             return GetPrintLine(CurPart, CurMacroIndex);
+        }
+
+
+        // 计算画线的总序号，默认参数为获取画线总数量
+        // https://applink.feishu.cn/client/message/link/open?token=AmYu%2B8F4RkADaYrd1%2BMli7o%3D
+        public int GetLineOrder(int partIndex = -1, int macroIndex = -1)
+        {
+            int GetPartLineCout(Part part)
+            {
+                int bendingCount = part?.BendingTableGroup?.ContourCurves?.Count() ?? 0;
+                int markingCount = part?.GeneraMarkingDataGroup?.ContourCurves?.Count() ?? 0;
+
+                return bendingCount + markingCount;
+            }
+
+            if (-1 == partIndex)
+                partIndex = Nest.Parts.Count();
+            int order = 0;
+            for (int i = 0; i < partIndex; i++)
+            {
+                var p = Nest.GetPart(i);
+                order += GetPartLineCout(p);
+            }
+
+            var part = Nest.GetPart(partIndex);
+            if(null != part)
+            {
+                if(GetPartLineCout(part)> macroIndex)
+                    order += macroIndex + 1;
+            }
+
+            return order;
         }
 
     }
