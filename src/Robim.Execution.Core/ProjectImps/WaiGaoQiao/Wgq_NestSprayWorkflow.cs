@@ -263,7 +263,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         }
 
         // 2.切换分页打印模式
-        var printRet = printer.PrintMethodPaging();
+        //var printRet = printer.PrintMethodPaging();
+        var printRet = await printer.PrintMethodPagingAsync();
         if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
         {
             log.Error($"切换分页打印模式失败，返回值={printRet}");
@@ -885,8 +886,13 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             var firstExeData2 = firstExeData.Clone();
             var lastExeData2 = lastExeData.Clone();
 
-            firstExeData1.TargetPoint.Add(firstTargetRightUp);
-            firstExeData1.TargetPoint.Add(firstTargetRight100mm);
+            var pt1 = firstTargetRightUp.Clone();
+            pt1.Velocity = 500;
+            firstExeData1.TargetPoint.Add(pt1);
+            var pt2 = firstTargetRight100mm.Clone();
+            pt2.Velocity = 200;
+            firstExeData1.TargetPoint.Add(pt2);
+
             firstExeData2.TargetPoint.Add(firstTargetRight100mm);
             firstExeData2.TargetPoint.Add(firstTarget);
 

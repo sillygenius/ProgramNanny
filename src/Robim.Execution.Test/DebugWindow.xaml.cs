@@ -1609,12 +1609,14 @@ namespace Robim.Execution.Test
                     break;
                 case "板卡连续打印":
                     //printer.StopPrint();
-                    printer.PrintMethodContinuous();
+                    //printer.PrintMethodContinuous();
+                    await printer.PrintMethodContinuousAsync();
                     //printer.StartPrint();
                     break;
                 case "板卡分页打印":
                     //printer.StopPrint();
-                    printer.PrintMethodPaging();
+                    //printer.PrintMethodPaging();
+                    await printer.PrintMethodPagingAsync();
                     //printer.StartPrint();
                     break;
             }

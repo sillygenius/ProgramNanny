@@ -1009,7 +1009,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //    log.Warn($"喷码软件停止失败，返回值={printRet}");
                 //}
                 // 2.切换连续打印模式
-                var printRet = printer.PrintMethodContinuous();
+                //var printRet = printer.PrintMethodContinuous();
+                var printRet = await printer.PrintMethodContinuousAsync();
                 if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
                 {
                     log.Error($"切换连续打印模式失败，返回值={printRet}");
