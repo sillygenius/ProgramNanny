@@ -1061,7 +1061,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 var aRet = await CallPostScript($"{lineType}绘制", processName, postScriptName: postScriptName,
                     (Robim.Data.Process.Process scriptProcess) =>
                     {
-                        AddSetVar(scriptProcess, 227, (float)startExtAxis, "{lineType}起点外部轴值");
+                        AddSetVar(scriptProcess, 72, (float)startExtAxis, "{lineType}起点外部轴值");
 
                     });
                 if (aRet.IsCompleted)
