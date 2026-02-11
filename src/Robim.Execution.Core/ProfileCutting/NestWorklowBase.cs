@@ -3,6 +3,7 @@ using Robim.Data.Process.Cutting;
 using Robim.Device;
 using Robim.Execution.Workflow;
 using RP.Log;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 
@@ -383,6 +384,40 @@ public abstract class NestWorklowBase : ProfileCuttingWorkflowBase<NestContext, 
         return null;
     }
 
+    /// <summary>
+    /// 执行后处理
+    /// </summary>
+    /// <param name="robotName"></param>
+    /// <param name="processName"></param>
+    /// <param name="postScriptName"></param>
+    /// <param name="procAction"></param>
+    /// <param name="taskName"></param>
+    /// <param name="memberName"></param>
+    /// <returns></returns>
+    public async Task<ActivityResult> CallPostScript(string robotName,
+        string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
+        string taskName = "", [CallerMemberName] string memberName = ""
+        )
+    {
+        return await Task.Run(async () =>
+        {
+            var robot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>(robotName);
+            log.Info($"[{taskName}].{memberName},开始上传后处理脚本[{postScriptName}]");
+            var aret = await UploadPostScript(robot, processName, postScriptName, procAction);
+            if (!aret.IsCompleted)
+            {
+                log.Error($"[{taskName}].{memberName},上传后处理脚本[{postScriptName}]失败！");
+                return aret;
+            }
+            log.Info($"[{taskName}].{memberName},完成上传后处理脚本[{postScriptName}]，开始执行 ...");
+            aret = await RunPostScript(robot, processName, true, taskName, memberName);
+            if (!aret.IsCompleted)
+            {
+                log.Error($"[{taskName}].{memberName},执行后处理脚本[{postScriptName}]失败！");
+            }
+            return aret;
+        });
+    }
 
     #region HTTP请求
 
