@@ -78,11 +78,21 @@ public class NestSprayWorkflow : NestWorklowBase
             if (CurPart == null)
                 return 0;
 
-            int bendingCount = CurPart.BendingTableGroup?.ContourCurves.Count ?? 0;
-            int markingCount = CurPart.GeneraMarkingDataGroup?.ContourCurves.Count ?? 0;
-            int macroCount = bendingCount + markingCount;
-            return macroCount;
+            return GetLineCount(CurPart);
         }
+    }
+
+    /// <summary>
+    /// 得到零件的画线宏数量
+    /// </summary>
+    /// <param name="part"></param>
+    /// <returns></returns>
+    public static int GetLineCount(Part part)
+    {
+        int bendingCount = part.BendingTableGroup?.ContourCurves.Count ?? 0;
+        int markingCount = part.GeneraMarkingDataGroup?.ContourCurves.Count ?? 0;
+        int macroCount = bendingCount + markingCount;
+        return macroCount;
     }
 
     public override int CurPartIndex

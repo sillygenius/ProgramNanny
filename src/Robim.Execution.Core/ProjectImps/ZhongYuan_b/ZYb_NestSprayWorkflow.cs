@@ -295,6 +295,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     ret = await PrintQRCode(partIdx - 1);
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.喷码失败;
                     break;
+                case 喷码参数字节_Value.型材喷码:
+                    this.LogInfo($"{param} - 执行中");
+                    // PLC给的索引从1开始，这里从0开始要减1
+                    ret = await NestPrintQRCode(partIdx - 1);
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.型材喷码失败;
+                    break;
                 case 喷码参数字节_Value.回Home:
                     this.LogInfo($"{param} - 执行中");
                     ret = await RobotGoHomeAll();
@@ -311,7 +317,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     ret = await LaserMeasurement();
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.点激光定位失败;
                     break;
-
                 case 喷码参数字节_Value.画线:
                     this.LogInfo($"{param} - 执行中");
                     var macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.WGQ_NodeID_画线宏索引, true);
@@ -319,6 +324,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     // PLC给的索引从1开始，这里从0开始要减1
                     ret = await PrintLine(partIdx - 1, macroIdx - 1);
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.画线失败;
+                    break;
+                case 喷码参数字节_Value.型材画线:
+                    this.LogInfo($"{param} - 执行中");
+                    macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.WGQ_NodeID_画线宏索引, true);
+                    this.LogInfo($"读取到[画线宏索引]={macroIdx}");
+                    // PLC给的索引从1开始，这里从0开始要减1
+                    ret = await NestPrintLine(partIdx - 1, macroIdx - 1);
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.型材画线失败;
                     break;
                 default:
                     this.LogWarn($"不支持的喷码参数:{param}({(int)param}).");
@@ -1933,10 +1946,131 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
 
-#endregion 点激光测量
+        #endregion 点激光测量
 
 
-#endregion ExecuteMethod
 
-    }
+        /// <summary>
+        /// 对整个型材进行画线
+        /// </summary>
+        /// <param name="startPartIndex"></param>
+        /// <param name="startMacroIndex"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> NestPrintLine(int startPartIndex = -1, int startMacroIndex = -1)
+        {
+            ActivityResult ar = ActivityResult.Completed;
+
+            if (startPartIndex < 0)
+                startPartIndex = Nest.Parts.Count - 1;
+
+            var part = Nest?.GetPart(startPartIndex);
+            if(part == null)
+            {
+                log.Error($"没有找到索引[{startPartIndex}]对应的零件了！");
+                return ActivityResult.Failed;
+            }
+            int macroCount = GetLineCount(part);
+            if (-1 == startMacroIndex)
+                startMacroIndex = macroCount - 1;
+            log.Info($"从零件[{startPartIndex + 1}/{Nest.Parts.Count}]宏[{startMacroIndex + 1}/{macroCount}]开始进行所有画线。（倒序）");
+
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+
+            for (int i = startPartIndex; i >= 0; i --)
+            {
+                part = Nest?.GetPart(i);
+                if (part == null)
+                {
+                    log.Error($"没有找到索引[{i}]对应的零件了！");
+                    ar = ActivityResult.Failed;
+                    continue;
+                }
+
+                macroCount = GetLineCount(part);
+                if (-1 == startMacroIndex)
+                    startMacroIndex = macroCount - 1;
+                for (int j = startMacroIndex; j >= 0; j--)
+                {
+                    bool ret = await plc.WriteValueAsync<Int16>(Robim.Device.PLC.ProfilePLC.WGQ_NodeID_画线宏索引, (Int16)(j+1), true);
+                    ret = await plc.WriteValueAsync<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位零件索引, (Int16)(i+1), true);
+                    if (!ret)
+                    {
+                        log.Error($"写入PLC画线状态失败：喷码工位零件索引[{i + 1}]，画线宏索引[{j + 1}]，停止后续操作！");
+                        return ActivityResult.Failed;
+                    }
+                    log.Info($"写入PLC画线状态，喷码工位零件索引[{i + 1}]，画线宏索引[{j + 1}]。");
+
+
+                    ar = await PrintLine(i, j);
+                    if (!ar.IsCompleted)
+                    {
+                        log.Error($"零件[{i}]宏[{j}]画线失败，停止后续操作！");
+                        return ar;
+                    }
+                }
+                startMacroIndex = -1;
+            }
+
+            log.Info($"从零件[{startPartIndex + 1}/{Nest.Parts.Count}]宏[{startMacroIndex + 1}/{macroCount}]开始所有画线完成。（倒序）");
+
+            return ar;
+        }
+
+        /// <summary>
+        /// 对整个型材进行喷码
+        /// </summary>
+        /// <param name="startPartIndex"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> NestPrintQRCode(int startPartIndex = -1)
+        {
+            ActivityResult ar = ActivityResult.Completed;
+
+            if (startPartIndex < 0)
+                startPartIndex = 0;
+
+            var part = Nest?.GetPart(startPartIndex);
+            if (part == null)
+            {
+                log.Error($"没有找到索引[{startPartIndex}]对应的零件了！");
+                return ActivityResult.Failed;
+            }
+            log.Info($"从零件[{startPartIndex + 1}/{Nest?.Parts.Count}]开始进行所有喷码。（正序）");
+
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+
+            for (int i = startPartIndex; i < Nest!.Parts.Count; i++)
+            {
+                part = Nest?.GetPart(i);
+                if (part == null)
+                {
+                    log.Error($"没有找到索引[{i}]对应的零件了！");
+                    ar = ActivityResult.Failed;
+                    continue;
+                }
+
+                bool ret = await plc.WriteValueAsync<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位零件索引, (Int16)(i + 1), true);
+                if (!ret)
+                {
+                    log.Error($"写入PLC喷码工位零件索引[{i + 1}]失败，停止后续操作！");
+                    return ActivityResult.Failed;
+                }
+                log.Info($"写入PLC喷码工位零件索引[{i + 1}]。");
+
+
+                ar = await PrintQRCode(i);
+                if (!ar.IsCompleted)
+                {
+                    log.Error($"零件[{i}]喷码失败，停止后续操作！");
+                    return ar;
+                }
+            }
+
+            log.Info($"从零件[{startPartIndex + 1}/{Nest.Parts.Count}]开始进行所有喷码完成。（正序）");
+
+            return ar;
+        }
+
+    #endregion ExecuteMethod
+
+}
 }
