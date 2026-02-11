@@ -345,6 +345,15 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             AddSetVar(scriptProcess, 68, Nest.Parts.Count(), "喷码总数");
             AddSetVar(scriptProcess, 69, CurPartIndex + 1, "喷码当前数");
+
+            float nextExtAxis = 0;
+            // 下一个零件是倒叙
+            var nextPart = Nest.GetPart(partIndex - 1);
+            if (nextPart != null)
+            {
+                nextExtAxis = GetExtAxisValue(nextPart, measureResult);
+            }
+            AddSetVar(scriptProcess, 74, (float)nextExtAxis, "喷码的下一个外部轴值");
         });
 
         if (!aRet.IsCompleted)

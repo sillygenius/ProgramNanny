@@ -1093,7 +1093,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             point.X -= tagLen / 2;  // 从中心点移动到端点
             return point;
         }
-
+        protected float GetExtAxisValue(Part part , float measureResult)
+        {
+            float originPos = NestWorkflow.Config.InkjetPrinterExtAxisOrigin;
+            //this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
+            var tagPoint = GetTagPoint(part);
+            //log.Info($"喷码坐标为:{tagPoint.ToStr()}，喷码长度={GetTagLength(part):F2}");
+            float extAxisValue = (float)(originPos + tagPoint.X - measureResult);
+            return extAxisValue;
+        }
 
         /// <summary>
         /// 因为喷码和喷逆直线都要用到，就把这里单独摘出来了
@@ -1118,7 +1126,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
             var tagPoint = GetTagPoint(part);
             log.Info($"喷码坐标为:{tagPoint.ToStr()}，喷码长度={GetTagLength(part):F2}");
-            float extAxisValue = (float)(originPos + tagPoint.X - measureResult);
+            //float extAxisValue = (float)(originPos + tagPoint.X - measureResult);
+            float extAxisValue = GetExtAxisValue(part, measureResult);
             this.LogInfo($"喷码位喷码轴值: {originPos:F2}+{tagPoint.X:F2}-{measureResult:F2}={extAxisValue:F2}");
             //AddSetVar(scriptProcess, 53, (float)extAxisValue - (tagLen / 2), "喷码位喷码轴值={originPos:F2}+喷码位置-R[101]");
             AddSetVar(scriptProcess, 53, (float)extAxisValue, $"喷码位喷码轴值={originPos:F2}+喷码位置-R[101]");
