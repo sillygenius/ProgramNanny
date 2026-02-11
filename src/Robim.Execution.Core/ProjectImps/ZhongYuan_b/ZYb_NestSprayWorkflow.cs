@@ -405,7 +405,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
 
-        public async Task<ActivityResult> MeasurePrintProfileSize()
+        public virtual async Task<ActivityResult> MeasurePrintProfileSize()
         {
             float totalProjection = 0;
             var aRet = await CallPostScript("型材对比", "RP_MEASURE_PRINT_PROFILE", "A_HEIGHT_CALCULATION_AUTO",
@@ -487,6 +487,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
         public async Task<ActivityResult> CallPostScript(
             string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
+            [CallerMemberName] string memberName = ""
+        )
+        {
+            return await CallPostScript(taskName, "spray_robot", processName, postScriptName, procAction, memberName);
+        }
+#if false
+        public async Task<ActivityResult> CallPostScript(
+            string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
             string robotName = "spray_robot",
             [CallerMemberName] string memberName = ""
         )
@@ -542,6 +550,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ActivityResult.Completed;
 
         }
+#endif
 
         public string GetSprayStr(int partIndex = -1)
         {
@@ -1371,7 +1380,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return param;
         }
 #endif
-        #endregion 旧版读取测量参数
+#endregion 旧版读取测量参数
 
         public virtual void ReadMeasuementParam()
         {

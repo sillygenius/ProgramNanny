@@ -115,6 +115,7 @@ namespace Robim.Execution.ProfileCutting
 
             ActivityResult aRet = ActivityResult.Completed;
             var procSrc = robot.GenerateRobotProgram(scriptProcess);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             log.Info($"生成后处理{procSrc.Name},开始上传...");
             var bret = robot.UploadScript(procSrc);
             if (!bret)
@@ -124,7 +125,7 @@ namespace Robim.Execution.ProfileCutting
             }
             else
             {
-                log.Info($"后处理{procSrc.Name},上传成功。");
+                log.Info($"后处理{procSrc.Name},上传成功。耗时：{sw.Elapsed.ToString("g")}");
                 aRet = ActivityResult.Completed;
             }
             return await Task.FromResult(aRet);

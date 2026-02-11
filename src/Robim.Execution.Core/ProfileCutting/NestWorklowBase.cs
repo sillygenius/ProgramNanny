@@ -394,9 +394,9 @@ public abstract class NestWorklowBase : ProfileCuttingWorkflowBase<NestContext, 
     /// <param name="taskName"></param>
     /// <param name="memberName"></param>
     /// <returns></returns>
-    public async Task<ActivityResult> CallPostScript(string robotName,
+    public virtual async Task<ActivityResult> CallPostScript(string taskName, string robotName,
         string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
-        string taskName = "", [CallerMemberName] string memberName = ""
+        [CallerMemberName] string memberName = ""
         )
     {
         return await Task.Run(async () =>

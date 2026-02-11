@@ -177,6 +177,147 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         return await base.FindProfilePosition();
     }
 
+
+    string PrintQRCodeScriptName(int partIndex)
+    {
+        return $"RP_PRINT_QRCODE{partIndex + 1}";
+    }
+
+    /// <summary>
+    /// 上传喷码脚本
+    /// </summary>
+    /// <param name="partIndex"></param>
+    /// <returns></returns>
+    protected async Task<ActivityResult> UploadPrintQRCodeScript(int partIndex)
+    {
+        var part = Nest?.GetPart(partIndex);
+        if (part == null)
+        {
+            log.Error($"UploadPrintQRCodeScript({partIndex}),索引超范围，零件数量为：{Nest?.Parts.Count}");
+            return ActivityResult.Failed;
+        }
+
+        ActivityResult aRet = ActivityResult.Completed;
+        var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+
+        aRet = await UploadPostScript(printRobot, PrintQRCodeScriptName(partIndex), "A_INKJET_AUTO",
+        (Robim.Data.Process.Process scriptProcess) =>
+        {
+            this.LogDebug($"开始读取R[101]");
+            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[101]");
+            this.LogDebug($"读取R[101]型材端面测量差={measureResult:F2}");
+
+            //R[53]:喷码位喷码轴值=660+喷码位置-R[101]
+            //R[50]:型材面板投影
+            //R[51]:型材腹板投影
+            //R[52]:型材总投影
+            //R[54]:喷码X
+            //R[55]:喷码Y(取负值）
+            //R[56]:喷码Z
+            //R[57]:型材角度
+            //float tagLen = 125;    // 喷码长度
+            double angleFlange = AddScriptParam(scriptProcess, part, measureResult);
+            double angleWeb = 90 - angleFlange;
+            //AddSetVar(scriptProcess, 54, (float)part.TagPose.Position.X - (tagLen / 2), "喷码X");
+            double webWidth = Nest.Profile.ParamB;   // 腹板宽度
+            double flangeWidth = Nest.Profile.ParamA; // 面板宽度
+            double profileHeight = webWidth * Math.Sin(angleWeb / 180 * Math.PI);  // 型材高度
+            log.Info($"腹板宽度{webWidth:F2},面板宽度{flangeWidth:F2},型材高度为:{profileHeight:F2},面板夹角{angleFlange:F2},腹板夹角{angleWeb:F2}");
+            log.Info($"喷码工艺坐标:{part.TagPose.ToStr()}");
+            Robim.Data.Geometry.Point tagPoint = GetTagPoint(part);
+            log.Info($"喷码坐标:{tagPoint.ToStr()}");
+
+            AddSetVar(scriptProcess, 54, (float)tagPoint.X, "喷码X");
+
+            float saftyMargin = NestWorkflow.Config.InkjetPrinterSafetyMargin;
+            float saftyMarginY = (float)(saftyMargin * Math.Cos(angleWeb * Math.PI / 180));
+            float y = (float)part.TagPose.Position.Y;
+            log.Debug($"面板水平夹角={angleFlange:F2}°，腹板水平夹角={angleWeb:F2}");
+            log.Debug($"安全边距={saftyMargin:F2}，安全边距Y轴投影={saftyMarginY:F2}, 喷码Y坐标为{y:F2}");
+            if (y < saftyMarginY)
+            {
+                log.Warn($"喷码Y坐标为{y:F2},小于安全边距Y轴投影，强制y={saftyMarginY:F2}");
+                y = saftyMarginY;
+            }
+            AddSetVar(scriptProcess, 55, (float)tagPoint.Y, "喷码Y");
+            AddSetVar(scriptProcess, 56, (float)tagPoint.Z, "喷码Z");
+            AddSetVar(scriptProcess, 65, (float)part.Length, "零件长度");
+            AddSetVar(scriptProcess, 66, (float)(IsShortPart(part) ? 1 : 2), "喷码模板");
+
+            AddSetVar(scriptProcess, 68, Nest.Parts.Count(), "喷码总数");
+            AddSetVar(scriptProcess, 69, CurPartIndex + 1, "喷码当前数");
+
+            float nextExtAxis = 0;
+            // 下一个零件是倒叙
+            var nextPart = Nest.GetPart(partIndex - 1);
+            if (nextPart != null)
+            {
+                nextExtAxis = GetExtAxisValue(nextPart, measureResult);
+            }
+            AddSetVar(scriptProcess, 74, (float)nextExtAxis, "喷码的下一个外部轴值");
+        });
+
+        if(aRet.IsCompleted)
+        {
+            // 标记该零件喷码后处理已上传,其他零件移除该标记
+            Nest?.ForEachPart((p, i) =>
+            {
+                if(i == partIndex)
+                {
+                    p.SetParam("Uploaded_RP_PRINT_QRCODE", true);
+                }
+                else
+                {
+                    p.RemoveParam("Uploaded_RP_PRINT_QRCODE");
+                }
+            });
+        }
+
+        return aRet;
+    }
+
+    /// <summary>
+    /// 执行喷码脚本
+    /// </summary>
+    /// <param name="partIndex"></param>
+    /// <returns></returns>
+    protected async Task<ActivityResult> RunPrintQRCodeScript(int partIndex)
+    {
+        var part = Nest?.Parts.ElementAtOrDefault(partIndex);
+        if (part == null)
+        {
+            log.Error($"RunPrintQRCodeScript({partIndex}),索引超范围，零件数量为：{Nest?.Parts.Count}");
+            return ActivityResult.Failed;
+        }
+
+        ActivityResult aRet = ActivityResult.Completed;
+        var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
+
+
+        if (part.GetParam<bool>("Uploaded_RP_PRINT_QRCODE") != true)
+        {
+            log.Warn($"零件[{partIndex + 1}]喷码后处理还未上传，先上传 ...");
+            aRet = await UploadPrintQRCodeScript(partIndex);
+            if(!aRet.IsCompleted)
+            {
+                log.Error($"零件[{partIndex + 1}]喷码后处理上传失败！");
+                return aRet;
+            }
+        }
+
+        if (partIndex > 0)
+        {
+            log.Info($"喷零件[{partIndex + 1}]的同时先把零件[{partIndex}]后处理上传 ...");
+            _ = UploadPrintQRCodeScript(partIndex - 1);
+        }
+
+        log.Info($"执行零件[{partIndex + 1}]喷码后处理 ...");
+        aRet = await RunPostScript(printRobot, PrintQRCodeScriptName(partIndex), true, $"零件[{partIndex + 1}]喷码");
+
+        return aRet;
+    }
+
+
     /// <summary>
     /// 进行二维码喷码
     /// </summary>
@@ -298,6 +439,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
 
+#if false
         aRet = await CallPostScript($"零件[{partIndex + 1}]喷码", "RP_PRINT_QRCODE", "A_INKJET_AUTO",
         (Robim.Data.Process.Process scriptProcess) =>
         {
@@ -355,6 +497,9 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             }
             AddSetVar(scriptProcess, 74, (float)nextExtAxis, "喷码的下一个外部轴值");
         });
+#else
+        aRet = await RunPrintQRCodeScript(partIndex);
+#endif
 
         if (!aRet.IsCompleted)
         {
@@ -453,7 +598,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     }
 
 
-    #endregion EventHandler
+#endregion EventHandler
 
 
 
@@ -648,7 +793,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
 
 #endif
-    #endregion 旧版读取测量参数
+#endregion 旧版读取测量参数
 
     /// <summary>
     /// 根据点激光的测量数据分割线段
