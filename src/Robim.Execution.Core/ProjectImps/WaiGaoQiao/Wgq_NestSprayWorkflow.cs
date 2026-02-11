@@ -1092,7 +1092,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
                 AddSetVar(scriptProcess, 373, (float)range.Min, "打点外部轴输入");
                 AddSetVar(scriptProcess, 374, (float)range.Length, "打点间距");
-
+                AddSetVar(scriptProcess, 70, GetLineOrder(), "画线总数");
+                AddSetVar(scriptProcess, 71, GetLineOrder(CurPartIndex, CurMacroIndex), "画线当前数");
             });
 
             if (!aRet.IsCompleted)
