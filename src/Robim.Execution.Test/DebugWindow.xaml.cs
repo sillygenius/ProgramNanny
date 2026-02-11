@@ -1567,6 +1567,12 @@ namespace Robim.Execution.Test
                 case "设备回Home":
                     await nestSprayWorkflow.RobotGoHomeAll();
                     break;
+                case "型材喷码":
+                    await nestSprayWorkflow.NestPrintQRCode();
+                    break;
+                case "型材画线":
+                    await nestSprayWorkflow.NestPrintLine();
+                    break;
                 case "启动打印":
                     printer.StartPrint();
                     break;
