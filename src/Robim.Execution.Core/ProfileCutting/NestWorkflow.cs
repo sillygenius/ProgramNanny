@@ -361,6 +361,8 @@ namespace Robim.Execution.ProfileCutting
                     this.LogDebug("New Cut nest GetNestGeomery done.");
                 }
 
+                log.Info($"加载后先更新下真实零件长度...");
+                MacroWorkflow.UpdatePartLength(newNest);
             }
             catch (Exception ex)
             {
