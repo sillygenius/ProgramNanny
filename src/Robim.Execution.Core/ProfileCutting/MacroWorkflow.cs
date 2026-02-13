@@ -4277,6 +4277,7 @@ namespace Robim.Execution.ProfileCutting
                 );
             worldOriginPoseList[0].Euler = worldOriginPoseList[0].Orientation.ToEuler();
             DumpPose("工件原点世界坐标为:", worldOriginPoseList[0]);
+            DumpMsg(worldOriginPoseList[0], "WorkpieceOriginPose.json");
             return worldOriginPoseList[0];
         }
 

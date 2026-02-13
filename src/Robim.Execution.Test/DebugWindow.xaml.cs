@@ -1378,6 +1378,11 @@ namespace Robim.Execution.Test
             txtTcpR.Text = poseTcpTarget.Euler.A.ToString("F2");
         }
 
+        private void btnSaveWorkpieceOriginPose_Click(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow?.MacroWorkflow?.GetWorkpieceOriginPose();
+        }
+
         private async void btnConfirmCustomCompensation_Click(object sender, RoutedEventArgs e)
         {
             this.LogInfo($"点击自定义补偿【确认】按钮");

@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using RP.Log;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -469,6 +469,7 @@ public partial class DebugWindow : Window
         //SetConsole();
         DockConsole(false);
 
+        Console.Title = $"[{txtConfigName.Text}] " + Console.Title;
     }
 
     private void Window_Activated(object sender, EventArgs e)

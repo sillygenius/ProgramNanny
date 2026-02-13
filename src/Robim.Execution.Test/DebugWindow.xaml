@@ -215,6 +215,7 @@
                             <Button Click="OnButtonGetJointState" Content="读当前轴值"/>
                             <Button Click="OnButtonGetRobotTCP" Content="读当前TCP"/>
                             <Button x:Name="btnSetRobotTCP" Content="TCP走点" Background="DarkCyan"  Click="btnSetRobotTCP_Click"/>
+                            <Button x:Name="btnSaveWorkpieceOriginPose" Content="保存工件世界原点" Background="DarkCyan"  Click="btnSaveWorkpieceOriginPose_Click"/>
                             <CheckBox x:Name="cbPlanAcc" 
                                         IsChecked="True" 
                                         Margin="5" 
