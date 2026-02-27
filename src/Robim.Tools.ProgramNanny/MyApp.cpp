@@ -332,11 +332,32 @@ void MyFrame::SetModified(bool modified)
 void MyFrame::RefreshConfigList()
 {
     m_configListCtrl->DeleteAllItems();
-    
+
+    std::filesystem::path rootPath(m_rootConfig.root_dir);
+
     for (const auto& config : m_rootConfig.configs) {
         wxVector<wxVariant> data;
         data.push_back(wxVariant(config.enable));
-        data.push_back(wxVariant(wxString::FromUTF8(config.dir_name)));
+
+        // 目录显示：如果在 root_dir 下，优先显示相对路径
+        std::string displayDir = config.dir_name;
+        try {
+            std::filesystem::path dirPath(config.dir_name);
+            if (!m_rootConfig.root_dir.empty() && dirPath.is_absolute()) {
+                std::error_code ec;
+                auto rel = std::filesystem::relative(dirPath, rootPath, ec);
+                if (!ec) {
+                    auto native = rel.native();
+                    if (!native.empty() && native.find(L"..") == std::wstring::npos) {
+                        displayDir = rel.string();
+                    }
+                }
+            }
+        } catch (...) {
+            // 出现异常则直接使用原始值
+        }
+
+        data.push_back(wxVariant(wxString::FromUTF8(displayDir)));
         data.push_back(wxVariant(wxString::Format("%lld", static_cast<long long>(config.keep_hours.count()))));
         data.push_back(wxVariant(wxString::FromUTF8(config.includes)));
         data.push_back(wxVariant(wxString::FromUTF8(config.excludes)));
@@ -367,14 +388,32 @@ void MyFrame::SaveConfig(const wxString& filePath)
 {
     // 更新 root_dir
     m_rootConfig.root_dir = m_rootDirCtrl->GetValue().ToStdString();
-    
+    std::filesystem::path rootPath(m_rootConfig.root_dir);
+
     // 写入 JSON
     try {
         json j;
         j["root_dir"] = m_rootConfig.root_dir;
         j["configs"] = json::array();
         
-        for (const auto& config : m_rootConfig.configs) {
+        for (auto config : m_rootConfig.configs) {
+            // 如果目录在 root_dir 之下，则保存为相对路径
+            try {
+                std::filesystem::path dirPath(config.dir_name);
+                if (!m_rootConfig.root_dir.empty() && dirPath.is_absolute()) {
+                    std::error_code ec;
+                    auto rel = std::filesystem::relative(dirPath, rootPath, ec);
+                    if (!ec) {
+                        auto native = rel.native();
+                        if (!native.empty() && native.find(L"..") == std::wstring::npos) {
+                            config.dir_name = rel.string();
+                        }
+                    }
+                }
+            } catch (...) {
+                // 路径异常时，保持原样
+            }
+
             json entry;
             entry["dir_name"] = config.dir_name;
             entry["keep_hours"] = config.keep_hours.count();

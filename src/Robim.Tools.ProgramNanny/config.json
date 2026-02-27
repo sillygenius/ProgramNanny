@@ -1,54 +1,54 @@
 {
-  "root_dir": "F:\\src\\robim_zyb\\web_cam\\bin\\Debug\\net8.0-windows",
   "configs": [
     {
       "dir_name": "Dump",
-      "keep_hours": 120,
-      "includes": "",
+      "enable": true,
       "excludes": "",
-      "enable": true
-    },
-    {
-      "dir_name": "Resources",
-      "keep_hours": 120,
       "includes": "",
-      "excludes": "scene_*;UrdfFiles;win32-x86-64",
-      "enable": true
+      "keep_hours": 120
     },
     {
       "dir_name": "Resources",
-      "keep_hours": 0,
-      "includes": "LaserFiles;SceneFiles",
+      "enable": true,
       "excludes": "scene_*;UrdfFiles;win32-x86-64",
-      "enable": true
+      "includes": "",
+      "keep_hours": 120
+    },
+    {
+      "dir_name": "Resources",
+      "enable": true,
+      "excludes": "scene_*;UrdfFiles;win32-x86-64",
+      "includes": "LaserFiles;SceneFiles",
+      "keep_hours": 0
     },
     {
       "dir_name": "Logs",
-      "keep_hours": 1200,
-      "includes": "",
+      "enable": true,
       "excludes": "",
-      "enable": true
+      "includes": "",
+      "keep_hours": 1200
     },
     {
       "dir_name": "F:\\src\\robim_zyB\\robim_phd_main\\bin\\Debug\\net48\\Dump",
-      "keep_hours": 120,
-      "includes": "",
+      "enable": true,
       "excludes": "",
-      "enable": true
+      "includes": "",
+      "keep_hours": 120
     },
     {
       "dir_name": "F:\\src\\robim_zyB\\robim_phd_main\\bin\\Debug\\net48\\temp\\dump",
-      "keep_hours": 120,
-      "includes": "",
+      "enable": true,
       "excludes": "",
-      "enable": true
+      "includes": "",
+      "keep_hours": 120
     },
     {
       "dir_name": "F:\\src\\robim_zyB\\robim_phd_main\\bin\\Debug\\net48\\Logs",
-      "keep_hours": 1200,
-      "includes": "",
+      "enable": true,
       "excludes": "",
-      "enable": true
+      "includes": "",
+      "keep_hours": 1200
     }
-  ]
+  ],
+  "root_dir": "F:\\src\\robim_wgq\\web_cam\\project\\bin\\Debug\\net8.0-windows"
 }
