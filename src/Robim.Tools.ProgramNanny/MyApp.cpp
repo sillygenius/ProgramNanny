@@ -286,10 +286,14 @@ MyFrame::MyFrame()
     Bind(wxEVT_BUTTON, &MyFrame::OnRemoveTaskAll, this, ID_RemoveTaskAll);
     Bind(wxEVT_BUTTON, &MyFrame::OnClearLog, this, ID_ClearLog);
     
-    // 尝试加载默认配置文件
-    wxString defaultConfig = wxFileName(wxStandardPaths::Get().GetExecutablePath()).GetPath() + wxFileName::GetPathSeparator() + "config.json";
-    if (wxFileExists(defaultConfig)) {
+    // 自动加载当前生效的配置文件（与命令行 --pre-delete 使用相同的查找逻辑）
+    std::string effectivePath = getAbslutePath("config.json");
+    wxString defaultConfig = wxString::FromUTF8(effectivePath);
+    if (!defaultConfig.IsEmpty() && wxFileExists(defaultConfig)) {
         LoadConfig(defaultConfig);
+        AppendLog(wxT("自动加载生效配置: ") + defaultConfig);
+    } else {
+        AppendLog(wxT("未找到默认配置文件 config.json，请通过菜单打开配置文件"));
     }
     
     Centre();
