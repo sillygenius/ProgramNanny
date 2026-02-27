@@ -20,9 +20,10 @@ void to_json(json& j, const ConfigEntry& entry) {
 void from_json(const json& j, ConfigEntry& entry) {
 	entry.dir_name = j.at("dir_name").get<std::string>();
 	entry.keep_hours = std::chrono::hours(j.at("keep_hours").get<int>());
-	entry.includes = j.at("includes").get<std::string>();
-	entry.excludes = j.at("excludes").get<std::string>();
-	entry.enable = j.at("enable").get<bool>();  // 处理新增字段
+	// 兼容旧配置：字段可能不存在
+	entry.includes = j.value("includes", std::string{});
+	entry.excludes = j.value("excludes", std::string{});
+	entry.enable = j.value("enable", true);
 }
 
 // 实现 JSON 反序列化函数 for RootConfig
@@ -166,7 +167,6 @@ void DeleteOldFiles(const ConfigEntry& configItem)
 	DeleteOldFiles(configItem.dir_name, configItem.keep_hours, configItem.excludes, configItem.includes);
 }
 
-
 // 获取文件夹信息（大小和文件数量）
 std::pair<size_t, size_t> getFolderInfo(const std::string& dir_name, const std::string& exludes /*= ""*/) {
 	size_t totalSize = 0;
@@ -251,7 +251,7 @@ bool CleanUpPreDeletedFiles()
 	}
 	catch (const std::exception& e) {
 		RP_LOG_ERROR("运行时错误: {}", e.what());
-		return 1;
+		return false;
 	}
 	return true;
 }
@@ -294,14 +294,15 @@ static void removeFile(const std::string& filePathName, const std::string& rootP
 	fs::rename(fullPath, destinationPath);
 }
 
-void deleteEmptyFolders(const fs::path& dir, bool deleteRootDir = false) {
+void deleteEmptyFolders(const fs::path& dir, bool deleteRootDir /*= false*/) {
 	if (!fs::exists(dir) || !fs::is_directory(dir)) {
 		return;
 	}
 
 	for (auto it = fs::directory_iterator(dir); it != fs::directory_iterator(); ++it) {
 		if (fs::is_directory(it->path())) {
-			deleteEmptyFolders(it->path());
+			// 递归删除子目录时，允许删除子目录自身
+			deleteEmptyFolders(it->path(), true);
 		}
 	}
 
@@ -315,7 +316,6 @@ void deleteEmptyFolders(const fs::path& dir, bool deleteRootDir = false) {
 		}
 	}
 }
-
 
 // 递归删除旧文件
 template<typename Rep, typename Period>
@@ -379,7 +379,8 @@ void DeleteOldFiles(const std::string& dir_name, std::chrono::duration<Rep, Peri
 		dir_name, getSizeStr(totalSizeNew), fileCountNew, getSizeStr(totalSize - totalSizeNew), fileCount - fileCountNew);
 	RP_LOG_INFO("End delete [{}].", dir_name);
 
-	deleteEmptyFolders(dir_name);
+	// 删除空子目录（不删除根目录）
+	deleteEmptyFolders(fs::path(dir_name), false);
 }
 
 
