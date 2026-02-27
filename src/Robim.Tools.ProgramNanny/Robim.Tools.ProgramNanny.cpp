@@ -9,11 +9,9 @@
 #include "FileUtils.h"
 #include "rp_log.h"
 #include "WinTaskManager.h"
+#include "ProgramNanny.h"
 
-const std::wstring VERSION = L"2026-01-08";
-
-const std::wstring PRE_DELETE_TASK_NAME = L"Robim.Tools.ProgramNanny_PreDelete";
-const std::wstring CLEAN_UP_TASK_NAME = L"Robim.Tools.ProgramNanny_CleanUp";
+const std::wstring VERSION = PROGRAM_NANNY_VERSION_WSTR;
 
 namespace fs = std::filesystem;
 
@@ -76,16 +74,16 @@ int main(int argc, char* argv[]) {
             const std::string& taskTypeArg = args[1];
             if (taskTypeArg == "--pre-delete")
             {
-                WinTaskManager::removeScheduledTask(PRE_DELETE_TASK_NAME);
+                WinTaskManager::removeScheduledTask(PROGRAM_NANNY_TASK_PRE_DELETE_WSTR);
             }
             else if (taskTypeArg == "--clean-up-pre-deleted")
             {
-                WinTaskManager::removeScheduledTask(CLEAN_UP_TASK_NAME);
+                WinTaskManager::removeScheduledTask(PROGRAM_NANNY_TASK_CLEAN_UP_WSTR);
             }
             else if (taskTypeArg == "--all")
             {
-                WinTaskManager::removeScheduledTask(PRE_DELETE_TASK_NAME);
-                WinTaskManager::removeScheduledTask(CLEAN_UP_TASK_NAME);
+                WinTaskManager::removeScheduledTask(PROGRAM_NANNY_TASK_PRE_DELETE_WSTR);
+                WinTaskManager::removeScheduledTask(PROGRAM_NANNY_TASK_CLEAN_UP_WSTR);
             }
             else
             {
@@ -105,16 +103,16 @@ int main(int argc, char* argv[]) {
             const std::string& taskTypeArg = args[1];
             if (taskTypeArg == "--pre-delete")
             {
-                WinTaskManager::createScheduledTask(PRE_DELETE_TASK_NAME, L"", L"--pre-delete", L"daily");
+                WinTaskManager::createScheduledTask(PROGRAM_NANNY_TASK_PRE_DELETE_WSTR, L"", L"--pre-delete", L"daily");
             }
             else if (taskTypeArg == "--clean-up-pre-deleted")
             {
-                WinTaskManager::createScheduledTask(CLEAN_UP_TASK_NAME, L"", L"--clean-up-pre-deleted", L"WEEKLY", L"00:00");
+                WinTaskManager::createScheduledTask(PROGRAM_NANNY_TASK_CLEAN_UP_WSTR, L"", L"--clean-up-pre-deleted", L"WEEKLY", L"00:00");
             }
             else if (taskTypeArg == "--all")
             {
-                WinTaskManager::createScheduledTask(PRE_DELETE_TASK_NAME, L"", L"--pre-delete", L"daily");
-                WinTaskManager::createScheduledTask(CLEAN_UP_TASK_NAME, L"", L"--clean-up-pre-deleted", L"WEEKLY", L"00:00");
+                WinTaskManager::createScheduledTask(PROGRAM_NANNY_TASK_PRE_DELETE_WSTR, L"", L"--pre-delete", L"daily");
+                WinTaskManager::createScheduledTask(PROGRAM_NANNY_TASK_CLEAN_UP_WSTR, L"", L"--clean-up-pre-deleted", L"WEEKLY", L"00:00");
             }
             else
             {

@@ -154,6 +154,7 @@
     <ClInclude Include="ConfigEditor.h" />
     <ClInclude Include="FileUtils.h" />
     <ClInclude Include="MyApp.h" />
+    <ClInclude Include="ProgramNanny.h" />
     <ClInclude Include="rp_log.h" />
     <ClInclude Include="WinTaskManager.h" />
   </ItemGroup>

@@ -109,6 +109,7 @@ enum
     ID_AddConfig = wxID_HIGHEST + 1,
     ID_EditConfig,
     ID_DeleteConfig,
+    ID_SaveConfigButton,
     ID_BrowseRootDir,
     
     ID_PreDelete,

@@ -1,4 +1,4 @@
-﻿#include "rp_log.h"
+#include "rp_log.h"
 #include "WinTaskManager.h"
 #include <iostream>
 #include <windows.h>
@@ -32,10 +32,8 @@ void WinTaskManager::createScheduledTask(const std::wstring& taskName, const std
 	const std::wstring& exeDir = getExecutableDirectory(exePath_);
     std::wstring command = L"schtasks /create /tn \"" + taskName + L"\" /tr \"";
     command += exePath_ + L" " + params;
-    command += L"\" /sc " + sc + L" /st " + st + L" /sd 2025-05-01";
-
-    //RP_LOG_INFO("命令: ");
-    //std::wcerr << L"命令: " << command << std::endl;
+    // /f: overwrite existing task without prompting
+    command += L"\" /sc " + sc + L" /st " + st + L" /sd 2025-05-01 /f";
 
     int result = _wsystem(command.c_str());
     if (result == 0) {

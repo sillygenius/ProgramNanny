@@ -12,19 +12,29 @@
 #include <wx/statline.h>
 #include <wx/filename.h>
 #include <wx/stdpaths.h>
+#include <wx/artprov.h>
 #include <fstream>
 #include <nlohmann/json.hpp>
 
 #include "MyApp.h"
 #include "WinTaskManager.h"
 #include "rp_log.h"
+#include "ProgramNanny.h"
 
 using json = nlohmann::json;
 
+// 简单的图标加载工具：优先从 wxArtProvider 获取，失败则返回空位图
+static wxBitmap GetBtnBmp(wxArtID artId)
+{
+    wxBitmap bmp = wxArtProvider::GetBitmap(artId, wxART_BUTTON, wxSize(16, 16));
+    return bmp;
+}
+
 // 版本号
-const wxString APP_VERSION = "2026-01-08";
-const std::wstring PRE_DELETE_TASK_NAME_GUI = L"Robim.Tools.ProgramNanny_PreDelete";
-const std::wstring CLEAN_UP_TASK_NAME_GUI = L"Robim.Tools.ProgramNanny_CleanUp";
+const wxString APP_VERSION = wxString(PROGRAM_NANNY_VERSION);
+
+const std::wstring PRE_DELETE_TASK_NAME_GUI = PROGRAM_NANNY_TASK_PRE_DELETE_WSTR;
+const std::wstring CLEAN_UP_TASK_NAME_GUI = PROGRAM_NANNY_TASK_CLEAN_UP_WSTR;
 
 wxIMPLEMENT_APP_NO_MAIN(MyApp);
 
@@ -206,13 +216,30 @@ MyFrame::MyFrame()
     
     // 配置操作按钮
     wxBoxSizer* configBtnSizer = new wxBoxSizer(wxHORIZONTAL);
+
     wxButton* addBtn = new wxButton(configPage, ID_AddConfig, wxT("添加"));
     wxButton* editBtn = new wxButton(configPage, ID_EditConfig, wxT("编辑"));
     wxButton* delBtn = new wxButton(configPage, ID_DeleteConfig, wxT("删除"));
+    wxButton* saveBtn = new wxButton(configPage, ID_SaveConfigButton, wxT("保存"));
+
+    // 为按钮设置图标（使用系统内置图标，避免引入资源文件）
+    wxBitmap addBmp = GetBtnBmp(wxART_PLUS);
+    wxBitmap editBmp = GetBtnBmp(wxART_EDIT);
+    wxBitmap delBmp = GetBtnBmp(wxART_DELETE);
+    wxBitmap saveBmp = GetBtnBmp(wxART_FILE_SAVE);
+
+    if (addBmp.IsOk()) addBtn->SetBitmap(addBmp);
+    if (editBmp.IsOk()) editBtn->SetBitmap(editBmp);
+    if (delBmp.IsOk()) delBtn->SetBitmap(delBmp);
+    if (saveBmp.IsOk()) saveBtn->SetBitmap(saveBmp);
+
     configBtnSizer->Add(addBtn, 0, wxRIGHT, 5);
     configBtnSizer->Add(editBtn, 0, wxRIGHT, 5);
-    configBtnSizer->Add(delBtn, 0);
-    configSizer->Add(configBtnSizer, 0, wxALL, 10);
+    configBtnSizer->Add(delBtn, 0, wxRIGHT, 5);
+    configBtnSizer->AddStretchSpacer(1);
+    configBtnSizer->Add(saveBtn, 0);
+
+    configSizer->Add(configBtnSizer, 0, wxEXPAND | wxALL, 10);
     
     configPage->SetSizer(configSizer);
     m_notebook->AddPage(configPage, wxT("配置编辑"));
@@ -276,6 +303,9 @@ MyFrame::MyFrame()
     Bind(wxEVT_BUTTON, &MyFrame::OnAddConfig, this, ID_AddConfig);
     Bind(wxEVT_BUTTON, &MyFrame::OnEditConfig, this, ID_EditConfig);
     Bind(wxEVT_BUTTON, &MyFrame::OnDeleteConfig, this, ID_DeleteConfig);
+    Bind(wxEVT_BUTTON, &MyFrame::OnSave, this, ID_SaveConfigButton);
+
+    // 命令执行页按钮
     Bind(wxEVT_BUTTON, &MyFrame::OnPreDelete, this, ID_PreDelete);
     Bind(wxEVT_BUTTON, &MyFrame::OnCleanUpPreDeleted, this, ID_CleanUpPreDeleted);
     Bind(wxEVT_BUTTON, &MyFrame::OnCreateTaskPreDelete, this, ID_CreateTaskPreDelete);
@@ -284,8 +314,10 @@ MyFrame::MyFrame()
     Bind(wxEVT_BUTTON, &MyFrame::OnRemoveTaskPreDelete, this, ID_RemoveTaskPreDelete);
     Bind(wxEVT_BUTTON, &MyFrame::OnRemoveTaskCleanUp, this, ID_RemoveTaskCleanUp);
     Bind(wxEVT_BUTTON, &MyFrame::OnRemoveTaskAll, this, ID_RemoveTaskAll);
+
+    // 日志区按钮
     Bind(wxEVT_BUTTON, &MyFrame::OnClearLog, this, ID_ClearLog);
-    
+
     // 自动加载当前生效的配置文件（与命令行 --pre-delete 使用相同的查找逻辑）
     std::string effectivePath = getAbslutePath("config.json");
     wxString defaultConfig = wxString::FromUTF8(effectivePath);
