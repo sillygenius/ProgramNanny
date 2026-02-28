@@ -565,11 +565,27 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 #endif
 
-        public string GetSprayStr(int partIndex = -1)
+        public virtual string GetSprayStr(int partIndex = -1)
         {
             //return @"@PrintData|2.zhl@TXT1/|N1131-DH2P-LB37B-S3,QR1/|0-0-123,TXT2/|U-DNV/A36,TXT3/|250x9x14x16x12000,TXT4/|2503B0058";
             var nest = Nest;
             var part = Nest.Parts[partIndex];
+            string template = IsShortPart(part) ? "1.zhl" : "2.zhl";
+            string sprayStr = "";
+            string txtLine1 = "";
+            string txtLine2 = "";
+            string txtLine3 = "";
+            string txtLine4 = "";
+            if (part.MarkingTextGroup?.Content.Count > 0)
+            {
+                log.Info($"发现零件[{partIndex + 1}]模板内置喷码信息，优先使用之。");
+                txtLine1 = part.MarkingTextGroup.Content.ElementAtOrDefault(0) ?? "";
+                txtLine2 = part.MarkingTextGroup.Content.ElementAtOrDefault(1) ?? "";
+                txtLine3 = part.MarkingTextGroup.Content.ElementAtOrDefault(2) ?? "";
+                sprayStr = $"@PrintData|{template}@TXT1/|{txtLine1},QR1/|{txtLine1},TXT2/|{txtLine2},TXT3/|{txtLine3},TXT4/|{txtLine4}";
+                return sprayStr;
+            }
+
             string timeString = DateTime.Now.ToString("yyMMddHHmm");
             //string sprayStr = $"@PrintData|1.zhl@TXT1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},QR1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},TXT2/|Dest:{part.WorkingLacation},TXT3/|Dev:QGJ01,TXT4/|Time:{timeString}";
             // @PrintData|2.zhl@TXT1/|N1131-DH2P-LB37B-S3,QR1/|0-0-123,TXT2/|U-DNV/A36,TXT3/|250x9x14x16x12000,TXT4/|2503B0058\r\n
@@ -600,8 +616,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             string txt3 = $"{Nest?.Profile.Dimension}x{part.MLength}";
             string txt4 = $"{Nest?.SteelNumber}";
             txt4 = txt4 == "" ? "000" : $"{Nest?.SteelNumber}";
-            string txt5 = IsShortPart(part) ? "1.zhl" : "2.zhl";
-            string sprayStr = $"@PrintData|{txt5}@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
+            //string txt5 = IsShortPart(part) ? "1.zhl" : "2.zhl";
+            sprayStr = $"@PrintData|{template}@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
             return sprayStr;
         }
 
