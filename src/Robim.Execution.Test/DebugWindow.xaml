@@ -332,6 +332,7 @@
                             </Button.Content>
                         </Button>
                         <CheckBox x:Name="cbWriteCutInfo" Margin="5" ToolTip="选中后，会把当前工单ID写入PLC。切割每个零件前，会把型材和零件信息写入PLC的切割信息部分。\n正常这个功能是由plc完成，手工调试的时候不从头走流程时选这个代替PLC写入机械臂执行必要的信息。" Checked="cbWriteCutInfoChanged" Unchecked="cbWriteCutInfoChanged">写PLC信息</CheckBox>
+                        <CheckBox x:Name="cbDisablePlcOrderIdValidation" Margin="5" ToolTip="选中后，" Checked="cbDisablePlcOrderIdValidationChanged" Unchecked="cbDisablePlcOrderIdValidationChanged">不校验PLC ID</CheckBox>
                     </StackPanel>
                 </GroupBox>
                 <StackPanel>

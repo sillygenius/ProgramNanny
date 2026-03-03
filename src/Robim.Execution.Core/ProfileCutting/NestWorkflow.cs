@@ -1500,8 +1500,15 @@ namespace Robim.Execution.ProfileCutting
 
 
         public bool AutoRun { get; set; } = false;
-
+        /// <summary>
+        /// 拉去工单后，把工单信息写入PLC
+        /// </summary>
         public bool ShouldWriteCutInfo { get; set; } = false;
+        /// <summary>
+        /// 禁止PLC订单号验证，直接使用工单里的零件信息进行加工。这个是为了应对PLC里订单号不对或者没有订单号的情况，
+        /// 谨慎使用！开启后可能会导致加工了错误的零件。
+        /// </summary>
+        public bool DisablePlcOrderIdValidation { get; set; } = false;
 
         /// <summary>
         /// 加工一个指定的宏
@@ -1855,7 +1862,7 @@ namespace Robim.Execution.ProfileCutting
             try
             {
                 var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-                string nestID = "";
+                string? nestID = "";
                 // 如果手工按键模拟上料，跳过喷码流程，直接取新工单切割
                 if (simNestID)
                 {
@@ -1891,25 +1898,26 @@ namespace Robim.Execution.ProfileCutting
                     nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
                 }
 
-                if (nestID == null || nestID == "")
+                if (string.IsNullOrEmpty(nestID))
                 {
                     this.LogError($"从PLC读取切割工位型材ID失败。");
-                    //if (simNestID && NestSprayWorkflow.Nest != null)// && (this.Nest == null || NestSprayWorkflow.Nest.Id != this.Nest?.Id))
-                    //{
-                    //    this.LogWarn($"仿真尝试使用喷码型材ID替换切割工位型材ID。");
-                    //    nestID = NestSprayWorkflow.Nest.Id;
-                    //    //this.Nest = await FeedNestRequest.Invoke(NestSprayWorkflow.Nest.Id);
-                    //    //this.Nest = NestSprayWorkflow.Nest;
-                    //}
                 }
+                
                 this.LogInfo($"切割工位型材ID为：{nestID}");
-                if (nestID == null || nestID == "")
+                
+                if (DisablePlcOrderIdValidation)
+                {
+                    log.Warn($"DisablePlcOrderIdValidation={DisablePlcOrderIdValidation}，不验证PLC订单号，直接使用工单信息进行加工。");
+                    nestID = null;
+                }
+                else if (string.IsNullOrEmpty(nestID))
                 {
                     this.LogError($"切割工位型材ID为空，无法继续。");
                 }
-                else
+                
+                if (!string.IsNullOrEmpty(nestID) || DisablePlcOrderIdValidation)
                 {
-                    newNest = await FeedNestRequest.Invoke(nestID,false);
+                    newNest = await FeedNestRequest.Invoke(nestID, false);
                     this.LogInfo($"获取到切割工位型材ID为：{newNest?.Id}  工单NO为：{newNest?.No}  工单任务为:{newNest?.SerialNumber}");
                 }
             }
@@ -3274,7 +3282,7 @@ namespace Robim.Execution.ProfileCutting
             //this.LogWarn($"NestWorkflow.test()");
             //var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
             //nwe.NestResult.State = ActivityState.AllCompleted;
-            //this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
+            //this.LogInfo($"PLC触发NestWorkflowStateChanged事件.{nwe}");
             //TriggerNestWorkflowStateChanged(nwe);
         }
     }

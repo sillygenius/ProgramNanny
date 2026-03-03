@@ -956,6 +956,12 @@ namespace Robim.Execution.Test
         private void cbWriteCutInfoChanged(object sender, RoutedEventArgs e)
         {
             NestWorkflow.ShouldWriteCutInfo = cbWriteCutInfo.IsChecked.Value;
+            this.LogInfo($"写PLC信息：NestWorkflow.ShouldWriteCutInfo={NestWorkflow.ShouldWriteCutInfo}");
+        }
+        private void cbDisablePlcOrderIdValidationChanged(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.DisablePlcOrderIdValidation = cbDisablePlcOrderIdValidation.IsChecked.Value;
+            this.LogInfo($"不校验PLC ID：NestWorkflow.DisablePlcOrderIdValidation={NestWorkflow.DisablePlcOrderIdValidation}");
         }
 
         private async void OnButtonProcessCurrentMacro(object sender, RoutedEventArgs e)
