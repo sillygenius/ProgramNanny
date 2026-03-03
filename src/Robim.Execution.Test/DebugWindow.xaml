@@ -155,6 +155,7 @@
 
                         <Button x:Name="btnMacroNextAction" Click="Button_Macro_Next_Click" Margin="2">Next:</Button>
                         <Button Click="OnButtonArmHome" Margin="2" Background="Blue" Foreground="Yellow">回Home点</Button>
+                        <Button Click="OnButtonRobotGoToRepairPosition" Margin="2" Background="SaddleBrown" Foreground="Yellow">机器人回维修位</Button>
                         <Button Click="OnButtonMoveToStartPoint" Margin="2" Background="DarkOrange" Foreground="Yellow">走到宏起始点</Button>
                         <Button Click="OnButtonArmNext" Margin="2" Background="DarkGreen" Foreground="Yellow">切下一步[中远起弧]</Button>
                         <Button Click="OnButtonArmNext2" Margin="2" Background="DarkGreen" Foreground="Yellow">切下一步[中远空走]</Button>

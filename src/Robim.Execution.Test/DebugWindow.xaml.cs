@@ -878,6 +878,20 @@ namespace Robim.Execution.Test
 
         }
 
+        private async void OnButtonRobotGoToRepairPosition(object sender, RoutedEventArgs e)
+        {
+            this.LogInfo($"点击[机器人回维修位]按钮。");
+
+            var nestWorkflow = NestWorkflow.Instance as Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow;
+            if (null == nestWorkflow)
+            {
+                this.LogError($"这不是中远B的项目！");
+                return;
+            }
+
+            await nestWorkflow.RobotGoToRepairPosition((NestContext)NestWorkflow.Context);
+        }
+
         private async void OnButtonWritePlcNestInfo(object sender, RoutedEventArgs e)
         {
             this.LogInfo($"点击[下发工件信息]按钮。");
