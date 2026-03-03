@@ -1426,6 +1426,9 @@ namespace Robim.Execution.ProfileCutting
             }
             // 推料要刷零件长度
             pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(141, Part.ActualLength));
+            // 当前套料内零件的长度总和，不包括零件间距
+            int totalPartLen = NestWorkflow?.Nest?.Parts.Sum(x => (int)x.ActualLength) ?? 0;   
+            pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(121, totalPartLen));
 
             pushScriptProcess.ProcessSequence.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
             return pushScriptProcess;
