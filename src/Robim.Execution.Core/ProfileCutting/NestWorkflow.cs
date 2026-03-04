@@ -2980,7 +2980,8 @@ namespace Robim.Execution.ProfileCutting
                 isPartProcessed = (part.GetParam<bool>("IsPartProcessed") == true);
                 log.Debug($"从参数标签获取GetIsPartProcessed({partIndex})={isPartProcessed}");
             }
-            else
+            // 如果标签表示没加工过，再次从id查询确认一次
+            if(!isPartProcessed)
             {
                 isPartProcessed = await GetIsPartProcessed(part.Id);
                 part.SetParam("IsPartProcessed", isPartProcessed);
