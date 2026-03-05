@@ -2449,8 +2449,9 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 等待机械臂结束
         /// </summary>
+        /// <param name="detectArc">断弧检测</param>
         /// <returns></returns>
-        public async Task<bool> WaitForRobotFinish(ActivityResult ret, bool writePLC = false)
+        public virtual async Task<bool> WaitForRobotFinish(ActivityResult ret, bool writePLC = false, bool detectArc = false)
         {
             bool bret = false;
             try
@@ -2471,6 +2472,20 @@ namespace Robim.Execution.ProfileCutting
                 var wret = await robot.WaitForScriptFinish(CancellationToken);
                 this.LogInfo($"等待机械臂执行结束完成。返回值({wret})");
                 bret = (wret == Device.Robot.Robot.WaitResult.Ok);
+
+                if(detectArc)
+                {
+                    //var robot = Executor.CutRobot;
+                    // R[169]起弧失败起弧状态状态字 -  10:起弧失败  20:起弧失败异常反馈
+                    string? arcFlag = robot.RpRobotInterface.ReadVar("R[169]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                    log.Debug($"R[169]={arcFlag}");
+                    // 只有是起弧失败才重试
+                    if ("10" == arcFlag)
+                    {
+                        var ret2 = robot.RpRobotInterface.WriteVar($"R[169]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                        log.Warn($"读取到R[169]={arcFlag}, 起弧失败。写入反馈R[169]=20({ret2})");
+                    }
+                }
 
                 if (writePLC)
                 {

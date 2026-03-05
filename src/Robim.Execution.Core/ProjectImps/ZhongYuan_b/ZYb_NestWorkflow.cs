@@ -243,7 +243,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         this.LogWarn($"跳点切割指令。");
                         ret = await MacroWorkflow.RunAsync(Actions.NextPointArc);
                         //ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
-                        bret = await WaitForRobotFinish(ret, false);
+                        bret = await WaitForRobotFinish(ret, false, true);
                         status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.跳点切割失败;
                         break;
                     case ZY_切割参数字节_Value.移位切割:
