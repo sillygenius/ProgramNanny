@@ -83,7 +83,31 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return await CallPostScript("机器人回维修位", "RP_GO_TO_REPAIR_POS", postScriptName: "A_SERVICE_SLOT", null, "robot");
         }
 
+        private readonly SemaphoreSlim _cutControlGate = new(1, 1);
+
         protected override async Task OnPlcCutControlByteChangedAsync(object? sender, int e)
+        {
+            if (!await _cutControlGate.WaitAsync(0))
+            {
+                log.Warn("上一次[切割]请求还在处理中，忽略本次PLC请求。");
+                return;
+            }
+
+            try
+            {
+                await OnPlcCutControlByteChangedAsyncImpl(sender, e);
+            }
+            catch (Exception ex)
+            {
+                log.Error($"执行OnPlcCutControlByteChangedAsyncImpl出错{ex}");
+            }
+            finally
+            {
+                _cutControlGate.Release();
+            }
+        }
+
+        protected async Task OnPlcCutControlByteChangedAsyncImpl(object? sender, int e)
         {
             // 只处理 控制字节 为 请求执行 的
             if ((int)切割控制字节_Value.请求执行 != e)
