@@ -17,7 +17,8 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media; 
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Button = System.Windows.Controls.Button;
 using File = System.IO.File;
 using ILogger = RP.Log.ILogger;
@@ -136,6 +137,8 @@ namespace Robim.Execution.Test
             {
                 txtConfigName.Text = NestWorkflow.Config.ProjectName;
             }
+
+            UpdateIconForSprayConfig(txtConfigName.Text);
 
             NestWorkflow.NestChanged += (object? sender, EventArgs e) =>
             {
@@ -1552,6 +1555,7 @@ namespace Robim.Execution.Test
             cmbConfigName.Visibility = System.Windows.Visibility.Collapsed;
             txtConfigName.Visibility = System.Windows.Visibility.Visible;
 
+            UpdateIconForSprayConfig(configName);
         }
 
         private async void btnInkjetPrintTest_Click(object sender, RoutedEventArgs e)
@@ -1968,5 +1972,81 @@ namespace Robim.Execution.Test
                     break;
             }
         }
+            /// <summary>
+            /// 当配置名包含"喷码"时，在原始图标上叠加一个二维码/喷码标识，使其一眼可辨。
+            /// </summary>
+            private void UpdateIconForSprayConfig(string configName)
+            {
+                try
+                {
+                    var baseImage = new BitmapImage(new Uri("pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png"));
+
+                    if (configName == null || !configName.Contains("喷码"))
+                    {
+                        Icon = baseImage;
+                        return;
+                    }
+
+                    int size = Math.Max(baseImage.PixelWidth, baseImage.PixelHeight);
+                    if (size <= 0) size = 64;
+
+                    var dv = new DrawingVisual();
+                    using (var dc = dv.RenderOpen())
+                    {
+                        // 绘制原始图标
+                        dc.DrawImage(baseImage, new Rect(0, 0, size, size));
+
+                        // 在右下角绘制一个简化的二维码（QR code）图案作为喷码标识
+                        double qrSize = size * 0.45;
+                        double qrX = size - qrSize - size * 0.02;
+                        double qrY = size - qrSize - size * 0.02;
+
+                        // 白色背景 + 边框
+                        dc.DrawRoundedRectangle(System.Windows.Media.Brushes.White, new System.Windows.Media.Pen(System.Windows.Media.Brushes.Black, size * 0.015),
+                            new Rect(qrX - size * 0.02, qrY - size * 0.02, qrSize + size * 0.04, qrSize + size * 0.04),
+                            size * 0.02, size * 0.02);
+
+                        double cell = qrSize / 7.0;
+                        var darkBrush = System.Windows.Media.Brushes.Black;
+
+                        // 辅助方法：画一个 QR 定位角标（3x3 回字形）
+                        void DrawFinder(double fx, double fy)
+                        {
+                            // 外框 3x3
+                            dc.DrawRectangle(darkBrush, null, new Rect(fx, fy, cell * 3, cell * 3));
+                            // 内白 1x1
+                            dc.DrawRectangle(System.Windows.Media.Brushes.White, null, new Rect(fx + cell * 0.6, fy + cell * 0.6, cell * 1.8, cell * 1.8));
+                            // 中心点
+                            dc.DrawRectangle(darkBrush, null, new Rect(fx + cell * 1.1, fy + cell * 1.1, cell * 0.8, cell * 0.8));
+                        }
+
+                        // 三个定位角标
+                        DrawFinder(qrX, qrY);                                 // 左上
+                        DrawFinder(qrX + cell * 4, qrY);                      // 右上
+                        DrawFinder(qrX, qrY + cell * 4);                      // 左下
+
+                        // 数据区域的一些随机小方块，模拟 QR 数据
+                        int[][] dataCells = new[]
+                        {
+                            new[] {4, 4}, new[] {5, 4}, new[] {4, 5}, new[] {6, 5},
+                            new[] {5, 5}, new[] {4, 6}, new[] {6, 6}, new[] {5, 6},
+                            new[] {3, 3}, new[] {6, 4}, new[] {3, 5}, new[] {3, 6},
+                        };
+                        foreach (var p in dataCells)
+                        {
+                            dc.DrawRectangle(darkBrush, null,
+                                new Rect(qrX + p[0] * cell, qrY + p[1] * cell, cell * 0.85, cell * 0.85));
+                        }
+                    }
+
+                    var rtb = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
+                    rtb.Render(dv);
+                    Icon = rtb;
+                }
+                catch
+                {
+                    // 如果图标叠加失败，不影响程序正常运行
+                }
+            }
+        }
     }
-}
