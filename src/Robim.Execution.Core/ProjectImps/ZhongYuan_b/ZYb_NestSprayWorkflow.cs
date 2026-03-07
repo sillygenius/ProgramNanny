@@ -578,11 +578,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             string txtLine4 = "";
             if (part.MarkingTextGroup?.Content.Count > 0)
             {
+                template = IsShortPart(part) ? "2_1.zhl" : "2_2.zhl";
                 log.Info($"发现零件[{partIndex + 1}]模板内置喷码信息，优先使用之。");
                 txtLine1 = part.MarkingTextGroup.Content.ElementAtOrDefault(0) ?? "";
                 txtLine2 = part.MarkingTextGroup.Content.ElementAtOrDefault(1) ?? "";
                 txtLine3 = part.MarkingTextGroup.Content.ElementAtOrDefault(2) ?? "";
-                sprayStr = $"@PrintData|{template}@TXT1/|{txtLine1},QR1/|{txtLine1},TXT2/|{txtLine2},TXT3/|{txtLine3},TXT4/|{txtLine4}";
+                sprayStr = $"@PrintData|{template}@TXT1/|{txtLine1},QR1/|{txtLine1},TXT2/|{txtLine2},TXT3/|{txtLine3}";
                 return sprayStr;
             }
 

@@ -881,6 +881,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         if (lineType == PrintLineType.逆直线)
         {
             curves = part.BendingTableGroup.ContourCurves;
+            // 逆直线需要倒序
+            curves = curves.OrderByDescending(curve => curve.PolyLineCurve.Points.First().X).ToList();
         }
         else  // 装配线
         {

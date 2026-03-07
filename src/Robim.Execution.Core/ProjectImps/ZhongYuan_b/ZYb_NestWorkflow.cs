@@ -47,10 +47,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         {
             var ret = base.Init(productionLineInfo);
 
-            // 初始化下料服务
-            UnloadWorkflow = new NestUnloadWorkflow(this);
-            UnloadWorkflow.Initialize();
+            // 只有切割才初始化下料服务
+            if (Config?.LineCapability?.Cutting == true)
+            {
+                // 初始化下料服务
+                UnloadWorkflow = new NestUnloadWorkflow(this);
+                UnloadWorkflow.Initialize();
+            }
             return ret;
+
         }
 
         #endregion  Constructor
