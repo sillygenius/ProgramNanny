@@ -1016,7 +1016,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
             this.LogDebug($"开始读取R[369]");
-            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[369]");
+            float measureResult = printRobot.RpRobotInterface.ReadFloat($"R[369]");
             this.LogDebug($"读取R[369]型材端面测量差={measureResult:F2}");
 
 
@@ -1611,7 +1611,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
             if(lineType == PrintLineType.装配线)
             {
-                var curve = part.GeneraMarkingDataGroup?.ContourCurves?.ElementAtOrDefault(macroIndex);
+                var curve = part.GeneraMarkingDataGroup?.ContourCurves?.ElementAtOrDefault(subIndex);
                 if(curve != null)
                 {
                     rangeList.Add(GetRange(curve));
@@ -1619,7 +1619,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             else if (lineType == PrintLineType.逆直线)
             {
-                var curve = part.BendingTableGroup?.ContourCurves?.ElementAtOrDefault(macroIndex);
+                var curve = part.BendingTableGroup?.ContourCurves?.ElementAtOrDefault(subIndex);
                 if (curve != null)
                 {
                     rangeList.Add(GetRange(curve));

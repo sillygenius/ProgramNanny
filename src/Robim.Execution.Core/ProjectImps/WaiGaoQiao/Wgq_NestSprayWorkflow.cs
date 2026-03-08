@@ -806,15 +806,33 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         {
             ArmExecutePlan = new Robim.Data.Process.ProcArmExecutePlan()
         };
-        var groupsDict = LaserPlanes.ToDictionary(
-            p => p.ExternalAixs,
-            p => new RDP.ArmExecutionData()
+        var groupsDict = new Dictionary<double, ArmExecutionData>();
+        for (int i = 0;i < LaserPlanes.Count; i++)
+        {
+            var plane = LaserPlanes[i];
+            if (!groupsDict.ContainsKey(plane.ExternalAixs))
             {
-                RefSys = p.Pose,
-                Type = ArmExecutionData.Types.Type.Line,
-                Tools = ToolTcp
+                groupsDict.Add(plane.ExternalAixs, new RDP.ArmExecutionData()
+                {
+                    RefSys = plane.Pose,
+                    Type = ArmExecutionData.Types.Type.Line,
+                    Tools = ToolTcp
+                });
             }
-            );
+            else
+            {
+                log.Warn($"激光平面[{i}]外部轴值{plane.ExternalAixs:F2}重复了！");
+            }
+        }
+        //groupsDict = LaserPlanes.ToDictionary(
+        //    p => p.ExternalAixs,
+        //    p => new RDP.ArmExecutionData()
+        //    {
+        //        RefSys = p.Pose,
+        //        Type = ArmExecutionData.Types.Type.Line,
+        //        Tools = ToolTcp
+        //    }
+        //);
 
         if (groupsDict.Count < 1)
         {
@@ -1216,6 +1234,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         dumpInfo += "\r\n";
         System.IO.File.WriteAllText(dumpFilePath, dumpInfo + text);
         log.Info($"测量分布图保存到文件:{dumpFilePath}");
+
+        
 
         //log.Warn("不执行，先测试计算结果 。。。。");
         //return ActivityResult.Completed;
