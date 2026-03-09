@@ -14,9 +14,11 @@ using RP.Log;
 using System.IO;
 using System.Net.Sockets;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media; 
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Button = System.Windows.Controls.Button;
 using File = System.IO.File;
 using ILogger = RP.Log.ILogger;
@@ -135,6 +137,8 @@ namespace Robim.Execution.Test
             {
                 txtConfigName.Text = NestWorkflow.Config.ProjectName;
             }
+
+            UpdateIconForSprayConfig(txtConfigName.Text);
 
             NestWorkflow.NestChanged += (object? sender, EventArgs e) =>
             {
@@ -877,6 +881,20 @@ namespace Robim.Execution.Test
 
         }
 
+        private async void OnButtonRobotGoToRepairPosition(object sender, RoutedEventArgs e)
+        {
+            this.LogInfo($"点击[机器人回维修位]按钮。");
+
+            var nestWorkflow = NestWorkflow.Instance as Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow;
+            if (null == nestWorkflow)
+            {
+                this.LogError($"这不是中远B的项目！");
+                return;
+            }
+
+            await nestWorkflow.RobotGoToRepairPosition((NestContext)NestWorkflow.Context);
+        }
+
         private async void OnButtonWritePlcNestInfo(object sender, RoutedEventArgs e)
         {
             this.LogInfo($"点击[下发工件信息]按钮。");
@@ -955,6 +973,12 @@ namespace Robim.Execution.Test
         private void cbWriteCutInfoChanged(object sender, RoutedEventArgs e)
         {
             NestWorkflow.ShouldWriteCutInfo = cbWriteCutInfo.IsChecked.Value;
+            this.LogInfo($"写PLC信息：NestWorkflow.ShouldWriteCutInfo={NestWorkflow.ShouldWriteCutInfo}");
+        }
+        private void cbDisablePlcOrderIdValidationChanged(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.DisablePlcOrderIdValidation = cbDisablePlcOrderIdValidation.IsChecked.Value;
+            this.LogInfo($"不校验PLC ID：NestWorkflow.DisablePlcOrderIdValidation={NestWorkflow.DisablePlcOrderIdValidation}");
         }
 
         private async void OnButtonProcessCurrentMacro(object sender, RoutedEventArgs e)
@@ -1244,7 +1268,9 @@ namespace Robim.Execution.Test
             {
                 string currentPath = AppDomain.CurrentDomain.BaseDirectory;
                 var DumpDir = Path.Combine(currentPath, "Dump");
-                var cfgDir = Path.Combine(currentPath, "cfg");
+                //var cfgDir = Path.Combine(currentPath, "cfg");
+                var cfgDir = RP.Common.Config.CfgRoot.GetInstance("xn_b_sim").ConfigDir;
+
                 var ResourceDir = Path.Combine(currentPath, "Resources");
                 var logsDir = Path.Combine(currentPath, "Logs");
                 string techDumpDir = "";
@@ -1373,6 +1399,11 @@ namespace Robim.Execution.Test
             txtTcpW.Text = poseTcpTarget.Euler.C.ToString("F2");
             txtTcpP.Text = poseTcpTarget.Euler.B.ToString("F2");
             txtTcpR.Text = poseTcpTarget.Euler.A.ToString("F2");
+        }
+
+        private void btnSaveWorkpieceOriginPose_Click(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow?.MacroWorkflow?.GetWorkpieceOriginPose();
         }
 
         private async void btnConfirmCustomCompensation_Click(object sender, RoutedEventArgs e)
@@ -1524,6 +1555,7 @@ namespace Robim.Execution.Test
             cmbConfigName.Visibility = System.Windows.Visibility.Collapsed;
             txtConfigName.Visibility = System.Windows.Visibility.Visible;
 
+            UpdateIconForSprayConfig(configName);
         }
 
         private async void btnInkjetPrintTest_Click(object sender, RoutedEventArgs e)
@@ -1563,6 +1595,12 @@ namespace Robim.Execution.Test
                     break;
                 case "设备回Home":
                     await nestSprayWorkflow.RobotGoHomeAll();
+                    break;
+                case "型材喷码":
+                    await nestSprayWorkflow.NestPrintQRCode();
+                    break;
+                case "型材画线":
+                    await nestSprayWorkflow.NestPrintLine();
                     break;
                 case "启动打印":
                     printer.StartPrint();
@@ -1606,12 +1644,14 @@ namespace Robim.Execution.Test
                     break;
                 case "板卡连续打印":
                     //printer.StopPrint();
-                    printer.PrintMethodContinuous();
+                    //printer.PrintMethodContinuous();
+                    await printer.PrintMethodContinuousAsync();
                     //printer.StartPrint();
                     break;
                 case "板卡分页打印":
                     //printer.StopPrint();
-                    printer.PrintMethodPaging();
+                    //printer.PrintMethodPaging();
+                    await printer.PrintMethodPagingAsync();
                     //printer.StartPrint();
                     break;
             }
@@ -1884,5 +1924,129 @@ namespace Robim.Execution.Test
             var currentState = cbForceCompute.IsChecked.Value;
             Robim.Execution.Planner.PlanConfigFileHelper.WriteForceRecalc(currentState);
         }
+
+        private async void OnWgqDebugFunction(object sender, RoutedEventArgs e)
+        {
+            Button btn = (Button)sender;
+            string caption = btn.Content as string;
+
+            this.LogInfo($"点击了外高桥调试按钮[{caption}]");
+
+            //if (NestWorkflow == null)
+            //{
+            //    this.LogError("NestWorkflow == null");
+            //    return;
+            //}
+
+            ActivityResult activityResult = null;
+            ProfileCutting.Actions action = Actions.Unknown;
+            ActivityContext context = (ActivityContext)MacroWorkflow.Context.Clone();
+
+            Robim.Execution.ProfileCutting.WaiGaoQiao.NestWorkflow? WgqNestWorkflow = NestWorkflow.Instance as Robim.Execution.ProfileCutting.WaiGaoQiao.NestWorkflow;
+            Robim.Execution.ProfileCutting.WaiGaoQiao.NestSprayWorkflow? sparyNestWorkflow = WgqNestWorkflow?.NestSprayWorkflow as Robim.Execution.ProfileCutting.WaiGaoQiao.NestSprayWorkflow;
+            if ( null == WgqNestWorkflow)
+            {
+                this.LogError("这不是外高桥的项目！");
+                return;
+            }
+            switch (caption)
+            {
+                case "去底漆补偿编辑":
+                    var editWindow = new PrimerRemovalCompensationEditWindow();
+                    editWindow.ShowDialog();
+                    break;
+                case "分料到A线":
+                case "分料到B线":
+                    if (WgqNestWorkflow.NestSprayWorkflow?.Nest?.Id == null)
+                    {
+                        this.LogError("无当前喷码型材信息，无法进行分料操作。");
+                        MessageBox.Show("无当前喷码型材信息，无法进行分料操作。");
+                        return;
+                    }
+                    activityResult = await sparyNestWorkflow?.SetCuttingOrder("分料到A线" == caption ?
+                        ProfileCutting.WaiGaoQiao.NestSprayWorkflow.分料位置_Value.A线 :
+                        ProfileCutting.WaiGaoQiao.NestSprayWorkflow.分料位置_Value.B线);
+                    break;
+
+                default:
+                    break;
+            }
+        }
+            /// <summary>
+            /// 当配置名包含"喷码"时，在原始图标上叠加一个二维码/喷码标识，使其一眼可辨。
+            /// </summary>
+            private void UpdateIconForSprayConfig(string configName)
+            {
+                try
+                {
+                    var baseImage = new BitmapImage(new Uri("pack://application:,,,/Robim.Execution.Test;component/Image/LOGO_1.png"));
+
+                    if (configName == null || !configName.Contains("喷码"))
+                    {
+                        Icon = baseImage;
+                        return;
+                    }
+
+                    int size = Math.Max(baseImage.PixelWidth, baseImage.PixelHeight);
+                    if (size <= 0) size = 64;
+
+                    var dv = new DrawingVisual();
+                    using (var dc = dv.RenderOpen())
+                    {
+                        // 绘制原始图标
+                        dc.DrawImage(baseImage, new Rect(0, 0, size, size));
+
+                        // 在右下角绘制一个简化的二维码（QR code）图案作为喷码标识
+                        double qrSize = size * 0.45;
+                        double qrX = size - qrSize - size * 0.02;
+                        double qrY = size - qrSize - size * 0.02;
+
+                        // 白色背景 + 边框
+                        dc.DrawRoundedRectangle(System.Windows.Media.Brushes.White, new System.Windows.Media.Pen(System.Windows.Media.Brushes.Black, size * 0.015),
+                            new Rect(qrX - size * 0.02, qrY - size * 0.02, qrSize + size * 0.04, qrSize + size * 0.04),
+                            size * 0.02, size * 0.02);
+
+                        double cell = qrSize / 7.0;
+                        var darkBrush = System.Windows.Media.Brushes.Black;
+
+                        // 辅助方法：画一个 QR 定位角标（3x3 回字形）
+                        void DrawFinder(double fx, double fy)
+                        {
+                            // 外框 3x3
+                            dc.DrawRectangle(darkBrush, null, new Rect(fx, fy, cell * 3, cell * 3));
+                            // 内白 1x1
+                            dc.DrawRectangle(System.Windows.Media.Brushes.White, null, new Rect(fx + cell * 0.6, fy + cell * 0.6, cell * 1.8, cell * 1.8));
+                            // 中心点
+                            dc.DrawRectangle(darkBrush, null, new Rect(fx + cell * 1.1, fy + cell * 1.1, cell * 0.8, cell * 0.8));
+                        }
+
+                        // 三个定位角标
+                        DrawFinder(qrX, qrY);                                 // 左上
+                        DrawFinder(qrX + cell * 4, qrY);                      // 右上
+                        DrawFinder(qrX, qrY + cell * 4);                      // 左下
+
+                        // 数据区域的一些随机小方块，模拟 QR 数据
+                        int[][] dataCells = new[]
+                        {
+                            new[] {4, 4}, new[] {5, 4}, new[] {4, 5}, new[] {6, 5},
+                            new[] {5, 5}, new[] {4, 6}, new[] {6, 6}, new[] {5, 6},
+                            new[] {3, 3}, new[] {6, 4}, new[] {3, 5}, new[] {3, 6},
+                        };
+                        foreach (var p in dataCells)
+                        {
+                            dc.DrawRectangle(darkBrush, null,
+                                new Rect(qrX + p[0] * cell, qrY + p[1] * cell, cell * 0.85, cell * 0.85));
+                        }
+                    }
+
+                    var rtb = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
+                    rtb.Render(dv);
+                    Icon = rtb;
+                }
+                catch
+                {
+                    // 如果图标叠加失败，不影响程序正常运行
+                }
+            }
+        }
     }
-}

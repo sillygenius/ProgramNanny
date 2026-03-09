@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Org.BouncyCastle.Ocsp;
 using Robim.Data;
+using Robim.Data.Common;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
@@ -360,6 +361,8 @@ namespace Robim.Execution.ProfileCutting
                     this.LogDebug("New Cut nest GetNestGeomery done.");
                 }
 
+                log.Info($"加载后先更新下真实零件长度...");
+                MacroWorkflow.UpdatePartLength(newNest);
             }
             catch (Exception ex)
             {
@@ -797,29 +800,37 @@ namespace Robim.Execution.ProfileCutting
                 DeviceManager.Configuration.ProductionLineInfo.MergeFrom(productionLineInfo);
             }
 
-            var plc0 = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
-            Robim.Device.PLC.ProfilePLC plc = plc0 as Robim.Device.PLC.ProfilePLC;
-            if (null != plc)
+            if (Config?.LineCapability?.Cutting == true)
             {
-                plc.OnSubscription += Plc_OnSubscription;
-                //plc.SprayStatusChanged += Plc_SprayStatusChanged;
-                plc.CutStatusChanged += Plc_CutStatusChanged;
-                plc.CutControlByteChanged += Plc_CutControlByteChanged;
-                plc.BlankingStatusChanged += Blanking_StatusChanged;
-                //plc.UnloadPartControlByteChanged += Plc_UnloadPartControlByteChanged;
-                //plc.UnloadProfileControlByteChanged += Plc_UnloadProfileControlByteChanged;
+                log.Info($"初始化切割线功能");
+                var plc0 = DeviceManager.GetDevice<Robim.Device.PLC.PLC>();
+                Robim.Device.PLC.ProfilePLC plc = plc0 as Robim.Device.PLC.ProfilePLC;
+                if (null != plc)
+                {
+                    plc.OnSubscription += Plc_OnSubscription;
+                    //plc.SprayStatusChanged += Plc_SprayStatusChanged;
+                    plc.CutStatusChanged += Plc_CutStatusChanged;
+                    plc.CutControlByteChanged += Plc_CutControlByteChanged;
+                    plc.BlankingStatusChanged += Blanking_StatusChanged;
+                    //plc.UnloadPartControlByteChanged += Plc_UnloadPartControlByteChanged;
+                    //plc.UnloadProfileControlByteChanged += Plc_UnloadProfileControlByteChanged;
+                }
+                else
+                {
+                    this.LogError("未正确配置PLC设备");
+                }
+
+                // 复位机械臂
+                var robot = Executor.CutRobot;
+                //var bret = robot.ResetScriptFlag(CancellationToken);
+                const string RunFlagReg2 = "R[159]";
+                var ret2 = robot.RpRobotInterface.WriteVar($"{RunFlagReg2}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                NestLoadFileWorkflow.Init();
             }
             else
             {
-                this.LogError("未正确配置PLC设备");
+                log.Warn($"切割线功能配置为[关闭]。");
             }
-
-            // 复位机械臂
-            var robot = Executor.CutRobot;
-            //var bret = robot.ResetScriptFlag(CancellationToken);
-            const string RunFlagReg2 = "R[159]";
-            var ret2 = robot.RpRobotInterface.WriteVar($"{RunFlagReg2}", "1", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
-            NestLoadFileWorkflow.Init();
 
             return NestSprayWorkflow.Init();
             //return true;
@@ -1074,6 +1085,24 @@ namespace Robim.Execution.ProfileCutting
             {
                 CancellationTokenSource = new CancellationTokenSource();
             }
+        }
+
+        /// <summary>
+        /// 清除Nest补偿和加工标记等数据
+        /// 恢复到初始状态
+        /// </summary>
+        /// <param name="macro"></param>
+        public void Reset(Nest? nest)
+        {
+            if (nest is null)
+                return;
+            nest.ForEachPart((part, i) =>
+            {
+                part.ForEachMacro((macro, j) =>
+                {
+                    MacroWorkflow.Reset(macro);
+                });
+            });
         }
 
         /// <summary>
@@ -1471,8 +1500,15 @@ namespace Robim.Execution.ProfileCutting
 
 
         public bool AutoRun { get; set; } = false;
-
+        /// <summary>
+        /// 拉去工单后，把工单信息写入PLC
+        /// </summary>
         public bool ShouldWriteCutInfo { get; set; } = false;
+        /// <summary>
+        /// 禁止PLC订单号验证，直接使用工单里的零件信息进行加工。这个是为了应对PLC里订单号不对或者没有订单号的情况，
+        /// 谨慎使用！开启后可能会导致加工了错误的零件。
+        /// </summary>
+        public bool DisablePlcOrderIdValidation { get; set; } = false;
 
         /// <summary>
         /// 加工一个指定的宏
@@ -1826,7 +1862,7 @@ namespace Robim.Execution.ProfileCutting
             try
             {
                 var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-                string nestID = "";
+                string? nestID = "";
                 // 如果手工按键模拟上料，跳过喷码流程，直接取新工单切割
                 if (simNestID)
                 {
@@ -1862,25 +1898,26 @@ namespace Robim.Execution.ProfileCutting
                     nestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
                 }
 
-                if (nestID == null || nestID == "")
+                if (string.IsNullOrEmpty(nestID))
                 {
                     this.LogError($"从PLC读取切割工位型材ID失败。");
-                    //if (simNestID && NestSprayWorkflow.Nest != null)// && (this.Nest == null || NestSprayWorkflow.Nest.Id != this.Nest?.Id))
-                    //{
-                    //    this.LogWarn($"仿真尝试使用喷码型材ID替换切割工位型材ID。");
-                    //    nestID = NestSprayWorkflow.Nest.Id;
-                    //    //this.Nest = await FeedNestRequest.Invoke(NestSprayWorkflow.Nest.Id);
-                    //    //this.Nest = NestSprayWorkflow.Nest;
-                    //}
                 }
+                
                 this.LogInfo($"切割工位型材ID为：{nestID}");
-                if (nestID == null || nestID == "")
+                
+                if (DisablePlcOrderIdValidation)
+                {
+                    log.Warn($"DisablePlcOrderIdValidation={DisablePlcOrderIdValidation}，不验证PLC订单号，直接使用工单信息进行加工。");
+                    nestID = null;
+                }
+                else if (string.IsNullOrEmpty(nestID))
                 {
                     this.LogError($"切割工位型材ID为空，无法继续。");
                 }
-                else
+                
+                if (!string.IsNullOrEmpty(nestID) || DisablePlcOrderIdValidation)
                 {
-                    newNest = await FeedNestRequest.Invoke(nestID,false);
+                    newNest = await FeedNestRequest.Invoke(nestID, false);
                     this.LogInfo($"获取到切割工位型材ID为：{newNest?.Id}  工单NO为：{newNest?.No}  工单任务为:{newNest?.SerialNumber}");
                 }
             }
@@ -2412,8 +2449,9 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 等待机械臂结束
         /// </summary>
+        /// <param name="detectArc">断弧检测</param>
         /// <returns></returns>
-        public async Task<bool> WaitForRobotFinish(ActivityResult ret, bool writePLC = false)
+        public virtual async Task<bool> WaitForRobotFinish(ActivityResult ret, bool writePLC = false, bool detectArc = false)
         {
             bool bret = false;
             try
@@ -2434,6 +2472,20 @@ namespace Robim.Execution.ProfileCutting
                 var wret = await robot.WaitForScriptFinish(CancellationToken);
                 this.LogInfo($"等待机械臂执行结束完成。返回值({wret})");
                 bret = (wret == Device.Robot.Robot.WaitResult.Ok);
+
+                if(detectArc)
+                {
+                    //var robot = Executor.CutRobot;
+                    // R[169]起弧失败起弧状态状态字 -  10:起弧失败  20:起弧失败异常反馈
+                    string? arcFlag = robot.RpRobotInterface.ReadVar("R[169]", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                    log.Debug($"R[169]={arcFlag}");
+                    // 只有是起弧失败才重试
+                    if ("10" == arcFlag)
+                    {
+                        var ret2 = robot.RpRobotInterface.WriteVar($"R[169]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
+                        log.Warn($"读取到R[169]={arcFlag}, 起弧失败。写入反馈R[169]=20({ret2})");
+                    }
+                }
 
                 if (writePLC)
                 {
@@ -2775,7 +2827,7 @@ namespace Robim.Execution.ProfileCutting
                     frameCode = (Nest.IsLastNest && partIndex + 1 >= Nest.Parts.Count) ? "1" : "0"
                 };
                 Thread.Sleep(1000*2);
-                var uri = "http://localhost:8081/web-cam/api/xn/notice/camBlankingTime";
+                var uri = $"http://localhost:{GetWebCamPort()}/web-cam/api/xn/notice/camBlankingTime";
                 using (var client = new HttpClient())
                 {
                     client.DefaultRequestHeaders.Add("Authorization", "Bearer your-token-here");
@@ -2867,66 +2919,6 @@ namespace Robim.Execution.ProfileCutting
 
 
         #region HTTP请求
-
-        /// <summary>
-        /// 执行http请求
-        /// </summary>
-        /// <param name="url"></param>
-        /// <param name="requestBody"></param>
-        /// <returns></returns>
-        public static async Task<T> HttpRequest<T>(string url, object requestBody)
-        {
-            using (var client = new HttpClient())
-            {
-                StringContent content = null;
-                if (null != requestBody)
-                {
-                    string jsonContent = JsonConvert.SerializeObject(requestBody);
-                    content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-                    //ar content = new StringContent((string)requestBody, Encoding.UTF8, "application/json");
-                }
-                try
-                {
-                    // 发送 POST 请求
-                    HttpResponseMessage response = await client.PostAsync(url, content);
-                    // 确保响应状态码是成功的
-                    if (response.IsSuccessStatusCode)
-                    {
-                        // 读取响应内容
-                        string responseContent = await response.Content.ReadAsStringAsync();
-
-                        if(typeof(T)  == typeof(string))
-                        {
-                            return (T)(object)responseContent;
-                        }
-                        else if(typeof(T) == typeof(bool))
-                        {
-                            try
-                            {
-                                // 处理响应内容
-                                bool result = bool.Parse(responseContent);
-                                return (T)(object)result;
-                            }
-                            catch (Exception ex)
-                            {
-                                return (T)(object)false;
-                            }
-                        }
-                        return (T)(object)responseContent;
-                    }
-                    else
-                    {
-                        log.Error($"{url}请求失败，状态码：" + response.StatusCode);
-                    }
-                }
-                catch (Exception e)
-                {
-                    log.Error($"{url}请求异常：" + e.Message);
-                }
-            }
-            return default;
-        }
-
         /// <summary>
         /// 设置零件是否已经上报下料
         /// </summary>
@@ -2937,8 +2929,8 @@ namespace Robim.Execution.ProfileCutting
         public async Task<bool> SetPartHasUnloadingReported(string orderPartIdStr, bool hasUnloadingReported, bool addIfNotExit = false)
         {
             // 构建请求 URL
-            string url = $"http://localhost:8081/web-cam/api/xn/notice/setPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}&hasUnloadingReported={hasUnloadingReported}&addIfNotExit={addIfNotExit}";
-            bool result = await HttpRequest<bool>(url, null);
+            string url = $"http://localhost:{GetWebCamPort()}/web-cam/api/xn/notice/setPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}&hasUnloadingReported={hasUnloadingReported}&addIfNotExit={addIfNotExit}";
+            bool result = await HttpPostRequest<bool>(url, null);
             return result;
         }
 
@@ -2950,8 +2942,8 @@ namespace Robim.Execution.ProfileCutting
         public async Task<bool> GetPartHasUnloadingReported(string orderPartIdStr)
         {
             // 构建请求 URL
-            string url = $"http://localhost:8081/web-cam/api/xn/notice/getPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}";
-            bool result = await HttpRequest<bool>(url, null);
+            string url = $"http://localhost:{GetWebCamPort()}/web-cam/api/xn/notice/getPartHasUnloadingReported?orderPartIdStr={orderPartIdStr}";
+            bool result = await HttpPostRequest<bool>(url, null);
             return result;
 
         }
@@ -3233,8 +3225,20 @@ namespace Robim.Execution.ProfileCutting
         }
 
 
-
-        
+        /// <summary>
+        /// 获取WebCam服务端口
+        /// </summary>
+        /// <returns></returns>
+        public override int GetWebCamPort()
+        {
+            if(Config.Parameters.HasParam("web_cam_port"))
+            {
+                var port =  Config.Parameters.GetParam<int>("web_cam_port", 8081);
+                if (null != port)
+                    return port.Value;
+            }
+            return base.GetWebCamPort();
+        }
 
         record struct NestWorkflowCheckpoint
         {
@@ -3293,7 +3297,7 @@ namespace Robim.Execution.ProfileCutting
             //this.LogWarn($"NestWorkflow.test()");
             //var nwe = new NestWorkflowEventArgs(this, NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
             //nwe.NestResult.State = ActivityState.AllCompleted;
-            //this.LogInfo($"PLC触发NestWorkflowStateChanged事件. {nwe}");
+            //this.LogInfo($"PLC触发NestWorkflowStateChanged事件.{nwe}");
             //TriggerNestWorkflowStateChanged(nwe);
         }
     }

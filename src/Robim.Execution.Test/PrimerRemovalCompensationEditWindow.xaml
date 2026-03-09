@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window x:Class="Robim.Execution.Test.PrimerRemovalCompensationEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="去底漆补偿编辑" Height="600" Width="900" WindowStartupLocation="CenterOwner">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="50"/>
+        </Grid.RowDefinitions>
+        
+        <!-- DataGrid for compensation data -->
+        <DataGrid x:Name="CompensationDataGrid" 
+                  Grid.Row="0"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="True"
+                  CanUserDeleteRows="True"
+                  Margin="10"
+                  ItemsSource="{Binding CompensationTable}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="匹配字符串" Binding="{Binding Pattern}" Width="150"/>
+				<DataGridTextColumn Header="X" Binding="{Binding X}" Width="100"/>
+				<DataGridTextColumn Header="Z" Binding="{Binding Z}" Width="100"/>
+				<DataGridTextColumn Header="Angle" Binding="{Binding Angle}" Width="100"/>
+				<DataGridTextColumn Header="备注" Binding="{Binding Comment}" Width="300"/>
+			</DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Bottom buttons -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10">
+            <Button x:Name="BtnLoad" Width="80" Margin="5" Click="OnButtonLoad">Load</Button>
+            <Button x:Name="BtnSave" Width="80" Margin="5" Click="OnButtonSave">Save</Button>
+            <Button x:Name="BtnRefresh" Width="80" Margin="5" Click="OnButtonRefresh">Refresh</Button>
+            <Button x:Name="BtnClose" Width="80" Margin="5" Click="OnButtonClose">Close</Button>
+        </StackPanel>
+    </Grid>
+</Window>

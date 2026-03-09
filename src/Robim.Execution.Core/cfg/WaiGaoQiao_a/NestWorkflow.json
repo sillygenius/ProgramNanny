@@ -1,6 +1,11 @@
 {
   "project_name": "SWS_A",
   "project_namespace": "WaiGaoQiao",
+  "line_capability": {
+    "cutting": true,
+    "marking": false,
+    "primer_removal": false
+  },
   "inkjet_printer_ext_axis_origin": 0,
   "arc_fail_skip_point_retry_count": 3,
   "inkjet_printer_safety_margin": 78.5,
@@ -24,5 +29,11 @@
     "unload_part_over_roller_threshod": 400,
     "release_hand_push_val": 300,
     "plant_chain_horizontal_dis": 1150.311
-  }
+  },
+  "parameters": [
+    {
+      "name": "web_cam_port",
+      "value": "8091"
+    }
+  ]
 }

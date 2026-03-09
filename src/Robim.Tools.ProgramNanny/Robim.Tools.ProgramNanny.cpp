@@ -3,24 +3,24 @@
 
 #include <iostream>
 #include <chrono>
+#include <algorithm>
 
 #include "MyApp.h"
 #include "FileUtils.h"
 #include "rp_log.h"
 #include "WinTaskManager.h"
+#include "ProgramNanny.h"
 
-const std::wstring VERSION = L"2026-01-08";
-
-const std::wstring PRE_DELETE_TASK_NAME = L"Robim.Tools.ProgramNanny_PreDelete";
-const std::wstring CLEARN_UP_TASK_NAME = L"Robim.Tools.ProgramNanny_CleanUp";
+const std::wstring VERSION = PROGRAM_NANNY_VERSION_WSTR;
 
 namespace fs = std::filesystem;
 
 
 // 显示帮助信息
 void showHelp() {
-    std::cout << "ProgramNanny[" << VERSION << "] 文件管理工具使用说明:" << std::endl;
+    std::wcout << L"ProgramNanny[" << VERSION << L"] 文件管理工具使用说明:" << std::endl;
     std::cout << "用法:" << std::endl;
+    std::cout << "  --gui                                  启动图形界面" << std::endl;
     std::cout << "  --pre-delete                           执行预删除操作" << std::endl;
     std::cout << "  --clean-up-pre-deleted                 清理预删除的文件" << std::endl;
     std::cout << "  --create-task --all                    创建预删除和清理预删除文件任务" << std::endl;
@@ -46,16 +46,21 @@ int main(int argc, char* argv[]) {
         args.push_back(argv[i]);
     }
 
-    // 处理空参数情况
+    // 处理空参数情况 - 默认启动 GUI
     if (args.empty()) {
-        std::cerr << "错误: 未提供任何参数" << std::endl;
-        showHelp();
-        return 1;
+        MyApp::StartAppWindow(argc, argv);
+        return 0;
     }
 
     // 处理 --help 参数
     if (std::find(args.begin(), args.end(), "--help") != args.end()) {
         showHelp();
+        return 0;
+    }
+
+    // 处理 --gui 参数
+    if (std::find(args.begin(), args.end(), "--gui") != args.end()) {
+        MyApp::StartAppWindow(argc, argv);
         return 0;
     }
 
@@ -69,16 +74,16 @@ int main(int argc, char* argv[]) {
             const std::string& taskTypeArg = args[1];
             if (taskTypeArg == "--pre-delete")
             {
-                WinTaskManager::removeScheduledTask(PRE_DELETE_TASK_NAME);
+                WinTaskManager::removeScheduledTask(PROGRAM_NANNY_TASK_PRE_DELETE_WSTR);
             }
             else if (taskTypeArg == "--clean-up-pre-deleted")
             {
-                WinTaskManager::removeScheduledTask(CLEARN_UP_TASK_NAME);
+                WinTaskManager::removeScheduledTask(PROGRAM_NANNY_TASK_CLEAN_UP_WSTR);
             }
             else if (taskTypeArg == "--all")
             {
-                WinTaskManager::removeScheduledTask(PRE_DELETE_TASK_NAME);
-                WinTaskManager::removeScheduledTask(CLEARN_UP_TASK_NAME);
+                WinTaskManager::removeScheduledTask(PROGRAM_NANNY_TASK_PRE_DELETE_WSTR);
+                WinTaskManager::removeScheduledTask(PROGRAM_NANNY_TASK_CLEAN_UP_WSTR);
             }
             else
             {
@@ -98,20 +103,20 @@ int main(int argc, char* argv[]) {
             const std::string& taskTypeArg = args[1];
             if (taskTypeArg == "--pre-delete")
             {
-				WinTaskManager::createScheduledTask(PRE_DELETE_TASK_NAME, L"", L"--pre-delete", L"daily");
-			}
-			else if (taskTypeArg == "--clean-up-pre-deleted")
-			{
-                WinTaskManager::createScheduledTask(CLEARN_UP_TASK_NAME, L"", L"--clean-up-pre-deleted", L"WEEKLY", L"00:00");
+                WinTaskManager::createScheduledTask(PROGRAM_NANNY_TASK_PRE_DELETE_WSTR, L"", L"--pre-delete", L"daily");
+            }
+            else if (taskTypeArg == "--clean-up-pre-deleted")
+            {
+                WinTaskManager::createScheduledTask(PROGRAM_NANNY_TASK_CLEAN_UP_WSTR, L"", L"--clean-up-pre-deleted", L"WEEKLY", L"00:00");
             }
             else if (taskTypeArg == "--all")
             {
-                WinTaskManager::createScheduledTask(PRE_DELETE_TASK_NAME, L"", L"--pre-delete", L"daily");
-                WinTaskManager::createScheduledTask(CLEARN_UP_TASK_NAME, L"", L"--clean-up-pre-deleted", L"WEEKLY", L"00:00");
+                WinTaskManager::createScheduledTask(PROGRAM_NANNY_TASK_PRE_DELETE_WSTR, L"", L"--pre-delete", L"daily");
+                WinTaskManager::createScheduledTask(PROGRAM_NANNY_TASK_CLEAN_UP_WSTR, L"", L"--clean-up-pre-deleted", L"WEEKLY", L"00:00");
             }
             else
             {
-				std::cerr << "参数错误!" << std::endl;
+                std::cerr << "参数错误!" << std::endl;
                 return 1;
             }
             return 0;
@@ -128,10 +133,11 @@ int main(int argc, char* argv[]) {
         if (command == "--pre-delete") {
             std::string configFile = "config.json";
             if (DeleteOldFilesByConfigFile(configFile)) {
-                // 处理成功
+                std::cout << "预删除操作完成" << std::endl;
             }
             else {
-                // 处理失败
+                std::cerr << "预删除操作失败" << std::endl;
+                return 1;
             }
             return 0;
         }
@@ -139,9 +145,12 @@ int main(int argc, char* argv[]) {
             if (!CleanUpPreDeletedFiles()) {
                 return 1;
             }
+            std::cout << "清理预删除文件完成" << std::endl;
+            return 0;
         }
         else {
             std::cerr << "错误: 未知命令 - " << command << std::endl;
+            showHelp();
             return 1;
         }
     }

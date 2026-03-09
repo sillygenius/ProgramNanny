@@ -1,4 +1,4 @@
-﻿<Window x:Class="Robim.Execution.Test.DebugWindow"
+<Window x:Class="Robim.Execution.Test.DebugWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -155,6 +155,7 @@
 
                         <Button x:Name="btnMacroNextAction" Click="Button_Macro_Next_Click" Margin="2">Next:</Button>
                         <Button Click="OnButtonArmHome" Margin="2" Background="Blue" Foreground="Yellow">回Home点</Button>
+                        <Button Click="OnButtonRobotGoToRepairPosition" Margin="2" Background="SaddleBrown" Foreground="Yellow">机器人回维修位</Button>
                         <Button Click="OnButtonMoveToStartPoint" Margin="2" Background="DarkOrange" Foreground="Yellow">走到宏起始点</Button>
                         <Button Click="OnButtonArmNext" Margin="2" Background="DarkGreen" Foreground="Yellow">切下一步[中远起弧]</Button>
                         <Button Click="OnButtonArmNext2" Margin="2" Background="DarkGreen" Foreground="Yellow">切下一步[中远空走]</Button>
@@ -215,6 +216,7 @@
                             <Button Click="OnButtonGetJointState" Content="读当前轴值"/>
                             <Button Click="OnButtonGetRobotTCP" Content="读当前TCP"/>
                             <Button x:Name="btnSetRobotTCP" Content="TCP走点" Background="DarkCyan"  Click="btnSetRobotTCP_Click"/>
+                            <Button x:Name="btnSaveWorkpieceOriginPose" Content="保存工件世界原点" Background="DarkCyan"  Click="btnSaveWorkpieceOriginPose_Click"/>
                             <CheckBox x:Name="cbPlanAcc" 
                                         IsChecked="True" 
                                         Margin="5" 
@@ -277,6 +279,8 @@
                         <Button Content="按索引画直线" Background="SteelBlue" Click="btnInkjetPrintTest_Click"/>
                         <Button Content="小车回Home" Click="btnInkjetPrintTest_Click"/>
                         <Button Content="设备回Home" Background="BurlyWood"  Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="型材喷码" Margin="0 10 0 0" Background="Green" Click="btnInkjetPrintTest_Click"/>
+                        <Button Content="型材画线" Margin="0 0 0 0" Background="SkyBlue" Click="btnInkjetPrintTest_Click"/>
                         <Button Content="启动打印" Margin="0 10 0 0" Background="LawnGreen" Click="btnInkjetPrintTest_Click"/>
                         <Button Content="停止打印" Background="IndianRed" Click="btnInkjetPrintTest_Click"/>
                         <Button Content="喷码内容发送" Click="btnInkjetPrintTest_Click"/>
@@ -329,6 +333,7 @@
                             </Button.Content>
                         </Button>
                         <CheckBox x:Name="cbWriteCutInfo" Margin="5" ToolTip="选中后，会把当前工单ID写入PLC。切割每个零件前，会把型材和零件信息写入PLC的切割信息部分。\n正常这个功能是由plc完成，手工调试的时候不从头走流程时选这个代替PLC写入机械臂执行必要的信息。" Checked="cbWriteCutInfoChanged" Unchecked="cbWriteCutInfoChanged">写PLC信息</CheckBox>
+                        <CheckBox x:Name="cbDisablePlcOrderIdValidation" Margin="5" ToolTip="选中后，" Checked="cbDisablePlcOrderIdValidationChanged" Unchecked="cbDisablePlcOrderIdValidationChanged">不校验PLC ID</CheckBox>
                     </StackPanel>
                 </GroupBox>
                 <StackPanel>
@@ -377,6 +382,18 @@
                         </ComboBox>
                     </StackPanel>
                 </Expander>
+                <Expander Header="外高桥" Margin="0,5" 
+                          Background="BlueViolet" BorderThickness="2" 
+                          BorderBrush="AliceBlue" FontWeight="Bold"
+                          FontSize="11">
+                    <StackPanel Orientation="Vertical">
+                        <Button Content="去底漆补偿编辑" Click="OnWgqDebugFunction" Margin="5"/>
+                        <StackPanel Orientation="Vertical" Background="BurlyWood">
+                            <Button Content="分料到A线" Click="OnWgqDebugFunction" Margin="5"/>
+                            <Button Content="分料到B线" Click="OnWgqDebugFunction" Margin="5"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>                
             </StackPanel>
         </ScrollViewer>
         <!--<TextBox x:Name="ConsoleTextBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Margin="5,5,5,5" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="1"/>-->

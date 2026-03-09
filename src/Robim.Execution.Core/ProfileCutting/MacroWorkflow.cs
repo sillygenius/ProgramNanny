@@ -388,6 +388,8 @@ namespace Robim.Execution.ProfileCutting
                 // 在型材长度测量完，统一把所有宏执行偏移的动作
                 if (Actions.ProfileLenMeasure == CurrentActivity.ActionType)
                 {
+                    log.Info($"型材[{Nest?.SerialNumber}]长度测量完。先把补偿数据全部复位。");
+                    NestWorkflow.Reset(Nest);
                     ProfileLenOffset(Nest);
                     //标记自动跳过的宏
                     MarkUnclampedCoordMacro(Nest);
@@ -1234,13 +1236,22 @@ namespace Robim.Execution.ProfileCutting
             return ActivityResult.Completed;
         }
 
+        /// <summary>
+        /// 获取WebCam服务端口
+        /// </summary>
+        /// <returns></returns>
+        public virtual int GetWebCamPort()
+        {
+            return NestWorkflow.GetWebCamPort();
+        }
+
         public async Task<CompensationPartLength> GetPartLengthCompensationAsync()
         {
             CompensationPartLength compensation = new CompensationPartLength();
             using var httpClient = new HttpClient();
             try
             {
-                string url = "http://localhost:8081/web-cam/api/compensation/getCompensation";
+                string url = $"http://localhost:{GetWebCamPort()}/web-cam/api/compensation/getCompensation";
                 HttpResponseMessage response = await httpClient.GetAsync(url);
                 response.EnsureSuccessStatusCode();
                 string responseBody = await response.Content.ReadAsStringAsync();
@@ -1415,6 +1426,9 @@ namespace Robim.Execution.ProfileCutting
             }
             // 推料要刷零件长度
             pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(141, Part.ActualLength));
+            // 当前套料内零件的长度总和，不包括零件间距
+            int totalPartLen = NestWorkflow?.Nest?.Parts.Sum(x => (int)x.ActualLength) ?? 0;   
+            pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(121, totalPartLen));
 
             pushScriptProcess.ProcessSequence.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
             return pushScriptProcess;
@@ -2071,6 +2085,10 @@ namespace Robim.Execution.ProfileCutting
             //Robim.Data.Process.ActionResult ret = await Task.FromResult(activityContext.Executor.DoProcess(scriptProcess, "", CancellationToken));
             // 执行切割前的其它逻辑
             await BeforeDoCutAsync(activityContext);
+
+            DumpMsg(Macro.Process, $"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]_Process.json");
+            DumpMsg(Macro.PlannedProcess, $"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]_PlannedProcess.json");
+            DumpMsg(Macro.AdjustedProcess, $"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]_AdjustedProcess.json");
 
             ActivityResult aRet = ActivityResult.Completed;
             var macro = activityContext.Data;
@@ -4262,6 +4280,7 @@ namespace Robim.Execution.ProfileCutting
                 );
             worldOriginPoseList[0].Euler = worldOriginPoseList[0].Orientation.ToEuler();
             DumpPose("工件原点世界坐标为:", worldOriginPoseList[0]);
+            DumpMsg(worldOriginPoseList[0], "WorkpieceOriginPose.json");
             return worldOriginPoseList[0];
         }
 
@@ -4539,6 +4558,24 @@ namespace Robim.Execution.ProfileCutting
             return Macro.Tags.HasTag(runTag);
         }
 
+        /// <summary>
+        /// 清除Macro补偿和加工标记等数据
+        /// 恢复到初始状态
+        /// </summary>
+        /// <param name="macro"></param>
+        public void Reset(Macro macro)
+        {
+            macro.AdjustedProcess = null;
+            foreach (var childActivity in activities_)
+            {
+                // 不能重复执行的不清除
+                //if(childActivity.IsRepeatable)
+                {
+                    Macro.Tags.RemoveTag(childActivity.ActionType.ToString());
+                }
+            }
+        }
+
         public override void Reset()
         {
             this.LogInfo("MacroWorkflow.Reset()");
@@ -4551,19 +4588,7 @@ namespace Robim.Execution.ProfileCutting
             // 把所有action相关的tag清除
             if (null != Macro)
             {
-                //foreach (var action in System.Enum.GetValues(typeof(Action)))
-                //{
-                //    Macro.Tags.RemoveTag(action.ToString());
-                //}
-
-                foreach (var childActivity in activities_)
-                {
-                    // 不能重复执行的不清除
-                    //if(childActivity.IsRepeatable)
-                    {
-                        Macro.Tags.RemoveTag(childActivity.ActionType.ToString());
-                    }
-                }
+                Reset(Macro);
             }
         }
         #endregion  // Actions
@@ -5461,6 +5486,11 @@ namespace Robim.Execution.ProfileCutting
             return ApplyPositionCompensation(process, adjustPose, selfModify);
         }
 
+
+        public virtual async Task<int> GetShortPartBinNumAsync(Part? part)
+        {
+            return 0;
+        }
         #endregion Compensation
     }
 }

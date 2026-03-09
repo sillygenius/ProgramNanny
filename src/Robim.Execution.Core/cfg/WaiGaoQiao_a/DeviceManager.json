@@ -455,7 +455,34 @@
 			},
 			"description": "",
 			"sub_type": "XinShanLianPUV",
-			"is_simulation_mode": false
+			"is_simulation_mode": true
+		},
+		{
+			"id": 5,
+			"name": "PrimerRemovalPLC",
+			"connection_info": {
+				"type": "IPV4",
+				"address": "opc.tcp://192.168.120.10:4840",
+				"port": 0,
+				"account": "",
+				"password": ""
+			},
+			"description": "",
+			"sub_type": "ProfilePLC",
+			"plc": {
+				"brand": "",
+				"model": ""
+			},
+			"parameters": [
+				{
+					"name": "enable_heartbeat",
+					"value": "False"
+				},
+				{
+					"name": "NodeID_ROOT",
+					"value": "ns=3;s=\"DB720_OPC_UA_IF\""
+				}
+			]
 		}
 	]
 }

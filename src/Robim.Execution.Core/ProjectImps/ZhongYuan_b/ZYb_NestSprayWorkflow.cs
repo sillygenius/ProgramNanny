@@ -295,6 +295,12 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     ret = await PrintQRCode(partIdx - 1);
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.喷码失败;
                     break;
+                case 喷码参数字节_Value.型材喷码:
+                    this.LogInfo($"{param} - 执行中");
+                    // PLC给的索引从1开始，这里从0开始要减1
+                    ret = await NestPrintQRCode(partIdx - 1);
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.型材喷码失败;
+                    break;
                 case 喷码参数字节_Value.回Home:
                     this.LogInfo($"{param} - 执行中");
                     ret = await RobotGoHomeAll();
@@ -311,7 +317,6 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     ret = await LaserMeasurement();
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.点激光定位失败;
                     break;
-
                 case 喷码参数字节_Value.画线:
                     this.LogInfo($"{param} - 执行中");
                     var macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.WGQ_NodeID_画线宏索引, true);
@@ -319,6 +324,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     // PLC给的索引从1开始，这里从0开始要减1
                     ret = await PrintLine(partIdx - 1, macroIdx - 1);
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.画线失败;
+                    break;
+                case 喷码参数字节_Value.型材画线:
+                    this.LogInfo($"{param} - 执行中");
+                    macroIdx = plc.ReadValue<Int16>(Robim.Device.PLC.ProfilePLC.WGQ_NodeID_画线宏索引, true);
+                    this.LogInfo($"读取到[画线宏索引]={macroIdx}");
+                    // PLC给的索引从1开始，这里从0开始要减1
+                    ret = await NestPrintLine(partIdx - 1, macroIdx - 1);
+                    status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.型材画线失败;
                     break;
                 default:
                     this.LogWarn($"不支持的喷码参数:{param}({(int)param}).");
@@ -405,7 +418,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
 
-        public async Task<ActivityResult> MeasurePrintProfileSize()
+        public virtual async Task<ActivityResult> MeasurePrintProfileSize()
         {
             float totalProjection = 0;
             var aRet = await CallPostScript("型材对比", "RP_MEASURE_PRINT_PROFILE", "A_HEIGHT_CALCULATION_AUTO",
@@ -458,7 +471,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ar;
         }
 
-        public async Task<ActivityResult> FindProfilePosition()
+        /// <summary>
+        /// 寻找端面
+        /// </summary>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> FindProfilePosition()
         {
             var aRet = await CallPostScript("寻找端面", "RP_FIND_PROFILE_POS", "A_END_FACE_CALCULATION_AUTO",
                 (Robim.Data.Process.Process scriptProcess) =>
@@ -481,6 +498,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ActivityResult.Completed;
         }
 
+        public async Task<ActivityResult> CallPostScript(
+            string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
+            [CallerMemberName] string memberName = ""
+        )
+        {
+            return await CallPostScript(taskName, "spray_robot", processName, postScriptName, procAction, memberName);
+        }
+#if false
         public async Task<ActivityResult> CallPostScript(
             string taskName, string processName, string postScriptName, Action<Robim.Data.Process.Process>? procAction = null,
             string robotName = "spray_robot",
@@ -538,12 +563,30 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return ActivityResult.Completed;
 
         }
+#endif
 
-        public string GetSprayStr(int partIndex = -1)
+        public virtual string GetSprayStr(int partIndex = -1)
         {
             //return @"@PrintData|2.zhl@TXT1/|N1131-DH2P-LB37B-S3,QR1/|0-0-123,TXT2/|U-DNV/A36,TXT3/|250x9x14x16x12000,TXT4/|2503B0058";
             var nest = Nest;
             var part = Nest.Parts[partIndex];
+            string template = IsShortPart(part) ? "1.zhl" : "2.zhl";
+            string sprayStr = "";
+            string txtLine1 = "";
+            string txtLine2 = "";
+            string txtLine3 = "";
+            string txtLine4 = "";
+            if (part.MarkingTextGroup?.Content.Count > 0)
+            {
+                template = IsShortPart(part) ? "2_1.zhl" : "2_2.zhl";
+                log.Info($"发现零件[{partIndex + 1}]模板内置喷码信息，优先使用之。");
+                txtLine1 = part.MarkingTextGroup.Content.ElementAtOrDefault(0) ?? "";
+                txtLine2 = part.MarkingTextGroup.Content.ElementAtOrDefault(1) ?? "";
+                txtLine3 = part.MarkingTextGroup.Content.ElementAtOrDefault(2) ?? "";
+                sprayStr = $"@PrintData|{template}@TXT1/|{txtLine1},QR1/|{txtLine1},TXT2/|{txtLine2},TXT3/|{txtLine3}";
+                return sprayStr;
+            }
+
             string timeString = DateTime.Now.ToString("yyMMddHHmm");
             //string sprayStr = $"@PrintData|1.zhl@TXT1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},QR1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},TXT2/|Dest:{part.WorkingLacation},TXT3/|Dev:QGJ01,TXT4/|Time:{timeString}";
             // @PrintData|2.zhl@TXT1/|N1131-DH2P-LB37B-S3,QR1/|0-0-123,TXT2/|U-DNV/A36,TXT3/|250x9x14x16x12000,TXT4/|2503B0058\r\n
@@ -574,8 +617,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             string txt3 = $"{Nest?.Profile.Dimension}x{part.MLength}";
             string txt4 = $"{Nest?.SteelNumber}";
             txt4 = txt4 == "" ? "000" : $"{Nest?.SteelNumber}";
-            string txt5 = IsShortPart(part) ? "1.zhl" : "2.zhl";
-            string sprayStr = $"@PrintData|{txt5}@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
+            //string txt5 = IsShortPart(part) ? "1.zhl" : "2.zhl";
+            sprayStr = $"@PrintData|{template}@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
             return sprayStr;
         }
 
@@ -904,6 +947,14 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return ActivityResult.Failed;
             }
 
+            log.Info($"测量零件[{partIndex + 1}/{PartCount}]画线宏[{macroIndex + 1}/{CurPartMacroCount}]， 类型为{lineType}");
+            aret = await LaserMeasurement(macroIndex);
+            if(!aret.IsCompleted)
+            {
+                log.Error($"测量零件[{partIndex + 1}/{PartCount}]画线宏[{macroIndex + 1}/{CurPartMacroCount}]， 类型为{lineType}, 失败！");
+                return aret;
+            }
+
             log.Info($"绘制零件[{partIndex + 1}/{PartCount}]画线宏[{macroIndex + 1}/{CurPartMacroCount}]， 类型为{lineType}");
             if (lineType == PrintLineType.逆直线)
             {
@@ -965,7 +1016,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
 
             var printRobot = DeviceManager.GetDevice<Robim.Device.Robot.Robot>("spray_robot");
             this.LogDebug($"开始读取R[369]");
-            float measureResult = printRobot.RpRobotInterface.ReadVarFloat($"R[369]");
+            float measureResult = printRobot.RpRobotInterface.ReadFloat($"R[369]");
             this.LogDebug($"读取R[369]型材端面测量差={measureResult:F2}");
 
 
@@ -997,7 +1048,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //    log.Warn($"喷码软件停止失败，返回值={printRet}");
                 //}
                 // 2.切换连续打印模式
-                var printRet = printer.PrintMethodContinuous();
+                //var printRet = printer.PrintMethodContinuous();
+                var printRet = await printer.PrintMethodContinuousAsync();
                 if (printRet != Device.InkjetPrinter.XinShanLianPUV.RetValue.Success)
                 {
                     log.Error($"切换连续打印模式失败，返回值={printRet}");
@@ -1048,7 +1100,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 var aRet = await CallPostScript($"{lineType}绘制", processName, postScriptName: postScriptName,
                     (Robim.Data.Process.Process scriptProcess) =>
                     {
-                        AddSetVar(scriptProcess, 227, (float)startExtAxis, "{lineType}起点外部轴值");
+                        AddSetVar(scriptProcess, 70, GetLineOrder(), "画线总数");
+                        AddSetVar(scriptProcess, 71, GetLineOrder(CurPartIndex, CurMacroIndex), "画线当前数");
+                        AddSetVar(scriptProcess, 72, (float)startExtAxis, "{lineType}起点外部轴值");
 
                     });
                 if (aRet.IsCompleted)
@@ -1078,7 +1132,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             point.X -= tagLen / 2;  // 从中心点移动到端点
             return point;
         }
-
+        protected float GetExtAxisValue(Part part , float measureResult)
+        {
+            float originPos = NestWorkflow.Config.InkjetPrinterExtAxisOrigin;
+            //this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
+            var tagPoint = GetTagPoint(part);
+            //log.Info($"喷码坐标为:{tagPoint.ToStr()}，喷码长度={GetTagLength(part):F2}");
+            float extAxisValue = (float)(originPos + tagPoint.X - measureResult);
+            return extAxisValue;
+        }
 
         /// <summary>
         /// 因为喷码和喷逆直线都要用到，就把这里单独摘出来了
@@ -1103,7 +1165,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             this.LogInfo($"喷码机器人外部轴原点为: {originPos:F2}");
             var tagPoint = GetTagPoint(part);
             log.Info($"喷码坐标为:{tagPoint.ToStr()}，喷码长度={GetTagLength(part):F2}");
-            float extAxisValue = (float)(originPos + tagPoint.X - measureResult);
+            //float extAxisValue = (float)(originPos + tagPoint.X - measureResult);
+            float extAxisValue = GetExtAxisValue(part, measureResult);
             this.LogInfo($"喷码位喷码轴值: {originPos:F2}+{tagPoint.X:F2}-{measureResult:F2}={extAxisValue:F2}");
             //AddSetVar(scriptProcess, 53, (float)extAxisValue - (tagLen / 2), "喷码位喷码轴值={originPos:F2}+喷码位置-R[101]");
             AddSetVar(scriptProcess, 53, (float)extAxisValue, $"喷码位喷码轴值={originPos:F2}+喷码位置-R[101]");
@@ -1347,7 +1410,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             return param;
         }
 #endif
-        #endregion 旧版读取测量参数
+#endregion 旧版读取测量参数
 
         public virtual void ReadMeasuementParam()
         {
@@ -1508,9 +1571,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// 每段范围用于点激光测量，减少整体测量范围，用于优化测量速度
         /// </summary>
         /// <param name="part"></param>
+        /// <param name="macroIndex">如果指定宏索引，则只返回对应宏的范围</param>
         /// <returns></returns>
-        public virtual List<Robim.Data.Common.Range> GetRanges(Part part)
+        public virtual List<Robim.Data.Common.Range> GetRanges(Part part, int macroIndex = -1)
         {
+            if (-1 != macroIndex)
+            {
+                return GetRange(part, macroIndex);
+            }
+
             List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
 
             // 如果存在装配线，分别生成每段范围
@@ -1530,10 +1599,40 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
         /// <summary>
+        /// 根据宏索引获取测量范围
+        /// </summary>
+        /// <param name="part"></param>
+        /// <param name="macroIndex"></param>
+        /// <returns></returns>
+        public virtual List<Robim.Data.Common.Range> GetRange(Part part, int macroIndex)
+        {
+            (PrintLineType lineType, int subIndex) = GetPrintLine(part, macroIndex);
+
+            List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
+            if(lineType == PrintLineType.装配线)
+            {
+                var curve = part.GeneraMarkingDataGroup?.ContourCurves?.ElementAtOrDefault(subIndex);
+                if(curve != null)
+                {
+                    rangeList.Add(GetRange(curve));
+                }
+            }
+            else if (lineType == PrintLineType.逆直线)
+            {
+                var curve = part.BendingTableGroup?.ContourCurves?.ElementAtOrDefault(subIndex);
+                if (curve != null)
+                {
+                    rangeList.Add(GetRange(curve));
+                }
+            }
+            return rangeList;
+        }
+
+        /// <summary>
         /// 点激光测量
         /// </summary>
         /// <returns></returns>
-        public virtual async Task<ActivityResult> LaserMeasurement()
+        public virtual async Task<ActivityResult> LaserMeasurement(int macroIdx = -1)
         {
 
             return await Task.FromResult(ActivityResult.Failed);
@@ -1617,7 +1716,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         /// 获取零件点激光测量范围
         /// </summary>
         /// <returns></returns>
-        public virtual async Task<List<Robim.Data.Common.Range>> GetPartMeasurementRange(Part part)
+        public virtual async Task<List<Robim.Data.Common.Range>> GetPartMeasurementRange(Part part, int macroIndex = -1)
         {
             List<Robim.Data.Common.Range> rangeList = new List<Data.Common.Range>();
 #if false
@@ -1626,7 +1725,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             rangeList.AddRange(ranges);
 
 #else
-            var curveRanges = GetRanges(part);
+            var curveRanges = GetRanges(part, macroIndex);
             // 合并PreferGroupInterval重叠范围后，再根据推荐间距进行分组
             curveRanges = Robim.Data.Common.CommonExtension.MergeOverlapping(curveRanges, LaserParam.PreferGroupInterval);
             foreach (var curveRange in curveRanges)
@@ -1645,7 +1744,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         public virtual async Task<List<Robim.Data.Common.Range>> GetPartMeasurementRange(Robim.Data.Common.Range range)
         {
             var rangeList = await GetPartMeasurementRange0(range);
-            if(rangeList.Count < 1)
+            var rangeEx = range.Clone();
+            if (rangeList.Count < 1)
             {
                 rangeList = await GetPartMeasurementRange0(range, true);
                 string result = rangeList.Count > 0 ? "成功" : "失败";
@@ -1653,7 +1753,22 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
             if (rangeList.Count < 1)
             {
-                var rangeEx = range.EnsureMinLength(LaserParam.MaxGroupInterval);
+                rangeEx.Min -= LaserParam.PreferInterval;
+                rangeList = await GetPartMeasurementRange0(rangeEx, false);
+                string result = rangeList.Count > 0 ? "成功" : "失败";
+                log.Warn($"零件测量范围[{range.Min:F2},{range.Max:F2}]，无法生成有效的点激光测量范围！尝试向前扩展PreferInterval={LaserParam.PreferInterval:F2}正向查找{result}。");
+            }
+            if (rangeList.Count < 1)
+            {
+                rangeEx.Max += LaserParam.PreferInterval;
+                rangeList = await GetPartMeasurementRange0(rangeEx, true);
+                string result = rangeList.Count > 0 ? "成功" : "失败";
+                log.Warn($"零件测量范围[{range.Min:F2},{range.Max:F2}]，无法生成有效的点激光测量范围！尝试向后扩展PreferInterval={LaserParam.PreferInterval:F2}反向查找{result}。");
+            }
+
+            if (rangeList.Count < 1)
+            {
+                rangeEx = range.EnsureMinLength(LaserParam.MaxGroupInterval);
                 log.Warn($"零件测量范围[{range.Min:F2},{range.Max:F2}]，正反向查找都无法生成有效的点激光测量范围！扩大范围到[{rangeEx.Min:F2},{rangeEx.Max:F2}]");
                 rangeList = await GetPartMeasurementRange0(rangeEx);
                 if (rangeList.Count < 1)
@@ -1687,9 +1802,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             //    partMinAsixX = partMaxAsixX;
             //    partMaxAsixX = t;
             //}
+
+            // 测量范围不能超过型材
+            double profileStart = -LaserParam.ZeroOffsetX + LaserParam.ColumnRangeExpansion;
+
             // 减去测量偏差
             Robim.Data.Common.Range? mRange = range - LaserParam.ZeroOffsetX;
-            mRange = mRange.Intersection(LaserParam.MinAxisX, LaserParam.MaxAxisX);
+            mRange = mRange.Intersection(Math.Max(profileStart, LaserParam.MinAxisX), LaserParam.MaxAxisX);
             if( mRange == null)
             {
                 log.Warn($"零件测量范围[{range.Min:F2},{range.Max:F2}]减去偏差X={LaserParam.ZeroOffsetX:F2}后，超出机器人测量范围[{LaserParam.MinAxisX:F2},{LaserParam.MaxAxisX:F2}]，无法测量！");
@@ -1844,10 +1963,131 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
         }
 
 
-#endregion 点激光测量
+        #endregion 点激光测量
 
 
-#endregion ExecuteMethod
 
-    }
+        /// <summary>
+        /// 对整个型材进行画线
+        /// </summary>
+        /// <param name="startPartIndex"></param>
+        /// <param name="startMacroIndex"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> NestPrintLine(int startPartIndex = -1, int startMacroIndex = -1)
+        {
+            ActivityResult ar = ActivityResult.Completed;
+
+            if (startPartIndex < 0)
+                startPartIndex = Nest.Parts.Count - 1;
+
+            var part = Nest?.GetPart(startPartIndex);
+            if(part == null)
+            {
+                log.Error($"没有找到索引[{startPartIndex}]对应的零件了！");
+                return ActivityResult.Failed;
+            }
+            int macroCount = GetLineCount(part);
+            if (-1 == startMacroIndex)
+                startMacroIndex = macroCount - 1;
+            log.Info($"从零件[{startPartIndex + 1}/{Nest.Parts.Count}]宏[{startMacroIndex + 1}/{macroCount}]开始进行所有画线。（倒序）");
+
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+
+            for (int i = startPartIndex; i >= 0; i --)
+            {
+                part = Nest?.GetPart(i);
+                if (part == null)
+                {
+                    log.Error($"没有找到索引[{i}]对应的零件了！");
+                    ar = ActivityResult.Failed;
+                    continue;
+                }
+
+                macroCount = GetLineCount(part);
+                if (-1 == startMacroIndex)
+                    startMacroIndex = macroCount - 1;
+                for (int j = startMacroIndex; j >= 0; j--)
+                {
+                    bool ret = await plc.WriteValueAsync<Int16>(Robim.Device.PLC.ProfilePLC.WGQ_NodeID_画线宏索引, (Int16)(j+1), true);
+                    ret = await plc.WriteValueAsync<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位零件索引, (Int16)(i+1), true);
+                    if (!ret)
+                    {
+                        log.Error($"写入PLC画线状态失败：喷码工位零件索引[{i + 1}]，画线宏索引[{j + 1}]，停止后续操作！");
+                        return ActivityResult.Failed;
+                    }
+                    log.Info($"写入PLC画线状态，喷码工位零件索引[{i + 1}]，画线宏索引[{j + 1}]。");
+
+
+                    ar = await PrintLine(i, j);
+                    if (!ar.IsCompleted)
+                    {
+                        log.Error($"零件[{i}]宏[{j}]画线失败，停止后续操作！");
+                        return ar;
+                    }
+                }
+                startMacroIndex = -1;
+            }
+
+            log.Info($"从零件[{startPartIndex + 1}/{Nest.Parts.Count}]宏[{startMacroIndex + 1}/{macroCount}]开始所有画线完成。（倒序）");
+
+            return ar;
+        }
+
+        /// <summary>
+        /// 对整个型材进行喷码
+        /// </summary>
+        /// <param name="startPartIndex"></param>
+        /// <returns></returns>
+        public virtual async Task<ActivityResult> NestPrintQRCode(int startPartIndex = -1)
+        {
+            ActivityResult ar = ActivityResult.Completed;
+
+            if (startPartIndex < 0)
+                startPartIndex = 0;
+
+            var part = Nest?.GetPart(startPartIndex);
+            if (part == null)
+            {
+                log.Error($"没有找到索引[{startPartIndex}]对应的零件了！");
+                return ActivityResult.Failed;
+            }
+            log.Info($"从零件[{startPartIndex + 1}/{Nest?.Parts.Count}]开始进行所有喷码。（正序）");
+
+            var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+
+            for (int i = startPartIndex; i < Nest!.Parts.Count; i++)
+            {
+                part = Nest?.GetPart(i);
+                if (part == null)
+                {
+                    log.Error($"没有找到索引[{i}]对应的零件了！");
+                    ar = ActivityResult.Failed;
+                    continue;
+                }
+
+                bool ret = await plc.WriteValueAsync<Int16>(Robim.Device.PLC.ProfilePLC.NodeID_喷码工位零件索引, (Int16)(i + 1), true);
+                if (!ret)
+                {
+                    log.Error($"写入PLC喷码工位零件索引[{i + 1}]失败，停止后续操作！");
+                    return ActivityResult.Failed;
+                }
+                log.Info($"写入PLC喷码工位零件索引[{i + 1}]。");
+
+
+                ar = await PrintQRCode(i);
+                if (!ar.IsCompleted)
+                {
+                    log.Error($"零件[{i}]喷码失败，停止后续操作！");
+                    return ar;
+                }
+            }
+
+            log.Info($"从零件[{startPartIndex + 1}/{Nest.Parts.Count}]开始进行所有喷码完成。（正序）");
+
+            return ar;
+        }
+
+    #endregion ExecuteMethod
+
+}
 }
