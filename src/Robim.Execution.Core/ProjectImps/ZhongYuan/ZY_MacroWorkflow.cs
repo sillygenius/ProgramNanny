@@ -351,7 +351,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
             scriptProcess.ProcessSequence = new Robim.Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_PUSH_ADJUST";
             this.LogWarn($"宏精定位...");
-            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[17]=800" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[17]=1200" } });
             //推料时间
             //double pushSeconds = (extVal + NestWorkflow.Nest.Profile.RawLength) / 160;
             scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = $" R[243]=120" } });
@@ -1018,7 +1018,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
 
         public void CheckDeltValue(double deltValue)
         {
-            if (deltValue < -15 || deltValue > 15)
+            if (deltValue < -30 || deltValue > 30)
             {
                 throw new Exception($"点激光二次补偿值过大({deltValue})!");
             }
@@ -1756,7 +1756,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan
                 for (int idx = 0; idx < ptpExecutionData.TargetPoint.Count; idx++)
                 {
                     TargetPoint ptpPoint = ptpExecutionData.TargetPoint[idx];
-                    ptpPoint.Velocity = 10;
+                    ptpPoint.Velocity = 30;
                     ptpPoint.Acceleration = 10;
                     if (idx >= ptpExecutionData.TargetPoint.Count - 1)
                     {
