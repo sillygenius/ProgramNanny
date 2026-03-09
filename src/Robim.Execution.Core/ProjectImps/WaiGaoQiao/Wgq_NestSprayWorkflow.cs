@@ -1315,7 +1315,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         //string wepApiUrl = $"http://localhost:{GetWebCamPort()}/web-cam/api/order/deliverOrderFromTargetServer";
         string wepApiUrl = $"http://localhost:{GetWebCamPort()}/web-cam/api/nestLib/deliverRemoteOrder";
         //var param = new { orderNestId = Nest.Id, ip = $"{targetIp}", port = 8091 };
-        wepApiUrl = $"{wepApiUrl}? orderNestId={Nest.Id}&ip={targetIp}&port=8091";
+        wepApiUrl = $"{wepApiUrl}?orderNestId={Nest.Id}&ip={targetIp}&port=8091";
         log.Info($"执行分料{wepApiUrl}"); 
         var r = await HttpPostRequest<string>(wepApiUrl);
 
