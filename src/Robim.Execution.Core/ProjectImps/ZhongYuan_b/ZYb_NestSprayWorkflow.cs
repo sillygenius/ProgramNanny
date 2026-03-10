@@ -583,7 +583,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 txtLine1 = part.MarkingTextGroup.Content.ElementAtOrDefault(0) ?? "";
                 txtLine2 = part.MarkingTextGroup.Content.ElementAtOrDefault(1) ?? "";
                 txtLine3 = part.MarkingTextGroup.Content.ElementAtOrDefault(2) ?? "";
-                sprayStr = $"@PrintData|{template}@TXT1/|{txtLine1},QR1/|{txtLine1},TXT2/|{txtLine2},TXT3/|{txtLine3}";
+                string txtQR = $"{txtLine1}\r\n{txtLine2}\r\n{txtLine3}";
+                sprayStr = $"@PrintData|{template}@TXT1/|{txtLine1},QR1/|{txtQR},TXT2/|{txtLine2},TXT3/|{txtLine3}";
                 return sprayStr;
             }
 
