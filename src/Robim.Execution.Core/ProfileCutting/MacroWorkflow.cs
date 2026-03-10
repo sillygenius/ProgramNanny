@@ -330,6 +330,8 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.WriteUnloardPartToPlc, WriteUnloadPartToPlc, false);
             AddChildActivity(Actions.WriteUnloadProfileToPlc, WriteUnloadProfileToPlc, false);
 
+            AddChildActivity(Actions.MoveToEndPoint, MoveToEndPoint, false);
+
         }
 
         #region Actions
