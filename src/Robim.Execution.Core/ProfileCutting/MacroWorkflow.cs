@@ -5209,6 +5209,12 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual async Task<ActivityResult> MoveToStartPoint(MacroContext activityContext)
         {
+            if(IsUnclamped())
+            {
+                log.Warn($"脱手宏的执行起点是home点，执行回Home ...");
+                return await GoArmHome(activityContext);
+            }
+
             //RDP.Pose firstPose = null;
             //RDP.Pose refSysPose = null;
             RDP.JointState firstJoints = null;
