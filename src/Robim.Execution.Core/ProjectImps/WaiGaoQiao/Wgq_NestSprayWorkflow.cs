@@ -1362,4 +1362,75 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         return (int)status;
     }
     #endregion 分料
+
+
+    public override string GetSprayStr(int partIndex = -1)
+    {
+        //return @"@PrintData|2.zhl@TXT1/|N1131-DH2P-LB37B-S3,QR1/|0-0-123,TXT2/|U-DNV/A36,TXT3/|250x9x14x16x12000,TXT4/|2503B0058";
+        var nest = Nest;
+        var part = Nest.Parts[partIndex];
+        string template = IsShortPart(part) ? "1.zhl" : "2.zhl";
+        string sprayStr = "";
+        string txtLine1 = "";
+        string txtLine2 = "";
+        string txtLine3 = "";
+        string txtLine4 = "";
+        if (part.MarkingTextGroup?.Content.Count > 0)
+        {
+            template = IsShortPart(part) ? "2_1.zhl" : "2_2.zhl";
+            log.Info($"发现零件[{partIndex + 1}]模板内置喷码信息，优先使用之。");
+            txtLine1 = part.MarkingTextGroup.Content.ElementAtOrDefault(0) ?? "";
+
+            // ------------------------------------------------
+            // 2026-03-12 外高桥客户数据错误了，临时修改
+            txtLine1 = txtLine1.Replace("1403", "1404");
+            // ------------------------------------------------
+
+            txtLine2 = part.MarkingTextGroup.Content.ElementAtOrDefault(1) ?? "";
+            txtLine3 = part.MarkingTextGroup.Content.ElementAtOrDefault(2) ?? "";
+            string txtQR = $"{txtLine1} {txtLine2} {txtLine3}";
+            sprayStr = $"@PrintData|{template}@TXT1/|{txtLine1},QR1/|{txtQR},TXT2/|{txtLine2},TXT3/|{txtLine3}";
+            return sprayStr;
+        }
+
+        string timeString = DateTime.Now.ToString("yyMMddHHmm");
+        //string sprayStr = $"@PrintData|1.zhl@TXT1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},QR1/|{part.ProjectNumber}-{part.SegmentNumber}-{part.SerialNumber},TXT2/|Dest:{part.WorkingLacation},TXT3/|Dev:QGJ01,TXT4/|Time:{timeString}";
+        // @PrintData|2.zhl@TXT1/|N1131-DH2P-LB37B-S3,QR1/|0-0-123,TXT2/|U-DNV/A36,TXT3/|250x9x14x16x12000,TXT4/|2503B0058\r\n
+        // 项目号-分段号-零件编号
+        // 二维码
+        // 流向-船级社-材质
+        // 型材尺寸x零件长度
+        // 钢号
+
+        // 分段号先不要了
+        // https://applink.feishu.cn/client/message/link/open?token=AmbhLq28iAACZ9efiGmqgAI%3D
+
+        // 项目号
+        string projectNumber = part.ProjectNumber;
+
+        // ------------------------------------------------
+        // 2026-03-12 外高桥客户数据错误了，临时修改
+        projectNumber = projectNumber.Replace("1403", "1404");
+        // ------------------------------------------------
+
+        //projectNumber = "N1252";
+        //船级社
+        string certificate = Nest?.Certificate == "" ? "LR+CCS" : Nest?.Certificate;
+        string txt1 = $"{projectNumber}-{part.SerialNumber}";
+        string workingLacation = part.WorkingLacation;
+        if (string.IsNullOrEmpty(workingLacation) || workingLacation == "空")
+        {
+            workingLacation = "LW";
+            log.Warn($"零件{part.SerialNumber}流向为空，强制设置为LW");
+        }
+        string txt2 = $"{workingLacation}-{certificate}/{part.Quality}";
+
+        //string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
+        string txt3 = $"{Nest?.Profile.Dimension}x{part.MLength}";
+        string txt4 = $"{Nest?.SteelNumber}";
+        txt4 = txt4 == "" ? "000" : $"{Nest?.SteelNumber}";
+        //string txt5 = IsShortPart(part) ? "1.zhl" : "2.zhl";
+        sprayStr = $"@PrintData|{template}@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
+        return sprayStr;
+    }
 }
