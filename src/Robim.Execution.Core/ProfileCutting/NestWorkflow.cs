@@ -2456,24 +2456,9 @@ namespace Robim.Execution.ProfileCutting
             bool bret = false;
             try
             {
-                var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
-                if (false == ret.IsCompleted)
-                {
-                    this.LogError($"执行Nest[{this.Nest?.SerialNumber}]失败：{ret}");
-                    if (writePLC)
-                    {
-                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
-                        this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。{bret}");
-                    }
-                    return false;
-                }
-                this.LogInfo($"等待机械臂执行结束 ...");
                 var robot = Executor.CutRobot;
-                var wret = await robot.WaitForScriptFinish(CancellationToken);
-                this.LogInfo($"等待机械臂执行结束完成。返回值({wret})");
-                bret = (wret == Device.Robot.Robot.WaitResult.Ok);
-
-                if(detectArc)
+                // 先进行断弧检测
+                if (detectArc)
                 {
                     //var robot = Executor.CutRobot;
                     // R[169]起弧失败起弧状态状态字 -  10:起弧失败  20:起弧失败异常反馈
@@ -2486,6 +2471,22 @@ namespace Robim.Execution.ProfileCutting
                         log.Warn($"读取到R[169]={arcFlag}, 起弧失败。写入反馈R[169]=20({ret2})");
                     }
                 }
+                var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                if (false == ret.IsCompleted)
+                {
+                    this.LogError($"执行Nest[{this.Nest?.SerialNumber}]失败：{ret}");
+                    if (writePLC)
+                    {
+                        bret = plc.WriteValue(Robim.Device.PLC.ProfilePLC.NodeID_上位机切割状态字节, (Byte)20, true);
+                        this.LogInfo($"写入上位机切割状态字节=20,PC执行宏切割停止。{bret}");
+                    }
+                    return false;
+                }
+                this.LogInfo($"等待机械臂执行结束 ...");
+
+                var wret = await robot.WaitForScriptFinish(CancellationToken);
+                this.LogInfo($"等待机械臂执行结束完成。返回值({wret})");
+                bret = (wret == Device.Robot.Robot.WaitResult.Ok);
 
                 if (writePLC)
                 {
