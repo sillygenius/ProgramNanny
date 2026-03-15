@@ -283,6 +283,26 @@ public class NestSprayWorkflow : NestWorklowBase
             else
             {
                 this.LogInfo($"FeedNestRequest得到newNest.ID={newNest.Id}");
+
+                // 喷码拉取工单重复检测
+                //if (NestWorkflow.IsCheckPartDuplicate)
+                //{
+                //    if (string.IsNullOrWhiteSpace(newNest.Id))
+                //    {
+                //        this.LogWarn("喷码Nest的Id为空，跳过Nest Id查重。") ;
+                //    }
+                //    else
+                //    {
+                //        var recordedTime = ProfileCuttingWorkflowBase<NestContext, Actions, ActivityContext>
+                //            .CheckAndRecordIfFirstSeen(newNest.Id, "Dump/Execution/processed_spray_nest_records.txt");
+                //        if (recordedTime.HasValue)
+                //        {
+                //            this.LogError($"喷码Nest重复加载，NestId={newNest.Id}, 首次记录时间={recordedTime:yyyy-MM-dd HH:mm:ss}，本次取消加载。");
+                //            this.Nest = null;
+                //            return null;
+                //        }
+                //    }
+                //}
             }
             this.Nest = newNest;
         }
