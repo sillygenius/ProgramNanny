@@ -27,6 +27,9 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         protected static RP.Log.ILogger log = RP.Log.LogManager.GetLogger(typeof(ProfileCuttingWorkflowBase<TContext, TChildAction, TChildContext>));
 
+        private static readonly object _recordLocker = new();
+        private static readonly Dictionary<string, Dictionary<string, DateTime>> _cacheByFilePath = new(StringComparer.OrdinalIgnoreCase);
+
 
         public ProfileCuttingWorkflowBase()
             : base()
@@ -186,5 +189,116 @@ namespace Robim.Execution.ProfileCutting
         }
 
         #endregion ExecuteMethod
+
+
+
+        /// <summary>
+        /// 检查指定 key 是否已经记录过。
+        /// 如果未记录过，则记录当前时间并返回 null；
+        /// 如果已经记录过，则返回历史记录时间。
+        /// </summary>
+        /// <param name="key">唯一标识字符串</param>
+        /// <param name="filePath">记录文件路径，默认 processed_records.txt</param>
+        /// <returns>
+        /// 已记录过：返回历史记录时间；
+        /// 第一次出现：返回 null，并自动记录当前时间。
+        /// </returns>
+        /// <remarks>
+        /// 特性：
+        /// 1. 使用内存 Dictionary 进行 O(1) 查询。
+        /// 2. 数据持久化到本地文件。
+        /// 3. 文件格式：key|yyyy-MM-dd HH:mm:ss
+        /// 4. 自动清理超过 keepDays 的历史记录。
+        /// 5. 线程安全。
+        /// </remarks>
+        public static DateTime? CheckAndRecordIfFirstSeen(string key, string filePath = "processed_records.txt")
+        {
+            const int keepDays = 30;
+
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                throw new ArgumentException("key不能为空", nameof(key));
+            }
+
+            if (string.IsNullOrWhiteSpace(filePath))
+            {
+                filePath = "processed_records.txt";
+            }
+
+            var normalizedFilePath = Path.GetFullPath(filePath);
+
+            lock (_recordLocker)
+            {
+                if (!_cacheByFilePath.TryGetValue(normalizedFilePath, out var cache))
+                {
+                    cache = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+
+                    bool needRewrite = false;
+                    DateTime expireTime = DateTime.Now.AddDays(-keepDays);
+
+                    if (File.Exists(normalizedFilePath))
+                    {
+                        foreach (var line in File.ReadLines(normalizedFilePath))
+                        {
+                            if (string.IsNullOrWhiteSpace(line))
+                                continue;
+
+                            var parts = line.Split('|');
+                            if (parts.Length != 2)
+                                continue;
+
+                            if (!DateTime.TryParse(parts[1], out var time))
+                                continue;
+
+                            if (time < expireTime)
+                            {
+                                needRewrite = true;
+                                continue;
+                            }
+
+                            cache[parts[0]] = time;
+                        }
+                    }
+
+                    _cacheByFilePath[normalizedFilePath] = cache;
+
+                    if (needRewrite)
+                    {
+                        var dir = Path.GetDirectoryName(normalizedFilePath);
+                        if (!string.IsNullOrWhiteSpace(dir))
+                        {
+                            Directory.CreateDirectory(dir);
+                        }
+
+                        File.WriteAllLines(
+                            normalizedFilePath,
+                            cache.Select(x => $"{x.Key}|{x.Value:yyyy-MM-dd HH:mm:ss}")
+                        );
+                    }
+                }
+
+                if (cache.TryGetValue(key, out var recordedTime))
+                {
+                    log.Warn($"找到[{key}]在{recordedTime}加工过， 如果需要清除记录，可以手工删除文件[{filePath}]");
+                    return recordedTime;
+                }
+
+                var now = DateTime.Now;
+                cache[key] = now;
+
+                var folder = Path.GetDirectoryName(normalizedFilePath);
+                if (!string.IsNullOrWhiteSpace(folder))
+                {
+                    Directory.CreateDirectory(folder);
+                }
+
+                File.AppendAllText(
+                    normalizedFilePath,
+                    $"{key}|{now:yyyy-MM-dd HH:mm:ss}{Environment.NewLine}"
+                );
+
+                return null;
+            }
+        }
     }
 }

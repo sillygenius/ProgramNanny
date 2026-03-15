@@ -196,6 +196,10 @@
                     <StackPanel>
                         <CheckBox x:Name="cbSimulationMode" Click="On_cbSimulationMode">仿真模式</CheckBox>
                         <CheckBox x:Name="cbShowMonitorWindow" Click="On_ShowMonitorWindow">状态监视窗口</CheckBox>
+                        <CheckBox x:Name="cbCheckPartDuplicate"
+                                  IsChecked="{Binding Path=NestWorkflow.IsCheckPartDuplicate, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
+                                  Checked="cbCheckPartDuplicateChanged"
+                                  Unchecked="cbCheckPartDuplicateChanged">是否零件查重</CheckBox>
                         <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>
                         <TextBlock x:Name="TextValue"></TextBlock>
                         <Button Click="OnButtonTest_Click" Margin="2">临时测试</Button>

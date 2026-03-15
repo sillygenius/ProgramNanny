@@ -975,6 +975,13 @@ namespace Robim.Execution.Test
             NestWorkflow.ShouldWriteCutInfo = cbWriteCutInfo.IsChecked.Value;
             this.LogInfo($"写PLC信息：NestWorkflow.ShouldWriteCutInfo={NestWorkflow.ShouldWriteCutInfo}");
         }
+
+        private void cbCheckPartDuplicateChanged(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.IsCheckPartDuplicate = cbCheckPartDuplicate.IsChecked == true;
+            this.LogInfo($"是否零件查重：NestWorkflow.IsCheckPartDuplicate={NestWorkflow.IsCheckPartDuplicate}");
+        }
+
         private void cbDisablePlcOrderIdValidationChanged(object sender, RoutedEventArgs e)
         {
             NestWorkflow.DisablePlcOrderIdValidation = cbDisablePlcOrderIdValidation.IsChecked.Value;
