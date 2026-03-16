@@ -635,6 +635,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
             //printer.ClearBuffer();
             this.LogInfo($"发送零件[{partIndex + 1}]喷码命令:{sprayStr}");
+            var part = Nest.Parts[partIndex];
+            log.Debug($"喷码工艺坐标:{part.TagPose.ToStr()}");
             var ret = printer.SendCmd(sprayStr);
             return (ret == Device.InkjetPrinter.XinShanLianPUV.RetValue.Success) ? ActivityResult.Completed : ActivityResult.Failed;
         }

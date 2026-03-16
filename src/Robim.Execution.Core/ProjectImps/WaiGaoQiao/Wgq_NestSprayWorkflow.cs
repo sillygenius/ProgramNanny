@@ -1293,7 +1293,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         LINE_A,
         LINE_B
     };
-    public async Task<ActivityResult> SetCuttingOrder(分料位置_Value cuttingLine)
+    public async Task<ActivityResult> SetCuttingOrder(string orderNestId, 分料位置_Value cuttingLine)
     {
         string? targetIp = "";
         string urlParamName = "";
@@ -1315,7 +1315,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         //string wepApiUrl = $"http://localhost:{GetWebCamPort()}/web-cam/api/order/deliverOrderFromTargetServer";
         string wepApiUrl = $"http://localhost:{GetWebCamPort()}/web-cam/api/nestLib/deliverRemoteOrder";
         //var param = new { orderNestId = Nest.Id, ip = $"{targetIp}", port = 8091 };
-        wepApiUrl = $"{wepApiUrl}?orderNestId={Nest.Id}&ip={targetIp}&port=8091";
+        wepApiUrl = $"{wepApiUrl}?orderNestId={orderNestId}&ip={targetIp}&port=8091";
         log.Info($"执行分料{wepApiUrl}"); 
         var r = await HttpPostRequest<string>(wepApiUrl);
 
@@ -1342,7 +1342,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             log.Info($"执行设置分料:{deliverPos}, orderId={orderId}");
             //log.Info($"开始设置分料。");
 
-            ret = await SetCuttingOrder(deliverPos);
+            ret = await SetCuttingOrder(orderId, deliverPos);
             if (!ret.IsCompleted)
             {
                 status = 分料上位机状态字_Value.设置分料失败;
@@ -1383,7 +1383,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             // ------------------------------------------------
             // 2026-03-12 外高桥客户数据错误了，临时修改
-            txtLine1 = txtLine1.Replace("1403", "1404");
+            txtLine1 = txtLine1.Replace("1403", "1405");
             // ------------------------------------------------
 
             txtLine2 = part.MarkingTextGroup.Content.ElementAtOrDefault(1) ?? "";
@@ -1410,7 +1410,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         // ------------------------------------------------
         // 2026-03-12 外高桥客户数据错误了，临时修改
-        projectNumber = projectNumber.Replace("1403", "1404");
+        projectNumber = projectNumber.Replace("1403", "1405");
         // ------------------------------------------------
 
         //projectNumber = "N1252";

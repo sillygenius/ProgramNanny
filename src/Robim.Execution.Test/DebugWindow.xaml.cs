@@ -1970,7 +1970,7 @@ namespace Robim.Execution.Test
                         MessageBox.Show("无当前喷码型材信息，无法进行分料操作。");
                         return;
                     }
-                    activityResult = await sparyNestWorkflow?.SetCuttingOrder("分料到A线" == caption ?
+                    activityResult = await sparyNestWorkflow?.SetCuttingOrder(WgqNestWorkflow.NestSprayWorkflow?.Nest?.Id, "分料到A线" == caption ?
                         ProfileCutting.WaiGaoQiao.NestSprayWorkflow.分料位置_Value.A线 :
                         ProfileCutting.WaiGaoQiao.NestSprayWorkflow.分料位置_Value.B线);
                     break;
