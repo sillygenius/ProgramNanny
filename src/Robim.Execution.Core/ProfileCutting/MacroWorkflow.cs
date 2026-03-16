@@ -1387,12 +1387,12 @@ namespace Robim.Execution.ProfileCutting
             // 如果当前宏为脱手宏并且零件长度小于安全阈值就触发异常给到PLC，PLC显示异常处理方式
             // 目前统一都是1200mm
             // https://applink.feishu.cn/client/message/link/open?token=AmeNskKDh4ACaPcwtWHbgAM%3D
-            const float minSafePartLenght = 1100f;
+            const float minSafePartLenght = 1200f;
             if (false == pushScript.CarSafe)
             {
                 if(Part.ActualLength < minSafePartLenght)
                 {
-                    log.Error($"零件[{pushScript.partIdx}]实际长度为:{Part.ActualLength:F2},小于零件长度安全阈值{minSafePartLenght:F2},无法执行。");
+                    log.Error($"零件[{pushScript.partIdx}]实际长度为:{Part.ActualLength:F2},小于零件长度安全阈值{minSafePartLength:F2},无法执行。");
                     return null;
                 }
             }
