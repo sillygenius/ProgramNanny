@@ -12,6 +12,7 @@ using RDP = Robim.Data.Process;
 using RDC = Robim.Data.Common;
 using System.Text.Json;
 using Robim.Device.Robot;
+using Robim.Data.Service;
 
 
 
@@ -2088,9 +2089,9 @@ namespace Robim.Execution.ProfileCutting
             // 执行切割前的其它逻辑
             await BeforeDoCutAsync(activityContext);
 
-            DumpMsg(Macro.Process, $"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]_Process.json");
-            DumpMsg(Macro.PlannedProcess, $"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]_PlannedProcess.json");
-            DumpMsg(Macro.AdjustedProcess, $"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]_AdjustedProcess.json");
+            //DumpMsg(Macro.Process, $"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]_Process.json");
+            //DumpMsg(Macro.PlannedProcess, $"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]_PlannedProcess.json");
+            //DumpMsg(Macro.AdjustedProcess, $"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]_AdjustedProcess.json");
 
             ActivityResult aRet = ActivityResult.Completed;
             var macro = activityContext.Data;
@@ -2359,7 +2360,18 @@ namespace Robim.Execution.ProfileCutting
                                         }
                                         //推料次数
                                         scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(162, pushNum));
-                                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" CALL a_air_cylider_judgment_f" } });
+
+                                        // 只有在非联动切割情况下才控制压辊
+                                        // https://applink.feishu.cn/client/message/link/open?token=Ami6T100CYABabfDwG3CTOA%3D
+                                        if (isCoordinateCut)
+                                        {
+                                            log.Warn($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]第[{cutIdx + 1}]刀为联动切割，不差插入推料前压辊控制。");
+                                        }
+                                        else
+                                        {
+                                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" CALL a_air_cylider_judgment_f" } });
+                                        }
+
                                         //推料
                                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[110] = {Math.Round(lastExtAxisVal, 2)}" } });
                                         scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[116] = {Math.Round(lastExtAxisVal, 2)}" } });
@@ -2493,57 +2505,67 @@ namespace Robim.Execution.ProfileCutting
                                         //        }
                                         //    }
                                         //}
-                                        //推料后压辊控制
-                                        int inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
-                                        int inHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
-                                        int outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
-                                        int outHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
-                                        //推料值
-                                        float pushVal = (float)lastExtAxisVal;
-                                        //零件左端值
-                                        float partLeftOriginDis = pushVal + profileRestLen;
-                                        //零件左端是否超过出料水平压辊
-                                        if (partLeftOriginDis > NestWorkflow.LocalConfig.OutHorizontalRollerPosUppper)
+
+                                        // 只有在非联动切割情况下才控制压辊
+                                        // https://applink.feishu.cn/client/message/link/open?token=Ami6T100CYABabfDwG3CTOA%3D
+                                        if (isCoordinateCut)
                                         {
-                                            //宏是否和水平压辊干涉
-                                            outHorizontalSignal = RollerIntersectMacro(macro, new double[] { NestWorkflow.LocalConfig.OutHorizontalRollerPosLower, NestWorkflow.LocalConfig.OutHorizontalRollerPosUppper }) ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+                                            log.Warn($"零件[{PartIndex+1}]宏[{MacroIndex+1}]第[{cutIdx+1}]刀为联动切割，不差插入推料后压辊控制。");
                                         }
                                         else
                                         {
-                                            outHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+                                            //推料后压辊控制
+                                            int inVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                                            int inHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                                            int outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                                            int outHorizontalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                                            //推料值
+                                            float pushVal = (float)lastExtAxisVal;
+                                            //零件左端值
+                                            float partLeftOriginDis = pushVal + profileRestLen;
+                                            //零件左端是否超过出料水平压辊
+                                            if (partLeftOriginDis > NestWorkflow.LocalConfig.OutHorizontalRollerPosUppper)
+                                            {
+                                                //宏是否和水平压辊干涉
+                                                outHorizontalSignal = RollerIntersectMacro(macro, new double[] { NestWorkflow.LocalConfig.OutHorizontalRollerPosLower, NestWorkflow.LocalConfig.OutHorizontalRollerPosUppper }) ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+                                            }
+                                            else
+                                            {
+                                                outHorizontalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+                                            }
+                                            //零件左端是否超过出料垂直压辊
+                                            if (partLeftOriginDis > NestWorkflow.LocalConfig.OutVerticalRollerPosUpper)
+                                            {
+                                                //outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
+                                                //宏是否和垂直压辊干涉
+                                                outVerticalSignal = RollerIntersectMacro(macro, new double[] { NestWorkflow.LocalConfig.OutVerticalRollerPosLower, NestWorkflow.LocalConfig.OutVerticalRollerPosUpper }) ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+                                            }
+                                            else
+                                            {
+                                                outVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
+                                            }
+                                            //脱手宏，开进料垂直、水平压辊
+                                            inVerticalSignal = rightUnclamped ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+                                            inHorizontalSignal = rightUnclamped ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+                                            //中远B，小车是否超进料压辊
+                                            bool? carOverInRoller = CarOverInVerticalRoller(Macro, cutIdx);
+                                            if (carOverInRoller != null)
+                                            {
+                                                inVerticalSignal = carOverInRoller == true ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
+                                                inHorizontalSignal = inVerticalSignal;
+                                            }
+                                            //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[8] = 2" } });
+                                            // 进料口垂直压辊  1：打开、2：关闭
+                                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(6, inVerticalSignal));
+                                            // 进料口水平压辊
+                                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(7, inHorizontalSignal));
+                                            // 出料口垂直压辊
+                                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(8, outVerticalSignal));
+                                            // 出料口水平压辊
+                                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(9, outHorizontalSignal));
+                                            // 执行后处理
+                                            scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" CALL a_air_cylider_judgment_q" } });
                                         }
-                                        //零件左端是否超过出料垂直压辊
-                                        if (partLeftOriginDis > NestWorkflow.LocalConfig.OutVerticalRollerPosUpper)
-                                        {
-                                            //outVerticalSignal = ProfilePostPushRollerControlScript.CloseSignalVal;
-                                            //宏是否和垂直压辊干涉
-                                            outVerticalSignal = RollerIntersectMacro(macro, new double[] { NestWorkflow.LocalConfig.OutVerticalRollerPosLower, NestWorkflow.LocalConfig.OutVerticalRollerPosUpper }) ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
-                                        }
-                                        else
-                                        {
-                                            outVerticalSignal = ProfilePostPushRollerControlScript.OpenSignalVal;
-                                        }
-                                        //脱手宏，开进料垂直、水平压辊
-                                        inVerticalSignal = rightUnclamped ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
-                                        inHorizontalSignal = rightUnclamped ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
-                                        //中远B，小车是否超进料压辊
-                                        bool? carOverInRoller = CarOverInVerticalRoller(Macro, cutIdx);
-                                        if (carOverInRoller != null)
-                                        {
-                                            inVerticalSignal = carOverInRoller == true ? ProfilePostPushRollerControlScript.OpenSignalVal : ProfilePostPushRollerControlScript.CloseSignalVal;
-                                            inHorizontalSignal = inVerticalSignal;
-                                        }
-                                        //scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" R[8] = 2" } });
-                                        // 进料口垂直压辊  1：打开、2：关闭
-                                        scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(6, inVerticalSignal));
-                                        // 进料口水平压辊
-                                        scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(7, inHorizontalSignal));
-                                        // 出料口垂直压辊
-                                        scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(8, outVerticalSignal));
-                                        // 出料口水平压辊
-                                        scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(9, outHorizontalSignal));
-                                        // 执行后处理
-                                        scriptProcess.ProcessSequence.ProcessList.Add(new RDP.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = $" CALL a_air_cylider_judgment_q" } });
                                     }
                                 }
                                 //最后一个ptp精确到达
