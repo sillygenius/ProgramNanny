@@ -1392,7 +1392,7 @@ namespace Robim.Execution.ProfileCutting
             {
                 if(Part.ActualLength < minSafePartLenght)
                 {
-                    log.Error($"零件[{pushScript.partIdx}]实际长度为:{Part.ActualLength:F2},小于零件长度安全阈值{minSafePartLength:F2},无法执行。");
+                    log.Error($"零件[{pushScript.partIdx}]实际长度为:{Part.ActualLength:F2},小于零件长度安全阈值{minSafePartLenght:F2},无法执行。");
                     return null;
                 }
             }
