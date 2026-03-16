@@ -107,6 +107,7 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
         if (Config?.LineCapability?.PrimerRemoval == true)
         {
             LoadPrimerRemovalTable();
+            LoadPrimerRemovalCompensationTable();
             // 初始化plc服务
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>("PrimerRemovalPLC");
             PrimerRemovalService.Init(NodeID_除底漆控制字节, NodeID_除底漆上位机状态字节, plc, OnPrimerRemovalCmd, OnBeforePrimerRemovalAck);
@@ -278,7 +279,8 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
             if (bFindSpec)
             {
                 this.LogInfo($"找到型材[{profileSpec}]的除底漆偏移：X={offset.X:F2}, Z={offset.Z:F2}, Angle={offset.Angle:F2}。");
-
+                log.Info($"补偿表长度{PrimerRemovalCompensationTable.Count}。开始查找补偿...");
+                bool bFindCompensation = false;
                 // 匹配补偿
                 foreach(var item in PrimerRemovalCompensationTable)
                 {
@@ -288,6 +290,7 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
                         offset.X += item.X;
                         offset.Z += item.Z;
                         offset.Angle += item.Angle;
+                        bFindCompensation = true;
                     }
                     else if(profileSpec.StartsWith(item.Pattern, StringComparison.OrdinalIgnoreCase))
                     {
@@ -295,8 +298,14 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
                         offset.X += item.X;
                         offset.Z += item.Z;
                         offset.Angle += item.Angle;
+                        bFindCompensation = true;
                     }
                 }
+                if(!bFindCompensation)
+                {
+                    string tableContent = string.Join(", ", PrimerRemovalCompensationTable.Select(p => p.Pattern));
+                    log.Warn($"型材[{profileSpec}]没匹配到除底漆偏移补偿。补偿表长度{PrimerRemovalCompensationTable.Count}: {tableContent}");
+                                    }
 
                 // 写入偏移量
                 bool writeXRet = await PrimerRemovalService.WriteValueAsync<float>(NodeID_偏移量X, offset.X);
