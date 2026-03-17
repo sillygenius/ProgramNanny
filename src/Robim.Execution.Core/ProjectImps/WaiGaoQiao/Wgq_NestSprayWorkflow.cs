@@ -172,7 +172,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     {
         log.Info($"[节拍优化] 寻找端面前先并行在后台把喷码模式切换到分页，为后续二维码提前准备。");
         var printer = NestWorkflow.DeviceManager.GetDevice<Robim.Device.InkjetPrinter.XinShanLianPUV>();
-        _= printer.PrintMethodPagingAsync();
+        _ = printer.PrintMethodPagingAsync();
 
         return await base.FindProfilePosition();
     }
@@ -257,12 +257,12 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             AddSetVar(scriptProcess, 74, (float)nextExtAxis, "喷码的下一个外部轴值");
         });
 
-        if(aRet.IsCompleted)
+        if (aRet.IsCompleted)
         {
             // 标记该零件喷码后处理已上传,其他零件移除该标记
             Nest?.ForEachPart((p, i) =>
             {
-                if(i == partIndex)
+                if (i == partIndex)
                 {
                     p.SetParam("Uploaded_RP_PRINT_QRCODE", true);
                 }
@@ -298,7 +298,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         {
             log.Warn($"零件[{partIndex + 1}]喷码后处理还未上传，先上传 ...");
             aRet = await UploadPrintQRCodeScript(partIndex);
-            if(!aRet.IsCompleted)
+            if (!aRet.IsCompleted)
             {
                 log.Error($"零件[{partIndex + 1}]喷码后处理上传失败！");
                 return aRet;
@@ -345,6 +345,11 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             return ActivityResult.Failed;
         }
         CurPartIndex = partIndex;
+
+        // 零件开始报工
+        SyncNestWF();
+        NestWorkflow.PartWorkflow.State = ActivityState.InProgress;
+        NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.Started);
 
         var part = nest.Parts[partIndex];
         this.LogDebug($"当前零件索引={partIndex + 1}, serial_number={part.SerialNumber}");
@@ -598,7 +603,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     }
 
 
-#endregion EventHandler
+    #endregion EventHandler
 
 
 
@@ -646,7 +651,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         newTargetPoint.Pose = RDP.Pose.Create();
         newTargetPoint.Pose.Position.Y = y;
 
-        if(lineType == PrintLineType.装配线)
+        if (lineType == PrintLineType.装配线)
         {
             // 装配线Z旋转-90度
             newTargetPoint.Pose.Orientation = new Data.Math.Quaternion(0, 0, -0.7071, 0.7071);
@@ -793,7 +798,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
 
 #endif
-#endregion 旧版读取测量参数
+    #endregion 旧版读取测量参数
 
     /// <summary>
     /// 根据点激光的测量数据分割线段
@@ -807,7 +812,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             ArmExecutePlan = new Robim.Data.Process.ProcArmExecutePlan()
         };
         var groupsDict = new Dictionary<double, ArmExecutionData>();
-        for (int i = 0;i < LaserPlanes.Count; i++)
+        for (int i = 0; i < LaserPlanes.Count; i++)
         {
             var plane = LaserPlanes[i];
             if (!groupsDict.ContainsKey(plane.ExternalAixs))
@@ -926,9 +931,9 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             {
                 foreach (var armExecutionData in armExecutePlan.ArmExecutionData)
                 {
-                    if(lineType == PrintLineType.装配线)
+                    if (lineType == PrintLineType.装配线)
                     {
-                        if(armExecutionData.TargetPoint.Count != 2)
+                        if (armExecutionData.TargetPoint.Count != 2)
                         {
                             log.Warn($"装配线只支持两个点的直线，当前点数={armExecutionData.TargetPoint.Count}");
                             continue;
@@ -1042,7 +1047,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
                 firstTargetRight100mm.ExternalAxis[0] -= 100;
                 lastTargetLeft100mm.ExternalAxis[0] += 100;
             }
-            else 
+            else
             {
                 // 装配线最后的点Y方向减少 100mm，开始点不变
                 lastTargetLeft100mm.Pose.Position.Y -= 100;
@@ -1174,7 +1179,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         //var range = GetRange(part);
 
         var rangeList = await GetPartMeasurementRange(part, macroIdx);
-        for(int i = 0; i < rangeList?.Count; i++)
+        for (int i = 0; i < rangeList?.Count; i++)
         {
             var r = rangeList[i];
             log.Debug($"零件[{part.SerialNumber}]测量范围[{i + 1}/{rangeList.Count}]: {r.Min:F2} - {r.Max:F2}, Length={r.Length:F2}");
@@ -1226,16 +1231,16 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         dumpInfo += $"测量组间隔[最小{LaserParam.MinGroupInterval:F2}, 最佳{LaserParam.PreferGroupInterval:F2}, 最大{LaserParam.MaxGroupInterval:F2}]\r\n";
         dumpInfo += $"Part理论[{partRange.Min:F2}, {partRange.Max:F2}], 实际[{partRealRange.Min:F2}, {partRealRange.Max:F2}]\r\n";
         dumpInfo += "实际测量范围: ";
-        for (int i = 0; i < curveRanges.Count; i ++)
+        for (int i = 0; i < curveRanges.Count; i++)
         {
             var r = curveRanges[i] - LaserParam.ZeroOffsetX;
-            dumpInfo += $"R{i+1}[{r.Min:F2}-{r.Max:F2}], ";
+            dumpInfo += $"R{i + 1}[{r.Min:F2}-{r.Max:F2}], ";
         }
         dumpInfo += "\r\n";
         System.IO.File.WriteAllText(dumpFilePath, dumpInfo + text);
         log.Info($"测量分布图保存到文件:{dumpFilePath}");
 
-        
+
 
         //log.Warn("不执行，先测试计算结果 。。。。");
         //return ActivityResult.Completed;
@@ -1316,7 +1321,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         string wepApiUrl = $"http://localhost:{GetWebCamPort()}/web-cam/api/nestLib/deliverRemoteOrder";
         //var param = new { orderNestId = Nest.Id, ip = $"{targetIp}", port = 8091 };
         wepApiUrl = $"{wepApiUrl}?orderNestId={orderNestId}&ip={targetIp}&port=8091";
-        log.Info($"执行分料{wepApiUrl}"); 
+        log.Info($"执行分料{wepApiUrl}");
         var r = await HttpPostRequest<string>(wepApiUrl);
 
         return ActivityResult.Completed;
@@ -1433,4 +1438,78 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         sprayStr = $"@PrintData|{template}@TXT1/|{txt1},QR1/|{txt1},TXT2/|{txt2},TXT3/|{txt3},TXT4/|{txt4}";
         return sprayStr;
     }
+
+
+    /// <summary>
+    /// 把喷码位的Nest信息同步到NestWorkflow，主要是为了让NestWorkflow可以报工
+    /// </summary>
+    protected void SyncNestWF()
+    {
+        if(NestWorkflow.Nest?.Id != Nest?.Id)
+        {
+            log.Info($"把喷码位Nest信息同步到NestWorkflow");
+            NestWorkflow.Nest = Nest;
+        }
+        NestWorkflow.CurPartIndex = CurPartIndex;
+        NestWorkflow.CurMacroIndex = CurMacroIndex;
+    }
+
+    /// <summary>
+    /// 型材对比
+    /// </summary>
+    /// <returns></returns>
+    public override async Task<ActivityResult> MeasurePrintProfileSize()
+    {
+        var ar = await base.MeasurePrintProfileSize();
+        if(ar.IsCompleted)
+        {
+            SyncNestWF();
+            NestWorkflow.State = ActivityState.InProgress;
+            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.Started);
+        }
+        return ar;
+    }
+
+    /// <summary>
+    /// 先左装配线，再逆直线，最后右装配线
+    /// </summary>
+    /// <param name="partIndex"></param>
+    /// <param name="macroIndex"></param>
+    /// <returns></returns>
+    public override async Task<ActivityResult> PrintLine(int partIndex = -1, int macroIndex = -1)
+    {
+        var ar = await base.PrintLine(partIndex, macroIndex);
+        if(ar.IsCompleted)
+        {
+            // 零件完成报工
+            SyncNestWF();
+            // WebCam消息
+            if (NestWorkflow.PartWorkflow.State != ActivityState.AllCompleted)
+            {
+                NestWorkflow.PartWorkflow.State = ActivityState.AllCompleted;
+            }
+            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
+            // 型材完成报工
+            if (IsLastPart)
+            {
+                this.LogInfo($"零件[{partIndex + 1}]为最后一个零件，整根型材喷码完成。");
+                NestWorkflow.State = ActivityState.AllCompleted;
+                NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+            }
+        }
+
+        return ar;
+    }
+
+    /// <summary>
+    /// 处理喷码命令字节
+    /// </summary>
+    /// <param name="param"></param>
+    /// <param name="partIdx"></param>
+    /// <returns></returns>
+    //protected override async Task<上位机喷码状态字节_Value> DisposePlcSprayCmd(Robim.Device.PLC.ProfilePLC.喷码参数字节_Value param, int partIdx)
+    //{
+    //    上位机喷码状态字节_Value status = await base.DisposePlcSprayCmd(param, partIdx);
+    //    return status;
+    //}
 }
