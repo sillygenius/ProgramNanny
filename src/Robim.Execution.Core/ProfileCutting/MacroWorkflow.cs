@@ -315,7 +315,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.PushToCuttingPosition, PushToCuttingPosition);
             //AddChildActivity(Actions.DownPressureRoller, DownPressureRoller);
             AddChildActivity(Actions.PressureRollerCompensation, PressureRollerCompensation, true);
-            AddChildActivity(Actions.CustomCompensation, CustomCompensation, false);
+            AddChildActivity(Actions.CustomCompensation, CustomCompensation, true);
             // enable=fasle代表不会在流程中执行，只能手动执行
             AddChildActivity(Actions.MeasureLaserPoint, MeasureLaserPoint, false);
             AddChildActivity(Actions.ApplyCompensationParam, ApplyCompensationParam, true);
@@ -4261,7 +4261,10 @@ namespace Robim.Execution.ProfileCutting
 
             // 从配置获取调整Pose
             var adjustPose = NestWorkflow.Config.CustomCompensationPose;
-
+            if(null == adjustPose)
+            {
+                return ActivityResult.Completed;
+            }
 #if false
             // 这里可以强制写死调整的pose
             adjustPose = RDP.ProcessExtension.CreatePoseWithEuler(
