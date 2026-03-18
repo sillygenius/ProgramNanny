@@ -333,6 +333,15 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     ret = await NestPrintLine(partIdx - 1, macroIdx - 1);
                     status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.型材画线失败;
                     break;
+
+                case 喷码参数字节_Value.型材喷码完成:
+                    this.LogInfo($"{param} - 执行中");
+                    NestWorkflow.State = ActivityState.AllCompleted;
+                    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+                    status = 上位机喷码状态字节_Value.执行完成;
+                    //status = ret.IsCompleted ? 上位机喷码状态字节_Value.执行完成 : 上位机喷码状态字节_Value.型材喷码完成失败;
+                    break;
+
                 default:
                     this.LogWarn($"不支持的喷码参数:{param}({(int)param}).");
                     status = 上位机喷码状态字节_Value.参数不支持;

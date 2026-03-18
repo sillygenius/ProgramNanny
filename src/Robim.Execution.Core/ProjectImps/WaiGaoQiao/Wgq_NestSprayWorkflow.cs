@@ -82,6 +82,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             Initialize();
 
             NestChanged += OnNestChanged;
+            NestChanging += OnNestChanging;
         }
         return true;
     }
@@ -103,6 +104,16 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     #endregion  Constructor
 
     #region EventHandler
+    private void OnNestChanging(object? sender, EventArgs e)
+    {
+        // 保护性进行喷码完成状态推送
+        if (Nest != null)
+        {
+            NestWorkflow.State = ActivityState.AllCompleted;
+            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+        }
+    }
+
     private void OnNestChanged(object? sender, EventArgs e)
     {
         log.Info($"按每条曲线的最大 X 值对装配线从小到大排序");
@@ -520,6 +531,15 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         //    this.LogInfo($"零件[{partIndex + 1}]为最后一个零件，整根型材喷码完成，停止喷码。");
         //    res = printer.StopPrint();
         //}
+
+        // 零件完成报工
+        SyncNestWF();
+        // WebCam消息
+        if (NestWorkflow.PartWorkflow.State != ActivityState.AllCompleted)
+        {
+            NestWorkflow.PartWorkflow.State = ActivityState.AllCompleted;
+        }
+        NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
 
         return ActivityResult.Completed;
     }
@@ -1479,27 +1499,30 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     public override async Task<ActivityResult> PrintLine(int partIndex = -1, int macroIndex = -1)
     {
         var ar = await base.PrintLine(partIndex, macroIndex);
-        if(ar.IsCompleted)
-        {
-            // 零件完成报工
-            SyncNestWF();
-            // WebCam消息
-            if (NestWorkflow.PartWorkflow.State != ActivityState.AllCompleted)
-            {
-                NestWorkflow.PartWorkflow.State = ActivityState.AllCompleted;
-            }
-            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
-            // 型材完成报工
-            if (IsLastPart)
-            {
-                this.LogInfo($"零件[{partIndex + 1}]为最后一个零件，整根型材喷码完成。");
-                NestWorkflow.State = ActivityState.AllCompleted;
-                NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
-            }
-        }
+
+
+        //if(ar.IsCompleted)
+        //{
+        //    // 零件完成报工
+        //    SyncNestWF();
+        //    // WebCam消息
+        //    if (NestWorkflow.PartWorkflow.State != ActivityState.AllCompleted)
+        //    {
+        //        NestWorkflow.PartWorkflow.State = ActivityState.AllCompleted;
+        //    }
+        //    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ActivityEvent.AllCompleted);
+        //    // 型材完成报工
+        //    if (IsLastPart)
+        //    {
+        //        this.LogInfo($"零件[{partIndex + 1}]为最后一个零件，整根型材喷码完成。");
+        //        NestWorkflow.State = ActivityState.AllCompleted;
+        //        NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+        //    }
+        //}
 
         return ar;
     }
+
 
     /// <summary>
     /// 处理喷码命令字节

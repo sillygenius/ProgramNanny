@@ -54,6 +54,8 @@ public class NestSprayWorkflow : NestWorklowBase
                 this.LogError($"CuttingProcessClient.GetNestGeomery Error.{ex.Message + ex.InnerException?.Message}");
             }
 
+            RaiseNestChanging();
+
             ((NestContext)Context).Data = newNest;
 
             RaiseNestChanged();

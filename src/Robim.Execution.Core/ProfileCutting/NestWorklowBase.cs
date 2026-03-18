@@ -46,6 +46,11 @@ public abstract class NestWorklowBase : ProfileCuttingWorkflowBase<NestContext, 
     public virtual CuttingProcessClient CuttingProcessClient { get; protected set; }
 
     /// <summary>
+    /// Nest即将改变事件
+    /// </summary>
+    public virtual event EventHandler NestChanging;
+
+    /// <summary>
     /// Nest改变事件
     /// </summary>
     public virtual event EventHandler NestChanged;
@@ -266,6 +271,14 @@ public abstract class NestWorklowBase : ProfileCuttingWorkflowBase<NestContext, 
     }
 
     #endregion  Constructor
+
+    public virtual void RaiseNestChanging()
+    {
+        if (NestChanging != null)
+        {
+            NestChanging(this, EventArgs.Empty);
+        }
+    }
 
     public virtual void RaiseNestChanged()
     {
