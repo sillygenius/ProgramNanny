@@ -189,7 +189,7 @@
 				},
 				{
 					"name": "enable_heartbeat",
-					"value": "True"
+					"value": "False"
 				},
 				{
 					"name": "disable_subscrible_cutting",
