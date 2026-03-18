@@ -2,17 +2,18 @@ using Robim.Data;
 using Robim.Data.Math;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
+using Robim.Data.Service;
 using Robim.Device;
 using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
+using Robim.Device.Robot;
 using Robim.Device.Robot.ArmScript.Act.Fanuc;
 using Robim.Execution.Workflow;
 using RP.Log;
-using static Robim.Device.Robot.Robot;
-using RDP = Robim.Data.Process;
-using RDC = Robim.Data.Common;
+using System.Globalization;
 using System.Text.Json;
-using Robim.Device.Robot;
-using Robim.Data.Service;
+using static Robim.Device.Robot.Robot;
+using RDC = Robim.Data.Common;
+using RDP = Robim.Data.Process;
 
 
 
@@ -2625,11 +2626,15 @@ namespace Robim.Execution.ProfileCutting
                 {
                     startJoints = startJoints.RadiansToDegrees();   // 仿真数据是弧度和米，需要转换为度和毫米再规划
                     var targetP2p = new RDP.ProcArmP2P(Robim.Device.Robot.RobotPlannerCfg.StartJointState);
-                    targetP2p.Positions[targetP2p.Positions.Count - 1] = startJoints.Position.Last();   // 目标外部轴值和起始点保持一致
+                    var extAxis = startJoints.Position.Last();
+                    targetP2p.Positions[targetP2p.Positions.Count - 1] = extAxis;   // 目标外部轴值和起始点保持一致
+                    string startJointsStr = $"[{string.Join(", ", startJoints.Position.Select(x => x.ToString("F2")))}]";
+                    string targetJointsStr = $"[{string.Join(", ", targetP2p.Positions.Select(x => x.ToString("F2")))}]";
+                    log.Debug($"回Home外部轴值为:{extAxis:F2},执行从{startJointsStr} 到 {targetJointsStr}");
                     var goHomeProc = GetPlannedPtpProcess(targetP2p, startJoints, "RP_GO_HOME").Result;
                     if(null == goHomeProc)
                     {
-                        log.Error($"零件[{PartIndex+1}]宏[{MacroIndex+1}]计算回HOME点失败");
+                        log.Error($"零件[{PartIndex+1}]宏[{MacroIndex+1}]回HOME点规划失败！");
                         //throw new Exception("计算回HOME点失败");
                     }
                     scriptProcess.AddProc(goHomeProc);
