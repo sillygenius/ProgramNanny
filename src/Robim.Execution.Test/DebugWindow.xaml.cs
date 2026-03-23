@@ -417,11 +417,11 @@ namespace Robim.Execution.Test
                     break;
                 case "自定义补偿":
                     //action = ProfileCutting.Actions.CustomCompensation;
-                    if (NestWorkflow.Config.CustomCompensationPose == null)
+                    if (NestWorkflow.LocalConfig.CustomCompensationPose == null)
                     {
-                        NestWorkflow.Config.CustomCompensationPose = Robim.Data.Process.ProcessExtension.CreatePoseWithEuler(0, 0, 0, 0, 0, 0);
+                        NestWorkflow.LocalConfig.CustomCompensationPose = Robim.Data.Process.ProcessExtension.CreatePoseWithEuler(0, 0, 0, 0, 0, 0);
                     }
-                    customCompensationPose.PoseData = NestWorkflow.Config.CustomCompensationPose;
+                    customCompensationPose.PoseData = NestWorkflow.LocalConfig.CustomCompensationPose;
                     //MacroWorkflow.Context.SetParam("custom_compensation", customCompensationPose.PoseData);
                     popupCustomCompensation.IsOpen = true;
                     break;

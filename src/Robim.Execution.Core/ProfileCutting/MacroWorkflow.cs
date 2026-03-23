@@ -4261,11 +4261,8 @@ namespace Robim.Execution.ProfileCutting
             //return await ShiftArcStart(activityContext);
 
             // 从配置获取调整Pose
-            var adjustPose = NestWorkflow.Config.CustomCompensationPose;
-            if(null == adjustPose)
-            {
-                return ActivityResult.Completed;
-            }
+            //var adjustPose = NestWorkflow.Config.CustomCompensationPose;
+            var adjustPose = NestWorkflow.LocalConfig.CustomCompensationPose;
 #if false
             // 这里可以强制写死调整的pose
             adjustPose = RDP.ProcessExtension.CreatePoseWithEuler(
@@ -4275,7 +4272,21 @@ namespace Robim.Execution.ProfileCutting
 #endif
             // 从调试工具参数中获取调整的pose
             var adjustPoseParam = activityContext.GetParam<RDP.Pose>("custom_compensation");
-            if (null != adjustPoseParam) adjustPose = adjustPoseParam;
+            adjustPose = adjustPoseParam ?? adjustPose;
+
+            if (null == adjustPose)
+            {
+                return ActivityResult.Completed;
+            }
+
+            var oldAdjustPose = NestWorkflow.LocalConfig.CustomCompensationPose;
+            if ((oldAdjustPose == null && adjustPose != null) || (oldAdjustPose != null && !oldAdjustPose.Equals(adjustPose)))
+            {
+                NestWorkflow.LocalConfig.CustomCompensationPose = adjustPose.Clone();
+                var saveRet = NestWorkflow.SaveLocalCfgToFile();
+                log.Info($"CustomCompensationPose发生变化，已保存LocalConfig。saveRet={saveRet}");
+            }
+
 
             if (null == adjustPose.Orientation)
                 adjustPose.Orientation = adjustPose.Euler.ToQuaternion();
