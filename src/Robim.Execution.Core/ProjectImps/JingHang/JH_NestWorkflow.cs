@@ -34,7 +34,7 @@ namespace Robim.Execution.ProfileCutting.JingHang
             log.Debug($"Start JH_GetIsPartProcessed({orderPartIdStr})");
             // 构建请求 URL
             string url = $"http://localhost:8081/web-cam/api/xn/notice/isPartProcessed?orderPartIdStr={orderPartIdStr}";
-            bool result = await HttpRequest<bool>(url, null);
+            bool result = await HttpPostRequest<bool>(url, null);
             log.Debug($"End JH_GetIsPartProcessed({orderPartIdStr}) = {result}");
             return result;
 

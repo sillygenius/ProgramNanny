@@ -220,6 +220,26 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
 
     #endregion  Constructor
 
+    /// <summary>
+    /// 查询是否零件已经加工过
+    /// </summary>
+    /// <param name="orderPartIdStr">orderPart的id</param>
+    /// <returns>返回是否零件已经加工过</returns>
+    public override async Task<bool> GetIsPartProcessed(string orderPartIdStr)
+    {
+        log.Debug($"Start WGQ_GetIsPartProcessed({orderPartIdStr})");
+
+        var recordedTime = CheckAndRecordIfFirstSeen(orderPartIdStr, "Dump/Execution/processed_part_records.txt");
+        if (recordedTime.HasValue)
+        {
+            this.LogError($"加工零件ID重复加载，Id={orderPartIdStr}, 首次记录时间={recordedTime:yyyy-MM-dd HH:mm:ss}。");
+            return true;
+        }
+
+        return false;
+
+    }
+
     #region EventHandler
 
     //int unloadPartIdx = -1;

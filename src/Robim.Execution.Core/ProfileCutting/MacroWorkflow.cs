@@ -2969,8 +2969,9 @@ namespace Robim.Execution.ProfileCutting
                 // 触发零件开始下料消息
                 NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Part, ProductionLineEvent.StartUnloading);
 
-
-            }
+                // 记录已经加工的零件信息，供切割查重使用
+                CheckAndRecordIfFirstSeen(Part?.Id, "Dump/Execution/processed_part_records.txt", true);
+            } 
 
             Macro macro = activityContext.Data;
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();

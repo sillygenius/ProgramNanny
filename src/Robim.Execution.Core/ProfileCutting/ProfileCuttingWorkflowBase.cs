@@ -194,14 +194,15 @@ namespace Robim.Execution.ProfileCutting
 
         /// <summary>
         /// 检查指定 key 是否已经记录过。
-        /// 如果未记录过，则记录当前时间并返回 null；
+        /// 如果未记录过，则可按参数决定是否记录当前时间；
         /// 如果已经记录过，则返回历史记录时间。
         /// </summary>
         /// <param name="key">唯一标识字符串</param>
         /// <param name="filePath">记录文件路径，默认 processed_records.txt</param>
+        /// <param name="shouldRecord">是否在未命中时写入记录。默认false（仅检查不记录）</param>
         /// <returns>
         /// 已记录过：返回历史记录时间；
-        /// 第一次出现：返回 null，并自动记录当前时间。
+        /// 未记录过：返回 null（若shouldRecord=true则会自动记录当前时间）。
         /// </returns>
         /// <remarks>
         /// 特性：
@@ -211,7 +212,7 @@ namespace Robim.Execution.ProfileCutting
         /// 4. 自动清理超过 keepDays 的历史记录。
         /// 5. 线程安全。
         /// </remarks>
-        public static DateTime? CheckAndRecordIfFirstSeen(string key, string filePath = "processed_records.txt")
+        public static DateTime? CheckAndRecordIfFirstSeen(string key, string filePath = "processed_records.txt", bool shouldRecord = false)
         {
             const int keepDays = 30;
 
@@ -281,6 +282,11 @@ namespace Robim.Execution.ProfileCutting
                 {
                     log.Warn($"找到[{key}]在{recordedTime}加工过， 如果需要清除记录，可以手工删除文件[{filePath}]");
                     return recordedTime;
+                }
+
+                if (!shouldRecord)
+                {
+                    return null;
                 }
 
                 var now = DateTime.Now;
