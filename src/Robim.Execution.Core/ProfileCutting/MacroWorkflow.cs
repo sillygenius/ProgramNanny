@@ -4176,7 +4176,7 @@ namespace Robim.Execution.ProfileCutting
             return proc;
         }
 
-        protected async Task<RDP.Process?> GetPlannedPtpProcess(RDP.ProcArmP2P targetP2p, RDP.JointState? startJoints = null, string procName = "")
+        protected async Task<RDP.Process?> GetPlannedPtpProcess(RDP.ProcArmP2P targetP2p, RDP.JointState? startJoints = null, string procName = "", bool disableStartJoints = false)
         {
             // 取当前机械臂位置
             var cut_robot = NestWorkflow.DeviceManager.GetDevice<Robim.Device.Robot.Robot>("robot");
@@ -4204,6 +4204,10 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             };
+            if (disableStartJoints)
+            {
+                proc.AddTag("DISABLE_START_JOINTS");
+            }
 
             RobotPlanner.SetPlanParamExtraBoxEnable(proc, false);
 
