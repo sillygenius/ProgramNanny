@@ -107,11 +107,11 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
     private void OnNestChanging(object? sender, EventArgs e)
     {
         // 保护性进行喷码完成状态推送
-        if (Nest != null)
-        {
-            NestWorkflow.State = ActivityState.AllCompleted;
-            NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
-        }
+        //if (Nest != null)
+        //{
+        //    NestWorkflow.State = ActivityState.AllCompleted;
+        //    NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
+        //}
     }
 
     private void OnNestChanged(object? sender, EventArgs e)
