@@ -42,6 +42,10 @@
     {
       "name": "ip_cutting_b",
       "value": "192.168.80.60"
+    },
+    {
+      "name": "trigger_state_change_when_nest_changing",
+      "value": "True"
     }
   ]
 }
