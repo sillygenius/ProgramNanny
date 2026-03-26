@@ -639,11 +639,11 @@ public partial class DebugWindow : Window
         {
             // 如果大于屏幕宽度，或第一次运行使用默认值，则应用默认宽度或屏幕宽度
             // 假设您希望默认窗口宽度最大不超过工作区域
-            newWidth = Math.Min(newWidth > 0 ? newWidth : 1100, workArea.Width);
+            newWidth = Math.Min(newWidth > 0 ? newWidth : 800, workArea.Width);
         }
         if (newHeight > workArea.Height || isFirstRun)
         {
-            newHeight = Math.Min(newHeight > 0 ? newHeight : 880, workArea.Height);
+            newHeight = Math.Min(newHeight > 0 ? newHeight : 450, workArea.Height);
         }
 
         this.Width = newWidth;

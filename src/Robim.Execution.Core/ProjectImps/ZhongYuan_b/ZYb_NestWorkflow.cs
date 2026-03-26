@@ -1,4 +1,4 @@
-﻿using Org.BouncyCastle.Ocsp;
+using Org.BouncyCastle.Ocsp;
 using Robim.Data.Process;
 using Robim.Data.Process.Cutting;
 using Robim.Device;
@@ -394,6 +394,11 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         }
 
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.跳过零件失败;
+                        break;
+                        case ZY_切割参数字节_Value.无ID拉取工单:
+                            log.Info($"无ID拉取工单(从WebCam拉取一个新的工单到切割位)。");
+                            var newNest = await OnProfileFeedAsync(true);
+                            status = newNest is not null ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.无ID拉取工单失败;
                         break;
                     default:
                         this.LogWarn($"不支持的切割命令参数:{param}({(int)param}).");
