@@ -222,9 +222,6 @@ namespace Robim.Execution.Test
                 });
             };
 
-            // 确保在初始化后立即加载上次保存的位置和大小
-            this.Loaded += DebugWindow_Loaded;
-
             // 在关闭时保存当前状态
             this.Closing += DebugWindow_Closing;
 

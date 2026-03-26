@@ -299,7 +299,7 @@ public partial class DebugWindow : Window
         if (!isDock)
         {
             gridMain.ColumnDefinitions[2].Width = new GridLength(0);
-            this.Width = winWidth;
+            this.Width = Math.Max(this.Width, winWidth);
 
             if(ConsoleHWnd != IntPtr.Zero)
             {
@@ -461,10 +461,17 @@ public partial class DebugWindow : Window
     }
 
     IntPtr hWnd = IntPtr.Zero;
+    bool _processExitSubscribed = false;
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         hWnd = new WindowInteropHelper(this).Handle;
         ConsoleHWnd = GetConsoleHWnd();
+
+        if (!_processExitSubscribed)
+        {
+            AppDomain.CurrentDomain.ProcessExit += CurrentDomain_ProcessExit;
+            _processExitSubscribed = true;
+        }
 
         //SetConsole();
         DockConsole(false);
@@ -632,11 +639,11 @@ public partial class DebugWindow : Window
         {
             // 如果大于屏幕宽度，或第一次运行使用默认值，则应用默认宽度或屏幕宽度
             // 假设您希望默认窗口宽度最大不超过工作区域
-            newWidth = Math.Min(newWidth > 0 ? newWidth : 800, workArea.Width);
+            newWidth = Math.Min(newWidth > 0 ? newWidth : 1100, workArea.Width);
         }
         if (newHeight > workArea.Height || isFirstRun)
         {
-            newHeight = Math.Min(newHeight > 0 ? newHeight : 450, workArea.Height);
+            newHeight = Math.Min(newHeight > 0 ? newHeight : 880, workArea.Height);
         }
 
         this.Width = newWidth;
@@ -667,7 +674,7 @@ public partial class DebugWindow : Window
 
         var consoleSize = Properties.Settings.Default.ConsoleSize;
         this.LogDebug($"Load Properties.Settings.Default.ConsoleSize={consoleSize}");
-        if (!consoleSize.IsEmpty)
+        if (!consoleSize.IsEmpty && consoleSize.Width > 0 && consoleSize.Height > 0)
         {
             SetConsoleSize(
                 (int)consoleSize.Width,
@@ -684,19 +691,19 @@ public partial class DebugWindow : Window
         //this.LogDebug($"end DebugWindow_SourceInitialized,_isLoaded={_isLoaded}");
     }
 
-    private void DebugWindow_Loaded(object sender, RoutedEventArgs e)
-    {
-        //this.LogDebug($"start DebugWindow_Loaded,_isLoaded={_isLoaded}");
-        CheckConsole();
+    //private void DebugWindow_Loaded(object sender, RoutedEventArgs e)
+    //{
+    //    //this.LogDebug($"start DebugWindow_Loaded,_isLoaded={_isLoaded}");
+    //    CheckConsole();
 
-        AppDomain.CurrentDomain.ProcessExit += CurrentDomain_ProcessExit;
+    //    AppDomain.CurrentDomain.ProcessExit += CurrentDomain_ProcessExit;
 
-        // 设置 Console (Dock/Undock 逻辑)
-        DockConsole(false);
+    //    // 设置 Console (Dock/Undock 逻辑)
+    //    DockConsole(false);
 
-        //this.LogDebug($"end DebugWindow_Loaded,_isLoaded={_isLoaded}");
+    //    //this.LogDebug($"end DebugWindow_Loaded,_isLoaded={_isLoaded}");
 
-    }
+    //}
 
 
     /// <summary>
