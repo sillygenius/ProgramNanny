@@ -30,6 +30,12 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
     readonly string NodeID_偏移量Z = "\"PLC-PC\".\"偏移量\".\"Z\"";
     readonly string NodeID_偏移量R = "\"PLC-PC\".\"偏移量\".\"R\"";
 
+    // 出库型材ID
+    // 矫直PLC状态字节
+    // 矫直型材ID
+    // 去底漆PLC状态字节
+    // 去底漆型材ID
+
     public enum 除底漆控制字节_Value
     {
         无请求 = 0,
@@ -38,6 +44,7 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
     public enum 除底漆参数字节_Value
     {
         查询偏移 = 1,
+        型材出库通知 = 2,
     };
     public enum 除底漆上位机状态字_Value
     {

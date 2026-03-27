@@ -201,7 +201,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             }
 
             上位机切割状态字节_Value status = 上位机切割状态字节_Value.状态正常;
-            if (ret.IsCompleted == false && param != ZY_切割参数字节_Value.机器人回维修位)
+            if (ret.IsCompleted == false 
+                && param != ZY_切割参数字节_Value.机器人回维修位
+                && param != ZY_切割参数字节_Value.无ID拉取工单)
             {
                 this.LogError(message: $"获取plcNestID={plcNestID}失败，无法加工。");
                 status = 上位机切割状态字节_Value.获取Nest信息失败;
