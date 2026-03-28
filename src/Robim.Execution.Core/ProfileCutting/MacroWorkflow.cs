@@ -4209,7 +4209,9 @@ namespace Robim.Execution.ProfileCutting
                 proc.AddTag("DISABLE_START_JOINTS");
             }
 
-            RobotPlanner.SetPlanParamExtraBoxEnable(proc, false);
+            // 2026-03-28 规划要求启用ExtraBoxEnable
+            // https://applink.feishu.cn/client/message/link/open?token=AmfNcnjWgcACacdoWRJAjM8%3D
+            RobotPlanner.SetPlanParamExtraBoxEnable(proc, true);
 
             RDP.Workpiece workpiece = null;
             if (NestWorkflow.Nest != null)
