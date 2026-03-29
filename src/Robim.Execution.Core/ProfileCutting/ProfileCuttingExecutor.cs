@@ -388,12 +388,12 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="nest"></param>
         /// <returns></returns>
-        public ActionResult WritePlcNestInfo(Robim.Data.Process.Cutting.Nest nest)
+        public ActionResult WritePlcNestInfo(Robim.Data.Process.Cutting.Nest nest, Robim.Data.Process.Cutting.ProcessType? processType = null)
         {
             Robim.Device.PLC.ProfilePLC plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
             try
             {
-                if (!plc.WriteNestInfo(nest))
+                if (!plc.WriteNestInfo(nest, processType))
                     return ResultError;
             }
             catch (Exception e)

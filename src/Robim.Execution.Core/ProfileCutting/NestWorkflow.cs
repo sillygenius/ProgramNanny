@@ -1349,16 +1349,18 @@ namespace Robim.Execution.ProfileCutting
             MachineEventHandler.OnMachineNotifications(MachineNotifications.Unkown, "nestID", 0, 0, "");
         }
 
-        //public async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
-        //{
-        //    this.LogDebug("Start WritePlcNestInfo.");
+        public async Task<ActivityResult> WritePlcNestInfoAsync(NestContext activityContext)
+        {
+            this.LogDebug("Start WritePlcNestInfo(Cutting).");
 
-        //    var ret = await Task.Run(() => Executor.WritePlcNestInfo(Nest));
+            // 生成一个新的Nest数据，把零件长度信息和余料信息写入
+            var writeNest = GetNestInfoToPlc(activityContext.Data);
+            var ret = await Task.Run(() => Executor.WritePlcNestInfo(writeNest, ProcessType.Cutting));
 
-        //    this.LogDebug("End WritePlcNestInfo.");
+            this.LogDebug("End WritePlcNestInfo(Cutting).");
 
-        //    return ToActivityResult(ret);
-        //}
+            return ToActivityResult(ret);
+        }
 
         public async Task<string> WriteBlankingPartData(Dictionary<string, object> inputValues)
         {
@@ -1874,16 +1876,17 @@ namespace Robim.Execution.ProfileCutting
                         this.LogError($"切割工位型材ID为空，无法继续。");
                     }
 
-                    if (ShouldWriteCutInfo)
+                    // 模拟拉工单总是会写入PLC
+                    //if (ShouldWriteCutInfo)
                     {
                         nestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
                         this.LogInfo($"当前PLC的切割工位型材ID={nestID}");
                         this.LogInfo($"写入PLC的切割工位型材ID={newNest?.Id}");
+                        plc.WriteCutNestInfo(newNest, CurPartIndex);
+
                         await plc.WriteValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, newNest?.Id, true);
                         var writeNestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
                         this.LogInfo($"读取写入后PLC的切割工位型材ID={writeNestID}");
-
-                        plc.WriteCutNestInfo(newNest, CurPartIndex);
                     }
                     return newNest;
                 }

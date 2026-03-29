@@ -403,7 +403,7 @@ namespace Robim.Execution.Test
                         this.LogError($"这不是中远B的项目！");
                         return;
                     }
-                    activityResult = await ZYbNestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.Context);
+                    activityResult = await ZYbNestWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.Context);
                     action = ProfileCutting.Actions.PushToCuttingPosition;
                     break;
                 case "推料后压辊":
@@ -895,7 +895,72 @@ namespace Robim.Execution.Test
         private async void OnButtonWritePlcNestInfo(object sender, RoutedEventArgs e)
         {
             this.LogInfo($"点击[下发工件信息]按钮。");
-            await NestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.NestSprayWorkflow.Context);
+            var cbSpray = new System.Windows.Controls.CheckBox { Content = "喷码", IsChecked = true, Margin = new Thickness(0, 0, 0, 6) };
+            var cbCut = new System.Windows.Controls.CheckBox { Content = "切割", Margin = new Thickness(0, 0, 0, 6) };
+
+            var btnOk = new Button { Content = "确定", Width = 70, Margin = new Thickness(0, 0, 6, 0) };
+            var btnCancel = new Button { Content = "取消", Width = 70 };
+
+            var buttonPanel = new StackPanel
+            {
+                Orientation = System.Windows.Controls.Orientation.Horizontal,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Right
+            };
+            buttonPanel.Children.Add(btnOk);
+            buttonPanel.Children.Add(btnCancel);
+
+            var contentPanel = new StackPanel { Margin = new Thickness(12) };
+            contentPanel.Children.Add(new TextBlock { Text = "请选择下发目标：", Margin = new Thickness(0, 0, 0, 8) });
+            contentPanel.Children.Add(cbSpray);
+            contentPanel.Children.Add(cbCut);
+            contentPanel.Children.Add(buttonPanel);
+
+            var dialog = new Window
+            {
+                Title = "下发工件信息",
+                Owner = this,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                ResizeMode = ResizeMode.NoResize,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                WindowStyle = WindowStyle.ToolWindow,
+                Content = contentPanel
+            };
+
+            btnOk.Click += (_, __) =>
+            {
+                dialog.DialogResult = true;
+                dialog.Close();
+            };
+            btnCancel.Click += (_, __) =>
+            {
+                dialog.DialogResult = false;
+                dialog.Close();
+            };
+
+            if (dialog.ShowDialog() != true)
+            {
+                return;
+            }
+
+            bool writeSpray = cbSpray.IsChecked == true;
+            bool writeCut = cbCut.IsChecked == true;
+
+            if (!writeSpray && !writeCut)
+            {
+                this.LogInfo("下发工件信息：未选择目标（喷码/切割）。");
+                MessageBox.Show("请至少选择一个下发目标（喷码或切割）。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (writeSpray)
+            {
+                await NestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.NestSprayWorkflow.Context);
+            }
+
+            if (writeCut)
+            {
+                await NestWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.Context);
+            }
         }
         private async void OnButtonWritePlcUnloadPartInfo(object sender, RoutedEventArgs e)
         {
@@ -989,7 +1054,7 @@ namespace Robim.Execution.Test
         {
             if (NestWorkflow.Instance is Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow zybNestWorkflow)
             {
-                await zybNestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.Context);
+                await zybNestWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.Context);
             }
 
             this.LogInfo($"点击[切割当前宏]按钮。");
@@ -1024,7 +1089,7 @@ namespace Robim.Execution.Test
 
             if (NestWorkflow.Instance is Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow zybNestWorkflow)
             {
-                await zybNestWorkflow.NestSprayWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.Context);
+                await zybNestWorkflow.WritePlcNestInfoAsync((NestContext)NestWorkflow.Context);
             }
 
             if (NestWorkflow.PartWorkflow.State == ActivityState.AllCompleted)
