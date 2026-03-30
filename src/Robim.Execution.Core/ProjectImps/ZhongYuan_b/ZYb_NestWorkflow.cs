@@ -165,6 +165,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 //ZY_切割参数字节_Value.小车推料,
                 ZY_切割参数字节_Value.夹料小车回原点,
                 ZY_切割参数字节_Value.机器人无料回HOME,
+                ZY_切割参数字节_Value.无ID拉取工单,
             };
 
             if (noNeedVerifyNest.Contains(param))

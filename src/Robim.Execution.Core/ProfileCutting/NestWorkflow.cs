@@ -1357,6 +1357,13 @@ namespace Robim.Execution.ProfileCutting
             var writeNest = GetNestInfoToPlc(activityContext.Data);
             var ret = await Task.Run(() => Executor.WritePlcNestInfo(writeNest, ProcessType.Cutting));
 
+            //string cuttingId = "\"PLC-PC\".\"切割型材信息\".\"型材ID\"";
+            // TODO: 如果不写全路径，会发生整个型材结构只有型材ID写不进去的诡异现象，日后再具体排查
+            string cuttingId = "ns=3;s=\"DB720_OPC_UA_IF\".\"PLC-PC\".\"切割型材信息\".\"型材ID\"";
+            var plc = Executor.PLC;
+            bool bret = await plc.WriteValueAsync(cuttingId, Nest.Id, false);
+            log.Info($"写{cuttingId} = {Nest.Id}， {bret}");
+
             this.LogDebug("End WritePlcNestInfo(Cutting).");
 
             return ToActivityResult(ret);
@@ -1882,11 +1889,13 @@ namespace Robim.Execution.ProfileCutting
                         nestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
                         this.LogInfo($"当前PLC的切割工位型材ID={nestID}");
                         this.LogInfo($"写入PLC的切割工位型材ID={newNest?.Id}");
-                        plc.WriteCutNestInfo(newNest, CurPartIndex);
+                        //plc.WriteCutNestInfo(newNest, CurPartIndex);
+                        this.Nest = newNest;
+                        await WritePlcNestInfoAsync((NestContext)Context);
 
-                        await plc.WriteValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, newNest?.Id, true);
-                        var writeNestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
-                        this.LogInfo($"读取写入后PLC的切割工位型材ID={writeNestID}");
+                    //    await plc.WriteValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, newNest?.Id, true);
+                    //    var writeNestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                    //    this.LogInfo($"读取写入后PLC的切割工位型材ID={writeNestID}");
                     }
                     return newNest;
                 }
