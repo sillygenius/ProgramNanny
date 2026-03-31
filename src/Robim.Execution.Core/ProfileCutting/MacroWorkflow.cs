@@ -5492,6 +5492,36 @@ namespace Robim.Execution.ProfileCutting
                 }
             }
 
+            // 型材第一个宏（型材左）
+            if (macroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.First))
+            {
+                macroTypeStr = "型材第一个宏_" + macroTypeStr;
+                var deltaX = compensationParam.CompensationLocation.ProfileLeftMacroXOffset;
+                var deltaY = compensationParam.CompensationLocation.ProfileLeftMacroYOffset;
+                var deltaZ = compensationParam.CompensationLocation.ProfileLeftMacroZOffset;
+                offsetX += deltaX;
+                offsetY += deltaY;
+                offsetZ += deltaZ;
+                if (Math.Abs(deltaX) > 0.000001f && Math.Abs(deltaY) > 0.000001f && Math.Abs(deltaZ) > 0.000001f)
+                {
+                    log.Info($"型材第一个宏，应用ProfileLeftMacro补偿，offsetX={deltaX:F2}, offsetY={deltaY:F2}, offsetZ={deltaZ:F2}");
+                }
+            }
+            else if (macroPosition.HasFlag(WorkflowConfig.Types.MacroPosition.Last))
+            {
+                macroTypeStr = "型材最后一个宏_" + macroTypeStr;
+                var deltaX = compensationParam.CompensationLocation.ProfileRightMacroXOffset;
+                var deltaY = compensationParam.CompensationLocation.ProfileRightMacroYOffset;
+                var deltaZ = compensationParam.CompensationLocation.ProfileRightMacroZOffset;
+                offsetX += deltaX;
+                offsetY += deltaY;
+                offsetZ += deltaZ;
+                if (Math.Abs(deltaX) > 0.000001f && Math.Abs(deltaY) > 0.000001f && Math.Abs(deltaZ) > 0.000001f)
+                {
+                    log.Info($"型材最后一个宏，叠加ProfileRightMacro补偿，offsetX={deltaX:F2}, offsetY={deltaY:F2}, offsetZ={deltaZ:F2}");
+                }
+            }
+
             this.LogInfo($"按照类型【{macroTypeStr}】坡口【{bevelType}】补偿：x={offsetX:F2}, y={offsetY:F2},z={offsetZ:F2}");
             DumpMsg(process, $"BeforeApplyPositionCompensation.json", true);
             ApplyPositionCompensation(process, offsetX, offsetY, offsetZ, true);

@@ -30,6 +30,23 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
     readonly string NodeID_偏移量Z = "\"PLC-PC\".\"偏移量\".\"Z\"";
     readonly string NodeID_偏移量R = "\"PLC-PC\".\"偏移量\".\"R\"";
 
+    //    "PLC-PC"."流程上报控制字节"
+    //"PLC-PC"."流程上报上位机状态字节"
+    //"PLC-PC"."流程上报参数字节"
+    //"PLC-PC"."出库型材ID"
+    //    "PLC-PC"."矫直PLC状态字节"
+    //"PLC-PC"."矫直型材ID"
+    //"PLC-PC"."去底漆PLC状态字节"
+    //"PLC-PC"."去底漆型材ID"
+    readonly string NodeID_流程上报控制字节 = "\"PLC-PC\".\"流程上报控制字节\"";
+    readonly string NodeID_流程上报上位机状态字节 = "\"PLC-PC\".\"流程上报上位机状态字节\"";
+    readonly string NodeID_流程上报参数字节 = "\"PLC-PC\".\"流程上报参数字节\"";
+    readonly string NodeID_出库型材ID = "\"PLC-PC\".\"出库型材ID\"";
+    readonly string NodeID_矫直PLC状态字节 = "\"PLC-PC\".\"矫直PLC状态字节\"";
+    readonly string NodeID_矫直型材ID = "\"PLC-PC\".\"矫直型材ID\"";
+    readonly string NodeID_去底漆PLC状态字节 = "\"PLC-PC\".\"去底漆PLC状态字节\"";
+    readonly string NodeID_去底漆型材ID = "\"PLC-PC\".\"去底漆型材ID\"";
+
     // 出库型材ID
     // 矫直PLC状态字节
     // 矫直型材ID
@@ -62,6 +79,7 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
 
 
     protected Robim.Device.PLC.PlcHostService PrimerRemovalService = new Robim.Device.PLC.PlcHostService();
+    protected Robim.Device.PLC.PlcHostService StatusNotificationService = new Robim.Device.PLC.PlcHostService();
 
 
     /// <summary>
@@ -118,6 +136,9 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
             // 初始化plc服务
             var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>("PrimerRemovalPLC");
             PrimerRemovalService.Init(NodeID_除底漆控制字节, NodeID_除底漆上位机状态字节, plc, OnPrimerRemovalCmd, OnBeforePrimerRemovalAck);
+
+            // 消息服务
+            //StatusNotificationService.Init(NodeID_流程上报控制字节, NodeID_流程上报上位机状态字节, plc, OnStatusNotificationCmd);
         }
         return base.Init(productionLineInfo);
     }
@@ -361,6 +382,32 @@ public class NestWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkf
             status = 除底漆上位机状态字_Value.参数不支持;
             return (int)status;
         }
+
+        return (int)status;
+    }
+
+
+
+    /// <summary>
+    /// 流程通知命令处理
+    /// </summary>
+    /// <param name="cmd"></param>
+    /// <returns></returns>
+    protected async Task<int> OnStatusNotificationCmd(int cmd)
+    {
+        log.Info($"OnStatusNotificationCmd 流程通知:开始");
+        byte param = _primerRemovalParam;
+
+        通用状态字节_Value status = 通用状态字节_Value.状态正常;
+        ActivityResult ret = ActivityResult.Completed;
+
+
+        
+
+
+
+
+        log.Info($"OnStatusNotificationCmd 流程通知:结束");
 
         return (int)status;
     }
