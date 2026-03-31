@@ -5502,7 +5502,7 @@ namespace Robim.Execution.ProfileCutting
                 offsetX += deltaX;
                 offsetY += deltaY;
                 offsetZ += deltaZ;
-                if (Math.Abs(deltaX) > 0.000001f && Math.Abs(deltaY) > 0.000001f && Math.Abs(deltaZ) > 0.000001f)
+                if (Math.Abs(deltaX) > 0.000001f || Math.Abs(deltaY) > 0.000001f || Math.Abs(deltaZ) > 0.000001f)
                 {
                     log.Info($"型材第一个宏，应用ProfileLeftMacro补偿，offsetX={deltaX:F2}, offsetY={deltaY:F2}, offsetZ={deltaZ:F2}");
                 }
@@ -5516,7 +5516,7 @@ namespace Robim.Execution.ProfileCutting
                 offsetX += deltaX;
                 offsetY += deltaY;
                 offsetZ += deltaZ;
-                if (Math.Abs(deltaX) > 0.000001f && Math.Abs(deltaY) > 0.000001f && Math.Abs(deltaZ) > 0.000001f)
+                if (Math.Abs(deltaX) > 0.000001f || Math.Abs(deltaY) > 0.000001f || Math.Abs(deltaZ) > 0.000001f)
                 {
                     log.Info($"型材最后一个宏，叠加ProfileRightMacro补偿，offsetX={deltaX:F2}, offsetY={deltaY:F2}, offsetZ={deltaZ:F2}");
                 }
