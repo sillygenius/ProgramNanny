@@ -1454,7 +1454,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
             log.Warn($"零件{part.SerialNumber}流向为空，强制设置为LW");
         }
         //string txt2 = $"{workingLacation}-{certificate}/{part.Quality}";
-        string txt2 = $"{workingLacation}";
+        string txt2 = $"{part.Quality}";
 
         //string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
         if (part.ActualLength > 0)
