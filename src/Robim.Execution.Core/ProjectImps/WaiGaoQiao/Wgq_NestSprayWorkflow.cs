@@ -1457,6 +1457,8 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         string txt2 = $"{workingLacation}";
 
         //string txt3 = $"{Nest?.Profile.ParamB}x{Nest?.Profile.ParamA}x{Nest?.Profile.ParamC}x{Nest?.Profile.ParamD}x{part.MLength}";
+        if (part.ActualLength > 0)
+            part.Length = part.ActualLength;
         string txt3 = $"{Nest?.Profile.Dimension}x{part.Length}";
         string txt4 = $"{Nest?.SteelNumber}";
         txt4 = txt4 == "" ? "000" : $"{Nest?.SteelNumber}";
