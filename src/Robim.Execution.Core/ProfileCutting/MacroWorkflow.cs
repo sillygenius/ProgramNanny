@@ -2149,9 +2149,13 @@ namespace Robim.Execution.ProfileCutting
         /// <param name="nest"></param>
         /// <param name="macro"></param>
         /// <param name="cutIdx">表示从第几刀开始，默认为第0刀</param>
+        /// <param name="enableFlyingStart">是否使用飞行起弧</param>
         /// <returns></returns>
         public Robim.Data.Process.Process GetCuttingProcess(Nest nest, Macro macro, int cutIdx = 0)
         {
+            bool enableFlyingStart = NestWorkflow.EnableFlyingStart;
+            MakeTestFlyStartProcess(macro.PlannedProcess);
+
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_CUT";
@@ -2272,7 +2276,7 @@ namespace Robim.Execution.ProfileCutting
                                         }
                                     }
                                 }
-                                else if(curtCutIsCoord != true)
+                                else if (curtCutIsCoord != true)
                                 {
 
                                     double firstExtAxisVal = armExecutionData.TargetPoint.First().ExternalAxis[0];
@@ -2511,7 +2515,7 @@ namespace Robim.Execution.ProfileCutting
                                         // https://applink.feishu.cn/client/message/link/open?token=Ami6T100CYABabfDwG3CTOA%3D
                                         if (isCoordinateCut)
                                         {
-                                            log.Warn($"零件[{PartIndex+1}]宏[{MacroIndex+1}]第[{cutIdx+1}]刀为联动切割，不差插入推料后压辊控制。");
+                                            log.Warn($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]第[{cutIdx + 1}]刀为联动切割，不差插入推料后压辊控制。");
                                         }
                                         else
                                         {
@@ -2584,14 +2588,34 @@ namespace Robim.Execution.ProfileCutting
                         }
                     }
                     //else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation && fabProcess.ToolOperation.Name == "Open_Cutting")
-                    else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation && fabProcess.ToolOperation.Value == 1)
+                    else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation
+                        //&& fabProcess.ToolOperation.Value == 1
+                        && fabProcess.ToolOperation.Name == "Open_Cutting") 
                     {
-                        scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(151, cutIdx));
+                        if (fabProcess.ToolOperation.Value == 1)
+                        {
+                            if (!enableFlyingStart)// 不使用飞行起弧时，插入开弧指令
+                            {
+                                scriptProcess.AddCustomCommand("CALL A_OPEN_CUTTING");
+                            }
+                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(151, cutIdx));
+                        }
+                        else
+                        {
+                            scriptProcess.AddCustomCommand("CALL A_CLOSE_CUTTING");
+                        }
                     }
+
+                    // 处理飞行起弧
+                    ProcessFlyStart(oneCutGroupProcess, fabProcess, cutIdx, scriptProcess, enableFlyingStart);
+
+
                     if (oneCutGroupProcess.ProcessSequence.Name.Contains("RP_GO_HOME"))
                     {
 
                     }
+
+
                     scriptProcess.ProcessSequence.ProcessList.Add(fabProcess);
                 }
             }
@@ -2678,7 +2702,139 @@ namespace Robim.Execution.ProfileCutting
             //scriptProcess.SetParam("group_mask", groupMask);
             scriptProcess.Paramters.Add(new RDC.Parameter() { Name = "group_mask", Value = groupMask });
             DumpMsg(scriptProcess, $"cut_script_process_{macro.Id}.json", true);
+            scriptProcess.SetParam("low_speed", 0.5);
             return scriptProcess;
+        }
+
+        void ProcessFlyStart(RDP.Process oneCutGroupProcess, RDP.Process fabProcess, int cutIdx, RDP.Process scriptProcess, bool enableFlyingStart = false)
+        {
+            if (!enableFlyingStart)
+            {
+                fabProcess.RemoveTag("fly_start_slow_point");
+                return;
+            }
+            else
+            {
+                if (oneCutGroupProcess.GetParam<bool>("IsFlyArc") == true)
+                {
+                    var slow_speed_ratio = oneCutGroupProcess.GetParam<double>("slow_speed_ratio", 0.5);
+                    if (fabProcess.HasTag("Lead_On"))
+                    {
+                        fabProcess.AddTag("fly_start_slow_point");
+                        fabProcess.SetParam("slow_speed_ratio", slow_speed_ratio);
+                    }
+                }
+            }
+
+            if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation
+                && fabProcess.ToolOperation.Value == 1
+                && fabProcess.ToolOperation.Name == "FlyArc")
+            {
+                scriptProcess.AddCustomCommand("--ch:调用飞行切割起弧子程序");
+                scriptProcess.AddCustomCommand("CALL A_OPEN_CUTTING_FIYING");
+                scriptProcess.AddProc(RDP.ProcessExtension.CreateProcSetVar(151, cutIdx));
+                scriptProcess.AddCustomCommand("IF(R[127] = 1) THEN");  // 引导弧失败标志
+                scriptProcess.AddCustomCommand("R[160] = 10");  // 上位机全局功能码
+                scriptProcess.AddCustomCommand("JMP LBL[1]");
+                scriptProcess.AddCustomCommand("ENDIF");
+            }
+
+            if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ArmExecutePlan)
+            {
+                foreach (var armExecutionData in fabProcess.ArmExecutePlan.ArmExecutionData)
+                {
+                    if (armExecutionData.Type == ArmExecutionData.Types.Type.Line)
+                    {
+                        //飞行起弧，插入开弧指令
+                    }
+                }
+            }
+        }
+
+        RDP.Process MakeTestFlyStartProcess(RDP.Process proc)
+        {
+            //DumpHelper.DumpMsg()
+            DumpHelper.DumpMsg(Macro.Process, $"Process_{PartIndex + 1}_{MacroIndex + 1}.json", false);
+            DumpHelper.DumpMsg(Macro.PlannedProcess, $"PlannedProcess_{PartIndex + 1}_{MacroIndex + 1}.json", false);
+            DumpHelper.DumpMsg(Macro.AdjustedProcess, $"AdjustedProcess_{PartIndex + 1}_{MacroIndex + 1}.json", false);
+            return proc;
+
+            var proc1 = proc.ProcessSequence.ProcessList[0];
+
+
+            for (int i = 0; i < proc1.ProcessSequence.ProcessList.Count; i++)
+            {
+                var subProc = proc1.ProcessSequence.ProcessList[i];
+
+                //if(subProc.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan)
+                
+
+                if (0 == i)
+                {
+                    var armExes = subProc?.ArmExecutePlan?.ArmExecutionData;
+                    // 第一段是安全线
+                    subProc?.AddTag("Safe");
+                    for (int j = 0; j < armExes?.Count; j++)
+                    {
+                        var armExe = armExes[i];
+                    }
+                }
+
+                // Open_Cutting
+                if (1 == i)
+                {
+                }
+                if (2 == i)
+                {
+                    // 第2段是引弧
+                    subProc?.AddTag("Lead");
+                    var armExes = subProc?.ArmExecutePlan?.ArmExecutionData;
+
+                    var armExe1 = armExes[0];
+                    var armExe2 = armExe1.Clone();
+
+                }
+                if (3 == i)
+                {
+                    // 第2段是引弧
+                    subProc?.AddTag("Slow");
+                    var armExes = subProc?.ArmExecutePlan?.ArmExecutionData;
+                    var armExe1 = armExes[0];
+                    if (false)
+                    {
+                        var armExe2 = armExe1.Clone();
+                        var removeCount = Math.Min(3, armExe1.TargetPoint.Count);
+                        for (int k = 0; k < removeCount; k++)
+                        {
+                            armExe1.TargetPoint.RemoveAt(0);
+                        }
+                        var keep = armExe2.TargetPoint.Take(3).Select(p => p.Clone()).ToList();
+                        armExe2.TargetPoint.Clear();
+                        armExe2.TargetPoint.Add(keep);
+
+                        // 包装成新的Process
+                        var newProc = new RDP.Process
+                        {
+                            ArmExecutePlan = new ProcArmExecutePlan()
+                        };
+                        newProc.ArmExecutePlan.ArmExecutionData.Add(armExe2);
+
+                        // 如需继承tag可加
+                        newProc.Tags.AddRange(subProc.Tags);
+
+                        // 插入到subProc前面
+                        proc1.ProcessSequence.ProcessList.Insert(i, newProc);
+
+                        // 跳过刚插入的newProc，继续处理原subProc
+                        i++;
+                    }
+                }
+
+
+
+            }
+
+            return proc;
         }
 
         /// <summary>

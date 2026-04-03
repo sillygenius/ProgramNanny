@@ -200,6 +200,11 @@
                                   IsChecked="{Binding Path=NestWorkflow.IsCheckPartDuplicate, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
                                   Checked="cbCheckPartDuplicateChanged"
                                   Unchecked="cbCheckPartDuplicateChanged">是否零件查重</CheckBox>
+                        <CheckBox x:Name="cbEnableFlyingStart"
+                                  Margin="0,3,0,0"
+                                  Background="Khaki"
+                                  Checked="cbEnableFlyingStartChanged"
+                                  Unchecked="cbEnableFlyingStartChanged">启用飞行起弧</CheckBox>
                         <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>
                         <TextBlock x:Name="TextValue"></TextBlock>
                         <Button Click="OnButtonTest_Click" Margin="2">临时测试</Button>

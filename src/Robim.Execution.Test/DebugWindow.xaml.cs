@@ -140,6 +140,8 @@ namespace Robim.Execution.Test
 
             UpdateIconForSprayConfig(txtConfigName.Text);
 
+            cbEnableFlyingStart.IsChecked = NestWorkflow.EnableFlyingStart;
+
             NestWorkflow.NestChanged += (object? sender, EventArgs e) =>
             {
                 Dispatcher.Invoke(() =>
@@ -1049,6 +1051,12 @@ namespace Robim.Execution.Test
         {
             NestWorkflow.IsCheckPartDuplicate = cbCheckPartDuplicate.IsChecked == true;
             this.LogInfo($"是否零件查重：NestWorkflow.IsCheckPartDuplicate={NestWorkflow.IsCheckPartDuplicate}");
+        }
+
+        private void cbEnableFlyingStartChanged(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.EnableFlyingStart = cbEnableFlyingStart.IsChecked == true;
+            this.LogInfo($"是否启用飞行起弧：NestWorkflow.EnableFlyingStart={NestWorkflow.EnableFlyingStart}");
         }
 
         private void cbDisablePlcOrderIdValidationChanged(object sender, RoutedEventArgs e)

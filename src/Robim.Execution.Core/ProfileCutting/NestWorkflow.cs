@@ -178,6 +178,11 @@ namespace Robim.Execution.ProfileCutting
         public bool IsCheckPartDuplicate { get; set; } = true;
 
         /// <summary>
+        /// 是否启用飞行起弧
+        /// </summary>
+        public bool EnableFlyingStart { get; set; } = false;
+
+        /// <summary>
         /// 当前加工的Nest
         /// </summary>
         public override Nest? Nest
