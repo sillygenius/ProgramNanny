@@ -218,6 +218,21 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 {
                     case ZY_切割参数字节_Value.切割当前宏:
                         this.LogInfo($"执行正常切割零件[{partIdx}]宏[{macroIdx}]。");
+                        if(CurMacro?.Tags.Contains("need_plan_to_start") == true)
+                        {
+                            this.LogInfo($"当前宏有need_plan_to_start标签，先规划走到宏的起始点。");
+                            ret = await MacroWorkflow.RunAsync(Actions.MoveToStartPoint);
+                            bret = await WaitForRobotFinish(ret, false);
+                            if (!bret)
+                            {
+                                log.Error($"零件[{partIdx}]宏[{macroIdx}]规划走到宏的起始点失败。");
+                                status = 上位机切割状态字节_Value.切割当前宏失败;
+                                break;
+                            }
+                            CurMacro?.Tags.Remove("need_plan_to_start");
+                            log.Info($"规划走到宏的起始点成功，现在执行切割 ...");
+                        }
+
                         ret = await ProcessMacroWithRetry(partIdx - 1, macroIdx - 1);
                         bret = await WaitForRobotFinish(ret, false);
                         status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.切割当前宏失败;
@@ -242,21 +257,29 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.重复切割当前宏失败;
                         break;
                     case ZY_切割参数字节_Value.跳过切割当前宏:
-                        this.LogWarn($"跳过切割当前宏。移动到当前宏的最后一个点。");
-                        //MacroWorkflow.Initialize();
-                        ret = await MacroWorkflow.RunAsync(Actions.MoveToEndPoint);
+                        //this.LogWarn($"跳过切割当前宏。移动到当前宏的最后一个点。");
+                        ////MacroWorkflow.Initialize();
+                        //ret = await MacroWorkflow.RunAsync(Actions.MoveToEndPoint);
+                        this.LogInfo($"跳过切割当前宏, 执行回home点。");
+                        ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
                         bret = await WaitForRobotFinish(ret, false);
                         status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.跳过切割当前宏失败;
-                        if(bret)
+                        if (NextMacro != null)
                         {
-                            if(IsLastMacro)
-                            {
-                                log.Info($"这是最后一个宏被跳过了，开始执行回home。");
-                                ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
-                                bret = await WaitForRobotFinish(ret, false);
-                                status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.机器人回HOME失败;
-                            }
+                            NextMacro?.Tags.Add("need_plan_to_start");
+                            log.Info($"下一个宏增加need_plan_to_start标签");
                         }
+
+                        //if(bret)
+                        //{
+                        //    if(IsLastMacro)
+                        //    {
+                        //        log.Info($"这是最后一个宏被跳过了，开始执行回home。");
+                        //        ret = await MacroWorkflow.RunAsync(Actions.MoveToHomePosition);
+                        //        bret = await WaitForRobotFinish(ret, false);
+                        //        status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.机器人回HOME失败;
+                        //    }
+                        //}
                         break;
                     case ZY_切割参数字节_Value.跳点切割:
                         this.LogWarn($"跳点切割指令。");
