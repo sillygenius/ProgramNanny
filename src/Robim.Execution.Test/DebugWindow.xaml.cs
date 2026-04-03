@@ -466,7 +466,14 @@ namespace Robim.Execution.Test
                 // 此处不等待，不然停止按钮按不了了
                 //activityResult = await MacroWorkflow.RunAsync(action);
                 context.SetParam("is_manual_action", true);
-                await MacroWorkflow.RunAsync(action, context);
+                try
+                {
+                    await MacroWorkflow.RunAsync(action, context);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"发生异常:{ex.Message}, {ex.InnerException?.Message}");
+                }
             }
         }
 
@@ -1481,7 +1488,7 @@ namespace Robim.Execution.Test
             popupCustomCompensation.IsOpen = false;
             var action = ProfileCutting.Actions.CustomCompensation;
             var caption = "自定义补偿";
-            if (MacroWorkflow.Macro.Tags.HasTag(action.ToString()))
+            if (MacroWorkflow.Macro?.Tags.HasTag(action.ToString()) == true)
             {
                 if (MessageBox.Show($"当前宏已经执行过动作【{caption}】[{action}]，需要重执行吗？\n补偿操作会叠加补偿请慎用！\n也可以通过【复位】按钮复位后再进行重新补偿。",
                         "提示", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
