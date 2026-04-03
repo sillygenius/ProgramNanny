@@ -418,7 +418,7 @@ namespace Robim.Execution.Test
                     {
                         NestWorkflow.LocalConfig.CustomCompensationPose = Robim.Data.Process.ProcessExtension.CreatePoseWithEuler(0, 0, 0, 0, 0, 0);
                     }
-                    customCompensationPose.PoseData = NestWorkflow.LocalConfig.CustomCompensationPose;
+                    customCompensationPose.PoseData = NestWorkflow.LocalConfig.CustomCompensationPose.Clone();
                     //MacroWorkflow.Context.SetParam("custom_compensation", customCompensationPose.PoseData);
                     popupCustomCompensation.IsOpen = true;
                     break;
