@@ -1,4 +1,6 @@
-﻿using Google.Protobuf.WellKnownTypes;
+using Assimp.Configs;
+using Google.Protobuf.WellKnownTypes;
+using NPOI.SS.Formula.Functions;
 using Robim.Data;
 using Robim.Data.Process;
 using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
@@ -98,7 +100,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <returns>返回第一刀的靠近</returns>
-        public static Robim.Data.Process.Process GetApproachArmProcess(Robim.Data.Process.Process process)
+        public static Robim.Data.Process.Process GetApproachArmProcess_old(Robim.Data.Process.Process process)
         {
             Robim.Data.Process.Process approachScriptProcess = new Data.Process.Process();
             approachScriptProcess.ProcessSequence = new ProcessSequence();
@@ -181,6 +183,122 @@ namespace Robim.Execution.ProfileCutting
             }
             return approachScriptProcess;
         }
+
+        /// <summary>
+        /// 从macro的process中提取出靠近步骤的Process
+        /// </summary>
+        /// <param name="process"></param>
+        /// <returns>返回第一刀的靠近</returns>
+        public static Robim.Data.Process.Process GetApproachArmProcess(Robim.Data.Process.Process process, bool enableFlyingStart = false)
+        {
+            Robim.Data.Process.Process approachScriptProcess = new Data.Process.Process();
+            approachScriptProcess.ProcessSequence = new ProcessSequence();
+            Robim.Data.Process.Process macroProcess = process;
+            if (macroProcess.ProcessSequence.ProcessList.Count == 0)
+            {
+                return approachScriptProcess;
+            }
+
+            //只取第一刀
+            var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[0];
+            //第1段
+            Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
+            //第二个索引是靠近
+            if (armExecutionData.Count < 2)
+            {
+                throw new Exception($"未匹配到靠近对应的规划数据，MacroId:{macroProcess.ProcessSequence.FabName}");
+            }
+            //推料,第1段的第一个ptp
+            ArmExecutionData pushArmExecutionData = armExecutionData[0];
+            //靠近，第1段的第2个line
+            ArmExecutionData approchArmExecutionData = armExecutionData[1];
+
+            void setExtAxisVal(IList<ArmExecutionData> exeDataList, double extVal)
+            {
+                //最后一个PTP
+                TargetPoint lastPtpPoint = null;
+                foreach (ArmExecutionData approchData in exeDataList)
+                {
+                    if (approchData.Type == ArmExecutionData.Types.Type.Ptp)
+                    {
+                        foreach (var tp in approchData.TargetPoint)
+                        {
+                            tp.ExternalAxis[0] = extVal;
+                            //默认给100
+                            if (tp.Cnt <= 0)
+                            {
+                                tp.Cnt = 100;
+                            }
+                            lastPtpPoint = tp;
+                        }
+                    }
+                }
+                //最后一个PTP精确到达
+                if (lastPtpPoint != null)
+                {
+                    lastPtpPoint.Cnt = 0;
+                }
+            }
+
+            if (approchArmExecutionData.Type != ArmExecutionData.Types.Type.Line)
+            {
+                return approachScriptProcess;
+            }
+
+            //靠近的规划数据
+            Robim.Data.Process.Process approchDataProcess = new Robim.Data.Process.Process();
+            approchDataProcess.ArmExecutePlan = new ProcArmExecutePlan();
+            if (pushArmExecutionData != null)
+            {
+                //把推料中机械臂运动延迟到靠近
+                approchDataProcess.ArmExecutePlan.ArmExecutionData.Add(pushArmExecutionData);
+            }
+            approchDataProcess.ArmExecutePlan.ArmExecutionData.Add(approchArmExecutionData);
+            //使用推料的外部轴
+            //提取最后一个外部轴
+            TargetPoint lastPushPoint = pushArmExecutionData.TargetPoint.Last();
+            //TODO 可能有多个外部轴
+            double curtExtVal = lastPushPoint.ExternalAxis[0];
+
+            //靠近的后处理
+            Robim.Data.Process.Process approchScriptProcess = new Robim.Data.Process.Process();
+            approchScriptProcess.ProcessSequence = new ProcessSequence();
+            approchScriptProcess.ProcessSequence.Name = $"RP_ApproachArm";
+            approchScriptProcess.ProcessSequence.ProcessList.Add(BuildResetStepCmdProces());
+
+
+            //1 Safe			安全引线 ptp+line
+            //2 ToolOp_Lead 飞弧开启点 tool_operation / FlyArc / 1
+            //3 Lead_On 飞弧到起弧段 line
+            //4 ToolOp_On       起弧点 tool_operation/ Open_Cutting / 1
+            //5 On_Near 密集点 line
+            //6 Cut             切割段 line
+            //7 ToolOp_Close 关弧点 tool_operation / Open_Cutting / 0
+            //8 Close 关弧引线 line
+            //9 Safe            安全引线 line
+
+            setExtAxisVal(approchDataProcess.ArmExecutePlan.ArmExecutionData, curtExtVal);
+            approchScriptProcess.ProcessSequence.ProcessList.Add(approchDataProcess);
+
+            // 飞行起弧靠近到2 ToolOp_Lead
+            // 不是飞行起弧靠近到 4 ToolOp_On 
+            if (enableFlyingStart && oneCutGroupProcess.ProcessSequence.ProcessList.Count > 3)
+            {
+                var proc3 = oneCutGroupProcess.ProcessSequence.ProcessList[2];
+                if(proc3.ArmExecutePlan != null && proc3.HasTag("Lead_On"))
+                {
+                    var proc3Clone = proc3.Clone();
+                    setExtAxisVal(proc3Clone.ArmExecutePlan.ArmExecutionData, curtExtVal);
+                    approchScriptProcess.ProcessSequence.ProcessList.Add(proc3Clone);
+                }
+            }
+
+            approchScriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " WAIT (DI[25]=OFF)" } });
+            approachScriptProcess.ProcessSequence.ProcessList.Add(approchScriptProcess);
+
+            return approachScriptProcess;
+        }
+
 
         /// <summary>
         /// 从macro的process中提取出切割步骤的Process
@@ -284,9 +402,9 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="process"></param>
         /// <returns></returns>
-        public ActionResult ApproachArm(Robim.Data.Process.Process process, CancellationToken token)
+        public ActionResult ApproachArm(Robim.Data.Process.Process process, CancellationToken token, bool enableFlyingStart = false)
         {
-            var ApproachProcess = GetApproachArmProcess(process);
+            var ApproachProcess = GetApproachArmProcess(process, enableFlyingStart);
             if (null == ApproachProcess)
             {
                 return ResultError;

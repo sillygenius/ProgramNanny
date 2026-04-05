@@ -2013,7 +2013,7 @@ namespace Robim.Execution.ProfileCutting
             if (carSafe == false)
             {
                 log.Warn($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]是脱手宏(小车不安全），靠近前要从当前位置规划到靠近的起始点");
-                RDP.Process approachProcess = ProfileCuttingExecutor.GetApproachArmProcess(WorkProcess);
+                RDP.Process approachProcess = ProfileCuttingExecutor.GetApproachArmProcess(WorkProcess, NestWorkflow.EnableFlyingStart);
                 DumpMsg(approachProcess, "ApproachArmProcess.json");
                 var targetJoints = approachProcess.GetFirstTargetPoint();
                 if (targetJoints != null)
@@ -2048,7 +2048,7 @@ namespace Robim.Execution.ProfileCutting
 
 
             //Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(WorkProcess, CancellationToken);
-            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(WorkProcess, CancellationToken);
+            Robim.Data.Process.ActionResult ret = activityContext.Executor.ApproachArm(WorkProcess, CancellationToken, NestWorkflow.EnableFlyingStart);
             //activityContext.Data
             Sleep();
             if (ret.Ret == ErrorCode.Ok)
@@ -2670,7 +2670,17 @@ namespace Robim.Execution.ProfileCutting
             }
 
             //开弧检测
-            OpenCutMonitor(scriptProcess);
+            if (!NestWorkflow.EnableFlyingStart)
+            {
+                OpenCutMonitor(scriptProcess);
+            }
+            else
+            {
+                // 飞行起弧增加两个标签
+                // https://roboticplus.feishu.cn/wiki/MdF3w2tn3i917MkzpG4cVeCXnne
+                scriptProcess.AddCustomCommand("LBL[1]");
+                scriptProcess.AddCustomCommand("LBL[2]");
+            }
 
             //组掩码
             string groupMask = "1,*,*,*,*";
@@ -2730,7 +2740,7 @@ namespace Robim.Execution.ProfileCutting
                 && fabProcess.ToolOperation.Value == 1
                 && fabProcess.ToolOperation.Name == "FlyArc")
             {
-                scriptProcess.AddCustomCommand("--ch:调用飞行切割起弧子程序");
+                //scriptProcess.AddCustomCommand("--ch:调用飞行切割起弧子程序");
                 scriptProcess.AddCustomCommand("CALL A_OPEN_CUTTING_FIYING");
                 scriptProcess.AddProc(RDP.ProcessExtension.CreateProcSetVar(151, cutIdx));
                 scriptProcess.AddCustomCommand("IF(R[127] = 1) THEN");  // 引导弧失败标志
