@@ -2629,13 +2629,13 @@ namespace Robim.Execution.ProfileCutting
             //重置检测压辊压空或者压过条件
             scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(77, 0));
             //重置脱手宏偏移
-            scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " PR[30]=LPOS - LPOS" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "PR[30]=LPOS - LPOS" } });
             //堆站记数
-            scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " R[152]=R[152] + 1" } });
+            scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "R[152]=R[152] + 1" } });
             //最后一个宏，添加切割完成标记
             if (NestWorkflow.IsLastMacro)
             {
-                scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = " R[109]=1" } });
+                scriptProcess.ProcessSequence.ProcessList.Add(new Robim.Data.Process.Process() { CustomCommand = new RDP.ProcCustomCommand() { CustomCommand = "R[109]=1" } });
             }
 
             // 加一个判断下一个是脱手宏的时候，前一个宏切割完得让机器人回home，不加这里会触发的聂那边的保护卡在那
