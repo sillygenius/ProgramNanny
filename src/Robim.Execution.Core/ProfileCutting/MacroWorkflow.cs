@@ -2258,6 +2258,10 @@ namespace Robim.Execution.ProfileCutting
                 for (; cutStartIdx < oneCutGroupProcess.ProcessSequence.ProcessList.Count; cutStartIdx++)
                 {
                     Robim.Data.Process.Process fabProcess = oneCutGroupProcess.ProcessSequence.ProcessList[cutStartIdx];
+
+                    // 处理飞行起弧
+                    bool isFlyArc = ProcessFlyStart(oneCutGroupProcess, fabProcess, cutIdx, scriptProcess, enableFlyingStart);
+
                     if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ArmExecutePlan)
                     {
                         foreach (var armExecutionData in fabProcess.ArmExecutePlan.ArmExecutionData)
@@ -2594,7 +2598,7 @@ namespace Robim.Execution.ProfileCutting
                     {
                         if (fabProcess.ToolOperation.Value == 1)
                         {
-                            if (!enableFlyingStart)// 不使用飞行起弧时，插入开弧指令
+                            if (!isFlyArc)// 不使用飞行起弧时，插入开弧指令
                             {
                                 scriptProcess.AddCustomCommand("CALL A_OPEN_CUTTING");
                             }
@@ -2605,10 +2609,6 @@ namespace Robim.Execution.ProfileCutting
                             scriptProcess.AddCustomCommand("CALL A_CLOSE_CUTTING");
                         }
                     }
-
-                    // 处理飞行起弧
-                    ProcessFlyStart(oneCutGroupProcess, fabProcess, cutIdx, scriptProcess, enableFlyingStart);
-
 
                     if (oneCutGroupProcess.ProcessSequence.Name.Contains("RP_GO_HOME"))
                     {
@@ -2716,12 +2716,21 @@ namespace Robim.Execution.ProfileCutting
             return scriptProcess;
         }
 
-        void ProcessFlyStart(RDP.Process oneCutGroupProcess, RDP.Process fabProcess, int cutIdx, RDP.Process scriptProcess, bool enableFlyingStart = false)
+        /// <summary>
+        /// 处理飞行起弧
+        /// </summary>
+        /// <param name="oneCutGroupProcess"></param>
+        /// <param name="fabProcess"></param>
+        /// <param name="cutIdx"></param>
+        /// <param name="scriptProcess"></param>
+        /// <param name="enableFlyingStart"></param>
+        /// <returns>是否飞行起弧</returns>
+        bool ProcessFlyStart(RDP.Process oneCutGroupProcess, RDP.Process fabProcess, int cutIdx, RDP.Process scriptProcess, bool enableFlyingStart = false)
         {
             if (!enableFlyingStart)
             {
                 fabProcess.RemoveTag("fly_start_slow_point");
-                return;
+                return false;
             }
             else
             {
@@ -2733,6 +2742,10 @@ namespace Robim.Execution.ProfileCutting
                         fabProcess.AddTag("fly_start_slow_point");
                         fabProcess.SetParam("slow_speed_ratio", slow_speed_ratio);
                     }
+                }
+                else
+                {
+                    return false;
                 }
             }
 
@@ -2759,6 +2772,8 @@ namespace Robim.Execution.ProfileCutting
                     }
                 }
             }
+
+            return true;
         }
 
         RDP.Process MakeTestFlyStartProcess(RDP.Process proc)
