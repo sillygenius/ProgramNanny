@@ -2741,7 +2741,7 @@ namespace Robim.Execution.ProfileCutting
                 if (oneCutGroupProcess.GetParam<bool>("IsFlyArc") == true)
                 {
                     var slow_speed_ratio = oneCutGroupProcess.GetParam<double>("slow_speed_ratio", 0.5);
-                    if (fabProcess.HasTag("On_Near"))
+                    if (fabProcess.HasTag("On_Near"))   // 密集点
                     {
                         fabProcess.AddTag("fly_start_slow_point");
                         fabProcess.SetParam("slow_speed_ratio", slow_speed_ratio);
