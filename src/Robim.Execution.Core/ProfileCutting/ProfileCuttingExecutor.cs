@@ -1,6 +1,4 @@
-using Assimp.Configs;
 using Google.Protobuf.WellKnownTypes;
-using NPOI.SS.Formula.Functions;
 using Robim.Data;
 using Robim.Data.Process;
 using Robim.Device.Core.Robot.ArmScript.Act.Fanuc;
@@ -201,6 +199,10 @@ namespace Robim.Execution.ProfileCutting
 
             //只取第一刀
             var oneCutGroupProcess = macroProcess.ProcessSequence.ProcessList[0];
+
+            // 是否使用飞行起弧，取决与配置和工艺标志共同作用
+            enableFlyingStart = enableFlyingStart && (oneCutGroupProcess.GetParam<bool>("IsFlyArc") == true);
+
             //第1段
             Google.Protobuf.Collections.RepeatedField<ArmExecutionData> armExecutionData = oneCutGroupProcess.ProcessSequence.ProcessList[0].ArmExecutePlan.ArmExecutionData;
             //第二个索引是靠近
@@ -210,7 +212,7 @@ namespace Robim.Execution.ProfileCutting
             }
             //推料,第1段的第一个ptp
             ArmExecutionData pushArmExecutionData = armExecutionData[0];
-            //靠近，第1段的第2个line
+            //靠近，第1段的第2个line 
             ArmExecutionData approchArmExecutionData = armExecutionData[1];
 
             void setExtAxisVal(IList<ArmExecutionData> exeDataList, double extVal)
