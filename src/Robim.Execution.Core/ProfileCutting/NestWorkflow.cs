@@ -3220,8 +3220,9 @@ namespace Robim.Execution.ProfileCutting
         /// (目前只给中远B用)
         /// </summary>
         /// <param name="nest"></param>
+        /// <param name="includeRemant">是否包括余料</param>
         /// <returns></returns>
-        public Nest GetNestInfoToPlc(Nest nest)
+        public Nest GetNestInfoToPlc(Nest nest, bool includeRemant = true)
         {
             if(nest == null)
             {
@@ -3235,16 +3236,19 @@ namespace Robim.Execution.ProfileCutting
             // 生成一个新的Nest数据，把余料信息写入
             var plcNest = nest.Clone();
 
-            // 余料信息
-            float remnantLength = MacroWorkflow.GetRemnantLength(plcNest);
-            var renmantLengthType = GetWorkpieceLengthType(remnantLength, true);
-            var remnantPart = new Part
+            //if (includeRemant)
             {
-                Id = "offcut",
-                Length = remnantLength,
-                LengthType = renmantLengthType,
-            };
-            plcNest.Parts.Add(remnantPart);
+                // 余料信息
+                float remnantLength = includeRemant ? MacroWorkflow.GetRemnantLength(plcNest) : 0;
+                var renmantLengthType = includeRemant ? GetWorkpieceLengthType(remnantLength, true) : WorkpieceLengthType.WorkpieceLengthShort;
+                var remnantPart = new Part
+                {
+                    Id = "offcut",
+                    Length = remnantLength,
+                    LengthType = renmantLengthType,
+                };
+                plcNest.Parts.Add(remnantPart);
+            }
 
             return plcNest;
         }
