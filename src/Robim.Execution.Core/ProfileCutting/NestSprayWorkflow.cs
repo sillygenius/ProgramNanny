@@ -271,6 +271,12 @@ public class NestSprayWorkflow : NestWorklowBase
                 const string nestId_NodeID = "\"PLC-PC\".\"喷码型材信息\".\"型材ID\"";
                 string nestID = plc.ReadValue<string>(nestId_NodeID, true);
                 log.Info($"B线PLC请求nestOrderId为: {nestID}");
+                if (string.IsNullOrEmpty(nestID))
+                {
+                    nestID = null;
+                    log.Info($"B线PLC请求nestOrderId为空，就返回加工列表中的第一条数据");
+                }
+
                 newNest = await FeedNestRequest.Invoke(nestID, true);
             }
             else
