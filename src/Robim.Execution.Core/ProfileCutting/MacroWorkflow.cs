@@ -2156,6 +2156,7 @@ namespace Robim.Execution.ProfileCutting
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_CUT";
             Robim.Data.Process.Process macroProcess = GetWorkProcess(macro).Clone();
+            //DumpHelper.DumpMsg(macroProcess, $"macroProcess_{PartIndex + 1}_{MacroIndex + 1}.json");
             //零件
             int partIdx = CalcPartIndex(nest, macro);
             Part part = nest.Parts[partIdx];
@@ -2239,7 +2240,10 @@ namespace Robim.Execution.ProfileCutting
                     cutStartIdx = 0;
                 }
                 //当前刀是否联动 1：联动 2：不联动
-                bool? curtCutIsCoord = IsCoordCut(Macro, 0, cutIdx);
+                bool? curtCutIsCoordSect = IsCoordCut(Macro, 0, cutIdx);
+                bool? curtCutIsCoordAll = IsCoordCut(Macro, 0, null);
+                bool? curtCutIsCoord = curtCutIsCoordAll;
+                log.Info($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]第[{cutIdx + 1}]刀是否联动={curtCutIsCoordSect},整体联动={curtCutIsCoord},判断联动={curtCutIsCoord}");
                 if (curtCutIsCoord != null)
                 {
                     if ((bool)curtCutIsCoord)
@@ -2584,9 +2588,17 @@ namespace Robim.Execution.ProfileCutting
                         }
                     }
                     //else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation && fabProcess.ToolOperation.Name == "Open_Cutting")
-                    else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation && fabProcess.ToolOperation.Value == 1)
+                    else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation)
                     {
-                        scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(151, cutIdx));
+                        if (fabProcess.ToolOperation.Value == 1)
+                        {
+                            scriptProcess.AddCustomCommand("CALL A_OPEN_CUTTING");
+                            scriptProcess.ProcessSequence.ProcessList.Add(RDP.ProcessExtension.CreateProcSetVar(151, cutIdx));
+                        }
+                        else
+                        {
+                            scriptProcess.AddCustomCommand("CALL A_CLOSE_CUTTING");
+                        }
                     }
                     if (oneCutGroupProcess.ProcessSequence.Name.Contains("RP_GO_HOME"))
                     {
