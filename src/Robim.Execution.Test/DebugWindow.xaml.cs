@@ -59,6 +59,8 @@ namespace Robim.Execution.Test
     /// </summary>
     public partial class DebugWindow : Window, ILoggerHost
     {
+        private const string StopPlanFlagFileName = "stop_plan.flag";
+
         Robim.Execution.Monitor.MonitorWindow MonitorWindow = new Robim.Execution.Monitor.MonitorWindow();
         public MonitorForm MonitorForm
         {
@@ -107,6 +109,7 @@ namespace Robim.Execution.Test
         public DebugWindow()
         {
             InitializeComponent();
+            cbStopPlan.IsChecked = File.Exists(GetStopPlanFlagFilePath());
             //MonitorWindow.IsVisibleChanged += MonitorWindow_IsVisibleChanged;
 
             // 创建一个Panel作为容器
@@ -2012,6 +2015,37 @@ namespace Robim.Execution.Test
         {
             var currentState = cbForceCompute.IsChecked.Value;
             Robim.Execution.Planner.PlanConfigFileHelper.WriteForceRecalc(currentState);
+        }
+
+        private void cbStopPlanChanged(object sender, RoutedEventArgs e)
+        {
+            var stopPlanFlagFilePath = GetStopPlanFlagFilePath();
+
+            try
+            {
+                if (cbStopPlan.IsChecked == true)
+                {
+                    if (!File.Exists(stopPlanFlagFilePath))
+                    {
+                        using (File.Create(stopPlanFlagFilePath))
+                        {
+                        }
+                    }
+                }
+                else if (File.Exists(stopPlanFlagFilePath))
+                {
+                    File.Delete(stopPlanFlagFilePath);
+                }
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"设置停止规划标记文件失败：{ex.Message}");
+            }
+        }
+
+        private static string GetStopPlanFlagFilePath()
+        {
+            return Path.Combine(AppContext.BaseDirectory, StopPlanFlagFileName);
         }
 
         private async void OnWgqDebugFunction(object sender, RoutedEventArgs e)

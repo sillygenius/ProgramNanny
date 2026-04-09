@@ -244,6 +244,14 @@
                                         Unchecked="cbForceComputeChanged">
                                         强制重算
                             </CheckBox>
+                            <CheckBox x:Name="cbStopPlan"
+                                        IsChecked="False"
+                                        Margin="5"
+                                        ToolTip="选中后将创建停止规划标记文件，后台规划会暂停"
+                                        Checked="cbStopPlanChanged"
+                                        Unchecked="cbStopPlanChanged">
+                                        停止规划
+                            </CheckBox>
                             <Popup x:Name="popupRobotTCP" IsOpen="False" StaysOpen="True" PlacementTarget="{Binding ElementName=btnSetRobotTCP}" >
                                 <Border Background="White" BorderBrush="DarkBlue" BorderThickness="1" Padding="20">
                                     <StackPanel>
