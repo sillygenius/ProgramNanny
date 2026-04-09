@@ -166,6 +166,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 ZY_切割参数字节_Value.夹料小车回原点,
                 ZY_切割参数字节_Value.机器人无料回HOME,
                 ZY_切割参数字节_Value.无ID拉取工单,
+                ZY_切割参数字节_Value.有ID拉取工单,
             };
 
             if (noNeedVerifyNest.Contains(param))
@@ -204,7 +205,8 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             上位机切割状态字节_Value status = 上位机切割状态字节_Value.状态正常;
             if (ret.IsCompleted == false 
                 && param != ZY_切割参数字节_Value.机器人回维修位
-                && param != ZY_切割参数字节_Value.无ID拉取工单)
+                && param != ZY_切割参数字节_Value.无ID拉取工单
+                && param != ZY_切割参数字节_Value.有ID拉取工单)
             {
                 this.LogError(message: $"获取plcNestID={plcNestID}失败，无法加工。");
                 status = 上位机切割状态字节_Value.获取Nest信息失败;
@@ -425,6 +427,18 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                             log.Info($"无ID拉取工单(从WebCam拉取一个新的工单到切割位)。");
                             var newNest = await OnProfileFeedAsync(true);
                             status = newNest is not null ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.无ID拉取工单失败;
+                        break;
+                    case ZY_切割参数字节_Value.有ID拉取工单:
+                        log.Info($"从PLC的切割位ID拉取工单(从WebCam拉取一个新的工单到切割位)。plcNestID={plcNestID}");
+                        if (null == await OnProfileFeedAsync())
+                        {
+                            ret = ActivityResult.Failed;
+                        }
+                        else
+                        {
+                            ret = await WritePlcNestInfoAsync((NestContext)Context);
+                        }
+                        status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.有ID拉取工单失败;
                         break;
                     default:
                         this.LogWarn($"不支持的切割命令参数:{param}({(int)param}).");

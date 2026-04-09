@@ -2160,6 +2160,7 @@ namespace Robim.Execution.ProfileCutting
             scriptProcess.ProcessSequence = new Data.Process.ProcessSequence();
             scriptProcess.ProcessSequence.Name = "RP_CUT";
             Robim.Data.Process.Process macroProcess = GetWorkProcess(macro).Clone();
+            //DumpHelper.DumpMsg(macroProcess, $"macroProcess_{PartIndex + 1}_{MacroIndex + 1}.json");
             //零件
             int partIdx = CalcPartIndex(nest, macro);
             Part part = nest.Parts[partIdx];
@@ -2243,7 +2244,10 @@ namespace Robim.Execution.ProfileCutting
                     cutStartIdx = 0;
                 }
                 //当前刀是否联动 1：联动 2：不联动
-                bool? curtCutIsCoord = IsCoordCut(Macro, 0, cutIdx);
+                bool? curtCutIsCoordSect = IsCoordCut(Macro, 0, cutIdx);
+                bool? curtCutIsCoordAll = IsCoordCut(Macro, 0, null);
+                bool? curtCutIsCoord = curtCutIsCoordAll;
+                log.Info($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]第[{cutIdx + 1}]刀是否联动={curtCutIsCoordSect},整体联动={curtCutIsCoord},判断联动={curtCutIsCoord}");
                 if (curtCutIsCoord != null)
                 {
                     if ((bool)curtCutIsCoord)
