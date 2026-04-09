@@ -227,7 +227,7 @@
                             <Button x:Name="btnSetRobotTCP" Content="TCP走点" Background="DarkCyan"  Click="btnSetRobotTCP_Click"/>
                             <Button x:Name="btnSaveWorkpieceOriginPose" Content="保存工件世界原点" Background="DarkCyan"  Click="btnSaveWorkpieceOriginPose_Click"/>
                             <CheckBox x:Name="cbPlanAcc" 
-                                        IsChecked="True" 
+                                        IsChecked="{Binding Path=IsPlanAccEnabled, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
                                         Margin="5" 
                                         ToolTip="选中后，会开启规划加速功能" 
                                         Checked="cbPlanAccChanged" 
@@ -235,7 +235,9 @@
                                         规划加速
                             </CheckBox>
                             <CheckBox x:Name="cbForceCompute" 
-                                        IsChecked="False" 
+                                        IsChecked="{Binding Path=IsForceComputeEnabled, 
+                                        RelativeSource={RelativeSource AncestorType=Window}, 
+                                        Mode=OneWay}"
                                         Margin="5" 
                                         ToolTip="选中后，在启用规划加速功能时，不会从缓存中查询是否有重复的规划数据，而是会重新规划" 
                                         Checked="cbForceComputeChanged" 

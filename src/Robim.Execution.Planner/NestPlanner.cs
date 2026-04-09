@@ -442,9 +442,24 @@ public class NestPlanner
         //获取零件相对于套料的位置，以及宏相对于零件的位置
         var distanceInProfile = nest.GetPart(partIndex).DistanceInProfile;
         var originDistance = macro.OriginDistance;
-
+     
         //从机械臂往零件方向看时，宏相对于零件的位置
-        var relativeDistance = partLength - originDistance;
+        //var relativeDistance = partLength - originDistance;
+
+        //0409,传入的宏的originalDistance不再是之前的0或者是型材长度，所以要修改
+        float relativeDistance = 0;
+        if (macro.Position == Macro.Types.Position.Left)
+        {
+            relativeDistance = partLength;
+        }
+        else if(macro.Position == Macro.Types.Position.Right)
+        {
+            relativeDistance = 0;
+        }
+        else if(macro.Position == Macro.Types.Position.Mid)
+        {
+            relativeDistance = partLength - originDistance;
+        }
 
         //// 计算当前零件之前的所有零件长度之和
         //float sumPreviousPartsLength = nest.Parts.Take(partIndex).Sum(part => part.Length);
@@ -831,7 +846,7 @@ public class NestPlanner
 
         var curPart = nest.GetPart(partIndex);
         //20250910保存原始宏
-        //DumpHelper.DumpMsg(macro.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_originalMacro.json", true);
+        DumpHelper.DumpMsg(macro.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_originalMacro_0.json", true);
 
 
         RDP.Process markedProcess = macro.Process.Clone();
@@ -852,7 +867,7 @@ public class NestPlanner
         try
         {
             adjustedMacro = NormalizeProcessToOriginX(nest, partIndex, macroIndex, macro, out modifications, out totalDistance);
-            log.Info($"{nest.SerialNumber}_part{partIndex}_macro{macroIndex}_{macro.SerialNumber}_{macro.Position}宏的工艺坐标重定位完成");
+            log.Info($"{nest.SerialNumber}_part{partIndex}_macro{macroIndex}_{macro.SerialNumber}_{macro.Position}宏的工艺坐标重定位完成,偏移距离：{totalDistance}");
         }
         catch (Exception ex)
         {
@@ -916,7 +931,7 @@ public class NestPlanner
 
 
         //保存重定位后的宏
-        DumpHelper.DumpMsg(adjustedMacro.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustMacro.json", true);
+        DumpHelper.DumpMsg(adjustedMacro.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustMacro_1.json", true);
 
         //重定位宏的project，包含过渡段
         var adjustedMacroProject = new RDP.Project
@@ -989,8 +1004,10 @@ public class NestPlanner
             try
             {
                 adjustedMacroProcess = RestorePlannedProcessOriginalX(planResult.Value.Process, modifications, totalDistance, out replacementsMade);
-                DumpHelper.DumpMsg(planResult.Value.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_originalResultMacro_1.json", true);
-                DumpHelper.DumpMsg(adjustedMacroProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasPTP_2.json", true);
+                //未反推外部轴之前的宏规划结果
+                DumpHelper.DumpMsg(planResult.Value.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_originalResultMacro_3.json", true);
+                //反推外部轴之后的宏规划结果
+                DumpHelper.DumpMsg(adjustedMacroProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasPTP_4.json", true);
                 log.Info($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}坐标恢复完成");
             }
             catch (Exception ex)
@@ -1009,7 +1026,8 @@ public class NestPlanner
             }
 
             macro.PlannedProcess = adjustedMacroProcess;
-            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasP2P.json", true);
+            //替换了名称之后的宏规划结果
+            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasP2P_adjustName_5.json", true);
 
             //删除重定位的宏规划结果的第一个P2P，并保存
             bool ptpRemoved = RemoveFirstPtpPoint(ref adjustedMacroProcess);
@@ -1043,7 +1061,7 @@ public class NestPlanner
                 }
             }
             macro.PlannedProcess = adjustedMacroProcess;
-            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroNoP2P.json", true);
+            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroNoP2P_6.json", true);
 
 
             //从规划好的宏的仿真数据planData中，获取起始轴值点，终点，单位是弧度和米
@@ -1169,7 +1187,7 @@ public class NestPlanner
                 Process = previousMacroLastWaypointProcess
             };
             log.Info($"开始规划过渡段：{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}");
-            DumpHelper.DumpMsg(previousMacroLastWaypointProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn.json", true);
+            DumpHelper.DumpMsg(previousMacroLastWaypointProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_7.json", true);
 
             #endregion
 
@@ -1182,8 +1200,8 @@ public class NestPlanner
                 StartJointState = previousMacroLastJointState ?? Robim.Device.Robot.RobotPlannerCfg.StartJointState
             };
 
-            DumpHelper.DumpMsg(convertedFirstPositions, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_TargetJoint.json", true);
-            DumpHelper.DumpMsg(continuousPlanRequest.StartJointState, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_startJoint.json", true);
+            DumpHelper.DumpMsg(convertedFirstPositions, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_TargetJoint_8.json", true);
+            DumpHelper.DumpMsg(continuousPlanRequest.StartJointState, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_startJoint_9.json", true);
 
             // 调用委托执行规划
             var continuousStartProjectResult = await planLogic(continuousPlanRequest);
@@ -1196,7 +1214,7 @@ public class NestPlanner
             }
 
             var continuousStartProcessResult = continuousStartProjectResult.Process;
-            DumpHelper.DumpMsg(continuousStartProcessResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continiousPOut.json", true);
+            DumpHelper.DumpMsg(continuousStartProcessResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continiousPOut_10.json", true);
             if (continuousStartProcessResult != null)
             {
                 log.Info($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}的过渡段已规划完成");
@@ -1260,7 +1278,7 @@ public class NestPlanner
                 }
             }
 
-            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_restored.json", true);
+            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_FinalMacroResult_11.json", true);
 
             #endregion
 
