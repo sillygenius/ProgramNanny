@@ -6,6 +6,7 @@ using Robim.Data.Process.Cutting;
 using Robim.Device.Plasma;
 using Robim.Device.PLC;
 using Robim.Execution.Monitor;
+using Robim.Execution.Planner;
 using Robim.Execution.ProfileCutting;
 using Robim.Execution.Test.Monitor.zhongyuan_a;
 using Robim.Execution.Workflow;
@@ -92,6 +93,10 @@ namespace Robim.Execution.Test
         }
 
         public ILogger Logger { get; set; } = RP.Log.LogManager.GetLogger(typeof(DebugWindow));
+
+        // 窗口加载时同步真实状态
+        public bool IsPlanAccEnabled => PlanConfigFileHelper.ReadUseNestPlan();
+        public bool IsForceComputeEnabled => PlanConfigFileHelper.ReadForceRecalc();
 
         public DebugWindow(string title)
             : this()
