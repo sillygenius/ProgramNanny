@@ -2721,6 +2721,48 @@ namespace Robim.Execution.ProfileCutting
         }
 
         /// <summary>
+        /// 判断Process是否是飞行起弧的Process
+        /// 包含直接标记了IsFlyArc参数的Process或者其子Process中有标记了IsFlyArc参数的Process
+        /// </summary>
+        /// <param name="proc"></param>
+        /// <returns></returns>
+        public static bool IsFlyArc(RDP.Process? proc)
+        {
+            const string IsFlyArcParamName = "IsFlyArc";
+
+            if (proc == null)
+                return false;
+            if (proc.GetParam<bool>(IsFlyArcParamName) == true)
+                return true;
+
+            proc.ForEach((RDP.Process subProc, ProcessSequence seq, int index) =>
+            {
+                if (subProc.GetParam<bool>(IsFlyArcParamName) == true)
+                {
+                    return true;
+                }
+                return true;
+            });
+
+            return false;
+        }
+
+        public static bool IsFlyArc(Macro macro)
+        {
+            var proc = GetWorkProcess(macro);
+            return IsFlyArc(proc);
+        }
+
+        public bool IsFlyArc()
+        {
+            if(NestWorkflow.EnableFlyingStart)
+            {
+                return false;
+            }
+            return IsFlyArc(Macro);
+        }
+
+        /// <summary>
         /// 处理飞行起弧
         /// </summary>
         /// <param name="oneCutGroupProcess"></param>
@@ -2738,10 +2780,10 @@ namespace Robim.Execution.ProfileCutting
             }
             else
             {
-                if (oneCutGroupProcess.GetParam<bool>("IsFlyArc") == true)
+                if (IsFlyArc(oneCutGroupProcess))
                 {
                     var slow_speed_ratio = oneCutGroupProcess.GetParam<double>("slow_speed_ratio", 0.5);
-                    if (fabProcess.HasTag("On_Near"))   // 密集点
+                    if (fabProcess.HasTag("On_Near"))
                     {
                         fabProcess.AddTag("fly_start_slow_point");
                         fabProcess.SetParam("slow_speed_ratio", slow_speed_ratio);

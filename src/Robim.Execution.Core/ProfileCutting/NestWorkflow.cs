@@ -1667,9 +1667,9 @@ namespace Robim.Execution.ProfileCutting
                 var ret2 = robot.RpRobotInterface.WriteVar($"R[169]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
                 log.Info($"读取到R[169]={arcFlag}, 写入反馈R[169]=20");
 
-                if(EnableFlyingStart)
+                if(MacroWorkflow.IsFlyArc())
                 {
-                    log.Info($"飞行起弧模式=ON, 不进行自动跳点尝试。");
+                    log.Info($"飞行起弧模式=ON, 并且介个零件[{partIndex + 1}]宏[{macroIndex + 1}]支持飞行，不进行自动跳点尝试。");
                     return result;
                 }
 
