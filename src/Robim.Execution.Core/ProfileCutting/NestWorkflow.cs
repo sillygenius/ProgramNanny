@@ -1839,7 +1839,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 新型材切割到位执行的逻辑
         /// </summary>
-        public async Task<Nest> OnProfileFeedAsync(bool simNestID = false)
+        public async Task<Nest> OnProfileFeedAsync(bool simNestID = false, bool foreWritePlc = false)
         {
             if(IsRunning)
             {
@@ -1848,7 +1848,7 @@ namespace Robim.Execution.ProfileCutting
             }
             //return null;
 
-            Nest = await GetNewNestOrderAsync(simNestID);
+            Nest = await GetNewNestOrderAsync(simNestID, foreWritePlc);
 
             // 只有当id相同的时候才清空喷码nest
             if (Nest?.Id == NestSprayWorkflow.Nest?.Id)
@@ -1865,7 +1865,7 @@ namespace Robim.Execution.ProfileCutting
         /// </summary>
         /// <param name="simNestID"></param>
         /// <returns></returns>
-        public async Task<Nest> GetNewNestOrderAsync(bool simNestID = false)
+        public async Task<Nest> GetNewNestOrderAsync(bool simNestID = false, bool foreWritePlc = false)
         {
             Nest? newNest = null;
             this.LogInfo("根据PLC的NestId从WebCam获取Nest.");
@@ -1895,7 +1895,7 @@ namespace Robim.Execution.ProfileCutting
                     }
 
                     // 模拟拉工单总是会写入PLC
-                    //if (ShouldWriteCutInfo)
+                    if (ShouldWriteCutInfo || foreWritePlc)
                     {
                         nestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
                         this.LogInfo($"当前PLC的切割工位型材ID={nestID}");

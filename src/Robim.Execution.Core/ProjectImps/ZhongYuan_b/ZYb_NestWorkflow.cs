@@ -425,7 +425,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         break;
                         case ZY_切割参数字节_Value.无ID拉取工单:
                             log.Info($"无ID拉取工单(从WebCam拉取一个新的工单到切割位)。");
-                            var newNest = await OnProfileFeedAsync(true);
+                            var newNest = await OnProfileFeedAsync(true, true);
                             status = newNest is not null ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.无ID拉取工单失败;
                         break;
                     case ZY_切割参数字节_Value.有ID拉取工单:
