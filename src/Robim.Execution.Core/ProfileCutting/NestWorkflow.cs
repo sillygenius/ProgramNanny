@@ -1888,7 +1888,7 @@ namespace Robim.Execution.ProfileCutting
                 {
                     this.LogWarn($"手工按键模拟上料，跳过喷码流程，直接取新工单切割");
                     newNest = await FeedNestRequest.Invoke(null,false);
-                    this.LogInfo($"获取到切割工位型材ID为：{this.Nest?.Id}  工单NO为：{this.Nest?.No}  工单任务为:{this.Nest?.SerialNumber}");
+                    this.LogInfo($"获取到切割工位型材ID为：{newNest?.Id}  工单NO为：{newNest?.No}  工单任务为:{newNest?.SerialNumber}");
                     if(null == newNest)
                     {
                         this.LogError($"切割工位型材ID为空，无法继续。");
@@ -1907,6 +1907,14 @@ namespace Robim.Execution.ProfileCutting
                     //    await plc.WriteValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, newNest?.Id, true);
                     //    var writeNestID = await plc.ReadValueAsync<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
                     //    this.LogInfo($"读取写入后PLC的切割工位型材ID={writeNestID}");
+                    }
+                    else
+                    {
+                        var plcNestID = plc.ReadValue<string>(Robim.Device.PLC.ProfilePLC.NodeID_切割工位型材ID, true);
+                        if (plcNestID != newNest?.Id)
+                        {
+                            log.Warn($"！！！请注意！！！拉取的Nest[{newNest?.SerialNumber}],id=[{newNest?.Id}],没有同步写入PLC，二者目前不一致，plcNestID=[{plcNestID}]！！！请注意！！！");
+                        }
                     }
                     return newNest;
                 }
