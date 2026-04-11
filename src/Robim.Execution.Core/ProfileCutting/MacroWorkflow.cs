@@ -2674,7 +2674,8 @@ namespace Robim.Execution.ProfileCutting
             }
 
             //开弧检测
-            if (!NestWorkflow.EnableFlyingStart)
+            // 只有不飞行起弧的后处理才加这个
+            if (!IsFlyArc())
             {
                 OpenCutMonitor(scriptProcess);
             }
@@ -2755,7 +2756,7 @@ namespace Robim.Execution.ProfileCutting
 
         public bool IsFlyArc()
         {
-            if(NestWorkflow.EnableFlyingStart)
+            if(!NestWorkflow.EnableFlyingStart)
             {
                 return false;
             }
