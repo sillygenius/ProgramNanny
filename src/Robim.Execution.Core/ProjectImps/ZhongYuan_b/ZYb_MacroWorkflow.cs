@@ -358,7 +358,10 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                     }
                 }
                 //搜寻开弧指令
-                if (process.ProcessCase == RDP.Process.ProcessOneofCase.ToolOperation && process.ToolOperation.Value == 1 && !process.Tags.Contains("move_open_cut"))
+                if (process.ProcessCase == RDP.Process.ProcessOneofCase.ToolOperation 
+                    && process.ToolOperation.Value == 1
+                    && process.ToolOperation.Name == "Open_Cutting"
+                    && !process.Tags.Contains("move_open_cut"))
                 {
                     openCutProcess = process;
                 }
