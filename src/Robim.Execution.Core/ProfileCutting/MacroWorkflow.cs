@@ -2736,14 +2736,26 @@ namespace Robim.Execution.ProfileCutting
             if (proc.GetParam<bool>(IsFlyArcParamName) == true)
                 return true;
 
-            proc.ForEach((RDP.Process subProc, ProcessSequence seq, int index) =>
+            // 这个ForEach不会包含ProcessSequence，后面完善一下设计
+            //proc.ForEach((RDP.Process subProc, ProcessSequence seq, int index) =>
+            //{
+            //    if (subProc.GetParam<bool>(IsFlyArcParamName) == true)
+            //    {
+            //        return true;
+            //    }
+            //    return true;
+            //});
+
+            if(proc.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
             {
-                if (subProc.GetParam<bool>(IsFlyArcParamName) == true)
+                foreach(var subProcL2 in proc.ProcessSequence.ProcessList)
                 {
-                    return true;
+                    if (subProcL2.GetParam<bool>(IsFlyArcParamName) == true)
+                    {
+                        return true;
+                    }
                 }
-                return true;
-            });
+            }
 
             return false;
         }
