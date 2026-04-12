@@ -4614,7 +4614,7 @@ namespace Robim.Execution.ProfileCutting
             //proc = Robim.Data.Utility.FromJsonFile<RDP.Process>(@"H:\Downloads\CuttingProcess[0]_before.json");
             //process.ToJsonFile(@"D:\Download\process.json", true);
             // 找到开弧点 name = Open_Cutting or arc
-            (var toolOp, var processSequence, var toolIndex) = proc.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Value == 1); });
+            (var toolOp, var processSequence, var toolIndex) = proc.FindFirst<Robim.Data.Process.ProcToolOperation>((x) => { return (x.Value == 1 && x.Name== "Open_Cutting"); });
             if (null == toolOp)
             {
                 //this.LogError($"查找开弧点失败！无法跳点切割，停止切割！");
@@ -4624,7 +4624,13 @@ namespace Robim.Execution.ProfileCutting
 
             // 如果有插入切割前的移动点，那么在开弧指令之前
             int preMoveIndex = toolIndex - 1;
-            var preMove = processSequence.ProcessList[preMoveIndex];
+            var preMove = processSequence.ProcessList.ElementAtOrDefault(preMoveIndex);
+            //if (null == preMove)
+            //{
+            //    log.Error($"查找开弧点位置为[{toolIndex}], ");
+            //    return null;
+            //}
+
             //DumpMsg(preMove, "preMove.json");
             //var cutList = processSequence.ProcessList[toolIndex + 1];
             //var cutMoveLine = cutList.ArmExecutePlan.ArmExecutionData[0];
@@ -4640,7 +4646,12 @@ namespace Robim.Execution.ProfileCutting
 
             //把第一个点重新成成一个Line的proc
             var newApproach = cutMoveLine.Clone();
-            var newAppoachPoint = newApproach.TargetPoint.First();
+            var newAppoachPoint = newApproach.TargetPoint.FirstOrDefault();
+            if(null == newAppoachPoint)
+            {
+                log.Warn($"密集点段已经无点可跳！");
+                return null;
+            }
             newAppoachPoint.Pose.Euler = newAppoachPoint.Pose.Orientation.ToEuler();
             this.LogInfo($"跳点下一个点为：{newAppoachPoint.Pose.ToStr()}");
             newApproach.TargetPoint.Clear();
@@ -4678,7 +4689,7 @@ namespace Robim.Execution.ProfileCutting
             //DumpMsg(newApproach, "newApproach_after.json");
 
             // 如果已经移位过一次了，则替换上次的移位Process
-            if (preMove.Tags.HasTag("ShiftArcStart"))
+            if (preMove != null && preMove.Tags.HasTag("ShiftArcStart"))
             {
                 //DumpMsg(processSequence.ProcessList[preMoveIndex], "newApproach_before.json");
                 processSequence.ProcessList[preMoveIndex] = newApproachProc;
@@ -4730,26 +4741,34 @@ namespace Robim.Execution.ProfileCutting
             //CuttingProcess = Robim.Data.Utility.FromJsonFile<RDP.Process>(@"H:\Downloads\CuttingProcess[0]_before.json");
             DumpMsg(CuttingProcess, $"CuttingProcess[{CurStartArcIndex}]_before.json", false);
             // 把切割路径跳点
-            CuttingProcess = GetNextPointArcProcess(CuttingProcess);
-            DumpMsg(CuttingProcess, $"CuttingProcess[{CurStartArcIndex}]_after.json", false);
-            // 不执行Reset而是执行base.Reset这样可以使得CuttingProcess不被复位
-            base.Reset();
-            var cutSrc = robot.GenerateRobotProgram(CuttingProcess);
-            this.LogInfo($"生成切割后处理{cutSrc.Name},开始上传...");
-            var bret = robot.UploadScript(cutSrc);
+            var nextPointArcProcess = GetNextPointArcProcess(CuttingProcess);
             ActivityResult aret = ActivityResult.Completed;
-            if (!bret)
+            if (null == nextPointArcProcess)
             {
-                this.LogError($"切割后处理{cutSrc.Name}上传失败！停止切割。");
+                log.Error($"计算跳点后处理失败！");
                 aret = ActivityResult.Failed;
             }
             else
             {
-                this.LogInfo($"切割后处理{cutSrc.Name},上传成功。执行跳点起弧切割。");
-                //ar = await Cut(activityContext);
-                aret = await RunAsync(Actions.Cut, true);
+                CuttingProcess = nextPointArcProcess;
+                DumpMsg(CuttingProcess, $"CuttingProcess[{CurStartArcIndex}]_after.json", false);
+                // 不执行Reset而是执行base.Reset这样可以使得CuttingProcess不被复位
+                base.Reset();
+                var cutSrc = robot.GenerateRobotProgram(CuttingProcess);
+                this.LogInfo($"生成切割后处理{cutSrc.Name},开始上传...");
+                var bret = robot.UploadScript(cutSrc);
+                if (!bret)
+                {
+                    this.LogError($"切割后处理{cutSrc.Name}上传失败！停止切割。");
+                    aret = ActivityResult.Failed;
+                }
+                else
+                {
+                    this.LogInfo($"切割后处理{cutSrc.Name},上传成功。执行跳点起弧切割。");
+                    //ar = await Cut(activityContext);
+                    aret = await RunAsync(Actions.Cut, true);
+                }
             }
-
             this.LogInfo($"End NextPointArc. ret={aret}");
             return aret;
         }
