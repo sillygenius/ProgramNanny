@@ -71,8 +71,9 @@ namespace Robim.Execution.ProfileCutting
         CartMoveToHomePosition = 26,
         PartLengthCompensation = 27, //零件长度补偿
         ApplyCompensationParam = 28, // 根据配置参数进行补偿
-        SetCuttingTorchParam = 29, // 设置切割电源工艺参数
-        CarSearchMaterial = 30,    //小车寻料
+        SetCuttingTorchParam = 29,  // 设置切割电源工艺参数
+        CarSearchMaterial = 30,     // 小车寻料
+        CheckOffcut = 31,           // 废料检测
     };
 
 
@@ -118,6 +119,11 @@ namespace Robim.Execution.ProfileCutting
         public const string TAG_SKIP_MACRO = "skip_macro";
         //脱手联动
         public const string TAG_UNCLAMPED_COORD = "unclamped_coord";
+        // 是否已经检测过废料长度
+        public const string TAG_OFFCUT_CHECKED = "offcut_checked";
+        // 废料长度检测结果失败，用于切割失败后判断这个标志表示出错原因是废料长度过长
+        public const string TAG_OFFCUT_CHECKED_FAILD = "offcut_checked_faild";
+
 
         /// <summary>
         /// 脱手宏推料阈值
@@ -204,12 +210,12 @@ namespace Robim.Execution.ProfileCutting
         {
             get
             {
-                if(PartWorkflow== null)
+                if (PartWorkflow == null)
                     return null;
                 if (MacroIndex + 1 < PartWorkflow.MacroCount)
                     return PartWorkflow?.NextMacro;
 
-                if (PartIndex +1 < NestWorkflow.Nest?.Parts.Count)
+                if (PartIndex + 1 < NestWorkflow.Nest?.Parts.Count)
                 {
                     Part nextPart = NestWorkflow.Nest.Parts[PartIndex + 1];
                     return nextPart.GetMacro(0);
@@ -333,7 +339,7 @@ namespace Robim.Execution.ProfileCutting
             AddChildActivity(Actions.WriteUnloadProfileToPlc, WriteUnloadProfileToPlc, false);
 
             AddChildActivity(Actions.MoveToEndPoint, MoveToEndPoint, false);
-
+            AddChildActivity(Actions.CheckOffcut, CheckOffcut, false);
         }
 
         #region Actions
@@ -678,7 +684,7 @@ namespace Robim.Execution.ProfileCutting
         /// <exception cref="NotImplementedException"></exception>
         private static void OffsetPushAxis(RDP.Process plannedProcess, float offset)
         {
-            if(plannedProcess == null)
+            if (plannedProcess == null)
             {
                 log.Warn($"plannedProcess为空，无法OffsetPushAxis");
                 return;
@@ -726,7 +732,7 @@ namespace Robim.Execution.ProfileCutting
 
         public virtual bool IsUnclamped(Macro? macro)
         {
-            if(null == macro)
+            if (null == macro)
             {
                 return false;
             }
@@ -1317,7 +1323,7 @@ namespace Robim.Execution.ProfileCutting
             RDP.Process prePushRollerContolScript = CreatePrePushRollerControlScript(activityContext);
             //推料
             RDP.Process? pushScriptProcess = GeneratePushScriptProcess(activityContext, 0);
-            if(null == pushScriptProcess)
+            if (null == pushScriptProcess)
             {
                 log.Error($"生成推料后处理失败！");
                 return ActivityResult.Failed;
@@ -1392,7 +1398,7 @@ namespace Robim.Execution.ProfileCutting
             const float minSafePartLenght = 1000f;
             if (false == pushScript.CarSafe)
             {
-                if(Part.ActualLength < minSafePartLenght)
+                if (Part.ActualLength < minSafePartLenght)
                 {
                     log.Error($"零件[{pushScript.partIdx}]实际长度为:{Part.ActualLength:F2},小于零件长度安全阈值{minSafePartLenght:F2},无法执行。");
                     return null;
@@ -1431,7 +1437,7 @@ namespace Robim.Execution.ProfileCutting
             // 推料要刷零件长度
             pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(141, Part.ActualLength));
             // 当前套料内零件的长度总和，不包括零件间距
-            int totalPartLen = NestWorkflow?.Nest?.Parts.Sum(x => (int)x.ActualLength) ?? 0;   
+            int totalPartLen = NestWorkflow?.Nest?.Parts.Sum(x => (int)x.ActualLength) ?? 0;
             pushScriptProcess.ProcessSequence.Add(RDP.ProcessExtension.CreateProcSetVar(121, totalPartLen));
 
             pushScriptProcess.ProcessSequence.Add(new RDP.Process() { CustomCommand = new ProcCustomCommand() { CustomCommand = " CALL a_pushmacro" } });
@@ -2026,7 +2032,7 @@ namespace Robim.Execution.ProfileCutting
                     //}
 
                     aRet = await GoCustomPose(activityContext, targetP2p, "RP_P2P_From_Current_To_Approach");
-                    if(!aRet.IsCompleted)
+                    if (!aRet.IsCompleted)
                     {
                         log.Error($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]执行从当前位置规划到靠近的起始点失败");
                         return aRet;
@@ -2038,7 +2044,7 @@ namespace Robim.Execution.ProfileCutting
                         this.LogError($"等待机械臂执行失败：{wr}");
                         return ActivityResult.Failed;
                     }
-                    
+
                 }
                 else
                 {
@@ -2129,6 +2135,13 @@ namespace Robim.Execution.ProfileCutting
             //activityContext.Data
             Sleep();
             this.LogInfo($"End Cut. {ret}");
+
+            // 进行废料检测
+            if(ret)
+            {
+                return await CheckOffcut(activityContext);
+            }
+
             //return ToActivityResult(ret);
             return ret ? ActivityResult.Completed : ActivityResult.Failed;
         }
@@ -2588,7 +2601,9 @@ namespace Robim.Execution.ProfileCutting
                         }
                     }
                     //else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation && fabProcess.ToolOperation.Name == "Open_Cutting")
-                    else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation)
+                    else if (fabProcess.ProcessCase == Robim.Data.Process.Process.ProcessOneofCase.ToolOperation
+                        //&& fabProcess.ToolOperation.Value == 1
+                        && fabProcess.ToolOperation.Name == "Open_Cutting")
                     {
                         if (fabProcess.ToolOperation.Value == 1)
                         {
@@ -2632,7 +2647,7 @@ namespace Robim.Execution.ProfileCutting
             //if (IsUnclamped(nextMacro))
             if (false == nextCarSafe)
             {
-                log.Warn($"零件[{PartIndex+1}]宏[{MacroIndex+1}]下一个宏是脱手宏(小车不安全)，切割完后需要插入移动到home点指令");
+                log.Warn($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]下一个宏是脱手宏(小车不安全)，切割完后需要插入移动到home点指令");
                 var startJoints = GetWorkProcess(nextMacro!).GetSimulationLastJointState();
                 if (startJoints != null)
                 {
@@ -2644,16 +2659,16 @@ namespace Robim.Execution.ProfileCutting
                     string targetJointsStr = $"[{string.Join(", ", targetP2p.Positions.Select(x => x.ToString("F2")))}]";
                     log.Debug($"回Home外部轴值为:{extAxis:F2},执行从{startJointsStr} 到 {targetJointsStr}");
                     var goHomeProc = GetPlannedPtpProcess(targetP2p, startJoints, "RP_GO_HOME").Result;
-                    if(null == goHomeProc)
+                    if (null == goHomeProc)
                     {
-                        log.Error($"零件[{PartIndex+1}]宏[{MacroIndex+1}]回HOME点规划失败！");
+                        log.Error($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]回HOME点规划失败！");
                         //throw new Exception("计算回HOME点失败");
                     }
                     scriptProcess.AddProc(goHomeProc);
                 }
                 else
                 {
-                    log.Error($"零件[{PartIndex+1}]宏[{MacroIndex+1}]下一个宏是脱手宏，但无法获取其开始关节状态，无法插入回HOME点指令");
+                    log.Error($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]下一个宏是脱手宏，但无法获取其开始关节状态，无法插入回HOME点指令");
                 }
             }
 
@@ -2983,7 +2998,7 @@ namespace Robim.Execution.ProfileCutting
 
                 // 记录已经加工的零件信息，供切割查重使用
                 CheckAndRecordIfFirstSeen(Part?.Id, "Dump/Execution/processed_part_records.txt", true);
-            } 
+            }
 
             Macro macro = activityContext.Data;
             Robim.Data.Process.Process scriptProcess = new Data.Process.Process();
@@ -4634,6 +4649,7 @@ namespace Robim.Execution.ProfileCutting
                 //if(childActivity.IsRepeatable)
                 {
                     Macro.Tags.RemoveTag(childActivity.ActionType.ToString());
+                    Macro.Tags.RemoveTag(TAG_OFFCUT_CHECKED);
                 }
             }
         }
@@ -5269,7 +5285,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual async Task<ActivityResult> MoveToStartPoint(MacroContext activityContext)
         {
-            if(IsUnclamped())
+            if (IsUnclamped())
             {
                 log.Warn($"脱手宏的执行起点是home点，执行回Home ...");
                 return await GoArmHome(activityContext);
@@ -5590,5 +5606,61 @@ namespace Robim.Execution.ProfileCutting
             return 0;
         }
         #endregion Compensation
+
+
+        /// <summary>
+        /// 是否是右端宏
+        /// </summary>
+        /// <returns></returns>
+        public bool IsRightMacro()
+        {
+            return (PartWorkflow?.CurMacroIndex == 0);
+        }
+
+        /// <summary>
+        /// 宏废料检查，
+        /// </summary>
+        /// <param name="activityContext"></param>
+        /// <returns></returns>
+        protected virtual Task<ActivityResult> CheckOffcut(MacroContext activityContext)
+        {
+            // 检测前先把上次检测失败的标记去掉，重新检测
+            Macro?.Tags.Remove(TAG_OFFCUT_CHECKED_FAILD);
+
+            // 只判断右端宏（零件切的第一个宏）
+            if(!IsRightMacro())
+            {
+                return Task.FromResult(ActivityResult.Completed);
+            }
+            // 如果工艺没计算废料数据则补处理
+            if(Part?.RightMacroOffcut == null)
+            {
+                return Task.FromResult(ActivityResult.Completed);
+            }
+
+            float MAX_OFFCUT_LENGTH = 500;
+            if(Nest?.NestParam?.MaxScrapChunkLength > 0)
+            {
+                MAX_OFFCUT_LENGTH = Nest.NestParam.MaxScrapChunkLength;
+            }
+            // 废料长度检测
+            if(Part?.RightMacroOffcut.SegmentLength <= MAX_OFFCUT_LENGTH)
+            {
+                return Task.FromResult(ActivityResult.Completed);
+            }
+
+            string logInfo = $"检查到零件[{PartIndex + 1}]宏[{MacroIndex + 1}]前端废料长度={Part?.RightMacroOffcut.SegmentLength:F2}大于最大长度：{MAX_OFFCUT_LENGTH:F2}";
+            // 如果已经处理过了，下次成功
+            if (Macro.Tags.Contains(TAG_OFFCUT_CHECKED))
+            {
+                log.Warn($"{logInfo},已经处理过:{TAG_OFFCUT_CHECKED}。");
+                return Task.FromResult(ActivityResult.Completed);
+            }
+            
+            log.Warn(logInfo);
+            log.Error($"！！！！请人工处理，把废料拿掉，不然会引起堵料或者撞击危险！！！");
+            Macro.Tags.Add(TAG_OFFCUT_CHECKED);
+            return Task.FromResult(new ActivityResult(ActivityState.Failed, logInfo));
+        }
     }
 }
