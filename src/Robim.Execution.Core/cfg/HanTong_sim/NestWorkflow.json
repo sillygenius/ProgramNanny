@@ -1,0 +1,39 @@
+{
+  "project_name": "韩通仿真",
+  "project_namespace": "HanTong",
+  "line_capability": {
+    "cutting": true,
+    "marking": false,
+    "primer_removal": false
+  },
+  "inkjet_printer_ext_axis_origin": 660,
+  "arc_fail_skip_point_retry_count": 3,
+  "inkjet_printer_safety_margin": 78.5,
+  "profile_length_tolerance": {
+    "min": -10,
+    "max": 10
+  },
+  "workpiece_length_config": {
+    "scrap_threshold": 500,
+    "ultra_short_threshold": 1000,
+    "short_threshold": 3000
+  },
+  "local_config": {
+    "car_over_in_roller_threshod": 300,
+    "car_macro_safe_distance_threshod": 500,
+    "out_horizontal_roller_pos_lower": 1201,
+    "out_horizontal_roller_pos_uppper": 1281,
+    "out_vertical_roller_pos_lower": 1277.345,
+    "out_vertical_roller_pos_upper": 1357.345,
+    "close_out_vertical_roller_threshod": 50,
+    "unload_part_over_roller_threshod": 400,
+    "release_hand_push_val": 300,
+    "plant_chain_horizontal_dis": 1150.311
+  },
+  "parameters": [
+    {
+      "name": "web_cam_port",
+      "value": "8091"
+    }
+  ]
+}
