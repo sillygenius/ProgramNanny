@@ -60,6 +60,7 @@ namespace Robim.Execution.Test
     public partial class DebugWindow : Window, ILoggerHost
     {
         private const string StopPlanFlagFileName = "stop_plan.flag";
+        private const string UseSprayPlanFileName = "use_spray_plan.flag";
 
         Robim.Execution.Monitor.MonitorWindow MonitorWindow = new Robim.Execution.Monitor.MonitorWindow();
         public MonitorForm MonitorForm
@@ -110,6 +111,8 @@ namespace Robim.Execution.Test
         {
             InitializeComponent();
             cbStopPlan.IsChecked = File.Exists(GetStopPlanFlagFilePath());
+            cbUseSprayPlan.IsChecked = File.Exists(GetUseSprayPlanFilePath());
+
             //MonitorWindow.IsVisibleChanged += MonitorWindow_IsVisibleChanged;
 
             // 创建一个Panel作为容器
@@ -2046,6 +2049,37 @@ namespace Robim.Execution.Test
         private static string GetStopPlanFlagFilePath()
         {
             return Path.Combine(AppContext.BaseDirectory, StopPlanFlagFileName);
+        }
+
+        private void cbUseSprayPlanChanged(object sender, RoutedEventArgs e)
+        {
+            var useSprayPlanFlagFilePath = GetUseSprayPlanFilePath();
+
+            try
+            {
+                if (cbUseSprayPlan.IsChecked == true)
+                {
+                    if (!File.Exists(useSprayPlanFlagFilePath))
+                    {
+                        using (File.Create(useSprayPlanFlagFilePath))
+                        {
+                        }
+                    }
+                }
+                else if (File.Exists(useSprayPlanFlagFilePath))
+                {
+                    File.Delete(useSprayPlanFlagFilePath);
+                }
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"设置使用喷码站规划标记文件失败：{ex.Message}");
+            }
+        }
+
+        private static string GetUseSprayPlanFilePath()
+        {
+            return Path.Combine(AppContext.BaseDirectory, UseSprayPlanFileName);
         }
 
         private async void OnWgqDebugFunction(object sender, RoutedEventArgs e)

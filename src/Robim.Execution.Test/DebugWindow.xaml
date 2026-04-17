@@ -252,6 +252,16 @@
                                         Unchecked="cbStopPlanChanged">
                                         停止规划
                             </CheckBox>
+                            <CheckBox x:Name="cbUseSprayPlan"
+                                    IsChecked="False"
+                                    Margin="5"
+                                    ToolTip="选中后会将喷码线的规划数据导入至切割站A线"
+                                    Checked="cbUseSprayPlanChanged"
+                                    Unchecked="cbUseSprayPlanChanged">
+                                <TextBlock Text="切割A站使用喷码站的规划数据" 
+                                        TextWrapping="Wrap"
+                                        Width="60"/>
+                            </CheckBox>
                             <Popup x:Name="popupRobotTCP" IsOpen="False" StaysOpen="True" PlacementTarget="{Binding ElementName=btnSetRobotTCP}" >
                                 <Border Background="White" BorderBrush="DarkBlue" BorderThickness="1" Padding="20">
                                     <StackPanel>
