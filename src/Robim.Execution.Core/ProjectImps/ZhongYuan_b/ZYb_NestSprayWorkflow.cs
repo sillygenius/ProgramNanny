@@ -163,6 +163,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return;
             }
             _isRunning = true;
+            bool ok = true;
             try
             {
                 await Plc_SprayControlByteChanged(sender, e);
@@ -170,6 +171,13 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             catch(Exception ex)
             {
                 log.Error($"执行Plc_SprayControlByteChanged出错{ex.ToString()}");
+                ok = false;
+            }
+
+            if (!ok)
+            {
+                var plc = DeviceManager.GetDevice<Robim.Device.PLC.ProfilePLC>();
+                var bret = plc.WriteValue(NodeID_上位机喷码状态字节, (Byte)上位机喷码状态字节_Value.执行错误, true);
             }
             _isRunning = false;
         }
@@ -417,7 +425,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             this.LogDebug("Start WritePlcNestInfo.");
 
             // 生成一个新的Nest数据，把零件长度信息和余料信息写入
-            var writeNest = NestWorkflow.GetNestInfoToPlc(activityContext.Data);
+            var writeNest = NestWorkflow.GetNestInfoToPlc(activityContext.Data, false);
 
             var ret = await Task.Run(() => Executor.WritePlcNestInfo(writeNest));
 

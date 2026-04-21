@@ -178,6 +178,11 @@ namespace Robim.Execution.ProfileCutting
         public bool IsCheckPartDuplicate { get; set; } = true;
 
         /// <summary>
+        /// 是否启用飞行起弧
+        /// </summary>
+        public bool EnableFlyingStart { get; set; } = false;
+
+        /// <summary>
         /// 当前加工的Nest
         /// </summary>
         public override Nest? Nest
@@ -1661,6 +1666,12 @@ namespace Robim.Execution.ProfileCutting
                 }
                 var ret2 = robot.RpRobotInterface.WriteVar($"R[169]", "20", (int)Robim.Robot.RpCppRobotInterface.RW_VAL_TYPE.RW_VAL_INT);
                 log.Info($"读取到R[169]={arcFlag}, 写入反馈R[169]=20");
+
+                if(MacroWorkflow.IsFlyArc())
+                {
+                    log.Info($"飞行起弧模式=ON, 并且介个零件[{partIndex + 1}]宏[{macroIndex + 1}]支持飞行，不进行自动跳点尝试。");
+                    return result;
+                }
 
                 if (retryCount < maxRetries)
                 {
@@ -3217,8 +3228,9 @@ namespace Robim.Execution.ProfileCutting
         /// (目前只给中远B用)
         /// </summary>
         /// <param name="nest"></param>
+        /// <param name="includeRemant">是否包括余料</param>
         /// <returns></returns>
-        public Nest GetNestInfoToPlc(Nest nest)
+        public Nest GetNestInfoToPlc(Nest nest, bool includeRemant = true)
         {
             if(nest == null)
             {
@@ -3232,16 +3244,19 @@ namespace Robim.Execution.ProfileCutting
             // 生成一个新的Nest数据，把余料信息写入
             var plcNest = nest.Clone();
 
-            // 余料信息
-            float remnantLength = MacroWorkflow.GetRemnantLength(plcNest);
-            var renmantLengthType = GetWorkpieceLengthType(remnantLength, true);
-            var remnantPart = new Part
+            //if (includeRemant)
             {
-                Id = "offcut",
-                Length = remnantLength,
-                LengthType = renmantLengthType,
-            };
-            plcNest.Parts.Add(remnantPart);
+                // 余料信息
+                float remnantLength = includeRemant ? MacroWorkflow.GetRemnantLength(plcNest) : 0;
+                var renmantLengthType = includeRemant ? GetWorkpieceLengthType(remnantLength, true) : WorkpieceLengthType.WorkpieceLengthShort;
+                var remnantPart = new Part
+                {
+                    Id = "offcut",
+                    Length = remnantLength,
+                    LengthType = renmantLengthType,
+                };
+                plcNest.Parts.Add(remnantPart);
+            }
 
             return plcNest;
         }

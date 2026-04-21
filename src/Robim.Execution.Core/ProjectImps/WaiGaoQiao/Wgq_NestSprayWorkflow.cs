@@ -1411,7 +1411,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             // ------------------------------------------------
             // 2026-03-12 外高桥客户数据错误了，临时修改
-            txtLine1 = txtLine1.Replace("1610", "1613");
+            txtLine1 = txtLine1.Replace("1610", "1612");
             txtLine1 = txtLine1.Replace("1403", "1404");
             // ------------------------------------------------
 
@@ -1439,7 +1439,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         // ------------------------------------------------
         // 2026-03-12 外高桥客户数据错误了，临时修改
-        projectNumber = projectNumber.Replace("1610", "1613");
+        projectNumber = projectNumber.Replace("1610", "1612");
         projectNumber = projectNumber.Replace("1403", "1404");
         // ------------------------------------------------
 

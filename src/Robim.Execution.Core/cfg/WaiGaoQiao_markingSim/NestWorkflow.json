@@ -46,6 +46,10 @@
     {
       "name": "trigger_state_change_when_nest_changing",
       "value": "True"
+    },
+    {
+      "name": "get_marking_nest_with_id",
+      "value": "True"
     }
   ]
 }

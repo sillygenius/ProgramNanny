@@ -59,6 +59,9 @@ namespace Robim.Execution.Test
     /// </summary>
     public partial class DebugWindow : Window, ILoggerHost
     {
+        private const string StopPlanFlagFileName = "stop_plan.flag";
+        private const string UseSprayPlanFileName = "use_spray_plan.flag";
+
         Robim.Execution.Monitor.MonitorWindow MonitorWindow = new Robim.Execution.Monitor.MonitorWindow();
         public MonitorForm MonitorForm
         {
@@ -107,6 +110,9 @@ namespace Robim.Execution.Test
         public DebugWindow()
         {
             InitializeComponent();
+            cbStopPlan.IsChecked = File.Exists(GetStopPlanFlagFilePath());
+            cbUseSprayPlan.IsChecked = File.Exists(GetUseSprayPlanFilePath());
+
             //MonitorWindow.IsVisibleChanged += MonitorWindow_IsVisibleChanged;
 
             // 创建一个Panel作为容器
@@ -144,6 +150,8 @@ namespace Robim.Execution.Test
             }
 
             UpdateIconForSprayConfig(txtConfigName.Text);
+
+            cbEnableFlyingStart.IsChecked = NestWorkflow.EnableFlyingStart;
 
             NestWorkflow.NestChanged += (object? sender, EventArgs e) =>
             {
@@ -1054,6 +1062,12 @@ namespace Robim.Execution.Test
         {
             NestWorkflow.IsCheckPartDuplicate = cbCheckPartDuplicate.IsChecked == true;
             this.LogInfo($"是否零件查重：NestWorkflow.IsCheckPartDuplicate={NestWorkflow.IsCheckPartDuplicate}");
+        }
+
+        private void cbEnableFlyingStartChanged(object sender, RoutedEventArgs e)
+        {
+            NestWorkflow.EnableFlyingStart = cbEnableFlyingStart.IsChecked == true;
+            this.LogInfo($"是否启用飞行起弧：NestWorkflow.EnableFlyingStart={NestWorkflow.EnableFlyingStart}");
         }
 
         private void cbDisablePlcOrderIdValidationChanged(object sender, RoutedEventArgs e)
@@ -2004,6 +2018,68 @@ namespace Robim.Execution.Test
         {
             var currentState = cbForceCompute.IsChecked.Value;
             Robim.Execution.Planner.PlanConfigFileHelper.WriteForceRecalc(currentState);
+        }
+
+        private void cbStopPlanChanged(object sender, RoutedEventArgs e)
+        {
+            var stopPlanFlagFilePath = GetStopPlanFlagFilePath();
+
+            try
+            {
+                if (cbStopPlan.IsChecked == true)
+                {
+                    if (!File.Exists(stopPlanFlagFilePath))
+                    {
+                        using (File.Create(stopPlanFlagFilePath))
+                        {
+                        }
+                    }
+                }
+                else if (File.Exists(stopPlanFlagFilePath))
+                {
+                    File.Delete(stopPlanFlagFilePath);
+                }
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"设置停止规划标记文件失败：{ex.Message}");
+            }
+        }
+
+        private static string GetStopPlanFlagFilePath()
+        {
+            return Path.Combine(AppContext.BaseDirectory, StopPlanFlagFileName);
+        }
+
+        private void cbUseSprayPlanChanged(object sender, RoutedEventArgs e)
+        {
+            var useSprayPlanFlagFilePath = GetUseSprayPlanFilePath();
+
+            try
+            {
+                if (cbUseSprayPlan.IsChecked == true)
+                {
+                    if (!File.Exists(useSprayPlanFlagFilePath))
+                    {
+                        using (File.Create(useSprayPlanFlagFilePath))
+                        {
+                        }
+                    }
+                }
+                else if (File.Exists(useSprayPlanFlagFilePath))
+                {
+                    File.Delete(useSprayPlanFlagFilePath);
+                }
+            }
+            catch (Exception ex)
+            {
+                this.LogError($"设置使用喷码站规划标记文件失败：{ex.Message}");
+            }
+        }
+
+        private static string GetUseSprayPlanFilePath()
+        {
+            return Path.Combine(AppContext.BaseDirectory, UseSprayPlanFileName);
         }
 
         private async void OnWgqDebugFunction(object sender, RoutedEventArgs e)

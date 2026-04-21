@@ -200,6 +200,11 @@
                                   IsChecked="{Binding Path=NestWorkflow.IsCheckPartDuplicate, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"
                                   Checked="cbCheckPartDuplicateChanged"
                                   Unchecked="cbCheckPartDuplicateChanged">是否零件查重</CheckBox>
+                        <CheckBox x:Name="cbEnableFlyingStart"
+                                  Margin="0,3,0,0"
+                                  Background="Khaki"
+                                  Checked="cbEnableFlyingStartChanged"
+                                  Unchecked="cbEnableFlyingStartChanged">启用飞行起弧</CheckBox>
                         <Button Click="OnButtonOPC_Test_Click">OPCUA Test</Button>
                         <TextBlock x:Name="TextValue"></TextBlock>
                         <Button Click="OnButtonTest_Click" Margin="2">临时测试</Button>
@@ -238,6 +243,24 @@
                                         Checked="cbForceComputeChanged" 
                                         Unchecked="cbForceComputeChanged">
                                         强制重算
+                            </CheckBox>
+                            <CheckBox x:Name="cbStopPlan"
+                                        IsChecked="False"
+                                        Margin="5"
+                                        ToolTip="选中后将创建停止规划标记文件，后台规划会暂停"
+                                        Checked="cbStopPlanChanged"
+                                        Unchecked="cbStopPlanChanged">
+                                        停止规划
+                            </CheckBox>
+                            <CheckBox x:Name="cbUseSprayPlan"
+                                    IsChecked="False"
+                                    Margin="5"
+                                    ToolTip="选中后会将喷码线的规划数据导入至切割站A线"
+                                    Checked="cbUseSprayPlanChanged"
+                                    Unchecked="cbUseSprayPlanChanged">
+                                <TextBlock Text="切割A站使用喷码站的规划数据" 
+                                        TextWrapping="Wrap"
+                                        Width="60"/>
                             </CheckBox>
                             <Popup x:Name="popupRobotTCP" IsOpen="False" StaysOpen="True" PlacementTarget="{Binding ElementName=btnSetRobotTCP}" >
                                 <Border Background="White" BorderBrush="DarkBlue" BorderThickness="1" Padding="20">
