@@ -180,7 +180,7 @@ namespace Robim.Execution.ProfileCutting
         /// <summary>
         /// 是否启用飞行起弧
         /// </summary>
-        public bool EnableFlyingStart { get; set; } = false;
+        public bool EnableFlyingStart { get; set; } = true;
 
         /// <summary>
         /// 当前加工的Nest
