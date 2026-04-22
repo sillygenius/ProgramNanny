@@ -271,6 +271,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         this.LogInfo($"写上位机喷码状态字节={(Byte)上位机喷码状态字节_Value.获取Nest信息失败},信息发送完成");
                         return;
                     }
+                    // 校验NEST数据
+                    newNest = await NestWorkflow.PrepareNestAsync(newNest);
+                    Nest = newNest;
                     NestWorkflow.TriggerNestWorkflowStateChanged(newNest, NestWorkflowEventType.Nest, ProductionLineEvent.StartLoading);
 
                     ret = await WritePlcNestInfoAsync((NestContext)Context);
