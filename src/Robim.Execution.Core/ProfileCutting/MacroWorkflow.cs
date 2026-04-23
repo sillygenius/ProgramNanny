@@ -407,6 +407,14 @@ namespace Robim.Execution.ProfileCutting
                     UpdatePartLength(Nest);
                 }
             }
+            
+            // 切割完成后进行废料检测
+            if (Actions.Cut == CurrentActivity.ActionType)
+            {
+                return await CheckOffcut(Context as MacroContext);
+            }
+
+
             return await base.OnAfterExecuteChild(childActivity);
         }
 
@@ -2135,12 +2143,6 @@ namespace Robim.Execution.ProfileCutting
             //activityContext.Data
             Sleep();
             this.LogInfo($"End Cut. {ret}");
-
-            // 进行废料检测
-            if(ret)
-            {
-                return await CheckOffcut(activityContext);
-            }
 
             //return ToActivityResult(ret);
             return ret ? ActivityResult.Completed : ActivityResult.Failed;
@@ -5905,6 +5907,8 @@ namespace Robim.Execution.ProfileCutting
             log.Warn(logInfo);
             log.Error($"！！！！请人工处理，把废料拿掉，不然会引起堵料或者撞击危险！！！");
             Macro.Tags.Add(TAG_OFFCUT_CHECKED);
+            Macro.Tags.Add(TAG_OFFCUT_CHECKED_FAILD);
+
             return Task.FromResult(new ActivityResult(ActivityState.Failed, logInfo));
         }
     }

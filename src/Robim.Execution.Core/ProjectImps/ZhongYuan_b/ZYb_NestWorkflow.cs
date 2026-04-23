@@ -202,6 +202,19 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 IsSourceNestChanged = false;
             }
 
+            上位机切割状态字节_Value CheckOffcut(上位机切割状态字节_Value statusIn)
+            {
+                //if(statusIn != 上位机切割状态字节_Value.执行完成)
+                //{
+                //    return statusIn;
+                //}
+                if (MacroWorkflow.Macro.Tags.Contains(global::Robim.Execution.ProfileCutting.MacroWorkflow.TAG_OFFCUT_CHECKED_FAILD))
+                {
+                    return 上位机切割状态字节_Value.废料长度过长;
+                }
+                return statusIn;
+            }
+
             上位机切割状态字节_Value status = 上位机切割状态字节_Value.状态正常;
             if (ret.IsCompleted == false 
                 && param != ZY_切割参数字节_Value.机器人回维修位
@@ -238,6 +251,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         ret = await ProcessMacroWithRetry(partIdx - 1, macroIdx - 1);
                         bret = await WaitForRobotFinish(ret, false);
                         status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.切割当前宏失败;
+                        status = CheckOffcut(status);   // 废料长度过长检查
                         break;
                     case ZY_切割参数字节_Value.重复切割当前宏:
                         this.LogInfo($"执行重复切割当前宏：零件[{partIdx}]宏[{macroIdx}]。");
@@ -257,6 +271,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                             log.Error($"重复切割零件[{partIdx}]宏[{macroIdx}],规划走到宏的起始点失败。");
                         }
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.重复切割当前宏失败;
+                        status = CheckOffcut(status);   // 废料长度过长检查
                         break;
                     case ZY_切割参数字节_Value.跳过切割当前宏:
                         //this.LogWarn($"跳过切割当前宏。移动到当前宏的最后一个点。");
@@ -271,7 +286,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                             NextMacro?.Tags.Add("need_plan_to_start");
                             log.Info($"下一个宏增加need_plan_to_start标签");
                         }
-
+                        status = CheckOffcut(status);   // 废料长度过长检查
                         //if(bret)
                         //{
                         //    if(IsLastMacro)
@@ -289,6 +304,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                         //ret = await ProcessMacro(partIdx - 1, macroIdx - 1);
                         bret = await WaitForRobotFinish(ret, false, true);
                         status = (ret.IsCompleted && bret) ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.跳点切割失败;
+                        status = CheckOffcut(status);   // 废料长度过长检查
                         break;
                     case ZY_切割参数字节_Value.移位切割:
                         this.LogWarn($"移位切割指令。执行回Home点。零件[{partIdx}]宏[{macroIdx}]");
@@ -321,6 +337,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                             log.Error($"回Home点失败，无法执行移位切割零件[{partIdx}]宏[{macroIdx}]。");
                         }
                         status = ret.IsCompleted ? 上位机切割状态字节_Value.执行完成 : 上位机切割状态字节_Value.移位切割失败;
+                        status = CheckOffcut(status);   // 废料长度过长检查
                         break;
 
                     case ZY_切割参数字节_Value.机器人回HOME:
