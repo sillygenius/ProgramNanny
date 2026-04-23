@@ -195,7 +195,49 @@ namespace Robim.Execution.ProfileCutting
                 CuttingProcess = null;
                 MacroChanged?.Invoke(this, EventArgs.Empty);
                 //Reset();
+                DumpDebugMessage();
             }
+        }
+
+        public void DumpDebugMessage()
+        {
+            if (Macro == null)
+                return;
+            var position = Macro.Position;  // "LEFT"
+            var serial_number = Macro.SerialNumber; // "121"
+            var origin_distance = Macro.OriginDistance; // 3002
+            var process = Macro.Process;
+            var planned_process = Macro.PlannedProcess;
+            double? min_x = null;
+            double? max_x = null;
+            process!.ForEach<ProcArmMoveLine>( (ProcArmMoveLine x) =>
+            {
+                foreach (var p in x.WaypointList)
+                {
+                    if (min_x == null || min_x > p.Pose.Position.X)
+                        min_x = p.Pose.Position.X;
+                    if (max_x == null || max_x < p.Pose.Position.X)
+                        max_x = p.Pose.Position.X;
+                }
+                return true;
+            });
+
+            double? push_min = null;
+            double? push_max = null;
+            process!.ForEach<ProcArmExecutePlan>((ProcArmExecutePlan x) =>
+            {
+                foreach (var p in x.ArmExecutionData)
+                {
+                    if(p.Type == ArmExecutionData.Types.Type.Line)
+                    {
+
+                    }
+                }
+                return true;
+            });
+
+
+            log.Debug($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]工艺X[{min_x:F2},{max_x:F2}]");
         }
 
         public Macro? PreMacro
