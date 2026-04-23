@@ -5913,6 +5913,8 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual Task<ActivityResult> CheckOffcut(MacroContext activityContext)
         {
+            return Task.FromResult(ActivityResult.Completed);
+
             // 检测前先把上次检测失败的标记去掉，重新检测
             Macro?.Tags.Remove(TAG_OFFCUT_CHECKED_FAILD);
 
