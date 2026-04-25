@@ -2721,10 +2721,11 @@ namespace Robim.Execution.ProfileCutting
                     var targetP2p = new RDP.ProcArmP2P(Robim.Device.Robot.RobotPlannerCfg.StartJointState);
                     var extAxis = startJoints.Position.Last();
                     //var extAxis2 = pushScript.PushVal;
+                    startJoints.Position[startJoints.Position.Count - 1] = extAxisLast; // 起始点外部轴值修改为推料最后的外部轴值
                     targetP2p.Positions[targetP2p.Positions.Count - 1] = extAxisLast;   // 目标外部轴值和起始点保持一致
                     string startJointsStr = $"[{string.Join(", ", startJoints.Position.Select(x => x.ToString("F2")))}]";
                     string targetJointsStr = $"[{string.Join(", ", targetP2p.Positions.Select(x => x.ToString("F2")))}]";
-                    log.Debug($"当前宏最后位置回Home外部轴值为:仿真{extAxis:F2},Target:[{extAxisFirst:F2} , {extAxisLast:F2}], 执行从{startJointsStr} 到 {targetJointsStr}");
+                    log.Debug($"当前宏最后位置回Home外部轴值为:Target:[{extAxisFirst:F2},{extAxisLast:F2}],仿真{extAxis:F2}, 执行从{startJointsStr} 到 {targetJointsStr}");
                     var goHomeProc = GetPlannedPtpProcess(targetP2p, startJoints, "RP_GO_HOME").Result;
                     if (null == goHomeProc)
                     {
