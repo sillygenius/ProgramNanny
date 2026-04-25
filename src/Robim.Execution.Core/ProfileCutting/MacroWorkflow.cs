@@ -5982,7 +5982,7 @@ namespace Robim.Execution.ProfileCutting
         /// <returns></returns>
         protected virtual Task<ActivityResult> CheckOffcut(MacroContext activityContext)
         {
-            return Task.FromResult(ActivityResult.Completed);
+            //return Task.FromResult(ActivityResult.Completed);
 
             // 检测前先把上次检测失败的标记去掉，重新检测
             Macro?.Tags.Remove(TAG_OFFCUT_CHECKED_FAILD);
@@ -6016,7 +6016,13 @@ namespace Robim.Execution.ProfileCutting
                 log.Warn($"{logInfo},已经处理过:{TAG_OFFCUT_CHECKED}。");
                 return Task.FromResult(ActivityResult.Completed);
             }
-            
+
+            if (NestWorkflow.IsFirstMacro)
+            {
+                log.Warn($"型材第一个宏理论上不会出现废料长度超出最大值的情况，先不用提示人工处理，等待工艺完善。");
+                return Task.FromResult(ActivityResult.Completed);
+            }
+
             log.Warn(logInfo);
             log.Error($"！！！！请人工处理，把废料拿掉，不然会引起堵料或者撞击危险！！！");
             Macro.Tags.Add(TAG_OFFCUT_CHECKED);
