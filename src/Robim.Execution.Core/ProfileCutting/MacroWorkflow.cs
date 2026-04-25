@@ -1499,9 +1499,13 @@ namespace Robim.Execution.ProfileCutting
         private int macroIdx;
         protected virtual ProfileCutPushScript GeneratePushScript(MacroContext activityContext, int? cutIndex)
         {
-            Robim.Data.Process.Process macroProcess = GetWorkProcess(Macro);
+            return GeneratePushScript(activityContext.Data, cutIndex);
+        }
+        protected virtual ProfileCutPushScript GeneratePushScript(Macro macro, int? cutIndex = null)
+        {
+            Robim.Data.Process.Process macroProcess = GetWorkProcess(macro);
             //零件索引
-            partIdx = CalcPartIndex(NestWorkflow.Nest, activityContext.Data);
+            partIdx = CalcPartIndex(NestWorkflow.Nest, macro);
             //型材剩余长度
             float profileRestLen = CalcPartLeftProfileDis(NestWorkflow.Nest, partIdx);
             //宏的索引
@@ -1510,7 +1514,7 @@ namespace Robim.Execution.ProfileCutting
             macroIdx = 0;
             for (; macroIdx < partMacros.Count; macroIdx++)
             {
-                if (partMacros[macroIdx].Id == activityContext.Data.Id)
+                if (partMacros[macroIdx].Id == macro.Id)
                 {
                     break;
                 }
@@ -2706,16 +2710,21 @@ namespace Robim.Execution.ProfileCutting
             if (false == nextCarSafe)
             {
                 log.Warn($"零件[{PartIndex + 1}]宏[{MacroIndex + 1}]下一个宏是脱手宏(小车不安全)，切割完后需要插入移动到home点指令");
-                var startJoints = GetWorkProcess(nextMacro!).GetSimulationLastJointState();
+                var startJoints = WorkProcess.GetSimulationLastJointState();
+                //var pushScript = GeneratePushScript(macro);
+                // 推料最后外部轴值
+                var extAxisLast = ExtractLastLinePushVal(WorkProcess, 0);
+                var extAxisFirst = ExtractMacroPreparePushVal(WorkProcess, 0);
                 if (startJoints != null)
                 {
                     startJoints = startJoints.RadiansToDegrees();   // 仿真数据是弧度和米，需要转换为度和毫米再规划
                     var targetP2p = new RDP.ProcArmP2P(Robim.Device.Robot.RobotPlannerCfg.StartJointState);
                     var extAxis = startJoints.Position.Last();
-                    targetP2p.Positions[targetP2p.Positions.Count - 1] = extAxis;   // 目标外部轴值和起始点保持一致
+                    //var extAxis2 = pushScript.PushVal;
+                    targetP2p.Positions[targetP2p.Positions.Count - 1] = extAxisLast;   // 目标外部轴值和起始点保持一致
                     string startJointsStr = $"[{string.Join(", ", startJoints.Position.Select(x => x.ToString("F2")))}]";
                     string targetJointsStr = $"[{string.Join(", ", targetP2p.Positions.Select(x => x.ToString("F2")))}]";
-                    log.Debug($"回Home外部轴值为:{extAxis:F2},执行从{startJointsStr} 到 {targetJointsStr}");
+                    log.Debug($"当前宏最后位置回Home外部轴值为:仿真{extAxis:F2},Target:[{extAxisFirst:F2} , {extAxisLast:F2}], 执行从{startJointsStr} 到 {targetJointsStr}");
                     var goHomeProc = GetPlannedPtpProcess(targetP2p, startJoints, "RP_GO_HOME").Result;
                     if (null == goHomeProc)
                     {
@@ -5016,6 +5025,65 @@ namespace Robim.Execution.ProfileCutting
                         firstLine = armExecutionData;
                         return firstLine;
                     }
+                }
+            }
+            return null;
+        }
+
+
+        protected float ExtractLastLinePushVal(Robim.Data.Process.Process process, int extIdx, out Pose refSys)
+        {
+            float[] extArr = new float[] { -99999999 };
+            ArmExecutionData? pushData = ExtractMacroLastLine(process);
+            if (pushData == null)
+            {
+                throw new Exception("提取推料值失败");
+            }
+            extArr[0] = (float)pushData.TargetPoint[pushData.TargetPoint.Count - 1].ExternalAxis[extIdx];
+            refSys = pushData.RefSys;
+            return extArr[0];
+        }
+        protected float ExtractLastLinePushVal(Robim.Data.Process.Process process, int extIdx)
+        {
+            return ExtractLastLinePushVal(process, extIdx, out Pose refSys);
+        }
+
+        /// <summary>
+        /// 提取最后一个LINE
+        /// </summary>
+        /// <param name="process"></param>
+        /// <returns></returns>
+        protected ArmExecutionData? ExtractMacroLastLine(Robim.Data.Process.Process process)
+        {
+            ArmExecutionData lastLine = null;
+            if (process.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence)
+            {
+                if (process.ProcessSequence.Name.Contains("HOME"))
+                {
+                    //忽略回home的外部轴
+                    return null;
+                }
+                foreach (var subProcss in process.ProcessSequence.ProcessList)
+                {
+                    var line = ExtractMacroLastLine(subProcss);
+                    if (line != null)
+                    {
+                        lastLine = line;
+                    }
+                }
+                return lastLine;
+            }
+            else if (process.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan)
+            {
+                foreach (var armExecutionData in process.ArmExecutePlan.ArmExecutionData)
+                {
+                    if (armExecutionData.Type == ArmExecutionData.Types.Type.Line)
+                    {
+                        var line = armExecutionData;
+                        lastLine = line;
+                    }
+
+                    return lastLine;
                 }
             }
             return null;
