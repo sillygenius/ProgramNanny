@@ -349,7 +349,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             // 型材加工结束
             NestWorkflow.State = ActivityState.AllCompleted;
             NestWorkflow.TriggerNestWorkflowStateChanged(NestWorkflowEventType.Nest, ActivityEvent.AllCompleted);
-
+            ar.Tags.Add("no_wait");
             return ar;
         }
 
@@ -482,6 +482,16 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 return (int)status;
             }
 
+            if (ret.Tags.Contains("no_wait"))
+            {
+                log.Info($"下料命令执行完成，但不需要等待出料完成，直接返回状态。");
+                return (int)status;
+            }
+            else
+            {
+                log.Info($"下料命令执行完成，等待机械臂出料完成。");
+            }
+
             // 1   零件出料
             // 2   余料出料
             // 等待出料完成
@@ -493,6 +503,7 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
                 status = (1 == param) ?  上位机切割状态字节_Value.零件出料失败 : 上位机切割状态字节_Value.型材出料失败;
                 return (int)status;
             }
+            log.Info($"等待机械臂出料完成。");
 
             //return (int)Device.PLC.PlcHostService.状态字节_Value.执行完成;
             return (int)status;
