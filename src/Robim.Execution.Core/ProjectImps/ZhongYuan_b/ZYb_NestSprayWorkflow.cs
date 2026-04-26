@@ -428,9 +428,9 @@ namespace Robim.Execution.ProfileCutting.ZhongYuan_b
             this.LogDebug("Start WritePlcNestInfo.");
 
             // 生成一个新的Nest数据，把零件长度信息和余料信息写入
-            var writeNest = NestWorkflow.GetNestInfoToPlc(activityContext.Data, false);
+            var writeNest = NestWorkflow.GetNestInfoToPlc(activityContext.Data, true);
 
-            var ret = await Task.Run(() => Executor.WritePlcNestInfo(writeNest));
+            var ret = await Task.Run(() =>  Executor.WritePlcNestInfo(writeNest));
 
             this.LogDebug("End WritePlcNestInfo.");
 

@@ -447,6 +447,18 @@ namespace Robim.Execution.ProfileCutting
                     MarkUnclampedCoordMacro(Nest);
                     //计算实际零件长度, 考虑跳过的端宏
                     UpdatePartLength(Nest);
+
+                    // 如果是中远B的项目，则在型材长度测量完后写入余料信息到PLC
+                    if (NestWorkflow is Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow zybNestWorkflow)
+                    {
+                        log.Info($"写入余料信息到PLC。");
+                        ActivityResult? aret = await zybNestWorkflow?.UnloadWorkflow?.WriteUnloadProfileToPlc(Nest);
+                        if (aret == null || !aret.IsCompleted)
+                        {
+                            log.Warn($"写入余料信息到PLC失败。");
+                            return aret ?? ActivityResult.Failed;
+                        }
+                    }
                 }
             }
             
@@ -570,6 +582,7 @@ namespace Robim.Execution.ProfileCutting
 
             //记录型材实际长度
             NestWorkflow.Nest.Profile.ActualLength = realProfileLen;
+
             this.LogInfo("End ProfileLenMeasure.------------------------------------------");
             return ActivityResult.Completed;
         }
