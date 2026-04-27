@@ -1264,6 +1264,12 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         log.Info($"测量分布图保存到文件:{dumpFilePath}");
 
 
+        if (rangeList.Count < 1)
+        {
+            log.Error($"测量点数量计算小于1，无法测量,请见{dumpFilePath}。");
+            return ActivityResult.Failed;
+        }
+
 
         //log.Warn("不执行，先测试计算结果 。。。。");
         //return ActivityResult.Completed;
@@ -1411,7 +1417,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
             // ------------------------------------------------
             // 2026-03-12 外高桥客户数据错误了，临时修改
-            txtLine1 = txtLine1.Replace("1610", "1612");
+            txtLine1 = txtLine1.Replace("1610", "1613");
             txtLine1 = txtLine1.Replace("1403", "1405");
             // ------------------------------------------------
 
@@ -1439,7 +1445,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
 
         // ------------------------------------------------
         // 2026-03-12 外高桥客户数据错误了，临时修改
-        projectNumber = projectNumber.Replace("1610", "1612");
+        projectNumber = projectNumber.Replace("1610", "1613");
         projectNumber = projectNumber.Replace("1403", "1405");
         // ------------------------------------------------
 
