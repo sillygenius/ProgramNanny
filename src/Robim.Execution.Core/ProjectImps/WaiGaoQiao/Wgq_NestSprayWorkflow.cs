@@ -1181,6 +1181,7 @@ public class NestSprayWorkflow : Robim.Execution.ProfileCutting.ZhongYuan_b.Nest
         {
             log.Warn("忽略掉全部统一测量。");
             return ActivityResult.Completed;
+            //macroIdx = 0;
         }
 
         if (null == Nest)

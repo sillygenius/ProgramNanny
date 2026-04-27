@@ -433,10 +433,12 @@ public class NestSprayWorkflow : NestWorklowBase
         {
             return (PrintLineType.装配线, 1);
         }
+
+        // 没有装配线就从逆直线0开始
+        if (markingCount < 1)
+            return (PrintLineType.逆直线, macroIndex);
         else
-        {
             return (PrintLineType.逆直线, macroIndex - 1);
-        }
     }
 
     public (PrintLineType lineType, int subIndex) GetPrintLine(int macroIndex)
