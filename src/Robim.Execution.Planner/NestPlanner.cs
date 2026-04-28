@@ -846,7 +846,7 @@ public class NestPlanner
 
         var curPart = nest.GetPart(partIndex);
         //20250910保存原始宏
-        DumpHelper.DumpMsg(macro.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_originalMacro_0.json", true);
+        DumpHelper.DumpMsg(macro.Process, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_originalMacro_0.json", true);
 
 
         RDP.Process markedProcess = macro.Process.Clone();
@@ -931,7 +931,7 @@ public class NestPlanner
 
 
         //保存重定位后的宏
-        DumpHelper.DumpMsg(adjustedMacro.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_adjustMacro_1.json", true);
+        DumpHelper.DumpMsg(adjustedMacro.Process, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_adjustMacro_1.json", true);
 
         //重定位宏的project，包含过渡段
         var adjustedMacroProject = new RDP.Project
@@ -1005,9 +1005,9 @@ public class NestPlanner
             {
                 adjustedMacroProcess = RestorePlannedProcessOriginalX(planResult.Value.Process, modifications, totalDistance, out replacementsMade);
                 //未反推外部轴之前的宏规划结果
-                DumpHelper.DumpMsg(planResult.Value.Process, $"part{partIndex}_{macro.Position}_macro{macroIndex}_originalResultMacro_3.json", true);
+                DumpHelper.DumpMsg(planResult.Value.Process, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_originalResultMacro_3.json", true);
                 //反推外部轴之后的宏规划结果
-                DumpHelper.DumpMsg(adjustedMacroProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasPTP_4.json", true);
+                DumpHelper.DumpMsg(adjustedMacroProcess, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasPTP_4.json", true);
                 log.Info($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}坐标恢复完成");
             }
             catch (Exception ex)
@@ -1027,7 +1027,7 @@ public class NestPlanner
 
             macro.PlannedProcess = adjustedMacroProcess;
             //替换了名称之后的宏规划结果
-            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasP2P_adjustName_5.json", true);
+            DumpHelper.DumpMsg(macro.PlannedProcess, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroHasP2P_adjustName_5.json", true);
 
             //删除重定位的宏规划结果的第一个P2P，并保存
             bool ptpRemoved = RemoveFirstPtpPoint(ref adjustedMacroProcess);
@@ -1061,7 +1061,7 @@ public class NestPlanner
                 }
             }
             macro.PlannedProcess = adjustedMacroProcess;
-            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroNoP2P_6.json", true);
+            DumpHelper.DumpMsg(macro.PlannedProcess, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_resetMacroNoP2P_6.json", true);
 
 
             //从规划好的宏的仿真数据planData中，获取起始轴值点，终点，单位是弧度和米
@@ -1187,7 +1187,7 @@ public class NestPlanner
                 Process = previousMacroLastWaypointProcess
             };
             log.Info($"开始规划过渡段：{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}");
-            DumpHelper.DumpMsg(previousMacroLastWaypointProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_7.json", true);
+            DumpHelper.DumpMsg(previousMacroLastWaypointProcess, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_7.json", true);
 
             #endregion
 
@@ -1200,22 +1200,136 @@ public class NestPlanner
                 StartJointState = previousMacroLastJointState ?? Robim.Device.Robot.RobotPlannerCfg.StartJointState
             };
 
-            DumpHelper.DumpMsg(convertedFirstPositions, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_TargetJoint_8.json", true);
-            DumpHelper.DumpMsg(continuousPlanRequest.StartJointState, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_startJoint_9.json", true);
+            DumpHelper.DumpMsg(convertedFirstPositions, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_TargetJoint_8.json", true);
+            DumpHelper.DumpMsg(continuousPlanRequest.StartJointState, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_continuousPIn_startJoint_9.json", true);
 
             // 调用委托执行规划
-            var continuousStartProjectResult = await planLogic(continuousPlanRequest);
+            //var continuousStartProjectResult = await planLogic(continuousPlanRequest);
 
 
-            if (continuousStartProjectResult == null)
+            //if (continuousStartProjectResult == null)
+            //{
+            //    log.Error($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}过渡段规划失败");
+            //    throw new InvalidOperationException($"当前宏的过渡段规划失败:{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}");
+            //}
+
+            //var continuousStartProcessResult = continuousStartProjectResult.Process;
+            //DumpHelper.DumpMsg(continuousStartProcessResult, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_continiousPOut_10.json", true);
+            //if (continuousStartProcessResult != null)
+            //{
+            //    log.Info($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}的过渡段已规划完成");
+            //}
+
+
+            //0428,校验过渡段的仿真的起始点和终点，失败重试
+            const int maxRetryCount = 2;
+            int retryCount = 0;
+            bool transitionValid = false;
+            Project? continuousProjectResult = null;
+            Process? continuousStartProcess = null;
+
+            // 过渡段重试循环
+            while (retryCount <= maxRetryCount && !transitionValid)
             {
-                log.Error($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}过渡段规划失败");
-                throw new InvalidOperationException($"当前宏的过渡段规划失败:{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}");
+                var continuousStartProject = await planLogic(continuousPlanRequest);
+
+                if (continuousStartProject == null || continuousStartProject.Process == null)
+                {
+                    retryCount++;
+                    log.Warn($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}的过渡段规划返回空，正在重试 {retryCount}/{maxRetryCount}");
+                    continue;
+                }
+
+                var transitionProcess = continuousStartProject.Process;
+                var actualTransitionStart = transitionProcess.GetSimulationFirstJointState();
+                var actualTransitionEnd = transitionProcess.GetSimulationLastJointState();
+
+                // 原本实际的轴值，单位统一
+                //起始点
+                var expectTransitionStart = continuousPlanRequest.StartJointState; 
+                //终点
+                var expectTransitionEnd = convertedFirstPositions;              
+
+                bool isValid = true;
+
+                if (actualTransitionStart != null && expectTransitionStart != null)
+                {
+                    for (int i = 0; i < actualTransitionStart.Position.Count; i++)
+                    {
+                        double actual = actualTransitionStart.Position[i];
+
+                        // 角度/毫米 → 转回 弧度/米
+                        double expect;
+                        var jointName = actualTransitionStart.Name[i];
+                        if (jointName.Contains("mover_joint") || jointName.Contains("slider_joint"))
+                        {
+                            expect = expectTransitionStart.Position[i] / 1000.0;
+                        }
+                        else
+                        {
+                            expect = expectTransitionStart.Position[i] * Math.PI / 180.0;
+                        }
+
+                        // 极小精度，等同于完全相等
+                        if (Math.Abs(actual - expect) > 1e-9)
+                        {
+                            isValid = false;
+                            log.Error($"过渡段起点轴[{i}]不匹配：实际({actual:F6}) vs 预期({expect:F6})");
+                            break;
+                        }
+                    }
+                }
+
+                // 校验终点
+                if (isValid && actualTransitionEnd != null && expectTransitionEnd != null)
+                {
+                    for (int i = 0; i < actualTransitionEnd.Position.Count; i++)
+                    {
+                        double actual = actualTransitionEnd.Position[i];
+
+                        // 预期值转回 弧度/米
+                        double expect;
+                        var jointName = actualTransitionEnd.Name[i];
+                        if (jointName.Contains("mover_joint") || jointName.Contains("slider_joint"))
+                        {
+                            expect = expectTransitionEnd[i] / 1000.0;
+                        }
+                        else
+                        {
+                            expect = expectTransitionEnd[i] * Math.PI / 180.0;
+                        }
+
+                        if (Math.Abs(actual - expect) > 1e-9)
+                        {
+                            isValid = false;
+                            log.Error($"过渡段终点轴[{i}]不匹配：实际({actual:F6}) vs 预期({expect:F6})");
+                            break;
+                        }
+                    }
+                }
+
+                if (isValid)
+                {
+                    transitionValid = true;
+                    continuousStartProcess = continuousStartProject.Process;
+                    log.Info($"过渡段校验成功：{nest.SerialNumber}_part{partIndex}_macro{macroIndex}");
+                }
+                else
+                {
+                    retryCount++;
+                    log.Warn($"过渡段校验失败，重试 {retryCount}/{maxRetryCount}");
+                }
             }
 
-            var continuousStartProcessResult = continuousStartProjectResult.Process;
-            DumpHelper.DumpMsg(continuousStartProcessResult, $"part{partIndex}_{macro.Position}_macro{macroIndex}_continiousPOut_10.json", true);
-            if (continuousStartProcessResult != null)
+            if (!transitionValid)
+            {
+                string err = $"过渡段连续{maxRetryCount}次重试失败：{nest.SerialNumber}_part{partIndex}_macro{macroIndex}";
+                log.Error(err);
+                throw new InvalidOperationException(err);
+            }
+
+            DumpHelper.DumpMsg(continuousStartProcess, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_continiousPOut_10.json", true);
+            if (continuousStartProcess != null)
             {
                 log.Info($"{nest.SerialNumber}_part:{partIndex}_macro:{macroIndex}_{macro.SerialNumber}_{macro.Position}的过渡段已规划完成");
             }
@@ -1227,19 +1341,19 @@ public class NestPlanner
 
             ProcArmExecutePlan transitionExecutePlan = null;
             //外高桥
-            if (continuousStartProcessResult != null && continuousStartProcessResult.ProcessSequence.ProcessList
+            if (continuousStartProcess != null && continuousStartProcess.ProcessSequence.ProcessList
                 .FirstOrDefault(p => p.ProcessCase == RDP.Process.ProcessOneofCase.ArmExecutePlan) != null)
             {
-                transitionExecutePlan = continuousStartProcessResult.ProcessSequence.ProcessList
+                transitionExecutePlan = continuousStartProcess.ProcessSequence.ProcessList
                 .FirstOrDefault(p => p.ArmExecutePlan != null)?.ArmExecutePlan;
             }
 
             //测试发现Robim.Robot的zhongyuanA分支，规划函数，如果传入的是arm_p2p，那么返回的processlist下是一个process_sequence,而不是外高桥merge_all_827的
             //ArmExecutePlan，并且该process_sequence的name是"RP_GO_HOME"
-            if (continuousStartProcessResult != null && continuousStartProcessResult.ProcessSequence.ProcessList
+            if (continuousStartProcess != null && continuousStartProcess.ProcessSequence.ProcessList
                 .FirstOrDefault(p => p.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence) != null)
             {
-                var process = continuousStartProcessResult.ProcessSequence.ProcessList
+                var process = continuousStartProcess.ProcessSequence.ProcessList
                 .FirstOrDefault(p => p.ProcessCase == RDP.Process.ProcessOneofCase.ProcessSequence);
                 if (process.ProcessSequence.Name == "RP_GO_HOME")
                 {
@@ -1278,7 +1392,7 @@ public class NestPlanner
                 }
             }
 
-            DumpHelper.DumpMsg(macro.PlannedProcess, $"part{partIndex}_{macro.Position}_macro{macroIndex}_FinalMacroResult_11.json", true);
+            DumpHelper.DumpMsg(macro.PlannedProcess, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_FinalMacroResult_11.json", true);
 
             #endregion
 
@@ -1407,7 +1521,7 @@ public class NestPlanner
                     // 将回Home段添加到当前宏的PlannedProcess的末尾
                     //macro.PlannedProcess.ProcessSequence.Add(goHomeProcessResult);
                     macro.PlannedProcess.ProcessSequence.ProcessList.Add(gohomeProcess);
-                    DumpHelper.DumpMsg(macro, $"part{partIndex}_{macro.Position}_macro{macroIndex}_finalRestoredMacro.json", true);
+                    DumpHelper.DumpMsg(macro, $"{nest.SerialNumber}_part{partIndex}_{macro.Position}_macro{macroIndex}_finalRestoredMacro.json", true);
                 }
                 else
                 {
