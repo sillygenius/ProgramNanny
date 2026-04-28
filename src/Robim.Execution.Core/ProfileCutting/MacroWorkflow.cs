@@ -451,7 +451,7 @@ namespace Robim.Execution.ProfileCutting
                     // 如果是中远B的项目，则在型材长度测量完后写入余料信息到PLC
                     if (NestWorkflow is Robim.Execution.ProfileCutting.ZhongYuan_b.NestWorkflow zybNestWorkflow)
                     {
-                        log.Info($"写入余料信息到PLC。");
+                        log.Info($"长度测量完写入余料信息到PLC。");
                         ActivityResult? aret = await zybNestWorkflow?.UnloadWorkflow?.WriteUnloadProfileToPlc(Nest);
                         if (aret == null || !aret.IsCompleted)
                         {
@@ -5234,6 +5234,25 @@ namespace Robim.Execution.ProfileCutting
         public virtual float GetRemnantLength(Nest nest)
         {
             float restLen = nest.Profile.ActualLength - nest.Profile.UsedLength;
+
+            #region 余料计算逻辑调整2026-04-27
+            // --------------------------- 2026-04-27 ----------------------------- //
+            // 更新余料计算逻辑，之前的逻辑是如果有没切的宏，会把零件长度叠加到余料上
+            // 目前临时修改为：
+            // 1. 只处理最后一个宏不切的情况
+            // 2. 如果最后一个宏不切，最后一个零件的长度包括余料的长度，余料长度为0
+            var lastPart = nest.Parts.LastOrDefault();
+            if (lastPart?.LeftMacro.Tags.Contains(TAG_SKIP_MACRO) == true)
+            {
+
+                log.Warn($"型材最后一个零件[{lastPart.SerialNumber}]宏[{lastPart.LeftMacro.SerialNumber}]跳过不切割，余料加到零件[{lastPart.SerialNumber}]上，余料长度为0，套料编号:{nest.SerialNumber}, 套料id:{nest.Id}");
+                return 0;
+            }
+            log.Debug($"最后一个宏未跳过，余料为：{restLen:F2}=Profile.ActualLength({nest.Profile.ActualLength:F2})-Profile.UsedLength({nest.Profile.UsedLength:F2})");
+            return restLen;
+            // -------------------------------------------------------------------- //
+            #endregion 余料计算逻辑调整2026-04-27
+
             //Macro macro = NestWorkflow.GetLastMacro(nest);
             //最后一个切过的端宏
             Macro? lastCutEndMacro = null;
@@ -5329,6 +5348,27 @@ namespace Robim.Execution.ProfileCutting
                 this.LogInfo($"计算零件长度，没有跳过的宏，零件长度：{part.Length}, 零件编号:{part.SerialNumber}，零件id:{part.Id}, 套料编号:{nest.SerialNumber}, 套料id:{nest.Id}");
                 return part.Length;
             }
+
+            #region 零件长度计算逻辑调整2026-04-27
+            // --------------------------- 2026-04-27 ----------------------------- //
+            // 更新 零件长度计算逻辑，之前的逻辑是如果有没切的宏，会把零件长度叠加到余料上
+            // 目前临时修改为：
+            // 1. 只处理最后一个宏不切的情况
+            // 2. 如果最后一个宏不切，最后一个零件的长度包括余料的长度，余料长度为0
+            var lastPart = nest.Parts.LastOrDefault();
+            if(part.SerialNumber == lastPart?.SerialNumber && 
+              lastPart?.LeftMacro.Tags.Contains(TAG_SKIP_MACRO) == true)
+            {
+                partLen = part.Length + (nest.Profile.ActualLength - nest.Profile.UsedLength);
+                log.Warn($"零件[{lastPart.SerialNumber}]为最后一个零件，宏[{lastPart.LeftMacro.SerialNumber}]跳过不切割，" +
+                         $"余料加到零件[{lastPart.SerialNumber}]上，" +
+                         $"零件长度为：{partLen}=PartLength({part.Length})+({nest.Profile.ActualLength} - {nest.Profile.UsedLength})");
+                return partLen;
+            }
+            log.Debug($"零件[{part.SerialNumber}]长度为：{partLen}");
+            return partLen;
+            #endregion 零件长度计算逻辑调整2026-04-27
+
             //当前零件右端宏之前的最后一个切割的端宏
             Macro? leftMacro = null;
             //当前零件左端宏之后的第一个切割的端宏
