@@ -358,7 +358,22 @@ MyFrame::MyFrame()
     } else {
         AppendLog(wxT("未找到默认配置文件 config.json，请通过菜单打开配置文件"));
     }
-    
+
+    // 初始化读取已存在的任务
+    std::wstring preDel_sc, preDel_st;
+    if (WinTaskManager::getScheduledTaskInfo(PRE_DELETE_TASK_NAME_GUI, preDel_sc, preDel_st)) {
+        if (!preDel_sc.empty()) m_preDeleteScheduleChoice->SetStringSelection(wxString(preDel_sc));
+        if (!preDel_st.empty()) m_preDeleteTimeCtrl->SetValue(wxString(preDel_st));
+        AppendLog(wxT("已初始化读取预删除任务: ") + wxString(preDel_sc) + wxT(" ") + wxString(preDel_st));
+    }
+
+    std::wstring cleanUp_sc, cleanUp_st;
+    if (WinTaskManager::getScheduledTaskInfo(CLEAN_UP_TASK_NAME_GUI, cleanUp_sc, cleanUp_st)) {
+        if (!cleanUp_sc.empty()) m_cleanUpScheduleChoice->SetStringSelection(wxString(cleanUp_sc));
+        if (!cleanUp_st.empty()) m_cleanUpTimeCtrl->SetValue(wxString(cleanUp_st));
+        AppendLog(wxT("已初始化读取清理任务: ") + wxString(cleanUp_sc) + wxT(" ") + wxString(cleanUp_st));
+    }
+
     Centre();
     AppendLog(wxT("程序启动完成"));
 }
