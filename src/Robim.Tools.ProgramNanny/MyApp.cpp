@@ -260,6 +260,37 @@ MyFrame::MyFrame()
     
     // 计划任务 - 创建
     wxStaticBoxSizer* createTaskBox = new wxStaticBoxSizer(wxVERTICAL, cmdPage, wxT("创建计划任务"));
+
+    // 预删除任务配置
+    wxBoxSizer* preDelConfigSizer = new wxBoxSizer(wxHORIZONTAL);
+    preDelConfigSizer->Add(new wxStaticText(cmdPage, wxID_ANY, wxT("预删除频率:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 5);
+    wxArrayString scheduleChoices;
+    scheduleChoices.Add(wxT("MINUTE"));
+    scheduleChoices.Add(wxT("HOURLY"));
+    scheduleChoices.Add(wxT("DAILY"));
+    scheduleChoices.Add(wxT("WEEKLY"));
+    scheduleChoices.Add(wxT("MONTHLY"));
+    m_preDeleteScheduleChoice = new wxChoice(cmdPage, wxID_ANY, wxDefaultPosition, wxDefaultSize, scheduleChoices);
+    m_preDeleteScheduleChoice->SetStringSelection(wxT("DAILY"));
+    preDelConfigSizer->Add(m_preDeleteScheduleChoice, 0, wxRIGHT, 15);
+
+    preDelConfigSizer->Add(new wxStaticText(cmdPage, wxID_ANY, wxT("预删除时间(HH:MM):")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 5);
+    m_preDeleteTimeCtrl = new wxTextCtrl(cmdPage, wxID_ANY, wxT("01:00"), wxDefaultPosition, wxSize(60, -1));
+    preDelConfigSizer->Add(m_preDeleteTimeCtrl, 0, wxRIGHT, 15);
+    createTaskBox->Add(preDelConfigSizer, 0, wxALL, 5);
+
+    // 清理任务配置
+    wxBoxSizer* cleanConfigSizer = new wxBoxSizer(wxHORIZONTAL);
+    cleanConfigSizer->Add(new wxStaticText(cmdPage, wxID_ANY, wxT("清理任务频率:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 5);
+    m_cleanUpScheduleChoice = new wxChoice(cmdPage, wxID_ANY, wxDefaultPosition, wxDefaultSize, scheduleChoices);
+    m_cleanUpScheduleChoice->SetStringSelection(wxT("WEEKLY"));
+    cleanConfigSizer->Add(m_cleanUpScheduleChoice, 0, wxRIGHT, 15);
+
+    cleanConfigSizer->Add(new wxStaticText(cmdPage, wxID_ANY, wxT("清理任务时间(HH:MM):")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 5);
+    m_cleanUpTimeCtrl = new wxTextCtrl(cmdPage, wxID_ANY, wxT("02:00"), wxDefaultPosition, wxSize(60, -1));
+    cleanConfigSizer->Add(m_cleanUpTimeCtrl, 0, wxRIGHT, 15);
+    createTaskBox->Add(cleanConfigSizer, 0, wxALL, 5);
+
     wxBoxSizer* createBtnSizer = new wxBoxSizer(wxHORIZONTAL);
     wxButton* createPreDelBtn = new wxButton(cmdPage, ID_CreateTaskPreDelete, wxT("创建预删除任务"));
     wxButton* createCleanBtn = new wxButton(cmdPage, ID_CreateTaskCleanUp, wxT("创建清理任务"));
@@ -663,9 +694,12 @@ void MyFrame::OnCreateTaskPreDelete(wxCommandEvent& event)
     AppendLog(wxT("正在创建预删除计划任务..."));
     SetStatusText(wxT("正在创建计划任务..."));
     wxBusyCursor wait;
-    
+
+    std::wstring sc = m_preDeleteScheduleChoice->GetStringSelection().ToStdWstring();
+    std::wstring st = m_preDeleteTimeCtrl->GetValue().ToStdWstring();
+
     try {
-        WinTaskManager::createScheduledTask(PRE_DELETE_TASK_NAME_GUI, L"", L"--pre-delete", L"daily");
+        WinTaskManager::createScheduledTask(PRE_DELETE_TASK_NAME_GUI, L"", L"--pre-delete", sc, st);
         AppendLog(wxT("预删除计划任务创建成功"));
         SetStatusText(wxT("计划任务创建成功"));
         wxMessageBox(wxT("预删除计划任务创建成功！"), wxT("完成"), wxOK | wxICON_INFORMATION);
@@ -681,9 +715,12 @@ void MyFrame::OnCreateTaskCleanUp(wxCommandEvent& event)
     AppendLog(wxT("正在创建清理计划任务..."));
     SetStatusText(wxT("正在创建计划任务..."));
     wxBusyCursor wait;
-    
+
+    std::wstring sc = m_cleanUpScheduleChoice->GetStringSelection().ToStdWstring();
+    std::wstring st = m_cleanUpTimeCtrl->GetValue().ToStdWstring();
+
     try {
-        WinTaskManager::createScheduledTask(CLEAN_UP_TASK_NAME_GUI, L"", L"--clean-up-pre-deleted", L"WEEKLY", L"00:00");
+        WinTaskManager::createScheduledTask(CLEAN_UP_TASK_NAME_GUI, L"", L"--clean-up-pre-deleted", sc, st);
         AppendLog(wxT("清理计划任务创建成功"));
         SetStatusText(wxT("计划任务创建成功"));
         wxMessageBox(wxT("清理计划任务创建成功！"), wxT("完成"), wxOK | wxICON_INFORMATION);
@@ -699,10 +736,16 @@ void MyFrame::OnCreateTaskAll(wxCommandEvent& event)
     AppendLog(wxT("正在创建所有计划任务..."));
     SetStatusText(wxT("正在创建计划任务..."));
     wxBusyCursor wait;
-    
+
+    std::wstring preDel_sc = m_preDeleteScheduleChoice->GetStringSelection().ToStdWstring();
+    std::wstring preDel_st = m_preDeleteTimeCtrl->GetValue().ToStdWstring();
+
+    std::wstring cleanUp_sc = m_cleanUpScheduleChoice->GetStringSelection().ToStdWstring();
+    std::wstring cleanUp_st = m_cleanUpTimeCtrl->GetValue().ToStdWstring();
+
     try {
-        WinTaskManager::createScheduledTask(PRE_DELETE_TASK_NAME_GUI, L"", L"--pre-delete", L"daily");
-        WinTaskManager::createScheduledTask(CLEAN_UP_TASK_NAME_GUI, L"", L"--clean-up-pre-deleted", L"WEEKLY", L"00:00");
+        WinTaskManager::createScheduledTask(PRE_DELETE_TASK_NAME_GUI, L"", L"--pre-delete", preDel_sc, preDel_st);
+        WinTaskManager::createScheduledTask(CLEAN_UP_TASK_NAME_GUI, L"", L"--clean-up-pre-deleted", cleanUp_sc, cleanUp_st);
         AppendLog(wxT("所有计划任务创建成功"));
         SetStatusText(wxT("计划任务创建成功"));
         wxMessageBox(wxT("所有计划任务创建成功！"), wxT("完成"), wxOK | wxICON_INFORMATION);

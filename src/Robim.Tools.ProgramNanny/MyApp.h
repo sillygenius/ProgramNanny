@@ -12,6 +12,7 @@
 #include <wx/textctrl.h>
 #include <wx/thread.h>
 #include <wx/process.h>
+#include <wx/choice.h>
 #include <vector>
 #include <string>
 #include <functional>
@@ -92,7 +93,13 @@ private:
     wxDataViewListCtrl* m_configListCtrl;
     wxTextCtrl* m_logCtrl;
     wxNotebook* m_notebook;
-    
+
+    // 计划任务配置控件
+    wxChoice* m_preDeleteScheduleChoice;
+    wxTextCtrl* m_preDeleteTimeCtrl;
+    wxChoice* m_cleanUpScheduleChoice;
+    wxTextCtrl* m_cleanUpTimeCtrl;
+
     // 数据
     RootConfig m_rootConfig;
     wxString m_currentFilePath;
