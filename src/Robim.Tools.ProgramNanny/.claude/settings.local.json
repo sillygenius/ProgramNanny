@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -n \"PreDeletedDir\\\\|PRE_DELETE_DIR\\\\|pre_deleted\\\\|预删除目录\\\\|预删除\\\\\\\\.目录\" FileUtils.cpp)",
+      "Edit(**/*)",
+      "Git",
+      "Read",
+      "Write(**/*)"
+    ]
+  }
+}

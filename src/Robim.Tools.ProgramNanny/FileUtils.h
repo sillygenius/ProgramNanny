@@ -22,6 +22,7 @@ struct ConfigEntry {
     std::string includes;
     std::string excludes;
     bool enable;  // 新增字段，用来表示配置是否生效
+    bool delete_inplace = false; // 新增字段，满足规则时原地删除，不移动到预删除目录
 };
 
 struct RootConfig {
@@ -70,7 +71,7 @@ std::string formatDuration(const std::chrono::duration<Rep, Period>& duration) {
 
 // 递归删除旧文件
 template<typename Rep, typename Period>
-void DeleteOldFiles(const std::string& dir_name, std::chrono::duration<Rep, Period> keep_duration, const std::string& exludes = "", const std::string& includes = "");
+void DeleteOldFiles(const std::string& dir_name, std::chrono::duration<Rep, Period> keep_duration, const std::string& exludes = "", const std::string& includes = "", bool delete_inplace = false);
 
 // 从 JSON 配置文件读取多组参数
 bool readConfig(const std::string& configFile, RootConfig& rootConfig);

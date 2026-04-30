@@ -101,6 +101,11 @@ ConfigEditDialog::ConfigEditDialog(wxWindow* parent, ConfigEntry* entry, const s
     m_enableCtrl->SetValue(entry->enable);
     mainSizer->Add(m_enableCtrl, 0, wxALL, 10);
     
+    // 原地删除
+    m_deleteInplaceCtrl = new wxCheckBox(this, wxID_ANY, wxT("原地删除(不存放到预删除目录)"));
+    m_deleteInplaceCtrl->SetValue(entry->delete_inplace);
+    mainSizer->Add(m_deleteInplaceCtrl, 0, wxALL, 10);
+    
     // 分隔线
     mainSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT, 10);
     
@@ -125,6 +130,7 @@ void ConfigEditDialog::OnOK(wxCommandEvent& event)
     m_entry->includes = m_includesCtrl->GetValue().ToStdString();
     m_entry->excludes = m_excludesCtrl->GetValue().ToStdString();
     m_entry->enable = m_enableCtrl->GetValue();
+    m_entry->delete_inplace = m_deleteInplaceCtrl->GetValue();
     m_modified = true;
     EndModal(wxID_OK);
 }
@@ -207,6 +213,7 @@ MyFrame::MyFrame()
     
     m_configListCtrl = new wxDataViewListCtrl(configPage, wxID_ANY, wxDefaultPosition, wxSize(-1, 250));
     m_configListCtrl->AppendToggleColumn(wxT("启用"), wxDATAVIEW_CELL_ACTIVATABLE, 50);
+    m_configListCtrl->AppendToggleColumn(wxT("原地删除"), wxDATAVIEW_CELL_ACTIVATABLE, 60);
     m_configListCtrl->AppendTextColumn(wxT("目录名称"), wxDATAVIEW_CELL_INERT, 250);
     m_configListCtrl->AppendTextColumn(wxT("保留时间(小时)"), wxDATAVIEW_CELL_INERT, 100);
     m_configListCtrl->AppendTextColumn(wxT("包含规则"), wxDATAVIEW_CELL_INERT, 150);
@@ -416,6 +423,7 @@ void MyFrame::RefreshConfigList()
     for (const auto& config : m_rootConfig.configs) {
         wxVector<wxVariant> data;
         data.push_back(wxVariant(config.enable));
+        data.push_back(wxVariant(config.delete_inplace));
 
         // 目录显示：如果在 root_dir 下，优先显示相对路径
         std::string displayDir = config.dir_name;
@@ -498,6 +506,7 @@ void MyFrame::SaveConfig(const wxString& filePath)
             entry["includes"] = config.includes;
             entry["excludes"] = config.excludes;
             entry["enable"] = config.enable;
+            entry["delete_inplace"] = config.delete_inplace;
             j["configs"].push_back(entry);
         }
         

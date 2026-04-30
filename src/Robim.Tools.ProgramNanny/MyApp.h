@@ -46,6 +46,7 @@ private:
     wxTextCtrl* m_includesCtrl;
     wxTextCtrl* m_excludesCtrl;
     wxCheckBox* m_enableCtrl;
+    wxCheckBox* m_deleteInplaceCtrl;
 };
 
 // 主窗口
