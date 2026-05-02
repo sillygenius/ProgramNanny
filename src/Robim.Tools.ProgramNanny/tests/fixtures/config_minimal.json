@@ -1,0 +1,9 @@
+{
+  "root_dir": "C:/Test/Root",
+  "configs": [
+    {
+      "dir_name": "Logs",
+      "keep_hours": 24
+    }
+  ]
+}

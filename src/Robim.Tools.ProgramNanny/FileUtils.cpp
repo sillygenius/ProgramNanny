@@ -12,7 +12,8 @@ void to_json(json& j, const ConfigEntry& entry) {
 		{"keep_hours", entry.keep_hours.count()},
 		{"includes", entry.includes},
 		{"excludes", entry.excludes},
-		{"enable", entry.enable}  // 处理新增字段
+		{"enable", entry.enable},
+		{"delete_inplace", entry.delete_inplace}
 	};
 }
 
@@ -24,6 +25,7 @@ void from_json(const json& j, ConfigEntry& entry) {
 	entry.includes = j.value("includes", std::string{});
 	entry.excludes = j.value("excludes", std::string{});
 	entry.enable = j.value("enable", true);
+	entry.delete_inplace = j.value("delete_inplace", false);
 }
 
 // 实现 JSON 反序列化函数 for RootConfig
@@ -164,7 +166,7 @@ std::string formatTimePoint(const std::chrono::system_clock::time_point& timePoi
 
 void DeleteOldFiles(const ConfigEntry& configItem)
 {
-	DeleteOldFiles(configItem.dir_name, configItem.keep_hours, configItem.excludes, configItem.includes);
+	DeleteOldFiles(configItem.dir_name, configItem.keep_hours, configItem.excludes, configItem.includes, configItem.delete_inplace);
 }
 
 // 获取文件夹信息（大小和文件数量）
@@ -319,13 +321,13 @@ void deleteEmptyFolders(const fs::path& dir, bool deleteRootDir /*= false*/) {
 
 // 递归删除旧文件
 template<typename Rep, typename Period>
-void DeleteOldFiles(const std::string& dir_name, std::chrono::duration<Rep, Period> keep_duration, const std::string& exludes, const std::string& includes) {
+void DeleteOldFiles(const std::string& dir_name, std::chrono::duration<Rep, Period> keep_duration, const std::string& exludes, const std::string& includes, bool delete_inplace) {
 	auto excludesList = parseExcludes(exludes, dir_name);
 	auto includesList = parseIncludes(includes, dir_name);
 	auto now = std::chrono::system_clock::now();
 
 	//std::cout << "Keep duration: " << formatDuration(keep_duration) << std::endl;
-	RP_LOG_INFO("Start delete [{}]. Keep duration: {}", dir_name, formatDuration(keep_duration));
+	RP_LOG_INFO("Start delete [{}]. Keep duration: {}, mode: {}", dir_name, formatDuration(keep_duration), delete_inplace ? "in-place" : "pre-delete");
 	auto [totalSize, fileCount] = getFolderInfo(dir_name, exludes);
 	printFolderInfo(dir_name, totalSize, fileCount);
 	if (fs::exists(dir_name) == false)
@@ -349,10 +351,14 @@ void DeleteOldFiles(const std::string& dir_name, std::chrono::duration<Rep, Peri
 				if (durationSinceLastWrite > keep_duration) {
 					try
 					{
-						//fs::remove(entry.path());
-						removeFile(entry.path().string(), dir_name);
-						//std::cout << "Deleted:[" << formatDuration(durationSinceLastWrite) << "] " << entry.path() << " : " << formatTimePoint(lastWriteTimeSys) << std::endl;
-						RP_LOG_INFO("Deleted:[{}] {} : {}", formatDuration(durationSinceLastWrite), entry.path(), formatTimePoint(lastWriteTimeSys));
+						if (delete_inplace) {
+							fs::remove(entry.path());
+							RP_LOG_INFO("Deleted(inplace):[{}] {} : {}", formatDuration(durationSinceLastWrite), entry.path(), formatTimePoint(lastWriteTimeSys));
+						}
+						else {
+							removeFile(entry.path().string(), dir_name);
+							RP_LOG_INFO("Deleted:[{}] {} : {}", formatDuration(durationSinceLastWrite), entry.path(), formatTimePoint(lastWriteTimeSys));
+						}
 					}
 					catch (const fs::filesystem_error& e)
 					{
@@ -399,8 +405,8 @@ bool DeleteOldFilesByConfigFile2(const std::string& configFile) {
 			RP_LOG_WARN("Skipping disabled config for directory: {}", configItem.dir_name);
 			continue;
 		}
-		RP_LOG_INFO("Processing directory: {},keep_hours={},excludes={},includes={}", configItem.dir_name, configItem.keep_hours, configItem.excludes, configItem.includes);
-		DeleteOldFiles(configItem.dir_name, configItem.keep_hours, configItem.excludes, configItem.includes);
+		RP_LOG_INFO("Processing directory: {},keep_hours={},excludes={},includes={},delete_inplace={}", configItem.dir_name, configItem.keep_hours, configItem.excludes, configItem.includes, configItem.delete_inplace);
+		DeleteOldFiles(configItem.dir_name, configItem.keep_hours, configItem.excludes, configItem.includes, configItem.delete_inplace);
 	}
 	return true;
 }
@@ -418,8 +424,8 @@ bool DeleteOldFilesByConfigFile(const std::string& configFile) {
 			RP_LOG_WARN("Skipping disabled config for directory: {}", configItem.dir_name);
 			continue;
 		}
-		RP_LOG_INFO("Processing directory: {},keep_hours={},excludes={},includes={}", configItem.dir_name, configItem.keep_hours, configItem.excludes, configItem.includes);
-		DeleteOldFiles(configItem.dir_name, configItem.keep_hours, configItem.excludes, configItem.includes);
+		RP_LOG_INFO("Processing directory: {},keep_hours={},excludes={},includes={},delete_inplace={}", configItem.dir_name, configItem.keep_hours, configItem.excludes, configItem.includes, configItem.delete_inplace);
+		DeleteOldFiles(configItem.dir_name, configItem.keep_hours, configItem.excludes, configItem.includes, configItem.delete_inplace);
 	}
 	return true;
 }

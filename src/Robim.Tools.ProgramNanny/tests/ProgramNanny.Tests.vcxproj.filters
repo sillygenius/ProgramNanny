@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="App Sources">
+      <UniqueIdentifier>{a1111111-1111-1111-1111-111111111111}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App Headers">
+      <UniqueIdentifier>{a2222222-2222-2222-2222-222222222222}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tests">
+      <UniqueIdentifier>{a3333333-3333-3333-3333-333333333333}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tests\Helpers">
+      <UniqueIdentifier>{a4444444-4444-4444-4444-444444444444}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tests\Fixtures">
+      <UniqueIdentifier>{a5555555-5555-5555-5555-555555555555}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\FileUtils.cpp">
+      <Filter>App Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\WinTaskManager.cpp">
+      <Filter>App Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\rp_log.cpp">
+      <Filter>App Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ConfigEditor.cpp">
+      <Filter>App Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="test_main.cpp">
+      <Filter>Tests</Filter>
+    </ClCompile>
+    <ClCompile Include="test_FileUtils.cpp">
+      <Filter>Tests</Filter>
+    </ClCompile>
+    <ClCompile Include="test_Config.cpp">
+      <Filter>Tests</Filter>
+    </ClCompile>
+    <ClCompile Include="test_DeleteOldFiles.cpp">
+      <Filter>Tests</Filter>
+    </ClCompile>
+    <ClCompile Include="helpers\TempTree.cpp">
+      <Filter>Tests\Helpers</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\FileUtils.h">
+      <Filter>App Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\WinTaskManager.h">
+      <Filter>App Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\rp_log.h">
+      <Filter>App Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ConfigEditor.h">
+      <Filter>App Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ProgramNanny.h">
+      <Filter>App Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="test_framework.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="helpers\TempTree.h">
+      <Filter>Tests\Helpers</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="fixtures\config_minimal.json">
+      <Filter>Tests\Fixtures</Filter>
+    </None>
+    <None Include="fixtures\config_with_inplace.json">
+      <Filter>Tests\Fixtures</Filter>
+    </None>
+    <None Include="fixtures\config_legacy_no_inplace.json">
+      <Filter>Tests\Fixtures</Filter>
+    </None>
+  </ItemGroup>
+</Project>

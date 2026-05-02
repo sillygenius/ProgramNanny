@@ -12,19 +12,29 @@
 #include <wx/statline.h>
 #include <wx/filename.h>
 #include <wx/stdpaths.h>
+#include <wx/artprov.h>
 #include <fstream>
 #include <nlohmann/json.hpp>
 
 #include "MyApp.h"
 #include "WinTaskManager.h"
 #include "rp_log.h"
+#include "ProgramNanny.h"
 
 using json = nlohmann::json;
 
+// 简单的图标加载工具：优先从 wxArtProvider 获取，失败则返回空位图
+static wxBitmap GetBtnBmp(wxArtID artId)
+{
+    wxBitmap bmp = wxArtProvider::GetBitmap(artId, wxART_BUTTON, wxSize(16, 16));
+    return bmp;
+}
+
 // 版本号
-const wxString APP_VERSION = "2026-01-08";
-const std::wstring PRE_DELETE_TASK_NAME_GUI = L"Robim.Tools.ProgramNanny_PreDelete";
-const std::wstring CLEAN_UP_TASK_NAME_GUI = L"Robim.Tools.ProgramNanny_CleanUp";
+const wxString APP_VERSION = wxString(PROGRAM_NANNY_VERSION);
+
+const std::wstring PRE_DELETE_TASK_NAME_GUI = PROGRAM_NANNY_TASK_PRE_DELETE_WSTR;
+const std::wstring CLEAN_UP_TASK_NAME_GUI = PROGRAM_NANNY_TASK_CLEAN_UP_WSTR;
 
 wxIMPLEMENT_APP_NO_MAIN(MyApp);
 
@@ -91,6 +101,11 @@ ConfigEditDialog::ConfigEditDialog(wxWindow* parent, ConfigEntry* entry, const s
     m_enableCtrl->SetValue(entry->enable);
     mainSizer->Add(m_enableCtrl, 0, wxALL, 10);
     
+    // 原地删除
+    m_deleteInplaceCtrl = new wxCheckBox(this, wxID_ANY, wxT("原地删除(不存放到预删除目录)"));
+    m_deleteInplaceCtrl->SetValue(entry->delete_inplace);
+    mainSizer->Add(m_deleteInplaceCtrl, 0, wxALL, 10);
+    
     // 分隔线
     mainSizer->Add(new wxStaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT, 10);
     
@@ -115,6 +130,7 @@ void ConfigEditDialog::OnOK(wxCommandEvent& event)
     m_entry->includes = m_includesCtrl->GetValue().ToStdString();
     m_entry->excludes = m_excludesCtrl->GetValue().ToStdString();
     m_entry->enable = m_enableCtrl->GetValue();
+    m_entry->delete_inplace = m_deleteInplaceCtrl->GetValue();
     m_modified = true;
     EndModal(wxID_OK);
 }
@@ -197,6 +213,7 @@ MyFrame::MyFrame()
     
     m_configListCtrl = new wxDataViewListCtrl(configPage, wxID_ANY, wxDefaultPosition, wxSize(-1, 250));
     m_configListCtrl->AppendToggleColumn(wxT("启用"), wxDATAVIEW_CELL_ACTIVATABLE, 50);
+    m_configListCtrl->AppendToggleColumn(wxT("原地删除"), wxDATAVIEW_CELL_ACTIVATABLE, 60);
     m_configListCtrl->AppendTextColumn(wxT("目录名称"), wxDATAVIEW_CELL_INERT, 250);
     m_configListCtrl->AppendTextColumn(wxT("保留时间(小时)"), wxDATAVIEW_CELL_INERT, 100);
     m_configListCtrl->AppendTextColumn(wxT("包含规则"), wxDATAVIEW_CELL_INERT, 150);
@@ -206,13 +223,30 @@ MyFrame::MyFrame()
     
     // 配置操作按钮
     wxBoxSizer* configBtnSizer = new wxBoxSizer(wxHORIZONTAL);
+
     wxButton* addBtn = new wxButton(configPage, ID_AddConfig, wxT("添加"));
     wxButton* editBtn = new wxButton(configPage, ID_EditConfig, wxT("编辑"));
     wxButton* delBtn = new wxButton(configPage, ID_DeleteConfig, wxT("删除"));
+    wxButton* saveBtn = new wxButton(configPage, ID_SaveConfigButton, wxT("保存"));
+
+    // 为按钮设置图标（使用系统内置图标，避免引入资源文件）
+    wxBitmap addBmp = GetBtnBmp(wxART_PLUS);
+    wxBitmap editBmp = GetBtnBmp(wxART_EDIT);
+    wxBitmap delBmp = GetBtnBmp(wxART_DELETE);
+    wxBitmap saveBmp = GetBtnBmp(wxART_FILE_SAVE);
+
+    if (addBmp.IsOk()) addBtn->SetBitmap(addBmp);
+    if (editBmp.IsOk()) editBtn->SetBitmap(editBmp);
+    if (delBmp.IsOk()) delBtn->SetBitmap(delBmp);
+    if (saveBmp.IsOk()) saveBtn->SetBitmap(saveBmp);
+
     configBtnSizer->Add(addBtn, 0, wxRIGHT, 5);
     configBtnSizer->Add(editBtn, 0, wxRIGHT, 5);
-    configBtnSizer->Add(delBtn, 0);
-    configSizer->Add(configBtnSizer, 0, wxALL, 10);
+    configBtnSizer->Add(delBtn, 0, wxRIGHT, 5);
+    configBtnSizer->AddStretchSpacer(1);
+    configBtnSizer->Add(saveBtn, 0);
+
+    configSizer->Add(configBtnSizer, 0, wxEXPAND | wxALL, 10);
     
     configPage->SetSizer(configSizer);
     m_notebook->AddPage(configPage, wxT("配置编辑"));
@@ -233,6 +267,37 @@ MyFrame::MyFrame()
     
     // 计划任务 - 创建
     wxStaticBoxSizer* createTaskBox = new wxStaticBoxSizer(wxVERTICAL, cmdPage, wxT("创建计划任务"));
+
+    // 预删除任务配置
+    wxBoxSizer* preDelConfigSizer = new wxBoxSizer(wxHORIZONTAL);
+    preDelConfigSizer->Add(new wxStaticText(cmdPage, wxID_ANY, wxT("预删除频率:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 5);
+    wxArrayString scheduleChoices;
+    scheduleChoices.Add(wxT("MINUTE"));
+    scheduleChoices.Add(wxT("HOURLY"));
+    scheduleChoices.Add(wxT("DAILY"));
+    scheduleChoices.Add(wxT("WEEKLY"));
+    scheduleChoices.Add(wxT("MONTHLY"));
+    m_preDeleteScheduleChoice = new wxChoice(cmdPage, wxID_ANY, wxDefaultPosition, wxDefaultSize, scheduleChoices);
+    m_preDeleteScheduleChoice->SetStringSelection(wxT("DAILY"));
+    preDelConfigSizer->Add(m_preDeleteScheduleChoice, 0, wxRIGHT, 15);
+
+    preDelConfigSizer->Add(new wxStaticText(cmdPage, wxID_ANY, wxT("预删除时间(HH:MM):")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 5);
+    m_preDeleteTimeCtrl = new wxTextCtrl(cmdPage, wxID_ANY, wxT("01:00"), wxDefaultPosition, wxSize(60, -1));
+    preDelConfigSizer->Add(m_preDeleteTimeCtrl, 0, wxRIGHT, 15);
+    createTaskBox->Add(preDelConfigSizer, 0, wxALL, 5);
+
+    // 清理任务配置
+    wxBoxSizer* cleanConfigSizer = new wxBoxSizer(wxHORIZONTAL);
+    cleanConfigSizer->Add(new wxStaticText(cmdPage, wxID_ANY, wxT("清理任务频率:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 5);
+    m_cleanUpScheduleChoice = new wxChoice(cmdPage, wxID_ANY, wxDefaultPosition, wxDefaultSize, scheduleChoices);
+    m_cleanUpScheduleChoice->SetStringSelection(wxT("WEEKLY"));
+    cleanConfigSizer->Add(m_cleanUpScheduleChoice, 0, wxRIGHT, 15);
+
+    cleanConfigSizer->Add(new wxStaticText(cmdPage, wxID_ANY, wxT("清理任务时间(HH:MM):")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 5);
+    m_cleanUpTimeCtrl = new wxTextCtrl(cmdPage, wxID_ANY, wxT("02:00"), wxDefaultPosition, wxSize(60, -1));
+    cleanConfigSizer->Add(m_cleanUpTimeCtrl, 0, wxRIGHT, 15);
+    createTaskBox->Add(cleanConfigSizer, 0, wxALL, 5);
+
     wxBoxSizer* createBtnSizer = new wxBoxSizer(wxHORIZONTAL);
     wxButton* createPreDelBtn = new wxButton(cmdPage, ID_CreateTaskPreDelete, wxT("创建预删除任务"));
     wxButton* createCleanBtn = new wxButton(cmdPage, ID_CreateTaskCleanUp, wxT("创建清理任务"));
@@ -276,6 +341,9 @@ MyFrame::MyFrame()
     Bind(wxEVT_BUTTON, &MyFrame::OnAddConfig, this, ID_AddConfig);
     Bind(wxEVT_BUTTON, &MyFrame::OnEditConfig, this, ID_EditConfig);
     Bind(wxEVT_BUTTON, &MyFrame::OnDeleteConfig, this, ID_DeleteConfig);
+    Bind(wxEVT_BUTTON, &MyFrame::OnSave, this, ID_SaveConfigButton);
+
+    // 命令执行页按钮
     Bind(wxEVT_BUTTON, &MyFrame::OnPreDelete, this, ID_PreDelete);
     Bind(wxEVT_BUTTON, &MyFrame::OnCleanUpPreDeleted, this, ID_CleanUpPreDeleted);
     Bind(wxEVT_BUTTON, &MyFrame::OnCreateTaskPreDelete, this, ID_CreateTaskPreDelete);
@@ -284,14 +352,35 @@ MyFrame::MyFrame()
     Bind(wxEVT_BUTTON, &MyFrame::OnRemoveTaskPreDelete, this, ID_RemoveTaskPreDelete);
     Bind(wxEVT_BUTTON, &MyFrame::OnRemoveTaskCleanUp, this, ID_RemoveTaskCleanUp);
     Bind(wxEVT_BUTTON, &MyFrame::OnRemoveTaskAll, this, ID_RemoveTaskAll);
+
+    // 日志区按钮
     Bind(wxEVT_BUTTON, &MyFrame::OnClearLog, this, ID_ClearLog);
-    
-    // 尝试加载默认配置文件
-    wxString defaultConfig = wxFileName(wxStandardPaths::Get().GetExecutablePath()).GetPath() + wxFileName::GetPathSeparator() + "config.json";
-    if (wxFileExists(defaultConfig)) {
+
+    // 自动加载当前生效的配置文件（与命令行 --pre-delete 使用相同的查找逻辑）
+    std::string effectivePath = getAbslutePath("config.json");
+    wxString defaultConfig = wxString::FromUTF8(effectivePath);
+    if (!defaultConfig.IsEmpty() && wxFileExists(defaultConfig)) {
         LoadConfig(defaultConfig);
+        AppendLog(wxT("自动加载生效配置: ") + defaultConfig);
+    } else {
+        AppendLog(wxT("未找到默认配置文件 config.json，请通过菜单打开配置文件"));
     }
-    
+
+    // 初始化读取已存在的任务
+    std::wstring preDel_sc, preDel_st;
+    if (WinTaskManager::getScheduledTaskInfo(PRE_DELETE_TASK_NAME_GUI, preDel_sc, preDel_st)) {
+        if (!preDel_sc.empty()) m_preDeleteScheduleChoice->SetStringSelection(wxString(preDel_sc));
+        if (!preDel_st.empty()) m_preDeleteTimeCtrl->SetValue(wxString(preDel_st));
+        AppendLog(wxT("已初始化读取预删除任务: ") + wxString(preDel_sc) + wxT(" ") + wxString(preDel_st));
+    }
+
+    std::wstring cleanUp_sc, cleanUp_st;
+    if (WinTaskManager::getScheduledTaskInfo(CLEAN_UP_TASK_NAME_GUI, cleanUp_sc, cleanUp_st)) {
+        if (!cleanUp_sc.empty()) m_cleanUpScheduleChoice->SetStringSelection(wxString(cleanUp_sc));
+        if (!cleanUp_st.empty()) m_cleanUpTimeCtrl->SetValue(wxString(cleanUp_st));
+        AppendLog(wxT("已初始化读取清理任务: ") + wxString(cleanUp_sc) + wxT(" ") + wxString(cleanUp_st));
+    }
+
     Centre();
     AppendLog(wxT("程序启动完成"));
 }
@@ -328,11 +417,33 @@ void MyFrame::SetModified(bool modified)
 void MyFrame::RefreshConfigList()
 {
     m_configListCtrl->DeleteAllItems();
-    
+
+    std::filesystem::path rootPath(m_rootConfig.root_dir);
+
     for (const auto& config : m_rootConfig.configs) {
         wxVector<wxVariant> data;
         data.push_back(wxVariant(config.enable));
-        data.push_back(wxVariant(wxString::FromUTF8(config.dir_name)));
+        data.push_back(wxVariant(config.delete_inplace));
+
+        // 目录显示：如果在 root_dir 下，优先显示相对路径
+        std::string displayDir = config.dir_name;
+        try {
+            std::filesystem::path dirPath(config.dir_name);
+            if (!m_rootConfig.root_dir.empty() && dirPath.is_absolute()) {
+                std::error_code ec;
+                auto rel = std::filesystem::relative(dirPath, rootPath, ec);
+                if (!ec) {
+                    auto native = rel.native();
+                    if (!native.empty() && native.find(L"..") == std::wstring::npos) {
+                        displayDir = rel.string();
+                    }
+                }
+            }
+        } catch (...) {
+            // 出现异常则直接使用原始值
+        }
+
+        data.push_back(wxVariant(wxString::FromUTF8(displayDir)));
         data.push_back(wxVariant(wxString::Format("%lld", static_cast<long long>(config.keep_hours.count()))));
         data.push_back(wxVariant(wxString::FromUTF8(config.includes)));
         data.push_back(wxVariant(wxString::FromUTF8(config.excludes)));
@@ -363,20 +474,39 @@ void MyFrame::SaveConfig(const wxString& filePath)
 {
     // 更新 root_dir
     m_rootConfig.root_dir = m_rootDirCtrl->GetValue().ToStdString();
-    
+    std::filesystem::path rootPath(m_rootConfig.root_dir);
+
     // 写入 JSON
     try {
         json j;
         j["root_dir"] = m_rootConfig.root_dir;
         j["configs"] = json::array();
         
-        for (const auto& config : m_rootConfig.configs) {
+        for (auto config : m_rootConfig.configs) {
+            // 如果目录在 root_dir 之下，则保存为相对路径
+            try {
+                std::filesystem::path dirPath(config.dir_name);
+                if (!m_rootConfig.root_dir.empty() && dirPath.is_absolute()) {
+                    std::error_code ec;
+                    auto rel = std::filesystem::relative(dirPath, rootPath, ec);
+                    if (!ec) {
+                        auto native = rel.native();
+                        if (!native.empty() && native.find(L"..") == std::wstring::npos) {
+                            config.dir_name = rel.string();
+                        }
+                    }
+                }
+            } catch (...) {
+                // 路径异常时，保持原样
+            }
+
             json entry;
             entry["dir_name"] = config.dir_name;
             entry["keep_hours"] = config.keep_hours.count();
             entry["includes"] = config.includes;
             entry["excludes"] = config.excludes;
             entry["enable"] = config.enable;
+            entry["delete_inplace"] = config.delete_inplace;
             j["configs"].push_back(entry);
         }
         
@@ -588,9 +718,12 @@ void MyFrame::OnCreateTaskPreDelete(wxCommandEvent& event)
     AppendLog(wxT("正在创建预删除计划任务..."));
     SetStatusText(wxT("正在创建计划任务..."));
     wxBusyCursor wait;
-    
+
+    std::wstring sc = m_preDeleteScheduleChoice->GetStringSelection().ToStdWstring();
+    std::wstring st = m_preDeleteTimeCtrl->GetValue().ToStdWstring();
+
     try {
-        WinTaskManager::createScheduledTask(PRE_DELETE_TASK_NAME_GUI, L"", L"--pre-delete", L"daily");
+        WinTaskManager::createScheduledTask(PRE_DELETE_TASK_NAME_GUI, L"", L"--pre-delete", sc, st);
         AppendLog(wxT("预删除计划任务创建成功"));
         SetStatusText(wxT("计划任务创建成功"));
         wxMessageBox(wxT("预删除计划任务创建成功！"), wxT("完成"), wxOK | wxICON_INFORMATION);
@@ -606,9 +739,12 @@ void MyFrame::OnCreateTaskCleanUp(wxCommandEvent& event)
     AppendLog(wxT("正在创建清理计划任务..."));
     SetStatusText(wxT("正在创建计划任务..."));
     wxBusyCursor wait;
-    
+
+    std::wstring sc = m_cleanUpScheduleChoice->GetStringSelection().ToStdWstring();
+    std::wstring st = m_cleanUpTimeCtrl->GetValue().ToStdWstring();
+
     try {
-        WinTaskManager::createScheduledTask(CLEAN_UP_TASK_NAME_GUI, L"", L"--clean-up-pre-deleted", L"WEEKLY", L"00:00");
+        WinTaskManager::createScheduledTask(CLEAN_UP_TASK_NAME_GUI, L"", L"--clean-up-pre-deleted", sc, st);
         AppendLog(wxT("清理计划任务创建成功"));
         SetStatusText(wxT("计划任务创建成功"));
         wxMessageBox(wxT("清理计划任务创建成功！"), wxT("完成"), wxOK | wxICON_INFORMATION);
@@ -624,10 +760,16 @@ void MyFrame::OnCreateTaskAll(wxCommandEvent& event)
     AppendLog(wxT("正在创建所有计划任务..."));
     SetStatusText(wxT("正在创建计划任务..."));
     wxBusyCursor wait;
-    
+
+    std::wstring preDel_sc = m_preDeleteScheduleChoice->GetStringSelection().ToStdWstring();
+    std::wstring preDel_st = m_preDeleteTimeCtrl->GetValue().ToStdWstring();
+
+    std::wstring cleanUp_sc = m_cleanUpScheduleChoice->GetStringSelection().ToStdWstring();
+    std::wstring cleanUp_st = m_cleanUpTimeCtrl->GetValue().ToStdWstring();
+
     try {
-        WinTaskManager::createScheduledTask(PRE_DELETE_TASK_NAME_GUI, L"", L"--pre-delete", L"daily");
-        WinTaskManager::createScheduledTask(CLEAN_UP_TASK_NAME_GUI, L"", L"--clean-up-pre-deleted", L"WEEKLY", L"00:00");
+        WinTaskManager::createScheduledTask(PRE_DELETE_TASK_NAME_GUI, L"", L"--pre-delete", preDel_sc, preDel_st);
+        WinTaskManager::createScheduledTask(CLEAN_UP_TASK_NAME_GUI, L"", L"--clean-up-pre-deleted", cleanUp_sc, cleanUp_st);
         AppendLog(wxT("所有计划任务创建成功"));
         SetStatusText(wxT("计划任务创建成功"));
         wxMessageBox(wxT("所有计划任务创建成功！"), wxT("完成"), wxOK | wxICON_INFORMATION);

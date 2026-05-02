@@ -42,7 +42,7 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
@@ -154,6 +154,7 @@
     <ClInclude Include="ConfigEditor.h" />
     <ClInclude Include="FileUtils.h" />
     <ClInclude Include="MyApp.h" />
+    <ClInclude Include="ProgramNanny.h" />
     <ClInclude Include="rp_log.h" />
     <ClInclude Include="WinTaskManager.h" />
   </ItemGroup>

@@ -1,0 +1,19 @@
+{
+  "root_dir": "C:/Test/Root",
+  "configs": [
+    {
+      "dir_name": "Dump",
+      "keep_hours": 120,
+      "includes": "",
+      "excludes": "",
+      "enable": true
+    },
+    {
+      "dir_name": "Resources",
+      "keep_hours": 120,
+      "includes": "",
+      "excludes": "scene_*;UrdfFiles",
+      "enable": true
+    }
+  ]
+}

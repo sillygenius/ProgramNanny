@@ -8,6 +8,8 @@
 #include <string>
 #include <regex>
 
+#include <nlohmann/json.hpp>
+
 #include "rp_log.h"
 
 namespace fs = std::filesystem;
@@ -22,12 +24,18 @@ struct ConfigEntry {
     std::string includes;
     std::string excludes;
     bool enable;  // 新增字段，用来表示配置是否生效
+    bool delete_inplace = false; // 新增字段，满足规则时原地删除，不移动到预删除目录
 };
 
 struct RootConfig {
     std::string root_dir;
     std::vector<ConfigEntry> configs;
 };
+
+// JSON 序列化 / 反序列化（nlohmann/json 通过 ADL 查找这些函数）
+void to_json(nlohmann::json& j, const ConfigEntry& entry);
+void from_json(const nlohmann::json& j, ConfigEntry& entry);
+void from_json(const nlohmann::json& j, RootConfig& rootConfig);
 
 // 检查路径是否匹配排除项
 bool matchesExclusion(const fs::path& path, const std::string& exclusion);
@@ -70,7 +78,7 @@ std::string formatDuration(const std::chrono::duration<Rep, Period>& duration) {
 
 // 递归删除旧文件
 template<typename Rep, typename Period>
-void DeleteOldFiles(const std::string& dir_name, std::chrono::duration<Rep, Period> keep_duration, const std::string& exludes = "", const std::string& includes = "");
+void DeleteOldFiles(const std::string& dir_name, std::chrono::duration<Rep, Period> keep_duration, const std::string& exludes = "", const std::string& includes = "", bool delete_inplace = false);
 
 // 从 JSON 配置文件读取多组参数
 bool readConfig(const std::string& configFile, RootConfig& rootConfig);

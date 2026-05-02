@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -n \"PreDeletedDir\\\\|PRE_DELETE_DIR\\\\|pre_deleted\\\\|预删除目录\\\\|预删除\\\\\\\\.目录\" FileUtils.cpp)",
+      "Edit(**/*)",
+      "Git",
+      "Read",
+      "Write(**/*)",
+      "Bash(where msbuild *)",
+      "Read(//c/Program Files/Microsoft Visual Studio/**)",
+      "Read(//c/Program Files \\(x86\\)/Microsoft Visual Studio/Installer/**)",
+      "Bash(/c/Program Files \\(x86\\)/Microsoft Visual Studio/Installer/vswhere.exe *)",
+      "Bash(\"/c/Program Files/Microsoft Visual Studio/18/Community/MSBuild/Current/Bin/MSBuild.exe\" Robim.Tools.ProgramNanny.sln /t:\"ProgramNanny.Tests\" /p:Configuration=Release /p:Platform=x64 /v:minimal /nologo)",
+      "Bash(\"/c/Program Files/Microsoft Visual Studio/18/Community/MSBuild/Current/Bin/MSBuild.exe\" Robim.Tools.ProgramNanny.sln -t:ProgramNanny.Tests -p:Configuration=Release -p:Platform=x64 -v:minimal -nologo)",
+      "Bash(\"/c/Program Files/Microsoft Visual Studio/18/Community/MSBuild/Current/Bin/MSBuild.exe\" tests/ProgramNanny.Tests.vcxproj -p:Configuration=Release -p:Platform=x64 -p:SolutionDir=\"C:\\\\Develop\\\\Code\\\\robim_hantong\\\\robim_execution\\\\src\\\\Robim.Tools.ProgramNanny\\\\\\\\\" -v:minimal -nologo)",
+      "Bash(\"/c/Program Files/Microsoft Visual Studio/18/Community/MSBuild/Current/Bin/MSBuild.exe\" tests/ProgramNanny.Tests.vcxproj -p:Configuration=Release -p:Platform=x64 -p:PlatformToolset=v180 -p:SolutionDir=\"C:\\\\Develop\\\\Code\\\\robim_hantong\\\\robim_execution\\\\src\\\\Robim.Tools.ProgramNanny\\\\\\\\\" -v:minimal -nologo)",
+      "Bash(\"/c/Program Files/Microsoft Visual Studio/18/Community/MSBuild/Current/Bin/MSBuild.exe\" tests/ProgramNanny.Tests.vcxproj -p:Configuration=Debug -p:Platform=x64 -p:SolutionDir=\"C:\\\\Develop\\\\Code\\\\robim_hantong\\\\robim_execution\\\\src\\\\Robim.Tools.ProgramNanny\\\\\\\\\" -v:minimal -nologo)",
+      "Bash(./bin/x64/Debug/Tests/ProgramNanny.Tests.exe)"
+    ]
+  }
+}

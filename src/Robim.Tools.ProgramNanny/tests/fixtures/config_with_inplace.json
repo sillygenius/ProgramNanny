@@ -1,0 +1,21 @@
+{
+  "root_dir": "C:/Test/Root",
+  "configs": [
+    {
+      "dir_name": "Cache",
+      "keep_hours": 0,
+      "includes": "tmp_*",
+      "excludes": "",
+      "enable": true,
+      "delete_inplace": true
+    },
+    {
+      "dir_name": "Logs",
+      "keep_hours": 168,
+      "includes": "",
+      "excludes": "*.lock",
+      "enable": true,
+      "delete_inplace": false
+    }
+  ]
+}
